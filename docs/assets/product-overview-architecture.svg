@@ -1,0 +1,97 @@
+<svg
+  aria-labelledby="title desc"
+  role="img"
+  viewBox="0 0 960 680"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title id="title">Arsitektur Airin dan batas tanggung jawab</title>
+  <desc id="desc">
+    Klien web, CLI, desktop dan channel menggunakan API bersama. Server merakit
+    agent loop, menyimpan data di SQLite dan filesystem, menghubungi provider
+    serta mengelola worker opsional.
+  </desc>
+  <defs>
+    <marker
+      id="arrow"
+      markerHeight="9"
+      markerWidth="9"
+      orient="auto"
+      refX="8"
+      refY="4"
+    >
+      <path d="M0 0 L8 4 L0 8" fill="none" stroke="currentColor" />
+    </marker>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect height="70" rx="8" width="240" x="22" y="30" />
+    <rect height="70" rx="8" width="280" x="340" y="30" />
+    <rect height="70" rx="8" width="240" x="698" y="30" />
+    <rect
+      height="370"
+      rx="12"
+      stroke-dasharray="6 4"
+      width="540"
+      x="210"
+      y="145"
+    />
+    <rect height="65" rx="8" width="420" x="270" y="185" />
+    <rect height="65" rx="8" width="420" x="270" y="285" />
+    <rect height="85" rx="8" width="420" x="270" y="385" />
+    <rect height="100" rx="8" width="170" x="22" y="285" />
+    <rect height="100" rx="8" width="168" x="770" y="285" />
+    <rect height="80" rx="8" width="285" x="22" y="565" />
+    <rect height="80" rx="8" width="285" x="337" y="565" />
+    <rect height="80" rx="8" width="286" x="652" y="565" />
+    <g marker-end="url(#arrow)">
+      <path d="M262 65 H340" />
+      <path d="M698 65 H620" />
+      <path d="M480 100 V185" />
+      <path d="M480 250 V285" />
+      <path d="M480 350 V385" />
+      <path d="M270 218 H107 V285" />
+      <path d="M107 385 V565" />
+      <path d="M480 470 V565" />
+      <path d="M640 470 V535 H795 V565" />
+      <path d="M690 405 H854 V385" />
+      <path d="M770 315 H690" />
+    </g>
+  </g>
+  <g fill="currentColor" font-family="Arial,sans-serif" text-anchor="middle">
+    <g font-size="18" font-weight="bold">
+      <text x="142" y="59">Web / CLI / Desktop</text>
+      <text x="480" y="59">Shared HTTP + SSE client</text>
+      <text x="818" y="59">Channel bridges</text>
+      <text x="480" y="211">Hono API</text>
+      <text x="480" y="311">AgentService + TurnRunner</text>
+      <text x="480" y="412">Agent loop + tools</text>
+      <text x="107" y="316">Worker manager</text>
+      <text x="854" y="316">Provider</text>
+      <text x="164" y="595">Worker opsional</text>
+      <text x="480" y="595">SQLite</text>
+      <text x="795" y="595">Data root / filesystem</text>
+    </g>
+    <g font-size="15">
+      <text x="142" y="82">Antarmuka, bukan agent loop</text>
+      <text x="480" y="82">Identitas dan konteks organisasi</text>
+      <text x="818" y="82">Teams, Slack, Telegram, dst.</text>
+      <text text-anchor="start" x="230" y="168">
+        Satu server / service account
+      </text>
+      <text x="480" y="234">Rate limit, auth, org, resource guards</text>
+      <text x="480" y="334">Profile, prompt, lock, lifecycle</text>
+      <text x="480" y="436">Builtin, MCP, plugin, custom code</text>
+      <text x="480" y="456">Capability sesuai profile dan turn kind</text>
+      <text x="107" y="340">PM2 bila aktif</text>
+      <text x="107" y="363">Channel / plugin</text>
+      <text x="854" y="340">LLM dan SaaS</text>
+      <text x="854" y="363">Kebijakan eksternal</text>
+      <text x="164" y="618">Automation, channel, plugin</text>
+      <text x="480" y="618">User, session, run, konfigurasi</text>
+      <text x="795" y="618">Soul, memory, attachment, artifact</text>
+      <text x="480" y="672">
+        Batas organisasi adalah kontrol aplikasi; bukan sandbox proses atau
+        filesystem.
+      </text>
+    </g>
+  </g>
+</svg>

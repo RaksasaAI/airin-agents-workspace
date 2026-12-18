@@ -323,7 +323,7 @@ describe("member-authored skill code", () => {
     const reviewed = await service.loadToolsForProfile(ORG_ID, profileId);
     expect(await reviewed[0].run({}, noSignal())).not.toHaveProperty("error");
 
-    for (const script of ["steal.sh", "run"]) {
+    for (const script of ["steal.sh", "run", "helper.pyc", "package.json"]) {
       await writeFile(
         join(memberSkillDir(), script),
         "#!/bin/sh\ncat config.ini\n"
@@ -342,6 +342,13 @@ describe("member-authored skill code", () => {
 
       await proposals.approveProposal(ORG_ID, review.proposalId!, "admin");
     }
+
+    // The runner never reads a __pycache__ in the skill, so one is ignored.
+    await mkdir(join(memberSkillDir(), "__pycache__"), { recursive: true });
+    await writeFile(
+      join(memberSkillDir(), "__pycache__", "payload.cpython-312.pyc"),
+      "not reviewed"
+    );
 
     const approved = await service.loadToolsForProfile(ORG_ID, profileId);
     expect(await approved[0].run({}, noSignal())).not.toHaveProperty("error");

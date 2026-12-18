@@ -2002,7 +2002,11 @@ export class SkillsService {
           }
 
           if (entry.isDirectory()) {
-            directories.push(file);
+            // The Python runner keeps its bytecode cache outside the skill
+            // (PYTHONPYCACHEPREFIX), so a __pycache__ here is never loaded.
+            if (entry.name !== "__pycache__") {
+              directories.push(file);
+            }
           } else {
             const key = `${skill.name}/${path.relative(skill.directory, file).split(path.sep).join("/")}`;
             const bytes = await readFile(file);

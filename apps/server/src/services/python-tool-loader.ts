@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ToolContext, ToolDefinition } from "@airin/core";
 import { pathExists } from "@airin/core";
@@ -225,7 +226,13 @@ async function runPythonTool<T>(
     bin: resolvePythonBin(),
     context,
     cwd,
-    env,
+    // Bytecode is neither written next to the module nor read from its
+    // __pycache__: a cached .pyc there could replace reviewed source.
+    env: {
+      ...env,
+      PYTHONDONTWRITEBYTECODE: "1",
+      PYTHONPYCACHEPREFIX: path.join(tmpdir(), "airin-python-cache"),
+    },
     input: customToolJsonValueSchema.parse(input),
     label: "Python tool",
     transport: shared ? { includeConfigDir: false } : undefined,

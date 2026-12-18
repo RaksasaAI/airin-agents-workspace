@@ -1,3 +1,4 @@
+import path from "node:path";
 import { AirinApiError, resolveProfileOrgBooleanOverride } from "@airin/core";
 import type { DatabaseAdapter } from "@airin/db";
 
@@ -35,7 +36,7 @@ export async function isSkillWriteApprovalRequired(
 
 /** Source, script and binary types a skill runner, bash or an interpreter runs. */
 const SKILL_CODE_EXTENSION =
-  /\.(?:py|pyw|pyz|js|mjs|cjs|ts|mts|cts|jsx|tsx|sh|bash|zsh|fish|ksh|rb|pl|pm|php|lua|ps1|psm1|bat|cmd|r|go|rs|java|jar|kt|kts|swift|c|cc|cpp|cs|scala|groovy|tcl|awk|ex|exs|jl|dart|nim|zig|wasm|so|dylib|dll|exe|node)$/i;
+  /\.(?:py|pyw|pyz|pyc|pyo|js|mjs|cjs|ts|mts|cts|jsx|tsx|sh|bash|zsh|fish|ksh|rb|pl|pm|php|lua|ps1|psm1|bat|cmd|r|go|rs|java|jar|kt|kts|swift|c|cc|cpp|cs|scala|groovy|tcl|awk|ex|exs|jl|dart|nim|zig|wasm|so|dylib|dll|exe|node)$/i;
 
 /** Whether a skill file name is a code type. */
 export function isSkillCodePath(relativePath: string): boolean {
@@ -58,6 +59,8 @@ export function isSkillCodeFile(
 
   return (
     isSkillCodePath(relativePath) ||
+    // Its "main" can name a file of any type, which Node then runs.
+    path.basename(relativePath) === "package.json" ||
     executable ||
     (bytes[0] === 0x23 && bytes[1] === 0x21)
   );

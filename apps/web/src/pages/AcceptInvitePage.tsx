@@ -27,7 +27,15 @@ export function AcceptInvitePage() {
     setIsSubmitting(true);
 
     try {
-      await client.acceptOrgInvite({ password, token });
+      const accepted = await client.acceptOrgInvite({ password, token });
+
+      // Accounts with a second factor join here but sign in with it.
+      if (accepted.signInRequired) {
+        navigate("/login", { replace: true });
+
+        return;
+      }
+
       await refreshSession();
       navigate("/chat", { replace: true });
     } catch (cause) {

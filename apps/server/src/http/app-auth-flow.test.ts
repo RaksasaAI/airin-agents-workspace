@@ -434,6 +434,55 @@ describe("createHonoApp", () => {
     expect(extractSetCookies(accepted).length).toBeGreaterThan(0);
   });
 
+  test("accept-invite does not sign in an existing user who has a second factor", async () => {
+    const options = createServerOptions();
+    options.orgService = new OrgService(
+      options.databaseAdapter,
+      options.authService,
+      { send: async () => ({ error: "Email unavailable.", ok: false }) }
+    );
+    const app = createHonoApp(options);
+    const db = options.databaseAdapter;
+
+    const session = await setupFreshInstallSession(app, db);
+    const admin = await db.getUserByEmail("admin@example.com");
+    const now = new Date().toISOString();
+
+    await db.createUser({
+      createdAt: now,
+      email: "mfa@example.com",
+      id: "user_mfa",
+      mfaEnabled: true,
+      mfaTotpSecretEnc: "enc",
+      passwordHash: await options.authService.hashPassword("secret123"),
+      updatedAt: now,
+    });
+
+    const invite = await options.orgService.createInvite({
+      email: "mfa@example.com",
+      invitedByUserId: admin!.id,
+      orgId: session.orgId!,
+      role: "member",
+    });
+
+    const accepted = await app.fetch(
+      new Request("http://localhost:4310/v1/auth/accept-invite", {
+        body: JSON.stringify({ password: "secret123", token: invite.token }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      })
+    );
+
+    // The password alone must not open a session; the user signs in with
+    // the second factor. The membership is still created.
+    expect(accepted.status).toBe(200);
+    expect(extractSetCookies(accepted)).toEqual([]);
+    expect(await accepted.json()).toMatchObject({ signInRequired: true });
+    expect(await db.getOrgMember(session.orgId!, "user_mfa")).toMatchObject({
+      role: "member",
+    });
+  });
+
   test("logout clears both Secure and non-Secure session cookies", async () => {
     const options = createServerOptions();
     const app = createHonoApp(options);

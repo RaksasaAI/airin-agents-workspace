@@ -1324,6 +1324,8 @@ export interface AcceptOrgInviteResponse {
   email: string;
   orgId: string;
   role: OrgRole;
+  /** The user has a second factor: no session was opened, sign in next. */
+  signInRequired?: boolean;
 }
 
 export interface ChangePasswordRequest {

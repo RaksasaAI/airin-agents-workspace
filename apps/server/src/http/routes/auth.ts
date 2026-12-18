@@ -412,6 +412,7 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       email: z.string(),
       orgId: z.string(),
       role: z.enum(["admin", "member"]),
+      signInRequired: z.boolean().optional(),
     })
     .openapi("AcceptOrgInviteResponse");
 
@@ -1715,6 +1716,25 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
     );
 
     const accepted = await orgService.acceptInvite(body);
+
+    // An invite proves the email address, not the second factor. A user who
+    // has TOTP or a passkey joins the org here but signs in through
+    // /v1/auth/login, so the password alone never opens their session.
+    const hasSecondFactor =
+      Boolean(accepted.user.mfaEnabled) ||
+      (await databaseAdapter.listPasskeys(accepted.user.id)).length > 0;
+
+    if (hasSecondFactor) {
+      return json<AcceptOrgInviteResponse>(
+        {
+          email: accepted.user.email,
+          orgId: accepted.orgId,
+          role: accepted.role,
+          signInRequired: true,
+        },
+        200
+      );
+    }
 
     const response = await createBrowserSessionResponse(
       authService,

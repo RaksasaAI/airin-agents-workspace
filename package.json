@@ -43,6 +43,7 @@
     "js-yaml": "4.3.2",
     "libsignal": "6.0.0",
     "nodemailer": "10.1.4",
+    "protobufjs": "7.6.6",
     "react-router": "7.18.5",
     "semver": "7.8.6",
     "vite": "8.3.7",

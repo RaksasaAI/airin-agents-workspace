@@ -8,6 +8,7 @@ Repository documentation. User documentation is the docs site, built from
 - [Configuration](CONFIGURATION.md): environment variables, the data root, `config.ini`, saved secrets and the local auth token
 - [Deployment](DEPLOYMENT.md): local container, Docker Compose, updater, backups, reverse proxy and PM2
 - [Security policy](../SECURITY.md) and [threat model](../THREAT_MODEL.md)
+- [Security review fixes (2026-12)](SECURITY-REVIEW.md): findings, fixes, behavior changes and deferred items
 - [`.env.example`](../.env.example): every variable the server and workers read
 - [`Makefile`](../Makefile): `make help` lists the developer and check commands
 

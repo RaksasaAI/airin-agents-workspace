@@ -82,6 +82,9 @@ function isChannelDebugEnabled(): boolean {
 
 const chatLock = createChatLock();
 
+/** Message ids remembered per handler to drop WhatsApp re-deliveries. */
+const SEEN_MESSAGE_LIMIT = 2000;
+
 const GROUP_MESSAGE_PREFIX =
   "[WhatsApp group — your reply is visible to everyone in this group.]\n";
 
@@ -106,11 +109,40 @@ export interface ChatHandlerDeps {
 }
 
 export function createChatHandler(deps: ChatHandlerDeps) {
+  // WhatsApp sends history again as "append" after a reconnect. A message
+  // id seen before must not start a second agent turn.
+  const seenMessages = new Set<string>();
+
   // Each message owns its API client. The lock is per chat, so two chats run
   // at once, and a shared client's setOrgId would send one chat's requests to
   // the other chat's org.
-  return (data: Parameters<ReturnType<typeof createScopedChatHandler>>[0]) =>
-    createScopedChatHandler({ ...deps, client: deps.client.forOrg() })(data);
+  return async (
+    data: Parameters<ReturnType<typeof createScopedChatHandler>>[0]
+  ) => {
+    const messageId = data.messageId?.trim();
+
+    if (messageId) {
+      const seenKey = `${data.jid}:${messageId}`;
+
+      if (seenMessages.has(seenKey)) {
+        return;
+      }
+
+      seenMessages.add(seenKey);
+
+      if (seenMessages.size > SEEN_MESSAGE_LIMIT) {
+        const oldest = seenMessages.values().next().value;
+
+        if (oldest !== undefined) {
+          seenMessages.delete(oldest);
+        }
+      }
+    }
+
+    await createScopedChatHandler({ ...deps, client: deps.client.forOrg() })(
+      data
+    );
+  };
 }
 
 function createScopedChatHandler(deps: ChatHandlerDeps) {

@@ -502,6 +502,29 @@ describe("createChatHandler", () => {
     });
   });
 
+  test("a message WhatsApp delivers again after a reconnect runs one turn", async () => {
+    await withTempHome(async (homeDir) => {
+      await writeWhatsAppConfigIni(homeDir, {
+        pairedJid: PAIRED_JID,
+        phoneNumber: "1234567890",
+      });
+
+      const { calls, handler: handleMessage } = await createTestHandler(
+        homeDir,
+        undefined,
+        { profiles: defaultProfiles() }
+      );
+
+      const message = { jid: PAIRED_JID, messageId: "WAMID1", text: "hi" };
+
+      await handleMessage(message);
+      await handleMessage(message);
+      await handleMessage({ ...message, messageId: "WAMID2" });
+
+      expect(calls.sendStream).toBe(2);
+    });
+  });
+
   test("allows device-suffixed inbound JID for a paired phone JID", async () => {
     await withTempHome(async (homeDir) => {
       await writeWhatsAppConfigIni(homeDir, {

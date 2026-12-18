@@ -26,20 +26,15 @@ Start with the [README](../README.md) for the overview, then [FEATURES.md](FEATU
 
 ## Security
 
-- [Security policy](../SECURITY.md) and [threat model](../THREAT_MODEL.md)
+- [Threat model](../THREAT_MODEL.md)
 - [Security review fixes, December 2026](SECURITY-REVIEW.md): findings, fixes, behavior changes and deferred items
 
 ## Testing
 
 - `make test` runs every unit test against a temporary data root; see the [README](../README.md#quality-gates)
 - [BrowserOS end-to-end test guide](browseros-end-to-end-test-guide.md)
-- [How to capture docs screenshots](how-to-capture-docs-screenshot.md)
-
-## Upstream reference
-
-[`website/content/docs/`](website/content/docs/) holds the MDX user docs inherited from the upstream project ([ahmadrosid/airin](https://github.com/ahmadrosid/airin)). They are not published from this repository. Most pages still describe the product correctly (tools, MCP, channels, Docker, backups), but links to the upstream docs site, releases and Airin Cloud refer to the upstream project.
 
 ## History
 
 - [Changelog](../CHANGELOG.md)
-- Older plans, sprint backlogs and Laundry Innovation Summit records were removed on 2026-12-18. They remain in git history and on branch `main-old`.
+- Older plans, sprint backlogs, Laundry Innovation Summit records and the upstream MDX docs site were removed on 2026-12-18. They remain in git history and on branch `main-old`.

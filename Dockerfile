@@ -94,7 +94,7 @@ RUN if [ "$INSTALL_CHROMIUM" = "true" ] || [ "$INSTALL_MEET_DEPS" = "true" ]; th
 
 # A named volume copies this owner on first mount, so uid 1000 can write
 # backups and upgrade requests there.
-RUN mkdir -p /airin/data /airin/backups /airin/updates \
+RUN mkdir -p /airin/data /airin/backups \
   && if getent group 1000 >/dev/null; then \
        G=$(getent group 1000 | cut -d: -f1); \
        [ "$G" = airin ] || groupmod -n airin "$G"; \
@@ -105,10 +105,9 @@ RUN mkdir -p /airin/data /airin/backups /airin/updates \
        U=$(getent passwd 1000 | cut -d: -f1); \
        usermod -l airin -g airin -d /airin/data "$U"; \
      else useradd --system --uid 1000 --gid airin --home-dir /airin/data --create-home airin; fi \
-  && chown airin:airin /airin/data /airin/backups /airin/updates
+  && chown airin:airin /airin/data /airin/backups
 
 COPY --chown=1000:1000 package.json ./
-COPY --chown=1000:1000 scripts/airin-updater.sh scripts/airin-updater.sh
 COPY --chown=1000:1000 apps/server apps/server
 COPY --chown=1000:1000 packages packages
 COPY --chown=1000:1000 --from=build-assets /app/apps/web/dist apps/web/dist

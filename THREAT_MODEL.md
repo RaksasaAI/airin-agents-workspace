@@ -207,8 +207,8 @@ Evidence anchors: `Dockerfile`, `docker-compose.yaml`, `apps/server/src/index.ts
 
 | ID | Risk | Owner / treatment |
 | --- | --- | --- |
-| R1 | TLS, firewalling, reverse proxy behavior, data-at-rest encryption, backup encryption, and host permissions are not enforced by Airin. | Operator; follow [deployment hardening](./docs/website/content/docs/deployment-hardening.mdx); native secrets-at-rest work is tracked in [#364](https://github.com/ahmadrosid/airin/issues/364). |
-| R2 | Provider, channel, Composio, MCP, mail, and error-tracking services receive configured data and apply their own retention policy. | Operator/project policy; use the [outbound inventory](./docs/website/content/docs/outbound-connections.mdx) and #1118. |
+| R1 | TLS, firewalling, reverse proxy behavior, data-at-rest encryption, backup encryption, and host permissions are not enforced by Airin. | Operator; follow [deployment guide](./docs/DEPLOYMENT.md); native secrets-at-rest work is tracked in [#364](https://github.com/ahmadrosid/airin/issues/364). |
+| R2 | Provider, channel, Composio, MCP, mail, and error-tracking services receive configured data and apply their own retention policy. | Operator/project policy; use the [feature reference](./docs/FEATURES.md) and #1118. |
 | R3 | Prompt injection can drive an assigned high-authority tool. | Org/profile admin; minimize assignments and require review for consequential actions. |
 | R4 | Host `bash`, skill scripts, custom code, stdio MCP, plugins, browser automation, and coding agents can create arbitrary egress and access service-readable mounts. | Operator; isolate the runtime or leave these capabilities unassigned. |
 | R5 | Public artifact shares are bearer links without automatic expiry. | Publisher/operator; distribute carefully and revoke manually. |
@@ -224,11 +224,11 @@ This is the short route through common CAIQ-style questions:
 | --- | --- |
 | Architecture and trust boundaries | Scope, trust boundaries, and STRIDE sections in this document |
 | Authentication, roles, tenant isolation, and privileged access | STRIDE sections 1 and 2 in this document |
-| Data categories, external transfers, and feature triggers | [Outbound connections](./docs/website/content/docs/outbound-connections.mdx) |
-| Encryption in transit and network exposure | [Deployment hardening](./docs/website/content/docs/deployment-hardening.mdx) |
-| Storage, backup, restore, and deletion boundaries | STRIDE sections 2 and 6 in this document; recovery controls in [Deployment hardening](./docs/website/content/docs/deployment-hardening.mdx) |
+| Data categories, external transfers, and feature triggers | [Features](./docs/FEATURES.md) (connectors, channels, providers) and [Configuration](./docs/CONFIGURATION.md) |
+| Encryption in transit and network exposure | [Deployment](./docs/DEPLOYMENT.md) and [Kubernetes](./deployment/k8s/README.md) |
+| Storage, backup, restore, and deletion boundaries | STRIDE sections 2 and 6 in this document; recovery controls in [Deployment](./docs/DEPLOYMENT.md#backups) |
 | Logging, auditability, and error reporting | STRIDE sections 1 and 6 in this document |
-| Secure configuration and operational verification | [Deployment hardening](./docs/website/content/docs/deployment-hardening.mdx) |
+| Secure configuration and operational verification | [Deployment](./docs/DEPLOYMENT.md) and [Kubernetes](./deployment/k8s/README.md) |
 | Vulnerability disclosure, response commitments, DPA, and subprocessor policy | [#1118](https://github.com/ahmadrosid/airin/issues/1118) |
 
 ## Maintenance rule

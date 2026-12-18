@@ -80,5 +80,5 @@ the server writes a random `tc_local_...` token to
 2. Add it to [`.env.example`](../.env.example) in its group, commented out, with
    a one-line comment and the default.
 3. If a container needs it by default, add it to the `environment:` list in
-   `docker-compose.yaml` (commented when optional) and to the docs site
-   ([`website/content/docs/docker.mdx`](website/content/docs/docker.mdx)).
+   `docker-compose.yaml` (commented when optional), and to
+   `deployment/k8s/<env>/deployment.yaml` when Kubernetes needs it.

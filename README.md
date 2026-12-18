@@ -130,7 +130,7 @@ Other ways to run it locally:
 | `make dev` | Dashboard with hot reload (and the API) | http://localhost:3003 |
 | `make dev-server` | API alone | http://localhost:4310 (API docs at `/docs`) |
 | `make container` | The production image built from this checkout | http://localhost:4310 |
-| `make up` / `make down` | Docker Compose with backups and the updater | http://localhost:4310 |
+| `make up` / `make down` | Docker Compose (built from this checkout) with backups | http://localhost:4310 |
 
 `make help` lists every target.
 
@@ -140,7 +140,7 @@ Other ways to run it locally:
 | --- | --- | --- |
 | Staging | Push to `staging` → `.github/workflows/deploy-staging.yml` → `deployment/k8s/stg` | [Kubernetes](deployment/k8s/README.md) |
 | Production | Push to `main` → `.github/workflows/deploy-production.yml` → `deployment/k8s/prd` | [Kubernetes](deployment/k8s/README.md) |
-| One server | Docker Compose built from this checkout (`make up`), with daily encrypted backups. The root `docker-compose.yaml` pulls the upstream image instead | [Deployment](docs/DEPLOYMENT.md#server-with-docker-compose) |
+| One server | Docker Compose built from this checkout (`deployment/compose.sh server up -d --build`), with daily encrypted backups | [Deployment](docs/DEPLOYMENT.md#server-with-docker-compose) |
 | Host without Docker | Bun + PM2 | [Deployment](docs/DEPLOYMENT.md#bare-host-with-pm2) |
 
 Kubernetes runs **one replica** with the `Recreate` strategy, because the database is SQLite on a ReadWriteOnce volume. Secrets come from Vault. A deploy runs only when the repository variable `DEPLOY_RUNNER` is set, and automatically on push only when `AUTO_DEPLOY_STAGING` / `AUTO_DEPLOY_PRODUCTION` is `true`; otherwise use **Run workflow**.
@@ -211,7 +211,7 @@ Soul files, org `MEMORY.md`, custom tools, uploads and channel sessions are file
 
 - [Features](docs/FEATURES.md): what each feature does, its limits and where its code is
 - [Documentation index](docs/README.md)
-- [Architecture](ARCHITECTURE.md), [Glossary](GLOSSARY.md), [Threat model](THREAT_MODEL.md), [Security policy](SECURITY.md)
+- [Architecture](ARCHITECTURE.md), [Glossary](GLOSSARY.md), [Threat model](THREAT_MODEL.md)
 - [Configuration](docs/CONFIGURATION.md) and [Deployment](docs/DEPLOYMENT.md)
 - [Kubernetes](deployment/k8s/README.md)
 - [Plugin authoring](docs/plugins.md)

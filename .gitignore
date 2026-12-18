@@ -22,10 +22,6 @@ data/logs/*
 !.agents/skills/eli5/**
 !.agents/skills/verify-bs/
 !.agents/skills/verify-bs/**
-!.agents/skills/record-demo/
-!.agents/skills/record-demo/**
-!.agents/skills/release/
-!.agents/skills/release/**
 apps/data/*
 .cursor/
 docs/plans/*

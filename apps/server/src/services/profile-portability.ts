@@ -63,31 +63,25 @@ interface McpServerResolutionOptions {
 }
 
 /**
- * MCP servers are install-wide: only a platform admin can create one, and the
- * only other route that reaches a server is the platform-admin-only profile
- * assignment endpoint. So "already assigned to a profile in this org" is the
- * platform admin's explicit grant to that organization.
- *
- * Anything running with org-admin rights — profile-pack import above all — must
- * resolve MCP names through this policy instead of the unscoped name lookup,
- * otherwise a pack can name any install-wide server and hand the importing org
- * its headers, OAuth grant, stdio command, and cached tools.
+ * MCP servers are install-wide: only a platform admin creates one or assigns
+ * one to a profile. Pack import follows that: a platform admin's import
+ * attaches the named servers, anyone else's attaches none (the names are
+ * listed as skipped), so a pack cannot hand an agent a server's headers,
+ * OAuth grant, stdio command or cached tools.
  */
-async function findMcpServerForOrg(
+async function findMcpServerForImport(
   db: DatabaseAdapter,
-  orgId: string,
   name: string,
   options: McpServerResolutionOptions = {}
 ): Promise<StoredMcpServerRecord | null> {
-  const server = await db.getMcpServerByName(name);
-
-  if (!server || options.isPlatformAdmin) {
-    return server;
+  // Assigning an MCP server to a profile is a platform-admin action (the MCP
+  // assign route), so a pack import by anyone else attaches none: it would
+  // hand an org member's agent another agent's headers and OAuth grant.
+  if (!options.isPlatformAdmin) {
+    return null;
   }
 
-  const profiles = await db.listProfilesForMcpServer(server.id);
-
-  return profiles.some((profile) => profile.orgId === orgId) ? server : null;
+  return db.getMcpServerByName(name);
 }
 
 export const PROFILE_PACK_KIND = "airin-profile-export" as const;
@@ -349,7 +343,7 @@ export async function previewProfilePackImport(
     await eachNamedOrSkip(
       manifest.meta.mcpServerNames,
       (name) =>
-        findMcpServerForOrg(db, orgId, name, {
+        findMcpServerForImport(db, name, {
           isPlatformAdmin: options.isPlatformAdmin,
         }),
       skippedAssignments,
@@ -494,7 +488,7 @@ export async function importProfilePack(
       await eachNamedOrSkip(
         manifest.meta.mcpServerNames,
         (serverName) =>
-          findMcpServerForOrg(db, orgId, serverName, {
+          findMcpServerForImport(db, serverName, {
             isPlatformAdmin: options.isPlatformAdmin,
           }),
         skippedAssignments,

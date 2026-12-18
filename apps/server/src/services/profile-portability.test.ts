@@ -1220,7 +1220,7 @@ describe("profile portability", () => {
     ).toBe(true);
   });
 
-  test("pack import only attaches MCP servers granted to the importing org", async () => {
+  test("pack import attaches MCP servers only for a platform admin", async () => {
     const { db, service } = await setup();
 
     const { profile } = await service.createProfile(ORG, {
@@ -1288,11 +1288,11 @@ describe("profile portability", () => {
       name: "Granted Bot",
     });
 
-    expect(
-      (await db.listMcpServersForProfile(grantedImport.profileId)).map(
-        (server) => server.id
-      )
-    ).toEqual(["mcp_prod"]);
+    // A server granted to the org still is not attached by a non-admin import:
+    // assigning MCP servers is a platform-admin action.
+    expect(await db.listMcpServersForProfile(grantedImport.profileId)).toEqual(
+      []
+    );
   });
 
   test("guards: Airin, confirm, preview-only, and kind mismatch", async () => {

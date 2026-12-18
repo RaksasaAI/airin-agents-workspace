@@ -3,6 +3,7 @@ import type { ListTimezonesResponse } from "@airin/core/contract";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { LocaleProvider } from "@/context/locale-context";
 import { client } from "@/lib/client";
 import { TimezoneSettingsRow } from "@/pages/SettingsPage";
 
@@ -74,7 +75,9 @@ test("a failed timezone save shows the error and the saved timezone again", asyn
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <TimezoneSettingsRow />
+        <LocaleProvider>
+          <TimezoneSettingsRow />
+        </LocaleProvider>
       </QueryClientProvider>
     );
   });

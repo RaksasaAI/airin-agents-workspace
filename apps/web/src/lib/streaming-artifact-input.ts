@@ -4,9 +4,9 @@ const ARTIFACT_META_SUFFIX = ".airin-meta.json";
 
 /**
  * Shortest distinctive prefix of the meta suffix we reject while the path is
- * still streaming (e.g. `report.md.nak` before `.airin-meta.json` completes).
+ * still streaming (e.g. `report.md.air` before `.airin-meta.json` completes).
  */
-const ARTIFACT_META_PREFIX = ".nak";
+const ARTIFACT_META_PREFIX = ".air";
 
 const ARTIFACT_WRITE_TOOLS = new Set([
   "save_artifact",
@@ -35,7 +35,7 @@ function isArtifactMetaRelativePath(relativePath: string): boolean {
     return true;
   }
 
-  // While path is still streaming, reject prefixes like `.nak` / `.airin-m`.
+  // While path is still streaming, reject prefixes like `.air` / `.airin-m`.
   for (
     let length = ARTIFACT_META_PREFIX.length;
     length < ARTIFACT_META_SUFFIX.length;

@@ -9,6 +9,7 @@ import {
   AuthContext,
   type AuthContextValue,
 } from "@/context/auth-context-shared";
+import { UiModeProvider } from "@/context/ui-mode-context";
 import { ALL_ATTACHMENT_ACCEPT } from "@/lib/chat-images";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -65,25 +66,27 @@ async function mount(
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <AuthContext.Provider value={auth}>
-            <PromptInputProvider>
-              <ChatComposer
-                busy={false}
-                canStop={false}
-                chatStatus="ready"
-                currentModelSelection={null}
-                disabled={disabled}
-                error={null}
-                onModelChange={() => undefined}
-                onSubmit={() => undefined}
-                profileId="agent-a"
-                providerModelGroups={[]}
-                renderModelLabel={() => null}
-              />
-            </PromptInputProvider>
-          </AuthContext.Provider>
-        </MemoryRouter>
+        <UiModeProvider>
+          <MemoryRouter>
+            <AuthContext.Provider value={auth}>
+              <PromptInputProvider>
+                <ChatComposer
+                  busy={false}
+                  canStop={false}
+                  chatStatus="ready"
+                  currentModelSelection={null}
+                  disabled={disabled}
+                  error={null}
+                  onModelChange={() => undefined}
+                  onSubmit={() => undefined}
+                  profileId="agent-a"
+                  providerModelGroups={[]}
+                  renderModelLabel={() => null}
+                />
+              </PromptInputProvider>
+            </AuthContext.Provider>
+          </MemoryRouter>
+        </UiModeProvider>
       </QueryClientProvider>
     );
   });

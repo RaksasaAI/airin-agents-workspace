@@ -9,6 +9,7 @@ import {
   AuthContext,
   type AuthContextValue,
 } from "@/context/auth-context-shared";
+import { UiModeProvider } from "@/context/ui-mode-context";
 import { client } from "@/lib/client";
 
 test("platform admin finds and opens an agent in another organization", async () => {
@@ -143,8 +144,10 @@ test("platform admin finds and opens an agent in another organization", async ()
         <QueryClientProvider client={queryClient}>
           <AuthContext.Provider value={auth}>
             <MemoryRouter initialEntries={["/chat"]}>
-              <CommandPalette />
-              <LocationProbe />
+              <UiModeProvider>
+                <CommandPalette />
+                <LocationProbe />
+              </UiModeProvider>
             </MemoryRouter>
           </AuthContext.Provider>
         </QueryClientProvider>

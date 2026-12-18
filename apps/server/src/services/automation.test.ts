@@ -2764,6 +2764,41 @@ describe("webhook automations", () => {
     expect(await service.listRuns(automation.id)).toHaveLength(1);
   });
 
+  test("a signed body replayed under a new delivery id starts no run", async () => {
+    const { automation, service } = await createWebhookFixture();
+
+    // SAFETY: This test double supplies only the fields exercised by this test.
+    const runner = new AutomationRunner(service, {
+      runAutomationPrompt: async () => "Reviewed",
+    } as never);
+
+    const body = '{"action":"opened","number":7}';
+
+    await runner.startFromWebhook(automation, {
+      deliveryId: "delivery-1",
+      payload: body,
+    });
+    await waitUntilIdle(runner, automation.id);
+
+    // GitHub signs only the body, so a captured request still verifies.
+    const replayed = await runner.startFromWebhook(automation, {
+      deliveryId: "delivery-forged",
+      payload: body,
+    });
+
+    expect("skipped" in replayed && replayed.skipped).toBe(true);
+
+    // The forged id was not used up, and a new event still runs.
+    const next = await runner.startFromWebhook(automation, {
+      deliveryId: "delivery-forged",
+      payload: '{"action":"closed","number":7}',
+    });
+
+    expect("runId" in next).toBe(true);
+    await waitUntilIdle(runner, automation.id);
+    expect(await service.listRuns(automation.id)).toHaveLength(2);
+  });
+
   test("skips while a run is active without using up the delivery id", async () => {
     const { automation, service } = await createWebhookFixture();
     const release = Promise.withResolvers<string>();
@@ -2780,7 +2815,7 @@ describe("webhook automations", () => {
 
     const busy = await runner.startFromWebhook(automation, {
       deliveryId: "delivery-2",
-      payload: "{}",
+      payload: '{"event":2}',
     });
 
     expect("skipped" in busy && busy.skipped).toBe(true);
@@ -2790,7 +2825,7 @@ describe("webhook automations", () => {
 
     const retried = await runner.startFromWebhook(automation, {
       deliveryId: "delivery-2",
-      payload: "{}",
+      payload: '{"event":2}',
     });
 
     expect("runId" in retried).toBe(true);

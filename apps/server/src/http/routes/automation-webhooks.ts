@@ -191,7 +191,13 @@ export function registerAutomationWebhookRoutes(
 
     const deliveryId = c.req.header("x-github-delivery")?.trim();
 
-    if (!deliveryId || deliveryId.length > WEBHOOK_MAX_DELIVERY_ID_LENGTH) {
+    // "body-sha256:" keys are the runner's own replay claims (see
+    // webhookClaimKeys); a caller may not pre-claim one.
+    if (
+      !deliveryId ||
+      deliveryId.length > WEBHOOK_MAX_DELIVERY_ID_LENGTH ||
+      deliveryId.startsWith("body-sha256:")
+    ) {
       return errorResponse("X-GitHub-Delivery header is required.", 400);
     }
 

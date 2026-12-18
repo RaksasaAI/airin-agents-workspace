@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   type ChatMessage,
   formatAutomationRunError,
@@ -19,6 +20,18 @@ interface BegunRun {
 interface WebhookDelivery {
   deliveryId: string;
   payload: string;
+}
+
+/**
+ * GitHub signs the body, not the X-GitHub-Delivery header, so a captured
+ * request replayed with a new delivery id still verifies. The body's digest
+ * is claimed too: the same signed body runs once per replay window. GitHub's
+ * own redelivery repeats both, and real events always differ in their body.
+ */
+function webhookClaimKeys(webhook: WebhookDelivery): string[] {
+  const digest = createHash("sha256").update(webhook.payload).digest("hex");
+
+  return [webhook.deliveryId, `body-sha256:${digest}`];
 }
 
 /** Appends a webhook body as fenced data; `<` is escaped so it cannot close the fence. */
@@ -109,13 +122,9 @@ export class AutomationRunner {
       }
 
       // Claimed only after the skips above, so a redelivery can still run later.
-      if (
-        webhook &&
-        !(await this.automationService.claimWebhookDelivery(
-          automationId,
-          webhook.deliveryId
-        ))
-      ) {
+      const claims = webhook ? webhookClaimKeys(webhook) : [];
+
+      if (!(await this.claimWebhookDelivery(automationId, claims))) {
         return { error: "Duplicate webhook delivery.", skipped: true };
       }
 
@@ -135,12 +144,7 @@ export class AutomationRunner {
         );
       } catch (error) {
         // Free the claim so a redelivery is not refused for the replay window.
-        if (webhook) {
-          await this.automationService.releaseWebhookDelivery(
-            automationId,
-            webhook.deliveryId
-          );
-        }
+        await this.releaseWebhookDelivery(automationId, claims);
 
         throw error;
       }
@@ -152,6 +156,37 @@ export class AutomationRunner {
       if (!begun) {
         this.running.delete(automationId);
       }
+    }
+  }
+
+  /** Claims every key, or none: a key already taken frees the ones before it. */
+  private async claimWebhookDelivery(
+    automationId: string,
+    keys: string[]
+  ): Promise<boolean> {
+    const claimed: string[] = [];
+
+    for (const key of keys) {
+      if (
+        !(await this.automationService.claimWebhookDelivery(automationId, key))
+      ) {
+        await this.releaseWebhookDelivery(automationId, claimed);
+
+        return false;
+      }
+
+      claimed.push(key);
+    }
+
+    return true;
+  }
+
+  private async releaseWebhookDelivery(
+    automationId: string,
+    keys: string[]
+  ): Promise<void> {
+    for (const key of keys) {
+      await this.automationService.releaseWebhookDelivery(automationId, key);
     }
   }
 

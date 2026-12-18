@@ -511,6 +511,14 @@ export interface StoredMfaBackupCode {
   userId: string;
 }
 
+/** Failed second-factor attempts of one account (per-account lockout). */
+export interface StoredMfaFailureState {
+  failureCount: number;
+  lastFailureAt: string;
+  lockedUntil: string | null;
+  userId: string;
+}
+
 export interface StoredPasskeyRecord {
   counter: number;
   createdAt: string;
@@ -1102,6 +1110,8 @@ export interface DatabaseAdapter {
   deleteMcpServer(id: string): Promise<boolean>;
   deleteMessagesForSession(sessionId: string): Promise<void>;
   deleteMfaBackupCodes(userId: string): Promise<void>;
+  /** Forget the failed second-factor attempts of an account. */
+  deleteMfaFailureState(userId: string): Promise<void>;
   deleteNotificationDestination(id: string): Promise<boolean>;
   deleteOrganization(id: string): Promise<boolean>;
   deleteOrgMember(orgId: string, userId: string): Promise<boolean>;
@@ -1214,6 +1224,7 @@ export interface DatabaseAdapter {
   ): Promise<StoredManagedSecret | null>;
   getMcpServer(id: string): Promise<StoredMcpServerRecord | null>;
   getMcpServerByName(name: string): Promise<StoredMcpServerRecord | null>;
+  getMfaFailureState(userId: string): Promise<StoredMfaFailureState | null>;
   getNotificationDestination(
     id: string
   ): Promise<StoredNotificationDestinationRecord | null>;
@@ -1689,6 +1700,8 @@ export interface DatabaseAdapter {
     id: string,
     revokedAt: string
   ): Promise<boolean>;
+  /** Insert or replace the failed second-factor attempts of an account. */
+  saveMfaFailureState(record: StoredMfaFailureState): Promise<void>;
   setFilePinned(
     orgId: string,
     userId: string,

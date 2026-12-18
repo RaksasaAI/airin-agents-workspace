@@ -405,6 +405,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS user_mfa_backup_codes_hash_unique
 CREATE INDEX IF NOT EXISTS user_mfa_backup_codes_user_idx
   ON user_mfa_backup_codes (user_id, used_at);
 
+-- Failed second-factor attempts per account, for the per-account lockout.
+CREATE TABLE IF NOT EXISTS user_mfa_failures (
+  user_id TEXT PRIMARY KEY NOT NULL,
+  failure_count INTEGER NOT NULL,
+  last_failure_at TEXT NOT NULL,
+  locked_until TEXT,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS user_passkeys (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,

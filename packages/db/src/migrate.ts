@@ -668,6 +668,13 @@ function migrateUsersTable(db: Database): void {
       ON user_mfa_backup_codes (code_hash);
     CREATE INDEX IF NOT EXISTS user_mfa_backup_codes_user_idx
       ON user_mfa_backup_codes (user_id, used_at);
+    CREATE TABLE IF NOT EXISTS user_mfa_failures (
+      user_id TEXT PRIMARY KEY NOT NULL,
+      failure_count INTEGER NOT NULL,
+      last_failure_at TEXT NOT NULL,
+      locked_until TEXT,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    );
   `);
 }
 

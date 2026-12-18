@@ -2732,6 +2732,34 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     WHERE user_id = ?
   `);
 
+  const getMfaFailureStateStmt = db.prepare<
+    {
+      failure_count: number;
+      last_failure_at: string;
+      locked_until: string | null;
+      user_id: string;
+    },
+    SQLQueryBindings[]
+  >(`
+    SELECT user_id, failure_count, last_failure_at, locked_until
+    FROM user_mfa_failures
+    WHERE user_id = ?
+  `);
+
+  const saveMfaFailureStateStmt = db.prepare(`
+    INSERT INTO user_mfa_failures (user_id, failure_count, last_failure_at, locked_until)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET
+      failure_count = excluded.failure_count,
+      last_failure_at = excluded.last_failure_at,
+      locked_until = excluded.locked_until
+  `);
+
+  const deleteMfaFailureStateStmt = db.prepare(`
+    DELETE FROM user_mfa_failures
+    WHERE user_id = ?
+  `);
+
   const createPasskeyStmt = db.prepare(`
     INSERT INTO user_passkeys (
       id, user_id, credential_id, public_key, counter, transports, name, created_at
@@ -5370,6 +5398,9 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     async deleteMfaBackupCodes(userId) {
       deleteMfaBackupCodesStmt.run(userId);
     },
+    async deleteMfaFailureState(userId) {
+      deleteMfaFailureStateStmt.run(userId);
+    },
 
     async deleteNotificationDestination(id) {
       const result = deleteNotificationDestinationStmt.run(id);
@@ -5642,6 +5673,18 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       const row = getMcpServerByNameStmt.get(name);
 
       return row ? await toMcpServerRecord(row) : null;
+    },
+    async getMfaFailureState(userId) {
+      const row = getMfaFailureStateStmt.get(userId);
+
+      return row
+        ? {
+            failureCount: row.failure_count,
+            lastFailureAt: row.last_failure_at,
+            lockedUntil: row.locked_until,
+            userId: row.user_id,
+          }
+        : null;
     },
 
     async getNotificationDestination(id) {
@@ -6736,6 +6779,14 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
 
     async revokeOrgInvite(orgId, id, revokedAt) {
       return revokeOrgInviteStmt.run(revokedAt, id, orgId).changes > 0;
+    },
+    async saveMfaFailureState(record) {
+      saveMfaFailureStateStmt.run(
+        record.userId,
+        record.failureCount,
+        record.lastFailureAt,
+        record.lockedUntil
+      );
     },
     async setFilePinned(orgId, userId, profileId, path, pinned) {
       if (pinned) {

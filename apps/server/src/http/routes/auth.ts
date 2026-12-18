@@ -48,6 +48,7 @@ import {
   generateTotpSecret,
   hashBackupCode,
 } from "../../services/mfa-crypto";
+import { createMfaLockout } from "../../services/mfa-lockout";
 import type { ServerOptions } from "../context";
 import {
   requirePlatformAdmin,
@@ -101,6 +102,8 @@ function resolveWebAuthnContext(request: Request) {
 
 export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
   const { authService, databaseAdapter, orgService } = options;
+  // Per-account cap on second-factor guessing; the per-IP limit stays too.
+  const mfaLockout = databaseAdapter ? createMfaLockout(databaseAdapter) : null;
 
   const issueBackupCodes = async (
     userId: string,
@@ -810,6 +813,12 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
     const passkeys = await databaseAdapter.listPasskeys(user.id);
 
+    // Checked before any factor is verified, so a right code is refused too
+    // while the account is locked.
+    if (passkeyLogin || user.mfaEnabled || passkeys.length > 0) {
+      await mfaLockout?.assertNotLocked(user.id);
+    }
+
     if (passkeyLogin) {
       const stored = body.passkey
         ? await databaseAdapter.getPasskey(user.id, body.passkey.id)
@@ -894,11 +903,21 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       }
     }
 
-    if (
-      !passkeyLogin &&
-      (passkeys.length > 0 || user.mfaEnabled) &&
-      !validMfa
-    ) {
+    const mfaRequired =
+      !passkeyLogin && (passkeys.length > 0 || user.mfaEnabled);
+
+    // Only a submitted code counts as a failure, not the first step that asks
+    // for one. Passkey-only login is not counted: it needs no password, so
+    // counting it would let anyone lock an account out.
+    if (mfaRequired && !validMfa && (body.mfaCode || body.backupCode)) {
+      await mfaLockout?.recordFailure(user.id);
+    }
+
+    if (passkeyLogin || validMfa) {
+      await mfaLockout?.recordSuccess(user.id);
+    }
+
+    if (mfaRequired && !validMfa) {
       return errorResponse(
         body.backupCode
           ? "Backup code is invalid or has already been used."
@@ -941,6 +960,14 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
     const passkeys = await databaseAdapter.listPasskeys(user.id);
     let authorized = false;
+
+    const attempted = Boolean(
+      (body.passkey && body.passkeyChallenge) || body.mfaCode
+    );
+
+    if (attempted) {
+      await mfaLockout?.assertNotLocked(user.id);
+    }
 
     if (body.passkey && body.passkeyChallenge && passkeys.length > 0) {
       const stored = await databaseAdapter.getPasskey(user.id, body.passkey.id);
@@ -996,6 +1023,12 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       } catch {
         authorized = false;
       }
+    }
+
+    if (authorized) {
+      await mfaLockout?.recordSuccess(user.id);
+    } else if (attempted) {
+      await mfaLockout?.recordFailure(user.id);
     }
 
     return authorized;
@@ -1325,6 +1358,10 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
     const user = await databaseAdapter.getUserById(auth.user.id);
     let authorized = false;
 
+    if (user) {
+      await mfaLockout?.assertNotLocked(user.id);
+    }
+
     if (body.backupCode && user) {
       authorized = await databaseAdapter.consumeMfaBackupCode(
         user.id,
@@ -1372,15 +1409,22 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
             }
           }
         } catch (error) {
+          await mfaLockout?.recordFailure(user.id);
+
           return passkeyVerificationErrorResponse(error, 401);
         }
       }
     }
 
     if (!authorized) {
+      if (user) {
+        await mfaLockout?.recordFailure(user.id);
+      }
+
       return errorResponse("Reauthentication required.", 401);
     }
 
+    await mfaLockout?.recordSuccess(auth.user.id);
     await databaseAdapter.deletePasskeys(auth.user.id);
     await clearBackupCodesIfNoFactors(auth.user.id);
 
@@ -1597,6 +1641,7 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       return errorResponse("MFA is not enabled.", 400);
     }
 
+    await mfaLockout?.assertNotLocked(user.id);
     let valid = false;
 
     if (body.backupCode) {
@@ -1621,6 +1666,8 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
     }
 
     if (!valid) {
+      await mfaLockout?.recordFailure(user.id);
+
       return errorResponse(
         body.backupCode
           ? "Backup code is invalid or has already been used."
@@ -1628,6 +1675,8 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
         401
       );
     }
+
+    await mfaLockout?.recordSuccess(user.id);
 
     await databaseAdapter.updateUserMfa(
       user.id,

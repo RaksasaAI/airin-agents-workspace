@@ -15,11 +15,25 @@ import { toast } from "@airin/ui/toast";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { MfaCodeInput } from "@/components/MfaCodeInput";
+import { AddPasskeyControl } from "@/components/settings/AddPasskeyControl";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
 import { createPasskey, getPasskey } from "@/lib/passkey";
 
 type BackupCodeMethod = "mfa" | "passkey";
+
+/** Asks for an enrolled passkey, to prove it before adding an authenticator. */
+async function passkeyProof(): Promise<{
+  passkey: PasskeyCredentialResponse;
+  passkeyChallenge: string;
+}> {
+  const options = await client.getPasskeyLoginOptions();
+
+  return {
+    passkey: await getPasskey(options.options),
+    passkeyChallenge: options.challenge,
+  };
+}
 
 type MfaUser = ReturnType<typeof useAuth>["user"];
 
@@ -35,7 +49,7 @@ function MfaSettingsContent({
     setDisablePasskeyBackupCode: (value: string) => void;
     setDisablePasskeyDialogOpen: (value: boolean) => void;
     setError: (value: string | null) => void;
-    startPasskey: () => void;
+    startPasskey: (proof?: { mfaCode: string }) => Promise<boolean>;
     startTotp: () => void;
     verifyTotp: () => void;
   };
@@ -105,9 +119,11 @@ function MfaSettingsContent({
                 Disable passkey
               </Button>
             ) : (
-              <Button disabled={busy} onClick={startPasskey} type="button">
-                Add passkey
-              </Button>
+              <AddPasskeyControl
+                busy={busy}
+                needsCode={Boolean(user?.mfaEnabled)}
+                onStart={startPasskey}
+              />
             )}
           </div>
         </div>
@@ -716,12 +732,13 @@ export function MfaSettingsCard() {
     }
   }
 
-  async function startPasskey() {
+  async function startPasskey(proof?: { mfaCode: string }): Promise<boolean> {
     setBusy(true);
     setError(null);
 
     try {
-      const result = await client.startPasskey();
+      // An account that already has a second factor proves it first.
+      const result = await client.startPasskey(proof);
       const credential = await createPasskey(result.options);
 
       const verification = await client.verifyPasskey(
@@ -739,8 +756,12 @@ export function MfaSettingsCard() {
           ? "Passkey enabled. Save these backup codes now."
           : "Passkey enabled. Existing backup codes were kept."
       );
+
+      return true;
     } catch (err) {
       setError(formatError(err));
+
+      return false;
     } finally {
       setBusy(false);
     }
@@ -796,7 +817,10 @@ export function MfaSettingsCard() {
     setError(null);
 
     try {
-      const result = await client.startTotp();
+      const result = await client.startTotp(
+        user?.passkeyEnabled ? await passkeyProof() : undefined
+      );
+
       setTotpUri(result.uri);
       setBackupCodes([]);
     } catch (err) {

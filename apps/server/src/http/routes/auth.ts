@@ -21,7 +21,7 @@ import {
   type UpdateAuthProfileRequest,
 } from "@airin/core";
 import { DEMO_LOGIN_EMAIL, DEMO_LOGIN_HOST } from "@airin/core/demo-login";
-import { ORG_ROLES } from "@airin/db";
+import { ORG_ROLES, type StoredUserRecord } from "@airin/db";
 import { createRoute, z } from "@hono/zod-openapi";
 import type {
   AuthenticationResponseJSON,
@@ -65,6 +65,13 @@ import {
   readJson,
 } from "../shared";
 import type { HonoApp } from "../types";
+
+/** One existing second factor, sent to re-authenticate a sensitive change. */
+interface SecondFactorProof {
+  mfaCode?: string;
+  passkey?: PasskeyCredentialResponse;
+  passkeyChallenge?: string;
+}
 
 /**
  * A real bcrypt hash at the cost the app uses, kept only so a login for an
@@ -882,36 +889,19 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
     return json<AuthUserResponse>(authBody, 200, response.headers);
   });
-  app.post("/v1/auth/mfa/backup-codes", async (c) => {
-    if (!(authService && databaseAdapter)) {
-      return errorResponse("Authentication not configured", 500);
-    }
 
-    const auth = getRequestAuth(c);
-
-    if (!auth.user) {
-      return errorResponse("Authentication required", 401);
-    }
-
-    assertBrowserCsrf(c.req.raw, auth, authService);
-
-    const body = await readJson<{
-      mfaCode?: string;
-      passkey?: PasskeyCredentialResponse;
-      passkeyChallenge?: string;
-    }>(
-      c.req.raw,
-      z.object({
-        mfaCode: z.string().trim().min(6).max(8).optional(),
-        passkey: passkeyCredentialSchema.optional(),
-        passkeyChallenge: z.string().optional(),
-      })
-    );
-
-    const user = await databaseAdapter.getUserById(auth.user.id);
-
-    if (!user) {
-      return errorResponse("Authentication required", 401);
+  /**
+   * Proves the caller holds one of the account's existing second factors: a
+   * passkey assertion or a current TOTP code. Used before an action that a
+   * stolen session alone must not take.
+   */
+  async function verifySecondFactor(
+    request: Request,
+    user: StoredUserRecord,
+    body: SecondFactorProof
+  ): Promise<boolean> {
+    if (!databaseAdapter) {
+      return false;
     }
 
     const passkeys = await databaseAdapter.listPasskeys(user.id);
@@ -922,7 +912,7 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
       if (stored) {
         try {
-          const { origin, rpID } = resolveWebAuthnContext(c.req.raw);
+          const { origin, rpID } = resolveWebAuthnContext(request);
 
           const verification = await verifyAuthenticationResponse({
             credential: {
@@ -972,6 +962,68 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
         authorized = false;
       }
     }
+
+    return authorized;
+  }
+
+  const secondFactorProofSchema = z.object({
+    mfaCode: z.string().trim().min(6).max(8).optional(),
+    passkey: passkeyCredentialSchema.optional(),
+    passkeyChallenge: z.string().optional(),
+  });
+
+  /** An optional JSON body; an empty body proves nothing. */
+  async function readSecondFactorProof(
+    request: Request
+  ): Promise<SecondFactorProof> {
+    const text = await request.clone().text();
+
+    return text.trim()
+      ? await readJson<SecondFactorProof>(request, secondFactorProofSchema)
+      : {};
+  }
+
+  /** Whether the account already has a second factor to protect. */
+  async function hasSecondFactor(user: StoredUserRecord): Promise<boolean> {
+    return (
+      Boolean(user.mfaEnabled) ||
+      ((await databaseAdapter?.listPasskeys(user.id)) ?? []).length > 0
+    );
+  }
+
+  app.post("/v1/auth/mfa/backup-codes", async (c) => {
+    if (!(authService && databaseAdapter)) {
+      return errorResponse("Authentication not configured", 500);
+    }
+
+    const auth = getRequestAuth(c);
+
+    if (!auth.user) {
+      return errorResponse("Authentication required", 401);
+    }
+
+    assertBrowserCsrf(c.req.raw, auth, authService);
+
+    const body = await readJson<{
+      mfaCode?: string;
+      passkey?: PasskeyCredentialResponse;
+      passkeyChallenge?: string;
+    }>(
+      c.req.raw,
+      z.object({
+        mfaCode: z.string().trim().min(6).max(8).optional(),
+        passkey: passkeyCredentialSchema.optional(),
+        passkeyChallenge: z.string().optional(),
+      })
+    );
+
+    const user = await databaseAdapter.getUserById(auth.user.id);
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
+    const authorized = await verifySecondFactor(c.req.raw, user, body);
 
     if (!authorized) {
       return errorResponse("Reauthentication required.", 401);
@@ -1082,6 +1134,19 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
     if (!policy.enabled) {
       return errorResponse("MFA is not enabled.", 400);
+    }
+
+    // Adding a passkey to an account that already has a second factor needs
+    // that factor, so a stolen session cannot enroll its own passkey.
+    if (
+      (await hasSecondFactor(user)) &&
+      !(await verifySecondFactor(
+        c.req.raw,
+        user,
+        await readSecondFactorProof(c.req.raw)
+      ))
+    ) {
+      return errorResponse("Reauthentication required.", 401);
     }
 
     const { rpID } = resolveWebAuthnContext(c.req.raw);
@@ -1352,6 +1417,33 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
 
     if (!(policy.enabled && policy.keyConfigured)) {
       return errorResponse("MFA is not enabled.", 400);
+    }
+
+    const user = await databaseAdapter.getUserById(auth.user.id);
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
+    // Replacing an active authenticator goes through "disable", which asks
+    // for a code. Otherwise a stolen session could swap in its own secret.
+    if (user.mfaEnabled) {
+      return errorResponse(
+        "An authenticator is already enabled. Disable it first.",
+        409
+      );
+    }
+
+    // With a passkey already enrolled, adding an authenticator needs it.
+    if (
+      (await hasSecondFactor(user)) &&
+      !(await verifySecondFactor(
+        c.req.raw,
+        user,
+        await readSecondFactorProof(c.req.raw)
+      ))
+    ) {
+      return errorResponse("Reauthentication required.", 401);
     }
 
     const secret = generateTotpSecret();

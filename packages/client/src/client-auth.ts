@@ -89,8 +89,13 @@ export class AuthClient extends ChannelsClient {
     });
   }
 
-  async startTotp(): Promise<MfaTotpStartResponse> {
+  /** `proof`: an existing second factor, needed once the account has one. */
+  async startTotp(proof?: {
+    passkey: PasskeyCredentialResponse;
+    passkeyChallenge: string;
+  }): Promise<MfaTotpStartResponse> {
     return this.request<MfaTotpStartResponse>("/v1/auth/mfa/totp/start", {
+      body: proof ? JSON.stringify(proof) : undefined,
       method: "POST",
     });
   }
@@ -106,10 +111,13 @@ export class AuthClient extends ChannelsClient {
     });
   }
 
-  async startPasskey(): Promise<PasskeyRegistrationOptionsResponse> {
+  /** `proof`: an existing second factor, needed once the account has one. */
+  async startPasskey(proof?: {
+    mfaCode: string;
+  }): Promise<PasskeyRegistrationOptionsResponse> {
     return this.request<PasskeyRegistrationOptionsResponse>(
       "/v1/auth/mfa/passkey/start",
-      { method: "POST" }
+      { body: proof ? JSON.stringify(proof) : undefined, method: "POST" }
     );
   }
 

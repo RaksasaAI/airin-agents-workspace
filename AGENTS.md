@@ -2,6 +2,13 @@
 
 Agent platform built to work with your team — not replace them. Multi-tenant monorepo; orgs are flat tenants, each profile has a **soul** (identity, style, instructions, memory).
 
+## Start every session
+
+1. Read this file, then the code map for the area you change (see [Code maps](#code-maps)).
+2. Check the working tree (`git status`): other people and agents edit this checkout. Do not reset, stash or check out over their changes.
+3. `make install` when `bun.lock` changed; `make help` lists every command.
+4. Configuration: [`.env.example`](./.env.example) and [`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md). Deployment: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). Docs index: [`docs/README.md`](./docs/README.md).
+
 ## Strategy
 
 Lean is the line core keeps. Judge every design, review and issue breakdown against it.
@@ -45,6 +52,20 @@ Past reviews found these most often. Check them before you open a PR.
 5. **Reuse first.** Search the repo and SDK for a helper. When you port upstream logic, port every branch.
 6. **Tests fail without the change.** Go through the real entry point, not a mock default.
 
+## Checks before a PR
+
+| Command | What it runs | Gate in CI |
+|---|---|---|
+| `make lint` | `bun run check:ci` (oxlint, ultracite on `docs/website`) | Quality |
+| `make typecheck` | `tsc --noEmit` in `apps/web` | Unit Tests (web build) |
+| `make test` | `bun run test` (server and packages, then `apps/web`) | Unit Tests |
+| `make build` | The Dockerfile build list | Unit Tests |
+| `make compose-check` / `make shellcheck` | Compose files; `deployment/*.sh` | CI |
+| `make check` | lint, typecheck, compose-check, shellcheck | |
+| `make ci` | `check`, then build and test | |
+
+Run `make check` for every change and `make ci` before you ask for review. `make format-check` checks formatting of the whole repository; it is not a CI gate. Changes to `Dockerfile`, `docker-compose.yaml`, `deployment/` or `scripts/*.sh`: also run `make container` and `make smoke`.
+
 ## Dev
 
 - Bun 1.4+: `bun install`, `bun run`, `bun test`
@@ -70,9 +91,26 @@ Prefer role and text locators. Add `data-testid` only when labels collide.
 
 ## Docker
 
-One container: API + web + platform workers. Data at `/airin/data` (`AIRIN_CONFIG_DIR`), dashboard on `4310`. Run and build steps: [README](./README.md). Build from source: `./scripts/docker-build-run.sh`; fresh start: `./scripts/docker-destroy.sh` first.
+One container: API + web + platform workers. Data at `/airin/data` (`AIRIN_CONFIG_DIR`), dashboard on `4310`. Run and build steps: [README](./README.md). Build from source: `make container` (`deployment/local-up.sh up`, which runs `./scripts/docker-build-run.sh`); fresh start: `deployment/local-up.sh destroy --yes` (`./scripts/docker-destroy.sh`) first. Compose: `make up` / `make down` (`deployment/compose.sh`). Keep `docker-compose.yaml` at the root: operators download it and the updater mounts that directory. See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
 
 Runtime deps come from committed lockfiles. To change them, edit the manifest in `.docker/runtime-deps`, run `bun install --lockfile-only --os=linux --cpu='*'`, and commit both files.
+
+## Repo layout
+
+| Path | Content |
+|---|---|
+| `apps/server` | Hono API server, serves the built dashboard on 4310 |
+| `apps/web` | Vite + React dashboard |
+| `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app |
+| `apps/platform/*` | Channel and automation workers (telegram, whatsapp, discord, slack, teams, automation) |
+| `packages/*` | `core`, `agent`, `db`, `client`, `ui`; plugins in `packages/plugins/*` |
+| `deployment/` | `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container), `docker-compose/local.yml` (source-build overlay) |
+| `docker-compose.yaml`, `Dockerfile`, `.docker/` | Server Compose file (stays at the root), image, runtime-deps lockfile |
+| `scripts/` | Docker build/run/destroy/smoke scripts, `airin-updater.sh`, repo tooling |
+| `docs/` | Repository docs ([index](./docs/README.md)); user docs site in `docs/website` |
+| `tools/oxlint` | Custom oxlint rules (`check:anti-slop`) |
+| `.github/workflows` | Quality, Unit Tests, Knip, CI, Docker Publish, Docs, releases |
+| `Makefile`, `.env.example` | Developer commands; environment variable inventory |
 
 ## Packages & server
 

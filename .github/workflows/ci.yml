@@ -1,0 +1,103 @@
+name: CI
+
+# Checks the repository conventions that no other workflow covers: the
+# Makefile, the deployment scripts, the Compose files and a Docker image built
+# from the pull request. Lint and unit tests already run in quality.yml
+# (`bun run check:ci`) and unit-tests.yml (`bun run test` plus the image build
+# list); this workflow does not repeat them. `make ci` runs all of it locally.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .docker/**
+      - docker-compose.yaml
+      - deployment/**
+      - scripts/*.sh
+      - Makefile
+      - package.json
+      - bun.lock
+      - patches/**
+      - .github/workflows/ci.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .docker/**
+      - docker-compose.yaml
+      - deployment/**
+      - scripts/*.sh
+      - Makefile
+      - .github/workflows/ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  conventions:
+    name: Makefile, scripts and Compose files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Makefile parses and lists its targets
+        run: make help
+
+      # ubuntu-latest ships shellcheck, so `make shellcheck` does not skip here.
+      - name: Shell scripts (shellcheck)
+        run: make shellcheck
+
+      - name: Compose files (docker-compose.yaml + local overlay)
+        run: make compose-check
+
+  docker-image:
+    name: Docker image builds and starts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+
+      # Same Dockerfile and default variant as Docker Publish, which runs only
+      # after a merge. Nothing is pushed.
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: airin
+          cache-from: type=gha,scope=ci-amd64
+          cache-to: type=gha,scope=ci-amd64,mode=max
+
+      - name: Document conversion works inside the image
+        run: deployment/local-up.sh smoke airin
+
+      - name: Container starts and answers /health
+        run: |
+          key="$(openssl rand -base64 32)"
+          echo "::add-mask::${key}"
+          docker run -d --name airin -p 4310:4310 -e "AIRIN_SECRETS_KEY=${key}" -v airin-ci-data:/airin/data airin
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4310/health >/dev/null; then
+              echo "Airin answered /health"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs airin
+          exit 1
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f airin || true

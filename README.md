@@ -150,8 +150,12 @@ docker run -d -p 4310:4310 -v airin-data:/airin/data --env-file airin-secrets.en
 **Build from source:**
 
 ```bash
-./scripts/docker-build-run.sh
+./scripts/docker-build-run.sh   # or: make container
 ```
+
+`make help` lists the other developer commands. Deployment details:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); environment variables:
+[.env.example](.env.example).
 
 **Fresh start (destroys data):**
 

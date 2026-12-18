@@ -1,0 +1,9 @@
+# Overlay for `deployment/compose.sh local`: build the airin service from this
+# checkout instead of pulling ghcr.io/ahmadrosid/airin. Paths resolve against
+# the repository root (the directory of docker-compose.yaml).
+services:
+  airin:
+    image: airin:local
+    build:
+      context: .
+      dockerfile: Dockerfile

@@ -6,9 +6,12 @@ BUN ?= bun
 # local: build the image from this checkout; server: the published image.
 COMPOSE_ENV ?= local
 COMPOSE := deployment/compose.sh $(COMPOSE_ENV)
-SHELL_SCRIPTS := deployment/compose.sh deployment/local-up.sh
+SHELL_SCRIPTS := deployment/compose.sh deployment/local-up.sh deployment/k8s/render.sh
+# k8s-check: which environment of deployment/k8s to render, and where.
+K8S_ENV ?= stg
+K8S_OUT ?= .k8s-rendered/$(K8S_ENV)
 
-.PHONY: help install dev dev-server up down restart ps logs container container-down smoke test lint format-check typecheck compose-check shellcheck build check ci
+.PHONY: help install dev dev-server up down restart ps logs container container-down smoke test lint format-check typecheck compose-check k8s-check shellcheck build check ci
 
 help: ## List the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -60,6 +63,9 @@ typecheck: ## Type check apps/web (the step its build runs first)
 compose-check: ## Validate docker-compose.yaml and the local overlay (no secrets read)
 	docker compose -f docker-compose.yaml -f deployment/docker-compose/local.yml config --quiet --no-env-resolution
 
+k8s-check: ## Render deployment/k8s/<K8S_ENV> (stg or prd) with the placeholders of check.env (no cluster, no secrets)
+	set -a && . deployment/k8s/check.env && set +a && deployment/k8s/render.sh $(K8S_ENV) $(K8S_OUT)
+
 shellcheck: ## Lint the deployment shell scripts (skipped when shellcheck is not installed)
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck $(SHELL_SCRIPTS); \
 	else echo "shellcheck not installed: skipped (CI runs it)"; fi
@@ -74,6 +80,6 @@ build: ## Build what the Docker image builds (same list as Dockerfile)
 	$(BUN) run --filter @airin/slack build
 	$(BUN) run --filter @airin/teams build
 
-check: lint typecheck compose-check shellcheck ## Quick checks: lint, types, compose files, shell scripts
+check: lint typecheck compose-check k8s-check shellcheck ## Quick checks: lint, types, compose files, k8s manifests, shell scripts
 
 ci: check build test ## Everything CI gates: quick checks, image build list, unit tests

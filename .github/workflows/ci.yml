@@ -1,8 +1,8 @@
 name: CI
 
 # Checks the repository conventions that no other workflow covers: the
-# Makefile, the deployment scripts, the Compose files and a Docker image built
-# from the pull request. Lint and unit tests already run in quality.yml
+# Makefile, the deployment scripts, the Compose files, the Kubernetes manifests
+# and a Docker image built from the pull request. Lint and unit tests already run in quality.yml
 # (`bun run check:ci`) and unit-tests.yml (`bun run test` plus the image build
 # list); this workflow does not repeat them. `make ci` runs all of it locally.
 on:
@@ -19,6 +19,7 @@ on:
       - bun.lock
       - patches/**
       - .github/workflows/ci.yml
+      - .github/workflows/deploy*.yml
   push:
     branches: [main]
     paths:
@@ -30,6 +31,7 @@ on:
       - scripts/*.sh
       - Makefile
       - .github/workflows/ci.yml
+      - .github/workflows/deploy*.yml
 
 permissions:
   contents: read
@@ -56,6 +58,14 @@ jobs:
 
       - name: Compose files (docker-compose.yaml + local overlay)
         run: make compose-check
+
+      # Renders deployment/k8s/stg and prd with the placeholders of check.env
+      # (no cluster, no secrets) and parses every rendered document.
+      - name: Kubernetes manifests (staging and production)
+        run: |
+          make k8s-check K8S_ENV=stg K8S_OUT="$RUNNER_TEMP/k8s/stg"
+          make k8s-check K8S_ENV=prd K8S_OUT="$RUNNER_TEMP/k8s/prd"
+          yq eval-all 'select(.kind == null) | error("document without kind")' "$RUNNER_TEMP"/k8s/*/*.yaml > /dev/null
 
   docker-image:
     name: Docker image builds and starts

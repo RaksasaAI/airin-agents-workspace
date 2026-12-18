@@ -33,6 +33,7 @@ Contents:
 | **Local Compose** | Testing the Compose file, backups and the updater with a source build | `make up` (`deployment/compose.sh local up -d --build`) |
 | **Server Compose** | Production on one host, pinned release, daily backups | `deployment/compose.sh server up -d`, or plain `docker compose up -d` beside the downloaded file |
 | **PM2** | A host without Docker | [Bare host with PM2](#bare-host-with-pm2) |
+| **Kubernetes** | Staging and production on the RKE2 cluster, deployed from GitHub Actions | [deployment/k8s/README.md](../deployment/k8s/README.md) |
 | **Managed** | No server to run | [Airin Cloud](https://getairin.cloud/) |
 
 ## Requirements
@@ -202,4 +203,6 @@ update, `bun run build` again and `pm2 restart airin`. The data root is
 | [`scripts/airin-updater.sh`](../scripts/airin-updater.sh) | The Compose `updater` service (shipped inside the image) |
 | [`ecosystem.config.cjs.example`](../ecosystem.config.cjs.example) | PM2 |
 | [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml) | Publishes images on push to `main` and `v*` tags |
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds and starts the image on pull requests that touch these files |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds and starts the image and renders the Kubernetes manifests on pull requests that touch these files |
+| [`deployment/k8s/`](../deployment/k8s) | Kubernetes manifests (`stg/`, `prd/`), `render.sh`, `make k8s-check` |
+| [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Builds into the internal registry and rolls out `deployment/k8s/<env>`; called by `deploy-staging.yml` (push to `staging`) and `deploy-production.yml` (push to `main`), both gated by repository variables |

@@ -1,0 +1,17 @@
+# Cluster-internal service. Only the ingress (ingress.yaml) reaches it from
+# outside; other pods call http://new-airin without a port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: new-airin
+  namespace: ${K8S_NAMESPACE}
+  labels:
+    app.kubernetes.io/part-of: airin
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: new-airin
+  ports:
+    - name: http
+      port: ${SERVICE_PORT}
+      targetPort: ${AIRIN_PORT}

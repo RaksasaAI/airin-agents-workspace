@@ -1,0 +1,31 @@
+# /airin/data and /airin/backups, the two docker-compose volumes. Backups stay
+# on their own claim so losing the data volume does not take them with it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: new-airin-data
+  namespace: ${K8S_NAMESPACE}
+  labels:
+    app.kubernetes.io/part-of: airin
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ${DATA_STORAGE_CLASS}
+  resources:
+    requests:
+      storage: ${DATA_STORAGE_SIZE}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: new-airin-backups
+  namespace: ${K8S_NAMESPACE}
+  labels:
+    app.kubernetes.io/part-of: airin
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ${BACKUP_STORAGE_CLASS}
+  resources:
+    requests:
+      storage: ${BACKUP_STORAGE_SIZE}

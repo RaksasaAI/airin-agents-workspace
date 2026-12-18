@@ -1,0 +1,27 @@
+name: Deploy production
+
+# A push to main deploys deployment/k8s/prd once the repository variable
+# AUTO_DEPLOY_PRODUCTION is "true"; "Run workflow" deploys by hand at any
+# time. Both need the repository variable DEPLOY_RUNNER (see
+# deployment/k8s/README.md); while it is empty the job is skipped.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_RUNNER != '' && (github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY_PRODUCTION == 'true')
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      manifest_dir: prd
+    secrets:
+      registry_password: ${{ secrets.REGISTRY_PASSWORD }}

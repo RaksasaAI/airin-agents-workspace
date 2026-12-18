@@ -1,0 +1,128 @@
+# Airin on Kubernetes (production). Rendered by deployment/k8s/render.sh: every
+# ${VAR} comes from deployment/k8s/prd/k8s.env or the deploy workflow, secrets
+# come from Vault (agent injector), nothing is set here by hand.
+#
+# One container serves the API, the web dashboard and the channel workers, as
+# in docker-compose.yaml. It keeps SQLite on a ReadWriteOnce volume, so it runs
+# exactly one replica with the Recreate strategy: never scale it out, and expect
+# a short outage on every rollout. The server applies database migrations at
+# start, so there is no migration Job.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: new-airin
+  namespace: ${K8S_NAMESPACE}
+  labels:
+    app.kubernetes.io/name: new-airin
+    app.kubernetes.io/part-of: airin
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: new-airin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: new-airin
+        app.kubernetes.io/part-of: airin
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "${VAULT_ROLE}"
+        vault.hashicorp.com/agent-inject-secret-airin.env: "${VAULT_SECRET_PATH}"
+        # Every key of the Vault secret becomes an environment variable (the
+        # names of .env.example). The keys set below by this manifest win.
+        vault.hashicorp.com/agent-inject-template-airin.env: |
+          {{- with secret "${VAULT_SECRET_PATH}" -}}
+          {{- range $k, $v := .Data.data }}
+          {{- if not (or (eq $k "NODE_ENV") (eq $k "AIRIN_HOST") (eq $k "AIRIN_PORT") (eq $k "AIRIN_CONFIG_DIR") (eq $k "DATABASE_URL") (eq $k "AIRIN_BACKUP_DIR") (eq $k "AIRIN_WEB_PUBLIC_URL") (eq $k "AIRIN_TRUST_PROXY")) }}
+          export {{ $k }}='{{ printf "%v" $v | replaceAll "'" "'\\''" }}'
+          {{- end }}
+          {{- end }}
+          {{- end }}
+    spec:
+      serviceAccountName: ${VAULT_SERVICE_ACCOUNT}
+      imagePullSecrets:
+        - name: ${IMAGE_PULL_SECRET}
+      # The image runs as uid 1000 (user airin); fsGroup makes the volumes writable.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: airin
+          image: ${REGISTRY_HOST}/${IMAGE_NAME}:${IMAGE_TAG}
+          command: ["/bin/sh", "-c"]
+          args: [". /vault/secrets/airin.env && exec bun run apps/server/dist/index.js"]
+          env:
+            - name: NODE_ENV
+              value: "${NODE_ENV}"
+            - name: AIRIN_HOST
+              value: "0.0.0.0"
+            - name: AIRIN_PORT
+              value: "${AIRIN_PORT}"
+            - name: AIRIN_CONFIG_DIR
+              value: /airin/data
+            - name: DATABASE_URL
+              value: file:/airin/data/sqlite/airin.sqlite
+            # Daily encrypted export, newest 7 kept, on its own volume.
+            - name: AIRIN_BACKUP_DIR
+              value: /airin/backups
+            - name: AIRIN_WEB_PUBLIC_URL
+              value: "https://${INGRESS_HOST}"
+            - name: AIRIN_TRUST_PROXY
+              value: "${AIRIN_TRUST_PROXY}"
+            # Releases ship through this repository's deploy workflow; the
+            # in-app updater (Docker socket) does not exist in the cluster.
+            - name: AIRIN_DISABLE_UPDATE_CHECK
+              value: "true"
+            # Only used when the image has Chromium (INSTALL_CHROMIUM=true):
+            # its sandbox does not start for a non-root user in a container.
+            - name: AIRIN_CHROME_NO_SANDBOX
+              value: "true"
+          ports:
+            - name: http
+              containerPort: ${AIRIN_PORT}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /airin/data
+            - name: backups
+              mountPath: /airin/backups
+          resources:
+            requests:
+              cpu: "${CPU_REQUEST}"
+              memory: "${MEMORY_REQUEST}"
+            limits:
+              cpu: "${CPU_LIMIT}"
+              memory: "${MEMORY_LIMIT}"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: new-airin-data
+        - name: backups
+          persistentVolumeClaim:
+            claimName: new-airin-backups

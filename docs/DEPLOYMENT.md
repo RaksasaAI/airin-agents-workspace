@@ -201,6 +201,6 @@ update, `bun run build` again and `pm2 restart airin`. The data root is
 | [`deployment/local-up.sh`](../deployment/local-up.sh) | `make container/container-down/smoke`; wraps `scripts/docker-*.sh` |
 | [`scripts/airin-updater.sh`](../scripts/airin-updater.sh) | The Compose `updater` service (shipped inside the image) |
 | [`ecosystem.config.cjs.example`](../ecosystem.config.cjs.example) | PM2 |
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds and starts the image and renders the Kubernetes manifests on pull requests that touch these files |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every check: lint, duplication, Knip, unit tests, dependency audit, Makefile/Compose/Kubernetes conventions, and the image build when a file it is built from changes |
 | [`deployment/k8s/`](../deployment/k8s) | Kubernetes manifests (`stg/`, `prd/`), `render.sh`, `make k8s-check` |
-| [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Builds into the internal registry and rolls out `deployment/k8s/<env>`; called by `deploy-staging.yml` (push to `staging`) and `deploy-production.yml` (push to `main`), both gated by repository variables |
+| [`.github/actions/deploy`](../.github/actions/deploy/action.yml) | Builds into the internal registry and rolls out `deployment/k8s/<env>`; used by `deploy-staging.yml` (push to `staging`) and `deploy-production.yml` (push to `main`), both gated by repository variables |

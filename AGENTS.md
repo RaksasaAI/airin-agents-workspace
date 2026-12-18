@@ -56,11 +56,11 @@ Past reviews found these most often. Check them before you open a PR.
 
 | Command | What it runs | Gate in CI |
 |---|---|---|
-| `make lint` | `bun run check:ci` (oxlint) | Quality |
-| `make typecheck` | `tsc --noEmit` in `apps/web` | Unit Tests (web build) |
-| `make test` | `bun run test` (server and packages, then `apps/web`) | Unit Tests |
-| `make build` | The Dockerfile build list | Unit Tests |
-| `make compose-check` / `make shellcheck` | Compose files; `deployment/*.sh` | CI |
+| `make lint` | `bun run check:ci` (oxlint) | CI `lint` |
+| `make typecheck` | `tsc --noEmit` in `apps/web` | CI `test` (web build) |
+| `make test` | `bun run test` (server and packages, then `apps/web`) | CI `test` |
+| `make build` | The Dockerfile build list | CI `test` |
+| `make compose-check` / `make shellcheck` | Compose files; `deployment/*.sh` | CI `conventions` |
 | `make check` | lint, typecheck, compose-check, shellcheck | |
 | `make ci` | `check`, then build and test | |
 
@@ -109,7 +109,7 @@ Runtime deps come from committed lockfiles. To change them, edit the manifest in
 | `scripts/` | Docker build/run/destroy/smoke scripts, `airin-updater.sh`, repo tooling |
 | `docs/` | Repository docs ([index](./docs/README.md)); user docs (MDX) in `docs/website/content/docs` |
 | `tools/oxlint` | Custom oxlint rules (`check:anti-slop`) |
-| `.github/workflows` | Quality, Unit Tests, Knip, CI, Dependency audit, Deploy (k8s), Desktop Release |
+| `.github/workflows` | `ci.yml` (every check), `deploy-staging.yml` / `deploy-production.yml` (steps in `.github/actions/deploy`), `desktop-release.yml` |
 | `Makefile`, `.env.example` | Developer commands; environment variable inventory |
 
 ## Packages & server

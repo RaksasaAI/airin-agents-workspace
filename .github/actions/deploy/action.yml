@@ -1,0 +1,80 @@
+name: Deploy to Kubernetes
+description: >-
+  Builds the image, pushes it to the internal registry and rolls out
+  deployment/k8s/<manifest_dir>. Used by deploy-staging.yml and
+  deploy-production.yml. Settings: deployment/k8s/<dir>/k8s.env. Secrets:
+  Vault (in the cluster) and the registry password input.
+
+inputs:
+  manifest_dir:
+    description: Folder under deployment/k8s (stg or prd)
+    required: true
+  registry_password:
+    description: Password of REGISTRY_USER at REGISTRY_HOST
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Load deploy settings
+      shell: bash
+      env:
+        MANIFEST_DIR: ${{ inputs.manifest_dir }}
+      run: |
+        grep -Ev '^\s*(#|$)' "deployment/k8s/${MANIFEST_DIR}/k8s.env" >> "$GITHUB_ENV"
+        {
+          echo "MANIFEST_DIR=${MANIFEST_DIR}"
+          echo "IMAGE_TAG=${MANIFEST_DIR}-${GITHUB_SHA::7}"
+          echo "RENDER_DIR=${RUNNER_TEMP}/k8s"
+        } >> "$GITHUB_ENV"
+
+    - name: Install Docker client, envsubst and kubectl
+      shell: bash
+      run: |
+        missing=()
+        command -v docker >/dev/null || missing+=(docker.io)
+        # render.sh fills the manifests with envsubst (package gettext-base).
+        command -v envsubst >/dev/null || missing+=(gettext-base)
+        if [ ${#missing[@]} -gt 0 ]; then
+          sudo apt-get update -y
+          sudo apt-get install -y "${missing[@]}"
+        fi
+        if ! command -v kubectl >/dev/null; then
+          base="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64"
+          curl -fsSLO "${base}/kubectl"
+          echo "$(curl -fsSL "${base}/kubectl.sha256")  kubectl" | sha256sum --check
+          sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+        fi
+
+    # Before the build: a missing setting fails in seconds, not after it.
+    - name: Render manifests
+      shell: bash
+      run: deployment/k8s/render.sh "$MANIFEST_DIR" "$RENDER_DIR"
+
+    - name: Login to internal registry
+      shell: bash
+      env:
+        REGISTRY_PASSWORD: ${{ inputs.registry_password }}
+      run: echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
+
+    - name: Build and push image
+      shell: bash
+      run: |
+        image="${REGISTRY_HOST}/${IMAGE_NAME}"
+        docker build -f Dockerfile \
+          --build-arg INSTALL_CODING_AGENTS="$INSTALL_CODING_AGENTS" \
+          --build-arg INSTALL_CHROMIUM="$INSTALL_CHROMIUM" \
+          -t "${image}:${IMAGE_TAG}" -t "${image}:${MANIFEST_DIR}-latest" .
+        docker push "${image}:${IMAGE_TAG}"
+        docker push "${image}:${MANIFEST_DIR}-latest"
+
+    - name: Deploy to Kubernetes
+      shell: bash
+      run: |
+        kubectl apply -f "$RENDER_DIR"
+        if ! kubectl rollout status deployment/new-airin -n "$K8S_NAMESPACE" --timeout="$ROLLOUT_TIMEOUT"; then
+          echo "::error::Rollout of new-airin did not finish."
+          kubectl get pods -n "$K8S_NAMESPACE" -l app.kubernetes.io/name=new-airin -o wide || true
+          kubectl logs deployment/new-airin -n "$K8S_NAMESPACE" -c airin --tail=200 || true
+          exit 1
+        fi

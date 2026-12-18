@@ -55,7 +55,7 @@ jobs:
 
       # Signing secrets live in the job environment, so no lifecycle script may
       # run during install. Electron's own install step runs explicitly, and
-      # Unit Tests does the same.
+      # The CI test job does the same.
       - name: Install dependencies
         run: |
           bun install --frozen-lockfile --ignore-scripts

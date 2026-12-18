@@ -2,8 +2,9 @@ name: Deploy staging
 
 # A push to staging deploys deployment/k8s/stg once the repository variable
 # AUTO_DEPLOY_STAGING is "true"; "Run workflow" deploys by hand at any time.
-# Both need the repository variable DEPLOY_RUNNER (see
-# deployment/k8s/README.md); while it is empty the job is skipped.
+# Both need the repository variable DEPLOY_RUNNER (the self-hosted runner
+# label, see deployment/k8s/README.md); while it is empty the job is skipped.
+# The steps live in .github/actions/deploy, shared with the other environment.
 on:
   push:
     branches: [staging]
@@ -18,10 +19,17 @@ permissions:
 
 jobs:
   deploy:
+    name: Build and deploy to staging
     if: vars.DEPLOY_RUNNER != '' && (github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY_STAGING == 'true')
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: staging
-      manifest_dir: stg
-    secrets:
-      registry_password: ${{ secrets.REGISTRY_PASSWORD }}
+    runs-on: ${{ vars.DEPLOY_RUNNER }}
+    environment: staging
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build and deploy
+        uses: ./.github/actions/deploy
+        with:
+          manifest_dir: stg
+          registry_password: ${{ secrets.REGISTRY_PASSWORD }}

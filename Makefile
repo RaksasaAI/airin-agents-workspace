@@ -51,7 +51,7 @@ smoke: ## Check document conversion inside the built image (IMAGE=airin)
 test: ## All unit tests: server and packages, then apps/web (needs FFmpeg for media tests)
 	$(BUN) run test
 
-lint: ## Lint as the Quality workflow does (oxlint)
+lint: ## Lint as the CI lint job does (oxlint)
 	$(BUN) run check:ci
 
 format-check: ## Check formatting of the whole repository (biome); `bun run fix` fixes it

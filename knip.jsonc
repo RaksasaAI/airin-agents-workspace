@@ -61,15 +61,12 @@
         "sw/service-worker.ts",
         "public/google-meet-extension/*.js"
       ]
-    },
-    // Not in package.json#workspaces; Knip would skip it otherwise.
-    "docs/website": {}
+    }
   },
   // Ships with Windows; desktop quit uses it to confirm a leftover pid is bun.
   "ignoreBinaries": ["tasklist"],
   // These are intentional until the duplicate access rules and MDX package metadata are resolved.
   "ignoreIssues": {
-    "apps/web/src/lib/navigation.ts": ["duplicates"],
-    "docs/website/mdx-components.tsx": ["unlisted"]
+    "apps/web/src/lib/navigation.ts": ["duplicates"]
   }
 }

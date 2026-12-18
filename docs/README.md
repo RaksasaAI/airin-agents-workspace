@@ -1,7 +1,7 @@
 # Documentation
 
-Repository documentation. User documentation is the docs site, built from
-[`website/`](website/) and published at https://ahmadrosid.github.io/airin/.
+Repository documentation. User documentation (MDX, read on GitHub) is in
+[`website/content/docs/`](website/content/docs/).
 
 ## Run and operate
 

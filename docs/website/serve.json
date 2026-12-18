@@ -1,7 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/airin", "destination": "/index.html" },
-    { "source": "/airin/", "destination": "/index.html" },
-    { "source": "/airin/:path*", "destination": "/:path*" }
-  ]
-}

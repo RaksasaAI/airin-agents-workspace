@@ -38,7 +38,7 @@ jobs:
             files=$(git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA")
             while IFS= read -r file; do
               case "$file" in
-                bun.lock|package.json|docs/website/bun.lock|docs/website/package.json|.docker/*/bun.lock|.docker/*/package.json)
+                bun.lock|package.json|.docker/*/bun.lock|.docker/*/package.json)
                   lockfiles=true
                   break
                   ;;
@@ -65,8 +65,4 @@ jobs:
 
       - name: Audit shipped image lockfile
         working-directory: .docker/runtime-deps
-        run: bun audit --audit-level=high
-
-      - name: Audit docs website lockfile
-        working-directory: docs/website
         run: bun audit --audit-level=high

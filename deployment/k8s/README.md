@@ -4,8 +4,9 @@ Staging (`stg/`) and production (`prd/`) manifests, deployed by GitHub Actions
 (`.github/workflows/deploy-staging.yml` on push to `staging`,
 `deploy-production.yml` on push to `main`; both call `deploy.yml`). Same layout
 as airin-core-agents, cut down to what this repository runs. Docker Compose
-(`make up`, [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)) and the GHCR images
-of Docker Publish are unchanged.
+(`make up`, [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)) stays for local
+work. No GHCR image is published from this repository: production is deployed with
+the workflows below.
 
 ```
 deployment/k8s/

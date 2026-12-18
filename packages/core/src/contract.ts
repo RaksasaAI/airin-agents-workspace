@@ -603,6 +603,11 @@ export interface AuthUserResponse {
   name?: string | null;
   orgId?: string | null;
   passkeyEnabled?: boolean;
+  /**
+   * Set right after an email change request: the address that must confirm
+   * through the emailed link. `email` keeps the current address until then.
+   */
+  pendingEmail?: string;
   phone?: string | null;
 }
 

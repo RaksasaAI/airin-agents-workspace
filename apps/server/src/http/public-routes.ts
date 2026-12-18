@@ -13,6 +13,7 @@ const PUBLIC_ROUTES = new Set([
   "/v1/auth/accept-invite",
   "/v1/auth/password-reset/request",
   "/v1/auth/password-reset/complete",
+  "/v1/auth/email-change/complete",
   "/v1/composio/oauth/callback",
 ]);
 

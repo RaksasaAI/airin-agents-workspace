@@ -56,6 +56,7 @@ export function migrateDatabase(db: Database): void {
   atomic(migrateSessionOrgIds);
   atomic(migrateBrowserSessionsTable);
   atomic(migratePasswordResetTokensTable);
+  atomic(migrateEmailChangeTokensTable);
   migrateLegacyProfileIds(db);
   atomic(migrateCodingDelegationSkillName);
   atomic(migrateArtifactDesignSkillName);
@@ -1697,6 +1698,25 @@ function migratePasswordResetTokensTable(db: Database): void {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS password_reset_tokens_token_hash_unique
       ON password_reset_tokens (token_hash);
+  `);
+}
+
+/** Pending email changes: applied only when the new address confirms (M-07). */
+function migrateEmailChangeTokensTable(db: Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS email_change_tokens (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT NOT NULL,
+      new_email TEXT NOT NULL,
+      token_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS email_change_tokens_token_hash_unique
+      ON email_change_tokens (token_hash);
   `);
 }
 

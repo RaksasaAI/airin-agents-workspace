@@ -56,6 +56,11 @@ const LandingPage = lazyPage(
   "LandingPage"
 );
 
+const ConfirmEmailPage = lazyPage(
+  () => import("@/pages/ConfirmEmailPage"),
+  "ConfirmEmailPage"
+);
+
 const PasswordResetPage = lazyPage(
   () => import("@/pages/PasswordResetPage"),
   "PasswordResetPage"
@@ -244,6 +249,14 @@ function AppShell() {
                 </RouteBoundary>
               }
               path="/reset-password"
+            />
+            <Route
+              element={
+                <RouteBoundary fullScreen>
+                  <ConfirmEmailPage />
+                </RouteBoundary>
+              }
+              path="/confirm-email"
             />
             <Route
               element={

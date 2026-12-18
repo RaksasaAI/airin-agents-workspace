@@ -205,6 +205,7 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       mode: z.enum(["browser-session", "local-token"]).optional(),
       name: z.string().nullable().optional(),
       orgId: z.string().nullable().optional(),
+      pendingEmail: z.string().optional(),
       phone: z.string().nullable().optional(),
     })
     .openapi("AuthUserResponse");
@@ -545,6 +546,40 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
       },
     },
     summary: "Reset a password with a single-use token",
+    tags: ["Auth"],
+  });
+
+  const completeEmailChangeSchema = z
+    .object({ token: z.string() })
+    .openapi("CompleteEmailChangeRequest");
+
+  const completeEmailChangeRoute = createRoute({
+    method: "post",
+    operationId: "completeEmailChange",
+    path: "/v1/auth/email-change/complete",
+    request: {
+      body: {
+        content: { "application/json": { schema: completeEmailChangeSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          "application/json": { schema: z.object({ ok: z.boolean() }) },
+        },
+        description: "Email changed; every browser session signs in again",
+      },
+      400: {
+        content: { "application/json": { schema: errorSchema } },
+        description: "Invalid or expired link",
+      },
+      409: {
+        content: { "application/json": { schema: errorSchema } },
+        description: "The address now belongs to another account",
+      },
+    },
+    summary: "Confirm a new email address with the emailed single-use link",
     tags: ["Auth"],
   });
 
@@ -1792,6 +1827,27 @@ export function registerAuthRoutes(app: HonoApp, options: ServerOptions): void {
     await options.googleMeetService?.revokeExtensionKeys(userId);
 
     return c.json({ ok: true }, 200);
+  });
+
+  app.openAPIRegistry.registerPath(completeEmailChangeRoute);
+  app.post("/v1/auth/email-change/complete", async (c) => {
+    if (!orgService) {
+      return errorResponse("Authentication not configured", 500);
+    }
+
+    const body = await readJson<{ token: string }>(
+      c.req.raw,
+      completeEmailChangeSchema
+    );
+
+    // Public route: name the account in the audit row, as password reset does.
+    const { userId } = await orgService.completeEmailChange(body.token);
+    c.set("auditResourceId", userId);
+
+    const response = c.json({ ok: true }, 200);
+    clearBrowserSessionCookies(response.headers);
+
+    return response;
   });
 
   app.openAPIRegistry.registerPath(acceptInviteRoute);

@@ -240,6 +240,14 @@ export class AuthClient extends ChannelsClient {
     });
   }
 
+  /** Applies the emailed email-change link; every session signs in again. */
+  async completeEmailChange(request: { token: string }): Promise<void> {
+    await this.request("/v1/auth/email-change/complete", {
+      body: JSON.stringify(request),
+      method: "POST",
+    });
+  }
+
   async listUserOrgs(): Promise<ListUserOrgsResponse> {
     return this.request<ListUserOrgsResponse>("/v1/auth/orgs");
   }

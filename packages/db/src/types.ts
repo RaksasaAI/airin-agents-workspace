@@ -702,6 +702,23 @@ export interface StoredPasswordResetTokenRecord {
   userId: string;
 }
 
+/** A pending email change; the address becomes the user's on confirm. */
+export interface StoredEmailChangeTokenRecord {
+  consumedAt: string | null;
+  createdAt: string;
+  expiresAt: string;
+  id: string;
+  newEmail: string;
+  tokenHash: string;
+  userId: string;
+}
+
+/** Outcome of confirming an email change. */
+export type EmailChangeConsumeResult =
+  | { status: "applied"; userId: string; email: string }
+  | { status: "invalid" }
+  | { status: "taken" };
+
 export type OrgMemoryProposalStatus = "pending" | "approved" | "rejected";
 
 export type ProfileChangeSource =
@@ -924,6 +941,8 @@ export interface DatabaseAdapter {
     organization: StoredOrganizationRecord;
     user: StoredUserRecord;
   }): Promise<boolean>;
+  /** Voids every pending email change of a user without applying any. */
+  cancelEmailChangeTokens(userId: string, consumedAt: string): Promise<void>;
   /** Verify the live connection can read the migrated schema. */
   checkHealth(): Promise<void>;
   /**
@@ -969,6 +988,15 @@ export interface DatabaseAdapter {
     teamOrgId: string,
     completedAt: string
   ): Promise<boolean>;
+  /**
+   * Applies a pending email change when the token is usable and the address
+   * is still free. Consumes every pending change of that user and revokes
+   * their browser sessions in the same transaction.
+   */
+  consumeEmailChangeToken(
+    tokenHash: string,
+    consumedAt: string
+  ): Promise<EmailChangeConsumeResult>;
   consumeMfaBackupCode(
     userId: string,
     codeHash: string,
@@ -1010,6 +1038,8 @@ export interface DatabaseAdapter {
   createAuditEvent(record: StoredAuditEvent): Promise<void>;
 
   createBrowserSession(record: StoredBrowserSessionRecord): Promise<void>;
+  /** Stores a pending email change and voids the user's earlier ones. */
+  createEmailChangeToken(record: StoredEmailChangeTokenRecord): Promise<void>;
   createMfaBackupCode(record: StoredMfaBackupCode): Promise<void>;
 
   createOrgInvite(record: StoredOrgInviteRecord): Promise<void>;

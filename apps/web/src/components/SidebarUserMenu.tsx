@@ -373,9 +373,11 @@ function UserProfileDialog({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
+      setEmailNotice(null);
       setFormName(name);
       setFormEmail(email);
       setFormPhone(phone);
@@ -437,7 +439,7 @@ function UserProfileDialog({
         request.currentPassword = currentPassword;
       }
 
-      await client.updateAuthProfile(request);
+      const updated = await client.updateAuthProfile(request);
 
       if (wantsPasswordChange) {
         await client.changePassword({
@@ -451,6 +453,18 @@ function UserProfileDialog({
       }
 
       onSaved({ passwordChanged: false });
+
+      if (updated.pendingEmail) {
+        // The new address must confirm first; keep the dialog open to say so.
+        setEmailNotice(
+          `Check your inbox at ${updated.pendingEmail} and open the link to confirm. Your email stays ${email} until then.`
+        );
+        setFormEmail(email);
+        setCurrentPassword("");
+
+        return;
+      }
+
       onOpenChange(false);
     } catch (err) {
       setError(formatError(err));
@@ -576,6 +590,11 @@ function UserProfileDialog({
             </div>
           </div>
 
+          {emailNotice ? (
+            <p className="text-muted-foreground text-sm" role="status">
+              {emailNotice}
+            </p>
+          ) : null}
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
 
           <DialogFooter>

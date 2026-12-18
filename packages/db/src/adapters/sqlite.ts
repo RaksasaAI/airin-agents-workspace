@@ -3149,6 +3149,86 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     }
   );
 
+  const createEmailChangeTokenStmt = db.prepare(`
+    INSERT INTO email_change_tokens (
+      id, user_id, new_email, token_hash, expires_at, consumed_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const getUsableEmailChangeTokenStmt = db.prepare<
+    { user_id: string; new_email: string },
+    SQLQueryBindings[]
+  >(`
+    SELECT user_id, new_email
+    FROM email_change_tokens
+    WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?
+    LIMIT 1
+  `);
+
+  const consumeEmailChangeTokensForUserStmt = db.prepare(`
+    UPDATE email_change_tokens
+    SET consumed_at = ?
+    WHERE user_id = ? AND consumed_at IS NULL
+  `);
+
+  const updateUserEmailStmt = db.prepare(`
+    UPDATE users
+    SET email = ?, updated_at = ?
+    WHERE id = ?
+  `);
+
+  const createEmailChangeTokenTransaction = db.transaction(
+    (record: {
+      id: string;
+      userId: string;
+      newEmail: string;
+      tokenHash: string;
+      expiresAt: string;
+      consumedAt: string | null;
+      createdAt: string;
+    }) => {
+      // One pending change per user: a new request voids the earlier links.
+      consumeEmailChangeTokensForUserStmt.run(record.createdAt, record.userId);
+      createEmailChangeTokenStmt.run(
+        record.id,
+        record.userId,
+        record.newEmail,
+        record.tokenHash,
+        record.expiresAt,
+        record.consumedAt,
+        record.createdAt
+      );
+    }
+  );
+
+  const consumeEmailChangeTokenTransaction = db.transaction(
+    (tokenHash: string, consumedAt: string) => {
+      const token = getUsableEmailChangeTokenStmt.get(tokenHash, consumedAt);
+
+      if (!token) {
+        return { status: "invalid" as const };
+      }
+
+      const owner = getUserByEmailStmt.get(token.new_email);
+
+      if (owner && owner.id !== token.user_id) {
+        consumeEmailChangeTokensForUserStmt.run(consumedAt, token.user_id);
+
+        return { status: "taken" as const };
+      }
+
+      consumeEmailChangeTokensForUserStmt.run(consumedAt, token.user_id);
+      updateUserEmailStmt.run(token.new_email, consumedAt, token.user_id);
+      revokeBrowserSessionsForUserStmt.run(consumedAt, token.user_id);
+
+      return {
+        email: token.new_email,
+        status: "applied" as const,
+        userId: token.user_id,
+      };
+    }
+  );
+
   const getOrgTeamCreationStmt = db.prepare<
     StoredOrgTeamCreationRecord,
     SQLQueryBindings[]
@@ -4809,6 +4889,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return bootstrapInitialSetupTransaction.immediate(input);
     },
 
+    async cancelEmailChangeTokens(userId, consumedAt) {
+      consumeEmailChangeTokensForUserStmt.run(consumedAt, userId);
+    },
+
     async checkHealth() {
       // Prepare afresh: cached statements can outlive SQLite's closed handle.
       using statement = db.prepare("SELECT 1 FROM users LIMIT 1");
@@ -4885,6 +4969,13 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         requestId,
         teamOrgId,
         completedAt
+      );
+    },
+
+    async consumeEmailChangeToken(tokenHash, consumedAt) {
+      return consumeEmailChangeTokenTransaction.immediate(
+        tokenHash,
+        consumedAt
       );
     },
     async consumeMfaBackupCode(userId, codeHash, usedAt) {
@@ -4999,6 +5090,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         record.activeOrgId ?? null,
         capSessionUserAgent(record.userAgent)
       );
+    },
+
+    async createEmailChangeToken(record) {
+      createEmailChangeTokenTransaction.immediate(record);
     },
     async createMfaBackupCode(record) {
       createMfaBackupCodeStmt.run(

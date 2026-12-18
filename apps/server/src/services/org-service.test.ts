@@ -846,8 +846,10 @@ describe("OrgService", () => {
     });
   });
 
-  test("updates own profile email phone and name", async () => {
-    const { orgService } = createOrgService();
+  test("updates own profile phone and name; a new email waits for confirmation", async () => {
+    const { orgService } = createOrgService({
+      send: () => Promise.resolve({ ok: true }),
+    });
 
     const created = await orgService.createOrganization({
       admin: {
@@ -870,7 +872,10 @@ describe("OrgService", () => {
 
     expect(updated.id).toBe(userId);
     expect(updated.name).toBe("Updated Admin");
-    expect(updated.email).toBe("updated@acme.com");
+    // M-07: the address changes once the emailed link is opened
+    // (org-service-email-change.test.ts).
+    expect(updated.email).toBe("admin@acme.com");
+    expect(updated.pendingEmail).toBe("updated@acme.com");
     expect(updated.phone).toBeNull();
 
     const profileOnly = await orgService.updateOwnProfile(userId, {

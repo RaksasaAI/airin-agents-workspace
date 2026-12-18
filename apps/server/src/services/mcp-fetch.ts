@@ -1,19 +1,96 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
+/** Redirects an MCP or OAuth endpoint may take; each hop is checked. */
+const MAX_REDIRECTS = 5;
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * The eight 16-bit groups of an IPv6 address, or null when it is not one.
+ * Handles `::` and a dotted IPv4 tail (`::ffff:169.254.169.254`).
+ */
+function ipv6Groups(address: string): number[] | null {
+  if (isIP(address) !== 6) {
+    return null;
+  }
+
+  let text = address.toLowerCase().split("%")[0] ?? "";
+  const dotted = text.match(/(\d+\.\d+\.\d+\.\d+)$/)?.[1];
+
+  if (dotted) {
+    const [a = 0, b = 0, c = 0, d = 0] = dotted.split(".").map(Number);
+    text = `${text.slice(0, -dotted.length)}${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}`;
+  }
+
+  const [head = "", tail] = text.split("::");
+
+  const parse = (part: string) =>
+    part ? part.split(":").map((group) => Number.parseInt(group, 16)) : [];
+
+  const start = parse(head);
+  const end = tail === undefined ? [] : parse(tail);
+  const zeros = 8 - start.length - end.length;
+
+  return [...start, ...Array.from({ length: zeros }, () => 0), ...end];
+}
+
+/**
+ * The IPv4 address an IPv6 address carries in its last 32 bits, when its
+ * prefix routes it to IPv4: mapped (::ffff:0:0/96), the SIIT form
+ * (::ffff:0:0:0/96), IPv4-compatible (::/96) and NAT64 (64:ff9b::/96).
+ */
+function embeddedIpv4(groups: number[]): string | null {
+  const prefix = groups.slice(0, 6).join(":");
+
+  if (
+    ![
+      "0:0:0:0:0:65535",
+      "0:0:0:0:65535:0",
+      "0:0:0:0:0:0",
+      "100:65435:0:0:0:0",
+    ].includes(prefix)
+  ) {
+    return null;
+  }
+
+  const high = groups[6] ?? 0;
+  const low = groups[7] ?? 0;
+
+  return [
+    Math.floor(high / 256),
+    high % 256,
+    Math.floor(low / 256),
+    low % 256,
+  ].join(".");
+}
+
 /**
  * 169.254.0.0/16 and fe80::/10 hold the cloud metadata endpoints, which no MCP
  * server lives on. Loopback and private ranges stay reachable: local MCP
  * servers and mesh addresses are normal setups.
  */
 function isLinkLocal(address: string): boolean {
-  const v4 = address.replace(/^::ffff:/i, "");
+  if (isIP(address) === 4) {
+    return address.startsWith("169.254.");
+  }
 
-  if (isIP(v4) === 4) {
+  const groups = ipv6Groups(address);
+
+  if (!groups) {
+    return false;
+  }
+
+  const v4 = embeddedIpv4(groups);
+
+  if (v4) {
     return v4.startsWith("169.254.");
   }
 
-  return /^fe[89ab][0-9a-f]:/i.test(address);
+  // fe80::/10: the first group is fe80 to febf.
+  const first = groups[0] ?? 0;
+
+  return first >= 0xfe_80 && first <= 0xfe_bf;
 }
 
 export async function assertNotLinkLocal(hostname: string): Promise<void> {
@@ -30,13 +107,62 @@ export async function assertNotLinkLocal(hostname: string): Promise<void> {
   }
 }
 
-/** `fetch` for MCP HTTP transports and OAuth discovery. */
+/**
+ * `fetch` for MCP HTTP transports and OAuth discovery. Redirects are followed
+ * here, one hop at a time, so a server cannot send the request on to the
+ * metadata host after the first check passed.
+ */
 export async function fetchMcpRemote(
   input: string | URL | Request,
   init?: RequestInit
 ): Promise<Response> {
-  const url = new URL(input instanceof Request ? input.url : input);
-  await assertNotLinkLocal(url.hostname);
+  let request = new Request(input, init);
 
-  return fetch(input, init);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    await assertNotLinkLocal(new URL(request.url).hostname);
+
+    // A clone keeps the body for a 307/308 hop.
+    const response = await fetch(request.clone(), { redirect: "manual" });
+    const location = response.headers.get("location");
+
+    if (
+      !(REDIRECT_STATUSES.has(response.status) && location) ||
+      init?.redirect === "manual"
+    ) {
+      return response;
+    }
+
+    if (init?.redirect === "error") {
+      throw new TypeError("MCP server redirected the request.");
+    }
+
+    const next = new URL(location, request.url);
+    const headers = new Headers(request.headers);
+
+    // Like fetch: credentials do not follow a redirect to another origin.
+    if (next.origin !== new URL(request.url).origin) {
+      headers.delete("authorization");
+      headers.delete("cookie");
+      headers.delete("proxy-authorization");
+    }
+
+    // 303, and 301/302 after a POST, continue as a GET without a body, as
+    // browsers and fetch do.
+    const asGet =
+      response.status === 303 ||
+      ((response.status === 301 || response.status === 302) &&
+        request.method === "POST");
+
+    request = asGet
+      ? new Request(next, { headers, method: "GET", signal: request.signal })
+      : new Request(next, {
+          body: request.body,
+          duplex: "half",
+          headers,
+          method: request.method,
+          signal: request.signal,
+        });
+  }
+
+  throw new TypeError("MCP server redirected too many times.");
 }

@@ -1010,10 +1010,21 @@ export class ComposioService {
       throw new AirinApiError("Invalid OAuth state.", 400);
     }
 
+    const reportedAccountId = options.connectedAccountId?.trim() || null;
+
+    // The callback query is client-controlled. When the link already returned
+    // the account id, the query may only repeat it, so a callback cannot bind
+    // this user to another Composio account.
+    if (
+      connection.connectedAccountId &&
+      reportedAccountId &&
+      reportedAccountId !== connection.connectedAccountId
+    ) {
+      throw new AirinApiError("Connected account does not match.", 400);
+    }
+
     const connectedAccountId =
-      options.connectedAccountId?.trim() ||
-      connection.connectedAccountId ||
-      null;
+      connection.connectedAccountId ?? reportedAccountId;
 
     const updatedConnection: StoredComposioUserConnectionRecord = {
       ...connection,

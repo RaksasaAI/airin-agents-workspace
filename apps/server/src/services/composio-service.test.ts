@@ -1035,7 +1035,15 @@ describe("ComposioService", () => {
       expect(toolkit?.status).toBe("enabled");
 
       const state = new URL(callbackUrl).searchParams.get("state") ?? "";
-      const result = await service.completeOAuth(state);
+
+      // The callback query cannot swap in another connected account.
+      await expect(
+        service.completeOAuth(state, { connectedAccountId: "ca_other" })
+      ).rejects.toMatchObject({ status: 400 });
+
+      const result = await service.completeOAuth(state, {
+        connectedAccountId: "ca_1",
+      });
 
       expect(result).toEqual({
         orgId: ORG_ID,
@@ -1044,6 +1052,10 @@ describe("ComposioService", () => {
       });
       const listed = await service.listToolkits(ORG_ID, USER_ID);
       expect(listed.userConnections[0]?.status).toBe("connected");
+      expect(
+        (await db.listComposioUserConnectionsForUser(ORG_ID, USER_ID))[0]
+          ?.connectedAccountId
+      ).toBe("ca_1");
     } finally {
       restore();
     }

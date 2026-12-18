@@ -1255,6 +1255,7 @@ export class OrgService {
 
     if (request.admin) {
       const adminMember = await this.addMember({
+        allowExistingAccount: true,
         email: request.admin.email,
         name: request.admin.name,
         orgId: organization.id,
@@ -1629,6 +1630,12 @@ export class OrgService {
     role: OrgRole;
     /** Platform admins may add an address outside the invite domain allowlist (#2075). */
     bypassDomainAllowlist?: boolean;
+    /**
+     * Add an account that already exists (it may belong to other orgs). Only
+     * platform admins and org creation do this; an org admin invites instead,
+     * so the person agrees to join.
+     */
+    allowExistingAccount?: boolean;
   }): Promise<AddOrgMemberResponse> {
     const organization = await this.requireActiveOrganization(input.orgId);
 
@@ -1657,6 +1664,22 @@ export class OrgService {
     }
 
     const now = new Date().toISOString();
+
+    // A team (sub-org) may add members of its parent org: same tenant.
+    const parentMember =
+      existingUser && organization.parentOrgId
+        ? await this.databaseAdapter.getOrgMember(
+            organization.parentOrgId,
+            existingUser.id
+          )
+        : null;
+
+    if (existingUser && !(input.allowExistingAccount || parentMember)) {
+      throw new AirinApiError(
+        "This person already has an Airin account. Send them an invite instead.",
+        409
+      );
+    }
 
     if (existingUser) {
       const member = await this.databaseAdapter.getOrgMember(

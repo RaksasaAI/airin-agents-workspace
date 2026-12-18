@@ -6712,6 +6712,62 @@ describe("OrgService member domain allowlist", () => {
     expect(added.member.email).toBe("new@example.com");
   });
 
+  test("an org admin cannot pull another org's member in without an invite", async () => {
+    const { databaseAdapter, orgService } = createOrgService();
+    const now = new Date().toISOString();
+
+    const other = await orgService.createOrganization({
+      name: "Other",
+      slug: "other-tenant",
+    });
+
+    const mine = await orgService.createOrganization({
+      name: "Mine",
+      slug: "my-tenant",
+    });
+
+    await databaseAdapter.createUser({
+      createdAt: now,
+      email: "victim@other.com",
+      id: "user_victim",
+      passwordHash: "test",
+      updatedAt: now,
+    });
+    await databaseAdapter.upsertOrgMember({
+      createdAt: now,
+      orgId: other.organization.id,
+      role: "member",
+      userId: "user_victim",
+    });
+
+    await expect(
+      orgService.addMember({
+        email: "victim@other.com",
+        name: "Victim",
+        orgId: mine.organization.id,
+        phone: "",
+        role: "member",
+      })
+    ).rejects.toMatchObject({ status: 409 });
+    expect(
+      await databaseAdapter.getOrgMember(mine.organization.id, "user_victim")
+    ).toBeNull();
+
+    // A platform admin still can.
+    expect(
+      (
+        await orgService.addMember({
+          allowExistingAccount: true,
+          email: "victim@other.com",
+          name: "Victim",
+          orgId: mine.organization.id,
+          phone: "",
+          role: "member",
+        })
+      ).member.userId
+    ).toBe("user_victim");
+  });
+
   test("a parent member outside the parent's allowlist can join a team", async () => {
     const { databaseAdapter, orgService, teamId } = await seedRestrictedTeam();
     const now = new Date().toISOString();

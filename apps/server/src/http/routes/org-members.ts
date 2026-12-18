@@ -606,7 +606,11 @@ export function registerOrgMemberRoutes(
 
     const body = await readJson(c.req.raw, addOrgMemberSchema);
 
+    // An org admin adds new accounts only. An account that exists may belong
+    // to other orgs; adding it without consent would let this org remove it
+    // (which signs it out everywhere), so it gets an invite instead.
     const member = await orgService.addMember({
+      allowExistingAccount: auth.isPlatformAdmin,
       bypassDomainAllowlist: auth.isPlatformAdmin,
       email: body.email,
       name: body.name,

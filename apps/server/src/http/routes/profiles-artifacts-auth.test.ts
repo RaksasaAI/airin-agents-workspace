@@ -262,6 +262,8 @@ function createApp() {
 
   const writeCalls: Array<{ content: string; filename: string }> = [];
 
+  const acpWrites: Array<{ configId: string; value: string }> = [];
+
   const agent = {
     getProfile: async (_orgId: string, profileId: string) => {
       if (profileId !== "profile_1") {
@@ -275,6 +277,17 @@ function createApp() {
     },
     getProfileAccess: async (_orgId: string, profileId: string) =>
       profileId === "profile_1" ? { isSuper: false, ownerUserId: null } : null,
+    getAcpDraftSettings: async () => ({ configOptions: [] }),
+    setAcpDraftSetting: async (
+      _orgId: string,
+      _profileId: string,
+      configId: string,
+      value: string
+    ) => {
+      acpWrites.push({ configId, value });
+
+      return { configOptions: [] };
+    },
     deleteProfileArtifact: async (
       _orgId: string,
       _profileId: string,
@@ -356,12 +369,69 @@ function createApp() {
 
   return {
     ...createMinimalHonoApp({ agent }),
+    acpWrites,
     readCalls,
     listCalls,
     scopeCalls,
     writeCalls,
   };
 }
+
+describe("profile ACP draft settings auth", () => {
+  async function memberApp() {
+    const built = createApp();
+
+    const { email, orgId, password } = await seedOrgAdmin(
+      built.databaseAdapter,
+      { email: "acp-member@example.com", role: "member", userId: "acp_member" }
+    );
+
+    const member = await loginUserSession(built.app, email, password, orgId);
+
+    return { ...built, member };
+  }
+
+  test("a member reads but cannot change an agent's next-chat settings", async () => {
+    const { acpWrites, app, member } = await memberApp();
+
+    const read = await app.fetch(
+      new Request("http://localhost:4310/v1/profiles/profile_1/acp-settings", {
+        headers: member.headers(),
+      })
+    );
+
+    expect(read.status).toBe(200);
+
+    const write = await app.fetch(
+      new Request(
+        "http://localhost:4310/v1/profiles/profile_1/acp-settings/mode",
+        {
+          body: JSON.stringify({ value: "bypassPermissions" }),
+          headers: member.headers({
+            "Content-Type": "application/json",
+            "X-CSRF-Token": member.csrfToken,
+          }),
+          method: "PUT",
+        }
+      )
+    );
+
+    expect(write.status).toBe(403);
+    expect(acpWrites).toEqual([]);
+  });
+
+  test("a member cannot read the settings of an agent they cannot see", async () => {
+    const { app, member } = await memberApp();
+
+    const read = await app.fetch(
+      new Request("http://localhost:4310/v1/profiles/other/acp-settings", {
+        headers: member.headers(),
+      })
+    );
+
+    expect(read.status).toBe(403);
+  });
+});
 
 describe("profile artifact content auth", () => {
   test("org member can read artifact content", async () => {

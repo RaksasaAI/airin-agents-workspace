@@ -2147,6 +2147,7 @@ export function registerProfileRoutes(
 
   // Settings for the next chat of this profile, before the chat has a session.
   app.get("/v1/profiles/:profileId/acp-settings", async (c) => {
+    await requireProfileRead(c);
     const orgId = requireActiveOrgIdFromContext(c);
     const profileId = decodeURIComponent(c.req.param("profileId"));
 
@@ -2155,8 +2156,11 @@ export function registerProfileRoutes(
     );
   });
 
+  // The draft is saved on the agent and applies to everyone's next chat (it
+  // can set the ACP agent's permission mode), so only its owner or an admin
+  // may change it. A running chat changes its own settings per session.
   app.put("/v1/profiles/:profileId/acp-settings/:configId", async (c) => {
-    requireOrgMemberFromContext(c);
+    await requireProfileManageFromContext(c, agent, { allowOrgAdmin: true });
     const orgId = requireActiveOrgIdFromContext(c);
     const profileId = decodeURIComponent(c.req.param("profileId"));
     const configId = decodeURIComponent(c.req.param("configId"));

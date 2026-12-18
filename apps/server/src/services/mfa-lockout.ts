@@ -97,9 +97,9 @@ export function createMfaLockout(
     /** Counts a failed attempt; throws MfaLockedError when it locks the account. */
     async recordFailure(userId: string): Promise<void> {
       const now = clock();
-      const previous = await databaseAdapter.getMfaFailureState(userId);
-      const next = nextMfaFailureState(previous, userId, now);
-      await databaseAdapter.saveMfaFailureState(next);
+      const next = await databaseAdapter.recordMfaFailure(userId, (previous) =>
+        nextMfaFailureState(previous, userId, now)
+      );
 
       const wait = secondsUntil(next.lockedUntil, now);
 

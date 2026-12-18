@@ -44,6 +44,7 @@ import type {
   StoredLlmUsageStatsRecord,
   StoredManagedSecret,
   StoredMcpServerRecord,
+  StoredMfaFailureState,
   StoredNotificationDestinationRecord,
   StoredOrganizationRecord,
   StoredOrgInviteRecord,
@@ -2759,6 +2760,40 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     DELETE FROM user_mfa_failures
     WHERE user_id = ?
   `);
+
+  const readMfaFailureState = (
+    userId: string
+  ): StoredMfaFailureState | null => {
+    const row = getMfaFailureStateStmt.get(userId);
+
+    return row
+      ? {
+          failureCount: row.failure_count,
+          lastFailureAt: row.last_failure_at,
+          lockedUntil: row.locked_until,
+          userId: row.user_id,
+        }
+      : null;
+  };
+
+  // Read, count and write in one transaction: concurrent wrong codes cannot
+  // each read the same count and slip past the lock.
+  const recordMfaFailureTransaction = db.transaction(
+    (
+      userId: string,
+      next: (previous: StoredMfaFailureState | null) => StoredMfaFailureState
+    ): StoredMfaFailureState => {
+      const state = next(readMfaFailureState(userId));
+      saveMfaFailureStateStmt.run(
+        state.userId,
+        state.failureCount,
+        state.lastFailureAt,
+        state.lockedUntil
+      );
+
+      return state;
+    }
+  );
 
   const createPasskeyStmt = db.prepare(`
     INSERT INTO user_passkeys (
@@ -5703,16 +5738,7 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return row ? await toMcpServerRecord(row) : null;
     },
     async getMfaFailureState(userId) {
-      const row = getMfaFailureStateStmt.get(userId);
-
-      return row
-        ? {
-            failureCount: row.failure_count,
-            lastFailureAt: row.last_failure_at,
-            lockedUntil: row.locked_until,
-            userId: row.user_id,
-          }
-        : null;
+      return readMfaFailureState(userId);
     },
 
     async getNotificationDestination(id) {
@@ -6708,6 +6734,9 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         secret.source,
         secret.encryptedValue
       );
+    },
+    async recordMfaFailure(userId, next) {
+      return recordMfaFailureTransaction.immediate(userId, next);
     },
 
     async releaseAutomationWebhookDelivery(automationId, deliveryId) {

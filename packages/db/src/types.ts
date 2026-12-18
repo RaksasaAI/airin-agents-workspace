@@ -1648,6 +1648,14 @@ export interface DatabaseAdapter {
     secret: StoredAutomationWebhookSecret
   ): Promise<void>;
   putManagedSecret(secret: Omit<StoredManagedSecret, "version">): Promise<void>;
+  /**
+   * Counts one failed second-factor attempt atomically: `next` gets the stored
+   * state and returns the one to save. Returns the saved state.
+   */
+  recordMfaFailure(
+    userId: string,
+    next: (previous: StoredMfaFailureState | null) => StoredMfaFailureState
+  ): Promise<StoredMfaFailureState>;
   /** Frees a claimed automation webhook delivery ID so a redelivery can run. */
   releaseAutomationWebhookDelivery(
     automationId: string,

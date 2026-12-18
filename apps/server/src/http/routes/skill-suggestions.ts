@@ -9,7 +9,10 @@ import {
   toSkillSuggestion,
 } from "../../services/skill-suggestion-service";
 import type { ServerOptions } from "../context";
-import { requireOrgMemberFromContext } from "../org-guards";
+import {
+  requireOrgMemberFromContext,
+  requireProfileManageFromContext,
+} from "../org-guards";
 import { json, parseOptionalQueryEnum } from "../shared";
 import type { HonoApp } from "../types";
 
@@ -168,6 +171,14 @@ export function registerSkillSuggestionRoutes(
       const orgId = resolveOrgId(c, auth.activeOrgId ?? "");
       const suggestionId = decodeURIComponent(c.req.param("suggestionId"));
       const service = requireService();
+
+      // Applying writes a skill into the agent, so only its owner or an
+      // admin may do it (the same rule as editing the agent's skills).
+      const suggestion = await service.getSuggestion(orgId, suggestionId);
+      await requireProfileManageFromContext(c, options.agent, {
+        allowOrgAdmin: true,
+        profileId: suggestion.profileId,
+      });
 
       const result = await service.applySuggestion(
         orgId,

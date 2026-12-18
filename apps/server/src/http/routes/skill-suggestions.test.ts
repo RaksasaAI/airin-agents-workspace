@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
+import { AgentService } from "../../services/agent-service";
 import { SkillProposalService } from "../../services/skill-proposal-service";
 import { SkillSuggestionService } from "../../services/skill-suggestion-service";
 import { SkillsService } from "../../services/skills-service";
@@ -37,6 +38,7 @@ function createApp() {
 
   return {
     ...createMinimalHonoApp({
+      agent: new AgentService(null, null, databaseAdapter),
       databaseAdapter,
       skillProposalService,
       skillSuggestionService,
@@ -147,6 +149,35 @@ describe("skill suggestion routes (v1)", () => {
     );
 
     expect(secondaryMemberListResp.status).toBe(200);
+
+    // A member cannot write a suggested skill into an agent they do not own.
+    const pending = await skillSuggestionService.createSuggestion({
+      orgId,
+      outcome: {
+        action: "create",
+        content: sampleSkillMarkdown.replace("deploy-notes", "member-notes"),
+        name: "member-notes",
+      },
+      profileId,
+    });
+
+    const memberApply = await app.fetch(
+      new Request(
+        `${BASE}/v1/orgs/${orgId}/skill-suggestions/${pending.id}/apply`,
+        {
+          headers: secondaryMemberSession.headers(
+            { "X-CSRF-Token": secondaryMemberSession.csrfToken },
+            orgId
+          ),
+          method: "POST",
+        }
+      )
+    );
+
+    expect(memberApply.status).toBe(403);
+    expect(
+      (await skillSuggestionService.getSuggestion(orgId, pending.id)).status
+    ).toBe("pending");
   });
 
   test("apply suggestion from wrong org returns 404", async () => {

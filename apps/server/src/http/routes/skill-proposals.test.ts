@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
+import { AgentService } from "../../services/agent-service";
 import { SkillProposalService } from "../../services/skill-proposal-service";
 import { SkillsService } from "../../services/skills-service";
 import { setupTestConfigDir } from "../../test-config-dir";
@@ -29,7 +30,11 @@ function createApp() {
   );
 
   return {
-    ...createMinimalHonoApp({ databaseAdapter, skillProposalService }),
+    ...createMinimalHonoApp({
+      agent: new AgentService(null, null, databaseAdapter),
+      databaseAdapter,
+      skillProposalService,
+    }),
     skillProposalService,
     skillsService,
   };
@@ -139,6 +144,30 @@ describe("skill proposal routes (v1)", () => {
     );
 
     expect(memberListResp.status).toBe(403);
+
+    // A session id the member cannot open (here, no chat at all) is refused.
+    const unknownSessionResp = await app.fetch(
+      new Request(
+        `${BASE}/v1/orgs/${orgId}/skill-proposals?sessionId=${encodeURIComponent(sessionId)}`,
+        { headers: memberSession.headers({}, orgId) }
+      )
+    );
+
+    expect(unknownSessionResp.status).toBe(403);
+
+    // The member's own chat on the shared agent.
+    const member = await databaseAdapter.getUserByEmail("member@org.com");
+    await databaseAdapter.upsertSession({
+      agentQuestionnaire: null,
+      agentTodos: [],
+      channel: "web",
+      createdAt: new Date().toISOString(),
+      id: sessionId,
+      model: null,
+      profileId: profiles.find((profile) => !profile.isSuper)!.id,
+      title: "Deploy",
+      userId: member!.id,
+    });
 
     const otherStaged = await skillProposalService.stageProposal({
       action: "create",

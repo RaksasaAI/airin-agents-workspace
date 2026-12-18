@@ -118,6 +118,26 @@ export function registerSkillProposalRoutes(
       throw new AirinApiError("Forbidden", 403);
     }
 
+    // A member sees only the proposals of a chat they may open. Any other
+    // session id (another member's private chat, or none at all) is refused.
+    if (!isOrgAdmin && sessionId) {
+      await options.agent.assertSessionProfileAccess(sessionId, orgId, auth);
+
+      const session = await options.databaseAdapter?.getSession(sessionId);
+
+      if (
+        !(
+          session &&
+          (await options.databaseAdapter?.getProfileForOrg(
+            session.profileId,
+            orgId
+          ))
+        )
+      ) {
+        throw new AirinApiError("Forbidden", 403);
+      }
+    }
+
     const result = await service.listProposals(orgId, {
       profileId: profileId || undefined,
       sessionId: sessionId || undefined,

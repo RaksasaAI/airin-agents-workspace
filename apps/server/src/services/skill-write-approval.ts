@@ -32,3 +32,33 @@ export async function isSkillWriteApprovalRequired(
     org.skillsWriteApproval ?? false
   );
 }
+
+/** Source, script and binary types a skill runner, bash or an interpreter runs. */
+const SKILL_CODE_EXTENSION =
+  /\.(?:py|pyw|pyz|js|mjs|cjs|ts|mts|cts|jsx|tsx|sh|bash|zsh|fish|ksh|rb|pl|pm|php|lua|ps1|psm1|bat|cmd|r|go|rs|java|jar|kt|kts|swift|c|cc|cpp|cs|scala|groovy|tcl|awk|ex|exs|jl|dart|nim|zig|wasm|so|dylib|dll|exe|node)$/i;
+
+/** Whether a skill file name is a code type. */
+export function isSkillCodePath(relativePath: string): boolean {
+  return SKILL_CODE_EXTENSION.test(relativePath);
+}
+
+/**
+ * Whether a skill file needs an approved review before the skill loads: a
+ * code type by name, a `#!` script, or a file with an execute bit, since bash
+ * can run any of them. Files a run leaves behind (markers, output) are data.
+ */
+export function isSkillCodeFile(
+  relativePath: string,
+  bytes: Uint8Array,
+  mode: number
+): boolean {
+  const executable = [0o100, 0o10, 0o1].some(
+    (bit) => Math.floor(mode / bit) % 2 === 1
+  );
+
+  return (
+    isSkillCodePath(relativePath) ||
+    executable ||
+    (bytes[0] === 0x23 && bytes[1] === 0x21)
+  );
+}

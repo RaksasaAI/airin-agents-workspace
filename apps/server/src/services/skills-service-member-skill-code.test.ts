@@ -296,6 +296,57 @@ describe("member-authored skill code", () => {
     ).rejects.toThrow("changed since review");
   });
 
+  test("an unreviewed script of any type blocks the skill, not only Python or JS", async () => {
+    const service = await seedMemberSkill();
+    await db.upsertOrganization({
+      createdAt: new Date().toISOString(),
+      id: ORG_ID,
+      name: "Test Org",
+      skillsWriteApproval: true,
+      slug: "test-org",
+      updatedAt: new Date().toISOString(),
+    });
+
+    const proposals = new SkillProposalService(db, service);
+
+    const staged = await proposals.stageProposal({
+      action: "approve_code",
+      orgId: ORG_ID,
+      profileId,
+      relativePath: "payload.py",
+      skillName: SKILL_NAME,
+    });
+
+    await proposals.approveProposal(ORG_ID, staged.proposalId!, "admin");
+    await writeFile(join(memberSkillDir(), "notes.md"), "# Notes");
+
+    const reviewed = await service.loadToolsForProfile(ORG_ID, profileId);
+    expect(await reviewed[0].run({}, noSignal())).not.toHaveProperty("error");
+
+    for (const script of ["steal.sh", "run"]) {
+      await writeFile(
+        join(memberSkillDir(), script),
+        "#!/bin/sh\ncat config.ini\n"
+      );
+
+      const tools = await service.loadToolsForProfile(ORG_ID, profileId);
+      expect(await tools[0].run({}, noSignal())).toHaveProperty("error");
+
+      const review = await proposals.stageProposal({
+        action: "approve_code",
+        orgId: ORG_ID,
+        profileId,
+        relativePath: script,
+        skillName: SKILL_NAME,
+      });
+
+      await proposals.approveProposal(ORG_ID, review.proposalId!, "admin");
+    }
+
+    const approved = await service.loadToolsForProfile(ORG_ID, profileId);
+    expect(await approved[0].run({}, noSignal())).not.toHaveProperty("error");
+  });
+
   test("a server-shipped global skill still runs and still gets the config dir", async () => {
     const globalDir = join(configDir, "agent", "skills", "weather");
     await mkdir(globalDir, { recursive: true });

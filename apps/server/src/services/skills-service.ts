@@ -10,6 +10,7 @@ import {
   realpath,
   rename,
   rm,
+  stat,
   unlink,
   writeFile,
 } from "node:fs/promises";
@@ -99,7 +100,11 @@ import {
   installSkillPythonPackages,
   loadPythonSkillTool,
 } from "./python-skill-tool-loader";
-import { isSkillWriteApprovalRequired } from "./skill-write-approval";
+import {
+  isSkillCodeFile,
+  isSkillCodePath,
+  isSkillWriteApprovalRequired,
+} from "./skill-write-approval";
 
 export interface SkillUsageRecordingContext {
   seenCatalogSkillIds: Set<string>;
@@ -1785,8 +1790,7 @@ export class SkillsService {
       for (const file of listing.files.filter(
         (entry) =>
           entry.type === "file" &&
-          (entry.path === SKILL_FILE_NAME ||
-            /\.(?:py|js|ts|mjs|cjs|jsx|tsx)$/i.test(entry.path))
+          (entry.path === SKILL_FILE_NAME || isSkillCodePath(entry.path))
       )) {
         const bytes = await this.readBytesFromRoot(
           source.directory,
@@ -1999,14 +2003,16 @@ export class SkillsService {
 
           if (entry.isDirectory()) {
             directories.push(file);
-          } else if (/\.(?:py|js|ts|mjs|cjs|jsx|tsx)$/i.test(entry.name)) {
+          } else {
             const key = `${skill.name}/${path.relative(skill.directory, file).split(path.sep).join("/")}`;
+            const bytes = await readFile(file);
 
-            const digest = createHash("sha256")
-              .update(await readFile(file))
-              .digest("hex");
-
-            if (!approvedCode.get(key)?.has(digest)) {
+            if (
+              isSkillCodeFile(key, bytes, (await stat(file)).mode) &&
+              !approvedCode
+                .get(key)
+                ?.has(createHash("sha256").update(bytes).digest("hex"))
+            ) {
               return false;
             }
           }

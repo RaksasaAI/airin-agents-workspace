@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import {
   AirinApiError,
   archiveSkillDirectory,
@@ -19,7 +19,10 @@ import type {
   SkillProposalAction,
   StoredSkillProposal,
 } from "@airin/db";
-import { isSkillWriteApprovalRequired } from "./skill-write-approval";
+import {
+  isSkillCodeFile,
+  isSkillWriteApprovalRequired,
+} from "./skill-write-approval";
 import type { SkillsService } from "./skills-service";
 
 export function toSkillProposal(
@@ -729,10 +732,6 @@ export class SkillProposalService {
     await this.assertProfileOwnedSkill(input.orgId, input.profileId, name);
     const relativePath = input.relativePath?.trim() ?? "";
 
-    if (!/\.(?:py|js|ts|mjs|cjs|jsx|tsx)$/i.test(relativePath)) {
-      throw new AirinApiError("Choose a skill code file to review.", 400);
-    }
-
     const { absolutePath } = resolveProfileSkillSupportingFilePath(
       input.orgId,
       input.profileId,
@@ -741,7 +740,15 @@ export class SkillProposalService {
       true
     );
 
-    const content = await readFile(absolutePath, "utf8");
+    const bytes = await readFile(absolutePath);
+
+    if (
+      !isSkillCodeFile(relativePath, bytes, (await stat(absolutePath)).mode)
+    ) {
+      throw new AirinApiError("Choose a skill code file to review.", 400);
+    }
+
+    const content = bytes.toString("utf8");
     this.assertContentSize(content);
     const pending = await this.pendingForSkillOrAlready(input, name);
 

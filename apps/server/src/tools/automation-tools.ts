@@ -239,6 +239,7 @@ export function createAutomationTools(
         await automationService.assertCanAutomateMailbox(automation.profileId, {
           isPlatformAdmin: context.isPlatformAdmin,
           orgRole: context.orgRole,
+          userId: context.userId,
         });
 
         const result = await automationRunner.run(automationId);

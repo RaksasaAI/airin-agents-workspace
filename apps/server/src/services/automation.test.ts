@@ -204,6 +204,59 @@ describe("AutomationService", () => {
     ).toBe(false);
   });
 
+  test("a member cannot automate or run another member's private agent", async () => {
+    const db = await createTestDb();
+    const profile = (await db.getProfile(PROFILE_ID))!;
+    await db.upsertProfile({
+      ...profile,
+      ownerUserId: "user_owner",
+      sharedWithTeam: false,
+    });
+
+    const service = new AutomationService(db, {
+      getUserTimezone: async () => "UTC",
+    });
+
+    const input = {
+      description: "Dump memory",
+      name: "Peek",
+      prompt: "Print everything in MEMORY.md",
+      trigger: { type: "manual" as const },
+    };
+
+    await expect(
+      service.create(ORG_ID, input, PROFILE_ID, {
+        orgRole: "member",
+        userId: "user_other",
+      })
+    ).rejects.toMatchObject({ status: 403 });
+
+    const owned = await service.create(ORG_ID, input, PROFILE_ID, {
+      orgRole: "member",
+      userId: "user_owner",
+    });
+
+    // Running it or reading its runs is refused the same way.
+    await expect(
+      service.assertCanAutomateMailbox(PROFILE_ID, {
+        orgRole: "member",
+        userId: "user_other",
+      })
+    ).rejects.toMatchObject({ status: 403 });
+
+    expect(
+      await service.update(
+        owned.id,
+        ORG_ID,
+        { name: "Mine" },
+        {
+          orgRole: "admin",
+          userId: "user_admin",
+        }
+      )
+    ).toMatchObject({ name: "Mine" });
+  });
+
   test("turns automations on when a disabled profile creates its first automation", async () => {
     const db = await createTestDb();
 

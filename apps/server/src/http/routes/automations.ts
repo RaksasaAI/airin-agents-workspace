@@ -541,6 +541,7 @@ export function registerAutomationRoutes(
     await automationService.assertCanAutomateMailbox(automation.profileId, {
       isPlatformAdmin: auth.isPlatformAdmin,
       orgRole: auth.orgRole,
+      userId: auth.user.id,
     });
 
     const result = await agent.runAutomation(automationId);
@@ -583,6 +584,7 @@ export function registerAutomationRoutes(
     await automationService.assertCanAutomateMailbox(automation.profileId, {
       isPlatformAdmin: auth.isPlatformAdmin,
       orgRole: auth.orgRole,
+      userId: auth.user.id,
     });
 
     try {
@@ -617,6 +619,7 @@ export function registerAutomationRoutes(
     await automationService.assertCanAutomateMailbox(automation.profileId, {
       isPlatformAdmin: auth.isPlatformAdmin,
       orgRole: auth.orgRole,
+      userId: auth.user.id,
     });
 
     const run = await automationService.getRun(automationId, orgId, runId);

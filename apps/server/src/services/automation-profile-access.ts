@@ -1,5 +1,8 @@
 import { AirinApiError } from "@airin/core";
-import { canAccessSuperAirinProfile } from "@airin/core/profiles";
+import {
+  canAccessSuperAirinProfile,
+  canChatWithProfile,
+} from "@airin/core/profiles";
 import { BUILTIN_TOOL_IDS } from "@airin/core/tools/protected";
 import type { DatabaseAdapter } from "@airin/db";
 
@@ -11,6 +14,33 @@ export type ProfileAccess = Parameters<typeof canAccessSuperAirinProfile>[0] & {
   userId?: string | null;
 };
 
+/**
+ * A run's transcript shows what the agent knows, so a member may not
+ * automate, run or read another member's private agent. Admins may.
+ */
+function assertCanAutomatePrivateAgent(
+  profile: {
+    isSuper: boolean;
+    ownerUserId?: string | null;
+    sharedWithTeam?: boolean;
+  },
+  access?: ProfileAccess
+): void {
+  // No access means the runner itself (a scheduled run), not a person.
+  if (!access || access.isPlatformAdmin || access.orgRole === "admin") {
+    return;
+  }
+
+  if (
+    !canChatWithProfile(profile, {
+      orgRole: access.orgRole,
+      userId: access.userId ?? undefined,
+    })
+  ) {
+    throw new AirinApiError("This agent is private.", 403);
+  }
+}
+
 /** Automation turns may use the email tool, so only an admin may write, run or read one on a profile that has it. */
 export async function assertCanAutomateMailbox(
   db: DatabaseAdapter,
@@ -19,6 +49,12 @@ export async function assertCanAutomateMailbox(
 ): Promise<void> {
   if (access?.isPlatformAdmin || access?.orgRole === "admin") {
     return;
+  }
+
+  const profile = await db.getProfile(profileId);
+
+  if (profile) {
+    assertCanAutomatePrivateAgent(profile, access);
   }
 
   const tools = await db.listToolsForProfile(profileId);
@@ -46,6 +82,8 @@ export async function resolveProfileId(
       if (profile.isSuper && !canAccessSuperAirinProfile(access ?? {})) {
         throw new AirinApiError("Airin is only available to org admins.", 403);
       }
+
+      assertCanAutomatePrivateAgent(profile, access);
 
       return profile.id;
     }

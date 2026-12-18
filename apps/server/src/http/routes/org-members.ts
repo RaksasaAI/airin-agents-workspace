@@ -1164,6 +1164,18 @@ export function registerOrgMemberRoutes(
     }
 
     const body = await readJson(c.req.raw, updateOrganizationSchema);
+
+    // The platform sets an org's LLM quota (platform org routes); an org
+    // admin must not lift it, e.g. by setting 0 (unlimited).
+    if (
+      !auth.isPlatformAdmin &&
+      (body.monthlyLlmTokenLimit !== undefined ||
+        body.monthlyLlmTurnLimit !== undefined ||
+        body.monthlyLlmWarningPercent !== undefined)
+    ) {
+      return errorResponse("Only a platform admin can change the quota.", 403);
+    }
+
     const organization = await orgService.updateOrganization(orgId, body);
 
     return json<OrganizationResponse>({ organization });

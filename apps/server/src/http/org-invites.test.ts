@@ -4,6 +4,8 @@ import { createMinimalHonoApp } from "./test-app-helpers";
 import {
   browserSessionFromResponse,
   loginPlatformAdminSession,
+  loginUserSession,
+  seedOrgAdmin,
   setupFreshInstallSession,
 } from "./test-session-helpers";
 
@@ -507,5 +509,62 @@ describe("direct org member provisioning", () => {
     );
 
     expect(relogin.status).toBe(200);
+  });
+});
+
+describe("organization quota", () => {
+  test("an org admin cannot change the monthly LLM limits the platform sets", async () => {
+    const { app, authService, databaseAdapter } = createMinimalHonoApp();
+    const platform = await setupFreshInstallSession(app, databaseAdapter);
+    const orgId = "org_quota";
+
+    await seedOrgAdmin(databaseAdapter, {
+      authService,
+      email: "quota-admin@acme.com",
+      orgId,
+      userId: "user_quota_admin",
+    });
+
+    const org = await databaseAdapter.getOrganizationById(orgId);
+    await databaseAdapter.upsertOrganization({
+      ...org!,
+      monthlyLlmTokenLimit: 1000,
+    });
+
+    const patch = (
+      session: typeof platform,
+      body: Record<string, number | string>
+    ) =>
+      app.fetch(
+        new Request(`http://localhost:4310/v1/orgs/${orgId}`, {
+          body: JSON.stringify(body),
+          headers: session.headers(
+            { "X-CSRF-Token": session.csrfToken },
+            orgId
+          ),
+          method: "PATCH",
+        })
+      );
+
+    const admin = await loginUserSession(
+      app,
+      "quota-admin@acme.com",
+      "password123",
+      orgId
+    );
+
+    for (const body of [
+      { monthlyLlmTokenLimit: 0 },
+      { monthlyLlmTurnLimit: 0 },
+      { monthlyLlmWarningPercent: 99 },
+    ]) {
+      expect((await patch(admin, body)).status).toBe(403);
+    }
+
+    expect((await patch(admin, { name: "Acme" })).status).toBe(200);
+
+    const stored = await databaseAdapter.getOrganizationById(orgId);
+    expect(stored?.monthlyLlmTokenLimit).toBe(1000);
+    expect(stored?.name).toBe("Acme");
   });
 });

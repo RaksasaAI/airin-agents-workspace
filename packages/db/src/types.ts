@@ -511,6 +511,14 @@ export interface StoredMfaBackupCode {
   userId: string;
 }
 
+/** Failed second-factor attempts of one account (per-account lockout). */
+export interface StoredMfaFailureState {
+  failureCount: number;
+  lastFailureAt: string;
+  lockedUntil: string | null;
+  userId: string;
+}
+
 export interface StoredPasskeyRecord {
   counter: number;
   createdAt: string;
@@ -702,6 +710,23 @@ export interface StoredPasswordResetTokenRecord {
   userId: string;
 }
 
+/** A pending email change; the address becomes the user's on confirm. */
+export interface StoredEmailChangeTokenRecord {
+  consumedAt: string | null;
+  createdAt: string;
+  expiresAt: string;
+  id: string;
+  newEmail: string;
+  tokenHash: string;
+  userId: string;
+}
+
+/** Outcome of confirming an email change. */
+export type EmailChangeConsumeResult =
+  | { status: "applied"; userId: string; email: string }
+  | { status: "invalid" }
+  | { status: "taken" };
+
 export type OrgMemoryProposalStatus = "pending" | "approved" | "rejected";
 
 export type ProfileChangeSource =
@@ -876,6 +901,15 @@ export interface StoredAuditEvent {
 
 export type StoredWaitlistEntry = PlatformWaitlistResponse["entries"][number];
 
+/** A signup on an event waitlist page, one per (waitlist, email). */
+export interface EventWaitlistSignup {
+  businessName: string;
+  email: string;
+  name: string;
+  waitlist: string;
+  whatsapp: string;
+}
+
 export interface StoredAutomationWebhookSecret {
   automationId: string;
   createdAt: string;
@@ -924,6 +958,8 @@ export interface DatabaseAdapter {
     organization: StoredOrganizationRecord;
     user: StoredUserRecord;
   }): Promise<boolean>;
+  /** Voids every pending email change of a user without applying any. */
+  cancelEmailChangeTokens(userId: string, consumedAt: string): Promise<void>;
   /** Verify the live connection can read the migrated schema. */
   checkHealth(): Promise<void>;
   /**
@@ -969,6 +1005,15 @@ export interface DatabaseAdapter {
     teamOrgId: string,
     completedAt: string
   ): Promise<boolean>;
+  /**
+   * Applies a pending email change when the token is usable and the address
+   * is still free. Consumes every pending change of that user and revokes
+   * their browser sessions in the same transaction.
+   */
+  consumeEmailChangeToken(
+    tokenHash: string,
+    consumedAt: string
+  ): Promise<EmailChangeConsumeResult>;
   consumeMfaBackupCode(
     userId: string,
     codeHash: string,
@@ -1010,6 +1055,13 @@ export interface DatabaseAdapter {
   createAuditEvent(record: StoredAuditEvent): Promise<void>;
 
   createBrowserSession(record: StoredBrowserSessionRecord): Promise<void>;
+  /** Stores a pending email change and voids the user's earlier ones. */
+  createEmailChangeToken(record: StoredEmailChangeTokenRecord): Promise<void>;
+  /** Keeps the first signup per (waitlist, email); a repeat changes nothing. */
+  createEventWaitlistEntry(
+    entry: EventWaitlistSignup,
+    createdAt: string
+  ): Promise<void>;
   createMfaBackupCode(record: StoredMfaBackupCode): Promise<void>;
 
   createOrgInvite(record: StoredOrgInviteRecord): Promise<void>;
@@ -1072,6 +1124,8 @@ export interface DatabaseAdapter {
   deleteMcpServer(id: string): Promise<boolean>;
   deleteMessagesForSession(sessionId: string): Promise<void>;
   deleteMfaBackupCodes(userId: string): Promise<void>;
+  /** Forget the failed second-factor attempts of an account. */
+  deleteMfaFailureState(userId: string): Promise<void>;
   deleteNotificationDestination(id: string): Promise<boolean>;
   deleteOrganization(id: string): Promise<boolean>;
   deleteOrgMember(orgId: string, userId: string): Promise<boolean>;
@@ -1184,6 +1238,7 @@ export interface DatabaseAdapter {
   ): Promise<StoredManagedSecret | null>;
   getMcpServer(id: string): Promise<StoredMcpServerRecord | null>;
   getMcpServerByName(name: string): Promise<StoredMcpServerRecord | null>;
+  getMfaFailureState(userId: string): Promise<StoredMfaFailureState | null>;
   getNotificationDestination(
     id: string
   ): Promise<StoredNotificationDestinationRecord | null>;
@@ -1420,6 +1475,11 @@ export interface DatabaseAdapter {
     userId: string
   ): Promise<StoredComposioUserConnectionRecord[]>;
   listEphemeralAttachments(): Promise<StoredAttachmentRecord[]>;
+  listEventWaitlistEntries(
+    waitlist: string,
+    before: number | null,
+    limit: number
+  ): Promise<StoredWaitlistEntry[]>;
   listFilePins(
     orgId: string,
     userId: string,
@@ -1588,6 +1648,14 @@ export interface DatabaseAdapter {
     secret: StoredAutomationWebhookSecret
   ): Promise<void>;
   putManagedSecret(secret: Omit<StoredManagedSecret, "version">): Promise<void>;
+  /**
+   * Counts one failed second-factor attempt atomically: `next` gets the stored
+   * state and returns the one to save. Returns the saved state.
+   */
+  recordMfaFailure(
+    userId: string,
+    next: (previous: StoredMfaFailureState | null) => StoredMfaFailureState
+  ): Promise<StoredMfaFailureState>;
   /** Frees a claimed automation webhook delivery ID so a redelivery can run. */
   releaseAutomationWebhookDelivery(
     automationId: string,
@@ -1659,6 +1727,8 @@ export interface DatabaseAdapter {
     id: string,
     revokedAt: string
   ): Promise<boolean>;
+  /** Insert or replace the failed second-factor attempts of an account. */
+  saveMfaFailureState(record: StoredMfaFailureState): Promise<void>;
   setFilePinned(
     orgId: string,
     userId: string,

@@ -1,2 +1,6 @@
 [install]
 linker = "isolated"
+
+[test]
+# Keeps tests out of ~/.airin (scripts/test-preload.ts).
+preload = ["./scripts/test-preload.ts"]

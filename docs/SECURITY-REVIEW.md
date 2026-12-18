@@ -16,14 +16,16 @@ finding has its own commit with a test that fails without the fix.
 | M-04 | Members applied skill suggestions and listed other chats' proposals | Apply needs a manager; a chat list needs access to that chat | `a15237a2` |
 | M-05 | ZIP bombs: sizes in the archive were trusted | `unzipWithinLimits` counts the bytes it really inflates | `3d556d11` |
 | M-06 | A hijacked session replaced TOTP or added a passkey | Changing a second factor needs a current code | `c8d66028` |
+| M-07 | An email change took effect without proving ownership of the new address | The new address gets a single-use link (1 hour); the change applies on confirm, which also signs out every session. Without working email the change is refused | `9a54acd7` |
 | M-08 | Org admins added existing accounts of other orgs directly | An existing account must be invited | `9520c6af` |
 | M-09, L-01 | Proposal review and invite acceptance were check-then-set | Both are claimed in the database first, released on failure | `97fc511b` |
 | M-10 | Signed webhook bodies could be replayed under a new delivery id | The body hash is claimed too | `8401345d` |
 | M-11 | Skill review hashed only `.py/.js/.ts` | Every runnable file needs review (code types, `#!`, execute bit, `.pyc`, `package.json`); the Python runner ignores `__pycache__` | `e325dbd5`, `f268cfec` |
 | M-12 | A member's pack import attached the org's MCP servers | Only a platform admin's import attaches MCP servers | `d1261464` |
-| L-02 (part) | MFA re-auth routes used the general rate limit | They use the auth budget; IPv6 counts per /64 | `08717f92` |
+| L-02 | MFA re-auth routes used the general rate limit, and nothing counted wrong codes per account | Re-auth uses the auth budget (IPv6 per /64). Wrong TOTP and backup codes are counted per account: the fifth in 15 minutes locks for a minute, each further one doubles it up to an hour (429 + `Retry-After`), counted atomically | `08717f92`, `4c4351f6`, `efa48962` |
 | L-03 | Setup restore checked "no admin yet" only before the upload | Checked again after the upload and before the data moves | `06998f3b` |
-| L-04 (part) | Public waitlist wrote audit rows with no strict limit | Uses the auth budget | `08717f92` |
+| L-04 | Public waitlist wrote audit rows with no strict limit and no dedup | Uses the auth budget; the summit waitlist has its own table, one entry per email, a repeat gets the same answer | `08717f92`, `f6e82ec5` |
+| L-05 | Google Meet pairing and capture pools were global | Per client address (the rate limiter's, proxy-aware): 3 pending pairings, 2 unauthenticated capture sockets | `6664a160` |
 | L-06 | MCP SSRF guard: hex IPv4-in-IPv6 and redirects | All IPv4-in-IPv6 forms are read; each redirect hop is checked | `493efed7` |
 | L-07 | WhatsApp re-deliveries started duplicate turns | Repeated message ids are dropped | `d30b5a9d` |
 | L-08 | Any member changed the install-wide language | Platform admin only; members change their browser language | `89b05051` |
@@ -41,6 +43,12 @@ Checked against OSV.dev on 2026-12-18.
 - Overrides within the same major: `vite` 8.3.7, `cross-spawn` 7.1.1, `ws`
   8.23.0, `react-router` 7.18.5, `dompurify` 3.5.0, `@hono/node-server` 2.1.6,
   and in the runtime image `hono` 4.13.17. Commit `bb48209e`.
+- Second round, exact-pinned overrides checked against each parent's use of
+  the API: `semver` 7.8.6 (root and runtime image; Bun overrides by name, so
+  the 5/6 copies under `@babel/core` and `tiny-async-pool` move too),
+  `protobufjs` 7.6.6, `css-what` 8.1.0, and the `glob` 13.0.7 lockfile entry.
+  `bun audit`: root 37 to 28 (22 high, 13 to 5 moderate, 2 to 1 low); runtime
+  image lockfile clean. What is left is under "Deferred".
 
 ## Behavior changes for operators and users
 
@@ -60,13 +68,21 @@ Checked against OSV.dev on 2026-12-18.
   `package.json` in a skill also need an admin review.
 - A member's profile pack import attaches no MCP servers.
 - Monthly LLM quota fields on `PATCH /v1/orgs/:orgId` need a platform admin.
+- Changing your email sends a confirmation link to the new address; the
+  email changes only after the link is opened and confirmed, and every
+  session is signed out. Without SMTP the change is refused (503).
+- Five wrong second-factor codes in 15 minutes lock that account's MFA for a
+  minute (doubling up to an hour), whatever address they come from.
+- The summit waitlist keeps the first signup per email; admins list it with
+  `GET /v1/platform/waitlist?waitlist=laundry-innovation-summit`.
+- One address may hold 3 pending Meet pairings and 2 pending capture sockets.
+- Tests no longer write to `~/.airin`: `bunfig.toml` preloads
+  `scripts/test-preload.ts`, which gives every run its own temporary
+  `AIRIN_CONFIG_DIR`.
 
 ## Deferred
 
 | ID | Finding | Why deferred | Next step |
 |---|---|---|---|
-| M-07 | Email change takes effect without proving ownership of the new address | Needs a verification-token flow and email UI. The M-08 fix closes the escalation path (direct add of an existing account) | Send a confirmation link to the new address; apply the change on confirm |
-| L-02 (rest) | No per-account MFA failure counter | Needs a schema change | Count failures per user in the database with backoff |
-| L-04 (rest) | Waitlist has no CAPTCHA or email dedup | Product decision | Store entries in their own table, dedup by email |
-| L-05 | Google Meet pairing and capture pools are global | A per-address cap needs the proxy-aware client address that the rate limiter uses; behind a proxy every client shares one address | Pass the limiter's client address to `startPairing` and the capture upgrade |
-| Deps | Major upgrades: `katex` 0.18, `minimatch` 11, `glob` 14, `css-what` 8, `semver` 5/6 copies, the `tar` 7 copies in `pacote`, `node-gyp` and `electron-builder` | Breaking upgrades in transitive dependencies | Upgrade the parent packages |
+| L-04 (CAPTCHA) | The public waitlist has no CAPTCHA | Product decision; dedup and the auth rate limit are in place | Add one if bot signups appear |
+| Deps | `tar` 7.5.22 (22 high) inside `pacote`, `node-gyp`, `electron-builder`; `glob` 13.0.7 and `minimatch` 9/10 (moderate) inside `pacote` and Electron tooling; `katex` 0.16 (low) via mermaid 11 | No fixed release in the range the parents accept; forcing tar 8 breaks pacote's stream API, and name-only overrides would also hit the glob 7 / minimatch 3-5 copies. The server never calls pacote's tar extract: plugin packages are read with the tar 8 parser (`7555d859`) | Upgrade when `pacote` moves to tar 8 / glob 14, and `@streamdown/mermaid` to mermaid 13 |

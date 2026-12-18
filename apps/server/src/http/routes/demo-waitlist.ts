@@ -1,27 +1,33 @@
-import { randomUUID } from "node:crypto";
+import { LAUNDRY_SUMMIT_WAITLIST } from "@airin/db";
 import { z } from "@hono/zod-openapi";
 import type { ServerOptions } from "../context";
 import { requirePlatformAdminFromContext } from "../org-guards";
 import { errorResponse, json, readJson } from "../shared";
 import type { HonoApp } from "../types";
 
+const emailSchema = z.string().trim().toLowerCase().max(254).email();
+
+const whatsappSchema = z
+  .string()
+  .trim()
+  .max(32)
+  .transform((number) => number.replace(/[ ()-]/g, ""))
+  .pipe(z.string().regex(/^\+?[0-9]{8,15}$/));
+
 const waitlistEntrySchema = z
   .object({
     businessName: z.string().trim().min(1).max(150),
     businessType: z.string().trim().min(1).max(100),
     contactName: z.string().trim().min(1).max(120),
-    email: z.string().trim().toLowerCase().max(254).email(),
-    whatsapp: z
-      .string()
-      .trim()
-      .max(32)
-      .transform((number) => number.replace(/[ ()-]/g, ""))
-      .pipe(z.string().regex(/^\+?[0-9]{8,15}$/)),
+    email: emailSchema,
+    whatsapp: whatsappSchema,
   })
   .strict();
 
 const waitlistQuerySchema = z.object({
   before: z.coerce.number().int().positive().optional(),
+  // Omitted: the main waitlist. Otherwise one of the event waitlists.
+  waitlist: z.enum([LAUNDRY_SUMMIT_WAITLIST]).optional(),
 });
 
 export function registerPlatformWaitlistRoutes(
@@ -44,10 +50,15 @@ export function registerPlatformWaitlistRoutes(
 
     const pageSize = 50;
 
-    const rows = await databaseAdapter.listWaitlistEntries(
-      query.data.before ?? null,
-      pageSize + 1
-    );
+    const before = query.data.before ?? null;
+
+    const rows = query.data.waitlist
+      ? await databaseAdapter.listEventWaitlistEntries(
+          query.data.waitlist,
+          before,
+          pageSize + 1
+        )
+      : await databaseAdapter.listWaitlistEntries(before, pageSize + 1);
 
     const entries = rows.slice(0, pageSize);
 
@@ -62,10 +73,10 @@ export function registerPlatformWaitlistRoutes(
 
 const laundryInnovationSummitWaitlistSchema = z
   .object({
-    businessName: z.string().trim().min(1).max(200),
-    email: z.string().trim().email().max(320),
-    name: z.string().trim().min(1).max(200),
-    whatsapp: z.string().trim().min(8).max(32),
+    businessName: z.string().trim().min(1).max(150),
+    email: emailSchema,
+    name: z.string().trim().min(1).max(120),
+    whatsapp: whatsappSchema,
   })
   .strict();
 
@@ -98,23 +109,12 @@ export function registerDemoWaitlistRoutes(
       laundryInnovationSummitWaitlistSchema
     );
 
-    await databaseAdapter.createAuditEvent({
-      action: "demo.waitlist.laundry_innovation_summit",
-      actorUserId: null,
-      createdAt: new Date().toISOString(),
-      id: `audit_${randomUUID()}`,
-      metadata: {
-        businessName: body.businessName,
-        email: body.email,
-        name: body.name,
-        source: "laundry_innovation_summit",
-        whatsapp: body.whatsapp,
-      },
-      orgId: null,
-      requestId: c.get("requestId") ?? null,
-      resourceId: body.email,
-      resourceType: "waitlist",
-    });
+    // A repeat signup keeps the first entry and gets the same answer, so the
+    // response does not tell whether the address is already listed.
+    await databaseAdapter.createEventWaitlistEntry(
+      { ...body, waitlist: LAUNDRY_SUMMIT_WAITLIST },
+      new Date().toISOString()
+    );
 
     return json({ ok: true as const });
   });

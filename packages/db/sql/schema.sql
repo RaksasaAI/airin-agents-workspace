@@ -405,6 +405,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS user_mfa_backup_codes_hash_unique
 CREATE INDEX IF NOT EXISTS user_mfa_backup_codes_user_idx
   ON user_mfa_backup_codes (user_id, used_at);
 
+-- Failed second-factor attempts per account, for the per-account lockout.
+CREATE TABLE IF NOT EXISTS user_mfa_failures (
+  user_id TEXT PRIMARY KEY NOT NULL,
+  failure_count INTEGER NOT NULL,
+  last_failure_at TEXT NOT NULL,
+  locked_until TEXT,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS user_passkeys (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
@@ -604,6 +613,20 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 CREATE UNIQUE INDEX IF NOT EXISTS password_reset_tokens_token_hash_unique
   ON password_reset_tokens (token_hash);
 
+CREATE TABLE IF NOT EXISTS email_change_tokens (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  new_email TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS email_change_tokens_token_hash_unique
+  ON email_change_tokens (token_hash);
+
 CREATE TABLE IF NOT EXISTS workspace_settings (
   id TEXT PRIMARY KEY NOT NULL,
   vision_model TEXT,
@@ -751,6 +774,18 @@ CREATE TABLE IF NOT EXISTS audit_events (
   metadata TEXT NOT NULL DEFAULT '{}',
   request_id TEXT,
   created_at TEXT NOT NULL
+);
+
+-- One row per (waitlist, email) for event signup pages; see migrate-event-waitlist.ts.
+CREATE TABLE IF NOT EXISTS event_waitlist_entries (
+  id INTEGER PRIMARY KEY,
+  waitlist TEXT NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  business_name TEXT NOT NULL,
+  whatsapp TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (waitlist, email)
 );
 
 CREATE INDEX IF NOT EXISTS audit_events_created

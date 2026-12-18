@@ -308,7 +308,12 @@ export function registerGoogleMeetRoutes(app: HonoApp, options: ServerOptions) {
 
   // Public: the extension has no credentials yet. Rate-limited per address.
   app.post("/v1/meet/extension/pair", (c) =>
-    json(requireMeet(options).startPairing(c.req.header("User-Agent") ?? null))
+    json(
+      requireMeet(options).startPairing(
+        c.req.header("User-Agent") ?? null,
+        c.get("clientAddress") ?? null
+      )
+    )
   );
 
   app.get("/v1/meet/extension/pair/:pairId", (c) =>
@@ -333,7 +338,11 @@ export function registerGoogleMeetRoutes(app: HonoApp, options: ServerOptions) {
   });
 
   app.get("/v1/meet/capture", (c) =>
-    requireMeet(options).upgradeCapture(c.req.raw, c.env?.server)
+    requireMeet(options).upgradeCapture(
+      c.req.raw,
+      c.env?.server,
+      c.get("clientAddress") ?? null
+    )
   );
 
   app.post("/v1/meet/extension/start", async (c) => {

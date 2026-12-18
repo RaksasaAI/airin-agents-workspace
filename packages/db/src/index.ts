@@ -21,6 +21,8 @@ export {
 
 export * from "./local-client";
 
+export { LAUNDRY_SUMMIT_WAITLIST } from "./migrate-event-waitlist";
+
 export * from "./org-profiles";
 
 export * from "./seed";

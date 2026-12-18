@@ -34,6 +34,7 @@ const AUTH_PATHS = new Set([
   "/v1/auth/accept-invite",
   "/v1/auth/password-reset/request",
   "/v1/auth/password-reset/complete",
+  "/v1/auth/email-change/complete",
   "/v1/auth/setup",
   "/v1/auth/passkey/login/options",
   "/v1/auth/mfa/totp/verify",
@@ -146,7 +147,11 @@ export function createRateLimitMiddleware(
 
     const isAuthPath = AUTH_PATHS.has(c.req.path);
     const limit = isAuthPath ? authMax : max;
-    const key = `${isAuthPath ? "auth" : "general"}:${budgetAddress(address)}`;
+    const clientKey = budgetAddress(address);
+    // Routes with their own per-caller caps (Meet pairing and capture) use
+    // the same key.
+    c.set("clientAddress", clientKey);
+    const key = `${isAuthPath ? "auth" : "general"}:${clientKey}`;
     const at = now();
 
     if (budgets.size > SWEEP_AFTER_KEYS) {

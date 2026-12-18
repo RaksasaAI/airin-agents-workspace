@@ -44,6 +44,7 @@ import type {
   StoredLlmUsageStatsRecord,
   StoredManagedSecret,
   StoredMcpServerRecord,
+  StoredMfaFailureState,
   StoredNotificationDestinationRecord,
   StoredOrganizationRecord,
   StoredOrgInviteRecord,
@@ -2732,6 +2733,68 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     WHERE user_id = ?
   `);
 
+  const getMfaFailureStateStmt = db.prepare<
+    {
+      failure_count: number;
+      last_failure_at: string;
+      locked_until: string | null;
+      user_id: string;
+    },
+    SQLQueryBindings[]
+  >(`
+    SELECT user_id, failure_count, last_failure_at, locked_until
+    FROM user_mfa_failures
+    WHERE user_id = ?
+  `);
+
+  const saveMfaFailureStateStmt = db.prepare(`
+    INSERT INTO user_mfa_failures (user_id, failure_count, last_failure_at, locked_until)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET
+      failure_count = excluded.failure_count,
+      last_failure_at = excluded.last_failure_at,
+      locked_until = excluded.locked_until
+  `);
+
+  const deleteMfaFailureStateStmt = db.prepare(`
+    DELETE FROM user_mfa_failures
+    WHERE user_id = ?
+  `);
+
+  const readMfaFailureState = (
+    userId: string
+  ): StoredMfaFailureState | null => {
+    const row = getMfaFailureStateStmt.get(userId);
+
+    return row
+      ? {
+          failureCount: row.failure_count,
+          lastFailureAt: row.last_failure_at,
+          lockedUntil: row.locked_until,
+          userId: row.user_id,
+        }
+      : null;
+  };
+
+  // Read, count and write in one transaction: concurrent wrong codes cannot
+  // each read the same count and slip past the lock.
+  const recordMfaFailureTransaction = db.transaction(
+    (
+      userId: string,
+      next: (previous: StoredMfaFailureState | null) => StoredMfaFailureState
+    ): StoredMfaFailureState => {
+      const state = next(readMfaFailureState(userId));
+      saveMfaFailureStateStmt.run(
+        state.userId,
+        state.failureCount,
+        state.lastFailureAt,
+        state.lockedUntil
+      );
+
+      return state;
+    }
+  );
+
   const createPasskeyStmt = db.prepare(`
     INSERT INTO user_passkeys (
       id, user_id, credential_id, public_key, counter, transports, name, created_at
@@ -3018,6 +3081,24 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       AND waitlist_entries.whatsapp IS NULL
   `);
 
+  const createEventWaitlistEntryStmt = db.prepare(`
+    INSERT OR IGNORE INTO event_waitlist_entries (
+      waitlist, email, name, business_name, whatsapp, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+
+  const listEventWaitlistEntriesStmt = db.prepare<
+    StoredWaitlistEntry,
+    [string, number | null, number]
+  >(`
+    SELECT id, email, created_at AS createdAt, name AS contactName,
+      business_name AS businessName, NULL AS businessType, whatsapp
+    FROM event_waitlist_entries
+    WHERE waitlist = ? AND id < COALESCE(?, 9223372036854775807)
+    ORDER BY id DESC LIMIT ?
+  `);
+
   const listWaitlistEntriesStmt = db.prepare<
     StoredWaitlistEntry,
     [number | null, number]
@@ -3146,6 +3227,86 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       deleteUserAutomationWebhookSecretsStmt.run(token.user_id);
 
       return token.user_id;
+    }
+  );
+
+  const createEmailChangeTokenStmt = db.prepare(`
+    INSERT INTO email_change_tokens (
+      id, user_id, new_email, token_hash, expires_at, consumed_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const getUsableEmailChangeTokenStmt = db.prepare<
+    { user_id: string; new_email: string },
+    SQLQueryBindings[]
+  >(`
+    SELECT user_id, new_email
+    FROM email_change_tokens
+    WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?
+    LIMIT 1
+  `);
+
+  const consumeEmailChangeTokensForUserStmt = db.prepare(`
+    UPDATE email_change_tokens
+    SET consumed_at = ?
+    WHERE user_id = ? AND consumed_at IS NULL
+  `);
+
+  const updateUserEmailStmt = db.prepare(`
+    UPDATE users
+    SET email = ?, updated_at = ?
+    WHERE id = ?
+  `);
+
+  const createEmailChangeTokenTransaction = db.transaction(
+    (record: {
+      id: string;
+      userId: string;
+      newEmail: string;
+      tokenHash: string;
+      expiresAt: string;
+      consumedAt: string | null;
+      createdAt: string;
+    }) => {
+      // One pending change per user: a new request voids the earlier links.
+      consumeEmailChangeTokensForUserStmt.run(record.createdAt, record.userId);
+      createEmailChangeTokenStmt.run(
+        record.id,
+        record.userId,
+        record.newEmail,
+        record.tokenHash,
+        record.expiresAt,
+        record.consumedAt,
+        record.createdAt
+      );
+    }
+  );
+
+  const consumeEmailChangeTokenTransaction = db.transaction(
+    (tokenHash: string, consumedAt: string) => {
+      const token = getUsableEmailChangeTokenStmt.get(tokenHash, consumedAt);
+
+      if (!token) {
+        return { status: "invalid" as const };
+      }
+
+      const owner = getUserByEmailStmt.get(token.new_email);
+
+      if (owner && owner.id !== token.user_id) {
+        consumeEmailChangeTokensForUserStmt.run(consumedAt, token.user_id);
+
+        return { status: "taken" as const };
+      }
+
+      consumeEmailChangeTokensForUserStmt.run(consumedAt, token.user_id);
+      updateUserEmailStmt.run(token.new_email, consumedAt, token.user_id);
+      revokeBrowserSessionsForUserStmt.run(consumedAt, token.user_id);
+
+      return {
+        email: token.new_email,
+        status: "applied" as const,
+        userId: token.user_id,
+      };
     }
   );
 
@@ -4809,6 +4970,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return bootstrapInitialSetupTransaction.immediate(input);
     },
 
+    async cancelEmailChangeTokens(userId, consumedAt) {
+      consumeEmailChangeTokensForUserStmt.run(consumedAt, userId);
+    },
+
     async checkHealth() {
       // Prepare afresh: cached statements can outlive SQLite's closed handle.
       using statement = db.prepare("SELECT 1 FROM users LIMIT 1");
@@ -4885,6 +5050,13 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         requestId,
         teamOrgId,
         completedAt
+      );
+    },
+
+    async consumeEmailChangeToken(tokenHash, consumedAt) {
+      return consumeEmailChangeTokenTransaction.immediate(
+        tokenHash,
+        consumedAt
       );
     },
     async consumeMfaBackupCode(userId, codeHash, usedAt) {
@@ -4998,6 +5170,20 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         record.lastUsedAt,
         record.activeOrgId ?? null,
         capSessionUserAgent(record.userAgent)
+      );
+    },
+
+    async createEmailChangeToken(record) {
+      createEmailChangeTokenTransaction.immediate(record);
+    },
+    async createEventWaitlistEntry(entry, createdAt) {
+      createEventWaitlistEntryStmt.run(
+        entry.waitlist,
+        entry.email,
+        entry.name,
+        entry.businessName,
+        entry.whatsapp,
+        createdAt
       );
     },
     async createMfaBackupCode(record) {
@@ -5275,6 +5461,9 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     async deleteMfaBackupCodes(userId) {
       deleteMfaBackupCodesStmt.run(userId);
     },
+    async deleteMfaFailureState(userId) {
+      deleteMfaFailureStateStmt.run(userId);
+    },
 
     async deleteNotificationDestination(id) {
       const result = deleteNotificationDestinationStmt.run(id);
@@ -5547,6 +5736,9 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       const row = getMcpServerByNameStmt.get(name);
 
       return row ? await toMcpServerRecord(row) : null;
+    },
+    async getMfaFailureState(userId) {
+      return readMfaFailureState(userId);
     },
 
     async getNotificationDestination(id) {
@@ -6138,6 +6330,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         .map((row) => toAttachmentRecord(row));
     },
 
+    async listEventWaitlistEntries(waitlist, before, limit) {
+      return listEventWaitlistEntriesStmt.all(waitlist, before, limit);
+    },
+
     async listFilePins(orgId, userId, profileId) {
       return db
         .query<{ path: string }, SQLQueryBindings[]>(
@@ -6539,6 +6735,9 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         secret.encryptedValue
       );
     },
+    async recordMfaFailure(userId, next) {
+      return recordMfaFailureTransaction.immediate(userId, next);
+    },
 
     async releaseAutomationWebhookDelivery(automationId, deliveryId) {
       releaseAutomationWebhookDeliveryStmt.run(automationId, deliveryId);
@@ -6641,6 +6840,14 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
 
     async revokeOrgInvite(orgId, id, revokedAt) {
       return revokeOrgInviteStmt.run(revokedAt, id, orgId).changes > 0;
+    },
+    async saveMfaFailureState(record) {
+      saveMfaFailureStateStmt.run(
+        record.userId,
+        record.failureCount,
+        record.lastFailureAt,
+        record.lockedUntil
+      );
     },
     async setFilePinned(orgId, userId, profileId, path, pinned) {
       if (pinned) {

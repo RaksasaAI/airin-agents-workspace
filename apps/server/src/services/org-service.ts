@@ -84,6 +84,7 @@ import {
   loadToolEnv,
   readHandlerConfig,
 } from "./custom-tool-shared";
+import { completeEmailChange, startEmailChange } from "./email-change";
 import { namespacedMcpToolName } from "./mcp-tool-bridge";
 import { loadMfaPolicy } from "./mfa-config";
 import {
@@ -1573,10 +1574,10 @@ export class OrgService {
         ? (user.phone ?? null)
         : normalizeOptionalPhone(input.phone);
 
-    let email = user.email;
+    let pendingEmail: string | undefined;
 
     if (input.email !== undefined) {
-      email = normalizeEmail(input.email);
+      const email = normalizeEmail(input.email);
 
       if (!EMAIL_PATTERN.test(email)) {
         throw new AirinApiError("A valid email address is required.", 400);
@@ -1600,26 +1601,45 @@ export class OrgService {
             409
           );
         }
+
+        // M-07: the new address must prove ownership before it is applied.
+        await startEmailChange(this.emailChangeDependencies(), user, email);
+        pendingEmail = email;
       }
     }
 
-    if (user.name !== name || user.phone !== phone || user.email !== email) {
-      const update = { name, phone };
-
-      if (email !== user.email) {
-        Object.assign(update, { email });
-      }
-
-      await this.databaseAdapter.updateUserProfile(userId, update, now);
+    if (user.name !== name || user.phone !== phone) {
+      await this.databaseAdapter.updateUserProfile(
+        userId,
+        { name, phone },
+        now
+      );
     }
 
-    return this.buildAuthUserResponse({
+    const response = await this.buildAuthUserResponse({
       ...user,
-      email,
       name,
       phone,
       updatedAt: now,
     });
+
+    return pendingEmail ? { ...response, pendingEmail } : response;
+  }
+
+  /** Applies an emailed email-change link (public route, no session). */
+  completeEmailChange(
+    token: string | undefined
+  ): Promise<{ userId: string; email: string }> {
+    return completeEmailChange(this.emailChangeDependencies(), token);
+  }
+
+  private emailChangeDependencies() {
+    return {
+      authService: this.authService,
+      databaseAdapter: this.databaseAdapter,
+      email: this.email,
+      getWebPublicUrl: this.getWebPublicUrl,
+    };
   }
 
   async addMember(input: {

@@ -94,6 +94,7 @@ describe("createRateLimitMiddleware", () => {
       "/v1/auth/mfa/passkey/start",
       "/v1/auth/mfa/passkey/disable",
       "/v1/public/waitlist",
+      "/v1/auth/email-change/complete",
     ]) {
       const app = buildApp({ authMax: 1, max: 50 });
 

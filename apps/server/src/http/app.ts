@@ -10,6 +10,7 @@ import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import { requestId } from "hono/request-id";
 import { closeAgentGroupDatabases } from "../services/agent-group-store";
+import { MfaLockedError } from "../services/mfa-lockout";
 import { sessionTurnRegistry } from "../services/session-turn-registry";
 import { tryServeStaticWeb } from "../static-web";
 import { createAuditLogMiddleware } from "./audit-log";
@@ -228,6 +229,13 @@ export function createHonoApp(options: ServerOptions) {
   });
 
   app.onError((err) => {
+    if (err instanceof MfaLockedError) {
+      const response = errorResponse(err.message, err.status);
+      response.headers.set("Retry-After", String(err.retryAfterSeconds));
+
+      return response;
+    }
+
     if (err instanceof AirinApiError) {
       if (err.status >= 500) {
         void reportError(err, { kind: "http", source: "server" });

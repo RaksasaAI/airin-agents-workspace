@@ -38,6 +38,8 @@ type Capture = {
 };
 
 type Pairing = {
+  /** Client address that started it (the rate limiter's key), when known. */
+  address: string | null;
   /** Set once a member approves the code; the raw key waits here for one poll. */
   approved?: { key: string; keyId: string; orgId: string; userId: string };
   code: string;
@@ -49,6 +51,9 @@ type Pairing = {
 const PAIRING_TTL_MS = 5 * 60_000;
 
 const MAX_PAIRINGS = 100;
+
+// One address cannot take the whole pool: pairing is public.
+const MAX_PAIRINGS_PER_ADDRESS = 3;
 
 // No 0/O, 1/I/L or U, so a code read aloud or retyped stays unambiguous.
 const PAIRING_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -116,6 +121,8 @@ const CAPTURE_AUTH_TIMEOUT_MS = 5000;
 // Sockets that have not sent a ticket yet. Each lives at most 5 s.
 const MAX_PENDING_CAPTURE_SOCKETS = 100;
 
+const MAX_PENDING_CAPTURE_SOCKETS_PER_ADDRESS = 2;
+
 const captureAuthSchema = z
   .object({
     meetingId: z.string().max(200),
@@ -125,6 +132,8 @@ const captureAuthSchema = z
   .strict();
 
 export type CaptureSocketData = {
+  /** Client address that opened it (the rate limiter's key), when known. */
+  address?: string | null;
   /** Set after the auth message. */
   capture?: Capture;
   authTimer?: ReturnType<typeof setTimeout>;
@@ -563,14 +572,28 @@ export class GoogleMeetService {
     }
   }
 
-  /** Starts pairing a browser. The code is shown to the member, who approves it. */
-  startPairing(userAgent: string | null) {
+  /**
+   * Starts pairing a browser. The code is shown to the member, who approves
+   * it. `address` is the caller's rate-limit address; null skips the
+   * per-address cap (the global one still applies).
+   */
+  startPairing(userAgent: string | null, address: string | null = null) {
     if (this.paused || this.abort.signal.aborted) {
       throw new AirinApiError("Google Meet is temporarily unavailable", 503);
     }
 
     if (this.pairings.size >= MAX_PAIRINGS) {
       throw new AirinApiError("Too many pending pairings", 429);
+    }
+
+    if (address !== null) {
+      const fromAddress = [...this.pairings.values()].filter(
+        (pairing) => pairing.address === address && !pairing.approved
+      ).length;
+
+      if (fromAddress >= MAX_PAIRINGS_PER_ADDRESS) {
+        throw new AirinApiError("Too many pending pairings", 429);
+      }
     }
 
     let code = pairingCode();
@@ -588,6 +611,7 @@ export class GoogleMeetService {
 
     timer.unref();
     this.pairings.set(pairId, {
+      address,
       code,
       expiresAt: Date.now() + PAIRING_TTL_MS,
       label: browserLabel(userAgent),
@@ -875,7 +899,8 @@ export class GoogleMeetService {
     request: Request,
     server?: {
       upgrade?: (request: Request, options: { data: SocketData }) => boolean;
-    }
+    },
+    address: string | null = null
   ) {
     if (!server?.upgrade || this.paused || this.abort.signal.aborted) {
       return new Response(null, { status: 503 });
@@ -887,13 +912,21 @@ export class GoogleMeetService {
       return new Response(null, { status: 400 });
     }
 
-    const pending = [...this.sockets].filter((ws) => !ws.data.capture).length;
+    const pending = [...this.sockets].filter((ws) => !ws.data.capture);
 
-    if (pending >= MAX_PENDING_CAPTURE_SOCKETS) {
+    if (pending.length >= MAX_PENDING_CAPTURE_SOCKETS) {
       return new Response(null, { status: 429 });
     }
 
-    if (!server.upgrade(request, { data: {} })) {
+    if (
+      address !== null &&
+      pending.filter((ws) => ws.data.address === address).length >=
+        MAX_PENDING_CAPTURE_SOCKETS_PER_ADDRESS
+    ) {
+      return new Response(null, { status: 429 });
+    }
+
+    if (!server.upgrade(request, { data: { address } })) {
       return new Response(null, { status: 426 });
     }
 

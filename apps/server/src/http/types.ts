@@ -20,6 +20,11 @@ export type AppEnv = {
     /** Resource id a route resolved itself, for the audit row. */
     auditResourceId?: string;
     auth: RequestAuthContext;
+    /**
+     * The caller's address as the rate limiter keys it (proxy-aware, IPv6 per
+     * /64). Unset when Bun cannot tell the address.
+     */
+    clientAddress?: string;
   };
 };
 

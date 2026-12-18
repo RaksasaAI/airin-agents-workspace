@@ -147,7 +147,11 @@ export function createRateLimitMiddleware(
 
     const isAuthPath = AUTH_PATHS.has(c.req.path);
     const limit = isAuthPath ? authMax : max;
-    const key = `${isAuthPath ? "auth" : "general"}:${budgetAddress(address)}`;
+    const clientKey = budgetAddress(address);
+    // Routes with their own per-caller caps (Meet pairing and capture) use
+    // the same key.
+    c.set("clientAddress", clientKey);
+    const key = `${isAuthPath ? "auth" : "general"}:${clientKey}`;
     const at = now();
 
     if (budgets.size > SWEEP_AFTER_KEYS) {

@@ -10,6 +10,7 @@ import {
   AuthContext,
   type AuthContextValue,
 } from "@/context/auth-context-shared";
+import { UiModeProvider } from "@/context/ui-mode-context";
 import { client } from "@/lib/client";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -79,24 +80,26 @@ async function renderComposer() {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <AuthContext.Provider value={auth}>
-            <PromptInputProvider>
-              <ChatComposer
-                busy={false}
-                canStop={false}
-                chatStatus="ready"
-                currentModelSelection={null}
-                error={null}
-                onModelChange={() => undefined}
-                onSubmit={() => undefined}
-                profileId="agent-a"
-                providerModelGroups={[]}
-                renderModelLabel={() => null}
-              />
-            </PromptInputProvider>
-          </AuthContext.Provider>
-        </MemoryRouter>
+        <UiModeProvider>
+          <MemoryRouter>
+            <AuthContext.Provider value={auth}>
+              <PromptInputProvider>
+                <ChatComposer
+                  busy={false}
+                  canStop={false}
+                  chatStatus="ready"
+                  currentModelSelection={null}
+                  error={null}
+                  onModelChange={() => undefined}
+                  onSubmit={() => undefined}
+                  profileId="agent-a"
+                  providerModelGroups={[]}
+                  renderModelLabel={() => null}
+                />
+              </PromptInputProvider>
+            </AuthContext.Provider>
+          </MemoryRouter>
+        </UiModeProvider>
       </QueryClientProvider>
     );
   });
@@ -112,9 +115,7 @@ async function renderComposer() {
 
 async function chooseSlashCommands(container: HTMLElement) {
   await act(async () =>
-    container
-      .querySelector<HTMLElement>('button[aria-label="Add attachment"]')
-      ?.click()
+    container.querySelector<HTMLElement>('button[aria-label="Add"]')?.click()
   );
   await waitFor(() =>
     Boolean(findByText('[role="menuitem"]', "Slash commands"))

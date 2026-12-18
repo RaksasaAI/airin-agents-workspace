@@ -23,7 +23,8 @@ const SAMPLE_PDF = readFileSync(join(FIXTURES, "sample.pdf"));
 // A minimal BIFF8 workbook in an OLE container, one text cell.
 const SAMPLE_XLS = readFileSync(join(FIXTURES, "sample.xls"));
 
-const SAMPLE_XLS_CELL = "airin xls cell";
+// The fixture .xls was written before the rename; its cell text is fixed.
+const SAMPLE_XLS_CELL = "nakama xls cell";
 
 const completeConfig: EmailConfigFile = {
   from: "user@example.com",

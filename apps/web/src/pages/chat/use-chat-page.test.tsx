@@ -18,10 +18,24 @@ import { AppContext } from "@/context/app-context-shared";
 import { AuthProvider } from "@/context/auth-context";
 import { AuthContext } from "@/context/auth-context-shared";
 import { UiModeProvider } from "@/context/ui-mode-context";
+import {
+  UiModeContext,
+  type UiModeContextValue,
+} from "@/context/ui-mode-context-shared";
 import { client } from "@/lib/client";
 import { queryKeys } from "@/lib/query-keys";
 import { UI_MODE_STORAGE_KEY } from "@/lib/ui-mode";
 import { type ChatPageState, useChatPage } from "./use-chat-page";
+
+/**
+ * Most tests here cover the classic (Advanced) chat flow. Fresh installs now
+ * default to Owner mode, so pin Advanced explicitly; Owner tests use the real
+ * provider with a stored mode instead.
+ */
+const advancedUiMode: UiModeContextValue = {
+  setUiMode: () => undefined,
+  uiMode: "advanced",
+};
 
 test.each([false, true])(
   "queued messages keep the sending session (branch override: %s)",
@@ -104,11 +118,13 @@ test.each([false, true])(
       renderToString(
         <MemoryRouter initialEntries={["/chat?new=1&profile=default"]}>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <AppProvider>
-                <Probe />
-              </AppProvider>
-            </AuthProvider>
+            <UiModeContext.Provider value={advancedUiMode}>
+              <AuthProvider>
+                <AppProvider>
+                  <Probe />
+                </AppProvider>
+              </AuthProvider>
+            </UiModeContext.Provider>
           </QueryClientProvider>
         </MemoryRouter>
       );
@@ -218,11 +234,13 @@ test("cognito sends the mode, stores no session id, and ends the old session", a
     renderToString(
       <MemoryRouter initialEntries={["/chat?new=1&profile=default"]}>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <AppProvider>
-              <Probe />
-            </AppProvider>
-          </AuthProvider>
+          <UiModeContext.Provider value={advancedUiMode}>
+            <AuthProvider>
+              <AppProvider>
+                <Probe />
+              </AppProvider>
+            </AuthProvider>
+          </UiModeContext.Provider>
         </QueryClientProvider>
       </MemoryRouter>
     );
@@ -346,29 +364,31 @@ async function renderChatPage({
     root.render(
       <MemoryRouter initialEntries={[initialEntry]}>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <AppContext.Provider
-              value={{
-                configureProvider: async () => {
-                  throw new Error("Unexpected write");
-                },
-                createProvider: async () => {
-                  throw new Error("Unexpected write");
-                },
-                error: null,
-                health: null,
-                loading: false,
-                models: null,
-              }}
-            >
-              <Routes>
-                <Route
-                  element={<Probe />}
-                  path="/chat/:profileId?/:sessionId?"
-                />
-              </Routes>
-            </AppContext.Provider>
-          </AuthProvider>
+          <UiModeContext.Provider value={advancedUiMode}>
+            <AuthProvider>
+              <AppContext.Provider
+                value={{
+                  configureProvider: async () => {
+                    throw new Error("Unexpected write");
+                  },
+                  createProvider: async () => {
+                    throw new Error("Unexpected write");
+                  },
+                  error: null,
+                  health: null,
+                  loading: false,
+                  models: null,
+                }}
+              >
+                <Routes>
+                  <Route
+                    element={<Probe />}
+                    path="/chat/:profileId?/:sessionId?"
+                  />
+                </Routes>
+              </AppContext.Provider>
+            </AuthProvider>
+          </UiModeContext.Provider>
         </QueryClientProvider>
       </MemoryRouter>
     )
@@ -795,29 +815,31 @@ test.each(navigationScenarios)(
         root.render(
           <MemoryRouter initialEntries={["/chat/default/a"]}>
             <QueryClientProvider client={queryClient}>
-              <AuthProvider>
-                <AppContext.Provider
-                  value={{
-                    configureProvider: async () => {
-                      throw new Error("Unexpected write");
-                    },
-                    createProvider: async () => {
-                      throw new Error("Unexpected write");
-                    },
-                    error: null,
-                    health: null,
-                    loading: false,
-                    models: null,
-                  }}
-                >
-                  <Routes>
-                    <Route
-                      element={<Probe />}
-                      path="/chat/:profileId?/:sessionId?"
-                    />
-                  </Routes>
-                </AppContext.Provider>
-              </AuthProvider>
+              <UiModeContext.Provider value={advancedUiMode}>
+                <AuthProvider>
+                  <AppContext.Provider
+                    value={{
+                      configureProvider: async () => {
+                        throw new Error("Unexpected write");
+                      },
+                      createProvider: async () => {
+                        throw new Error("Unexpected write");
+                      },
+                      error: null,
+                      health: null,
+                      loading: false,
+                      models: null,
+                    }}
+                  >
+                    <Routes>
+                      <Route
+                        element={<Probe />}
+                        path="/chat/:profileId?/:sessionId?"
+                      />
+                    </Routes>
+                  </AppContext.Provider>
+                </AuthProvider>
+              </UiModeContext.Provider>
             </QueryClientProvider>
           </MemoryRouter>
         )
@@ -963,11 +985,13 @@ test("switching chats does not refetch the profile list", async () => {
       root.render(
         <MemoryRouter initialEntries={["/chat/p1/s1"]}>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <AppProvider>
-                <Probe />
-              </AppProvider>
-            </AuthProvider>
+            <UiModeContext.Provider value={advancedUiMode}>
+              <AuthProvider>
+                <AppProvider>
+                  <Probe />
+                </AppProvider>
+              </AuthProvider>
+            </UiModeContext.Provider>
           </QueryClientProvider>
         </MemoryRouter>
       )
@@ -1073,23 +1097,28 @@ test("switching orgs clears the old chat while new profiles load", async () => {
   const renderForOrg = (orgId: string) => (
     <MemoryRouter initialEntries={["/chat/profileA/sessionA"]}>
       <QueryClientProvider client={queryClient}>
-        <AuthContext.Provider
-          value={
-            /* SAFETY: The test supplies every auth value read by this page. */
-            {
-              activeOrg: { id: orgId, name: orgId },
-              isAuthenticated: true,
-              isLoading: false,
-              user: { activeOrgId: orgId, id: "user", orgId },
-            } as never
-          }
-        >
-          <AppProvider>
-            <Routes>
-              <Route element={<Probe />} path="/chat/:profileId?/:sessionId?" />
-            </Routes>
-          </AppProvider>
-        </AuthContext.Provider>
+        <UiModeContext.Provider value={advancedUiMode}>
+          <AuthContext.Provider
+            value={
+              /* SAFETY: The test supplies every auth value read by this page. */
+              {
+                activeOrg: { id: orgId, name: orgId },
+                isAuthenticated: true,
+                isLoading: false,
+                user: { activeOrgId: orgId, id: "user", orgId },
+              } as never
+            }
+          >
+            <AppProvider>
+              <Routes>
+                <Route
+                  element={<Probe />}
+                  path="/chat/:profileId?/:sessionId?"
+                />
+              </Routes>
+            </AppProvider>
+          </AuthContext.Provider>
+        </UiModeContext.Provider>
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -1242,11 +1271,13 @@ test("waits for the active org profile query before selecting a profile", async 
       root.render(
         <MemoryRouter initialEntries={["/chat"]}>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <AppProvider>
-                <Probe />
-              </AppProvider>
-            </AuthProvider>
+            <UiModeContext.Provider value={advancedUiMode}>
+              <AuthProvider>
+                <AppProvider>
+                  <Probe />
+                </AppProvider>
+              </AuthProvider>
+            </UiModeContext.Provider>
           </QueryClientProvider>
         </MemoryRouter>
       )
@@ -1364,16 +1395,18 @@ test("a member changes thinking effort for this chat only", async () => {
       root.render(
         <MemoryRouter initialEntries={["/chat/p1/s1"]}>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <AppProvider>
-                <Routes>
-                  <Route
-                    element={<Probe />}
-                    path="/chat/:profileId?/:sessionId?"
-                  />
-                </Routes>
-              </AppProvider>
-            </AuthProvider>
+            <UiModeContext.Provider value={advancedUiMode}>
+              <AuthProvider>
+                <AppProvider>
+                  <Routes>
+                    <Route
+                      element={<Probe />}
+                      path="/chat/:profileId?/:sessionId?"
+                    />
+                  </Routes>
+                </AppProvider>
+              </AuthProvider>
+            </UiModeContext.Provider>
           </QueryClientProvider>
         </MemoryRouter>
       )
@@ -1502,16 +1535,18 @@ test("lowering a saved max that a model shows as high saves high", async () => {
       root.render(
         <MemoryRouter initialEntries={["/chat/p1/s1"]}>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <AppProvider>
-                <Routes>
-                  <Route
-                    element={<Probe />}
-                    path="/chat/:profileId?/:sessionId?"
-                  />
-                </Routes>
-              </AppProvider>
-            </AuthProvider>
+            <UiModeContext.Provider value={advancedUiMode}>
+              <AuthProvider>
+                <AppProvider>
+                  <Routes>
+                    <Route
+                      element={<Probe />}
+                      path="/chat/:profileId?/:sessionId?"
+                    />
+                  </Routes>
+                </AppProvider>
+              </AuthProvider>
+            </UiModeContext.Provider>
           </QueryClientProvider>
         </MemoryRouter>
       )
@@ -1642,26 +1677,32 @@ test.each([false, true])(
           <StrictMode>
             <MemoryRouter initialEntries={[`/chat?${search}`]}>
               <QueryClientProvider client={queryClient}>
-                <AuthContext.Provider
-                  value={
-                    /* SAFETY: The test supplies every auth value read by this page. */
-                    {
-                      activeOrg: { id: "orgA", name: "orgA" },
-                      isAuthenticated: true,
-                      isLoading: false,
-                      user: { activeOrgId: "orgA", id: "user", orgId: "orgA" },
-                    } as never
-                  }
-                >
-                  <AppProvider>
-                    <Routes>
-                      <Route
-                        element={<Probe />}
-                        path="/chat/:profileId?/:sessionId?"
-                      />
-                    </Routes>
-                  </AppProvider>
-                </AuthContext.Provider>
+                <UiModeContext.Provider value={advancedUiMode}>
+                  <AuthContext.Provider
+                    value={
+                      /* SAFETY: The test supplies every auth value read by this page. */
+                      {
+                        activeOrg: { id: "orgA", name: "orgA" },
+                        isAuthenticated: true,
+                        isLoading: false,
+                        user: {
+                          activeOrgId: "orgA",
+                          id: "user",
+                          orgId: "orgA",
+                        },
+                      } as never
+                    }
+                  >
+                    <AppProvider>
+                      <Routes>
+                        <Route
+                          element={<Probe />}
+                          path="/chat/:profileId?/:sessionId?"
+                        />
+                      </Routes>
+                    </AppProvider>
+                  </AuthContext.Provider>
+                </UiModeContext.Provider>
               </QueryClientProvider>
             </MemoryRouter>
           </StrictMode>

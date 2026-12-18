@@ -1299,15 +1299,15 @@ describe("Airin data portability", () => {
     expect(result.filename).toBe("airin-export-2026-07-01T10-00-00-000Z.zip");
     expect(result.manifest.kind).toBe("airin-export");
     expect(result.manifest.topLevelPaths).toEqual([
-      "config.ini",
       "airin.db",
+      "config.ini",
       "tools.js",
     ]);
     expect(preview.manifest.createdAt).toBe("2026-07-01T10:00:00.000Z");
     expect(preview.archiveFileCount).toBe(3);
     expect(preview.topLevelPaths).toEqual([
-      "config.ini",
       "airin.db",
+      "config.ini",
       "tools.js",
     ]);
   });

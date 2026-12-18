@@ -19,6 +19,7 @@ import {
   ChatAttachmentPanelContext,
   type ChatAttachmentPanelContextValue,
 } from "@/context/chat-attachment-panel-context-shared";
+import { UiModeProvider } from "@/context/ui-mode-context";
 import { client } from "@/lib/client";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -111,34 +112,34 @@ async function renderComposer(options: { withPlugin: boolean }) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <AuthContext.Provider value={auth}>
-            <ChatAttachmentPanelContext.Provider value={panel}>
-              <PromptInputProvider>
-                <ChatComposer
-                  busy={false}
-                  canStop={false}
-                  chatStatus="ready"
-                  currentModelSelection={null}
-                  error={null}
-                  onModelChange={() => undefined}
-                  onSubmit={() => undefined}
-                  profileId="agent-a"
-                  providerModelGroups={[]}
-                  renderModelLabel={() => null}
-                />
-              </PromptInputProvider>
-            </ChatAttachmentPanelContext.Provider>
-          </AuthContext.Provider>
-        </MemoryRouter>
+        <UiModeProvider>
+          <MemoryRouter>
+            <AuthContext.Provider value={auth}>
+              <ChatAttachmentPanelContext.Provider value={panel}>
+                <PromptInputProvider>
+                  <ChatComposer
+                    busy={false}
+                    canStop={false}
+                    chatStatus="ready"
+                    currentModelSelection={null}
+                    error={null}
+                    onModelChange={() => undefined}
+                    onSubmit={() => undefined}
+                    profileId="agent-a"
+                    providerModelGroups={[]}
+                    renderModelLabel={() => null}
+                  />
+                </PromptInputProvider>
+              </ChatAttachmentPanelContext.Provider>
+            </AuthContext.Provider>
+          </MemoryRouter>
+        </UiModeProvider>
       </QueryClientProvider>
     );
   });
 
   await act(async () =>
-    container
-      .querySelector<HTMLElement>('button[aria-label="Add attachment"]')
-      ?.click()
+    container.querySelector<HTMLElement>('button[aria-label="Add"]')?.click()
   );
   await waitFor(() => Boolean(findByText('[role="menuitem"]', "Plugins")));
   await act(async () => findByText('[role="menuitem"]', "Plugins")?.click());

@@ -47,7 +47,9 @@ describe("resolveProfileInput", () => {
   test("matches id, name, and list index", () => {
     expect(resolveProfileInput(profiles, "profile_b")?.id).toBe("profile_b");
     expect(resolveProfileInput(profiles, "Alpha")?.id).toBe("profile_a");
-    expect(resolveProfileInput(profiles, "2")?.id).toBe("profile_b");
+    // Picker order: the default first, then by name ("Airin" before "Beta").
+    expect(resolveProfileInput(profiles, "2")?.id).toBe("super_airin");
+    expect(resolveProfileInput(profiles, "3")?.id).toBe("profile_b");
   });
 
   test("matches super airin aliases", () => {

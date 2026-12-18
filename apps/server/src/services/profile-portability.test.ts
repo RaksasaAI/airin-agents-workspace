@@ -1308,7 +1308,7 @@ describe("profile portability", () => {
 
     await expect(
       createProfilePackExport(db, ORG, superAirin.profile.id)
-    ).rejects.toThrow(/super airin cannot be exported/i);
+    ).rejects.toThrow(/airin cannot be exported/i);
     await expect(
       importProfilePack(db, DEST, exported.data, { confirm: false })
     ).rejects.toThrow(/confirmation is required/i);

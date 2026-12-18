@@ -125,6 +125,32 @@ describe("WebPushService", () => {
     }
   });
 
+  test("keeps only the newest ten browsers of a user", async () => {
+    dir = await mkdtemp(join(tmpdir(), "web-push-"));
+    const path = join(dir, "web-push.json");
+    const service = new WebPushService(path);
+    const keys = await browserKeys();
+
+    for (let index = 0; index < 15; index += 1) {
+      await service.subscribe("u1", {
+        endpoint: `https://fcm.googleapis.com/fcm/send/${index}`,
+        keys,
+      });
+    }
+
+    // SAFETY: The test reads the state file this service just wrote.
+    const state = JSON.parse(await readFile(path, "utf8")) as {
+      subscriptions: { u1: Array<{ endpoint: string }> };
+    };
+
+    expect(state.subscriptions.u1.map((item) => item.endpoint)).toEqual(
+      Array.from(
+        { length: 10 },
+        (_, index) => `https://fcm.googleapis.com/fcm/send/${index + 5}`
+      )
+    );
+  });
+
   test("keeps the key pair a browser subscribed with across restarts", async () => {
     dir = await mkdtemp(join(tmpdir(), "web-push-"));
     const path = join(dir, "web-push.json");

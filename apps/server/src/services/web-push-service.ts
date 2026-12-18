@@ -14,6 +14,9 @@ const PRESENCE_TTL_MS = 75_000;
 /** Open Airin pages one user can have; more only means fewer pushes held back. */
 const MAX_PRESENCE_CLIENTS = 32;
 
+/** Browsers kept per user; the oldest is dropped, so fan-out stays bounded. */
+const MAX_SUBSCRIPTIONS_PER_USER = 10;
+
 const FALLBACK_VAPID_SUBJECT = "https://github.com/ahmadrosid/airin";
 
 export interface WebPushMessage {
@@ -150,7 +153,7 @@ export class WebPushService {
     state.subscriptions[userId] = [
       ...(state.subscriptions[userId] ?? []),
       subscription,
-    ];
+    ].slice(-MAX_SUBSCRIPTIONS_PER_USER);
     await this.save(state);
   }
 

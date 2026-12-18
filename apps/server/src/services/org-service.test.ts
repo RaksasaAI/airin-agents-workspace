@@ -953,6 +953,88 @@ describe("OrgService", () => {
     expect(accepted.role).toBe("member");
   });
 
+  test("an invite revoked while it is being accepted adds no member", async () => {
+    const { authService, databaseAdapter, orgService } = createOrgService();
+    const now = new Date().toISOString();
+
+    const created = await orgService.createOrganization({
+      name: "Acme",
+      slug: "acme-race",
+    });
+
+    await databaseAdapter.createUser({
+      createdAt: now,
+      email: "race@acme.com",
+      id: "user_race",
+      passwordHash: await authService.hashPassword("secret123"),
+      updatedAt: now,
+    });
+
+    const invite = await orgService.createInvite({
+      email: "race@acme.com",
+      invitedByUserId: "user_platform",
+      orgId: created.organization.id,
+      role: "member",
+    });
+
+    // The admin revokes the invite while the password is being checked.
+    const verify = authService.verifyPassword.bind(authService);
+
+    authService.verifyPassword = async (password, hash) => {
+      await orgService.revokeInvite(created.organization.id, invite.invite.id);
+
+      return await verify(password, hash);
+    };
+
+    await expect(
+      orgService.acceptInvite({ password: "secret123", token: invite.token! })
+    ).rejects.toMatchObject({ status: 409 });
+    expect(
+      await databaseAdapter.getOrgMember(created.organization.id, "user_race")
+    ).toBeNull();
+  });
+
+  test("an invite stays usable when joining fails after it was claimed", async () => {
+    const { databaseAdapter, orgService } = createOrgService();
+
+    const created = await orgService.createOrganization({
+      name: "Acme",
+      slug: "acme-retry",
+    });
+
+    const invite = await orgService.createInvite({
+      email: "retry@acme.com",
+      invitedByUserId: "user_platform",
+      orgId: created.organization.id,
+      role: "member",
+    });
+
+    const upsert = databaseAdapter.upsertOrgMember.bind(databaseAdapter);
+    let failNext = true;
+
+    databaseAdapter.upsertOrgMember = async (record) => {
+      if (failNext) {
+        failNext = false;
+        throw new Error("database busy");
+      }
+
+      await upsert(record);
+    };
+
+    await expect(
+      orgService.acceptInvite({ password: "secret123", token: invite.token! })
+    ).rejects.toThrow(Error);
+
+    expect(
+      (
+        await orgService.acceptInvite({
+          password: "secret123",
+          token: invite.token!,
+        })
+      ).role
+    ).toBe("member");
+  });
+
   test("lists and revokes pending invites only within their org", async () => {
     const { orgService } = createOrgService();
 

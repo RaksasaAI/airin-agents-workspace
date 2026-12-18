@@ -2243,36 +2243,50 @@ export class OrgService {
       if (!valid) {
         throw new AirinApiError("Invalid credentials", 401);
       }
-    } else {
-      user = {
-        createdAt: now,
-        email: invite.email,
-        id: `user_${crypto.randomUUID().replace(/-/g, "")}`,
-        passwordHash: await this.authService.hashPassword(password),
-        updatedAt: now,
-      };
-      await this.databaseAdapter.createUser(user);
     }
 
-    const existingMember = await this.databaseAdapter.getOrgMember(
-      invite.orgId,
-      user.id
-    );
+    // Claim the invite before creating anything. The UPDATE only matches an
+    // open invite, so two concurrent accepts (or an accept racing a revoke)
+    // cannot both add a member from one token.
+    if (!(await this.databaseAdapter.markOrgInviteAccepted(invite.id, now))) {
+      throw new AirinApiError("This invite is no longer valid.", 409);
+    }
 
-    if (existingMember) {
-      throw new AirinApiError(
-        "User is already a member of this organization.",
-        409
+    try {
+      if (!user) {
+        user = {
+          createdAt: now,
+          email: invite.email,
+          id: `user_${crypto.randomUUID().replace(/-/g, "")}`,
+          passwordHash: await this.authService.hashPassword(password),
+          updatedAt: now,
+        };
+        await this.databaseAdapter.createUser(user);
+      }
+
+      const existingMember = await this.databaseAdapter.getOrgMember(
+        invite.orgId,
+        user.id
       );
-    }
 
-    await this.databaseAdapter.upsertOrgMember({
-      createdAt: now,
-      orgId: invite.orgId,
-      role: invite.role,
-      userId: user.id,
-    });
-    await this.databaseAdapter.markOrgInviteAccepted(invite.id, now);
+      if (existingMember) {
+        throw new AirinApiError(
+          "User is already a member of this organization.",
+          409
+        );
+      }
+
+      await this.databaseAdapter.upsertOrgMember({
+        createdAt: now,
+        orgId: invite.orgId,
+        role: invite.role,
+        userId: user.id,
+      });
+    } catch (error) {
+      // Nobody joined: the invite stays usable.
+      await this.databaseAdapter.releaseOrgInviteAcceptance(invite.id, now);
+      throw error;
+    }
 
     return {
       orgId: invite.orgId,

@@ -1563,7 +1563,8 @@ export interface DatabaseAdapter {
     limit?: number
   ): Promise<StoredWorkflowRunRecord[]>;
   listWorkflowsForOrg(orgId: string): Promise<StoredWorkflowRecord[]>;
-  markOrgInviteAccepted(id: string, acceptedAt: string): Promise<void>;
+  /** Accepts an open invite; false when it was already accepted or revoked. */
+  markOrgInviteAccepted(id: string, acceptedAt: string): Promise<boolean>;
   markSkillSuggestionApplied(
     orgId: string,
     id: string,
@@ -1594,6 +1595,8 @@ export interface DatabaseAdapter {
   ): Promise<void>;
   /** Gives back one hold taken by tryReserveMonthlyLlmQuota, at most once. */
   releaseMonthlyLlmQuota(orgId: string, reservationId: string): Promise<void>;
+  /** Undoes this acceptance when joining failed after the invite was claimed. */
+  releaseOrgInviteAcceptance(id: string, acceptedAt: string): Promise<void>;
 
   renameFilePins(
     orgId: string,
@@ -1602,6 +1605,8 @@ export interface DatabaseAdapter {
     newPath: string
   ): Promise<void>;
   renameSessionTitle(sessionId: string, title: string): Promise<boolean>;
+  /** Puts an approved proposal back to pending after its write failed. */
+  reopenSkillProposal(orgId: string, id: string): Promise<void>;
   replaceManagedSecrets(
     secrets: Array<
       Pick<StoredManagedSecret, "scope" | "name" | "encryptedValue">
@@ -1761,6 +1766,7 @@ export interface DatabaseAdapter {
   ): Promise<boolean>;
   updateSessionTitle(sessionId: string, title: string): Promise<boolean>;
   updateSessionTodos(sessionId: string, todos: AgentTodo[]): Promise<void>;
+  /** Reviews a pending proposal; false when it was no longer pending. */
   updateSkillProposalStatus(
     orgId: string,
     id: string,

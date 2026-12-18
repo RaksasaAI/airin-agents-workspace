@@ -145,7 +145,8 @@ export class SkillProposalService {
     reviewerUserId: string
   ): Promise<StoredSkillProposal> {
     const db = this.requireDatabase();
-    const skills = this.requireSkillsService();
+    // Fail before claiming when the skills service is missing.
+    this.requireSkillsService();
     const proposal = await this.getProposal(orgId, proposalId);
 
     if (proposal.status === "approved") {
@@ -159,6 +160,51 @@ export class SkillProposalService {
     if (await db.getSharedAgentInstance(orgId, proposal.profileId)) {
       throw new AirinApiError("Shared agent skills are read-only.", 403);
     }
+
+    // Claim the proposal before writing anything. The UPDATE only matches a
+    // pending row, so of two reviewers (two approvals, or an approval and a
+    // rejection) exactly one wins and the skill is written at most once.
+    const reviewedAt = new Date().toISOString();
+
+    const claimed = await db.updateSkillProposalStatus(orgId, proposalId, {
+      reviewedAt,
+      reviewerUserId,
+      status: "approved",
+    });
+
+    if (!claimed) {
+      const current = await this.getProposal(orgId, proposalId);
+
+      if (current.status === "approved") {
+        return current;
+      }
+
+      throw new AirinApiError("This proposal was already reviewed.", 409);
+    }
+
+    try {
+      await this.writeApprovedProposal(orgId, proposal, reviewerUserId);
+    } catch (error) {
+      // Nothing was written, or the write failed part way: let a reviewer
+      // try again rather than show a change that did not happen.
+      await db.reopenSkillProposal(orgId, proposalId);
+      throw error;
+    }
+
+    return {
+      ...proposal,
+      reviewedAt,
+      reviewerUserId,
+      status: "approved",
+    };
+  }
+
+  private async writeApprovedProposal(
+    orgId: string,
+    proposal: StoredSkillProposal,
+    reviewerUserId: string
+  ): Promise<void> {
+    const skills = this.requireSkillsService();
 
     const changeMeta = {
       actorUserId: reviewerUserId,
@@ -270,20 +316,6 @@ export class SkillProposalService {
         changeMeta
       );
     }
-
-    const reviewedAt = new Date().toISOString();
-    await db.updateSkillProposalStatus(orgId, proposalId, {
-      reviewedAt,
-      reviewerUserId,
-      status: "approved",
-    });
-
-    return {
-      ...proposal,
-      reviewedAt,
-      reviewerUserId,
-      status: "approved",
-    };
   }
 
   async rejectProposal(
@@ -303,11 +335,22 @@ export class SkillProposalService {
     }
 
     const reviewedAt = new Date().toISOString();
-    await db.updateSkillProposalStatus(orgId, proposalId, {
+
+    const claimed = await db.updateSkillProposalStatus(orgId, proposalId, {
       reviewedAt,
       reviewerUserId,
       status: "rejected",
     });
+
+    if (!claimed) {
+      const current = await this.getProposal(orgId, proposalId);
+
+      if (current.status === "rejected") {
+        return current;
+      }
+
+      throw new AirinApiError("This proposal was already reviewed.", 409);
+    }
 
     return {
       ...proposal,

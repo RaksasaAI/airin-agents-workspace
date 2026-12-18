@@ -3538,10 +3538,17 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     WHERE id = ? AND org_id = ? AND accepted_at IS NULL AND revoked_at IS NULL
   `);
 
+  // Only an open invite is accepted: the first caller to change the row wins.
   const markOrgInviteAcceptedStmt = db.prepare(`
     UPDATE org_invites
     SET accepted_at = ?
-    WHERE id = ?
+    WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL
+  `);
+
+  const releaseOrgInviteAcceptanceStmt = db.prepare(`
+    UPDATE org_invites
+    SET accepted_at = NULL
+    WHERE id = ? AND accepted_at = ?
   `);
 
   const createOrgMemoryProposalStmt = db.prepare(`
@@ -3752,10 +3759,18 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     LIMIT 1
   `);
 
+  // Only a pending proposal is reviewed: the reviewer that changes the row
+  // wins, and a second (concurrent) review changes nothing.
   const updateSkillProposalStatusStmt = db.prepare(`
     UPDATE skill_proposals
     SET status = ?, reviewer_user_id = ?, reviewed_at = ?
-    WHERE org_id = ? AND id = ?
+    WHERE org_id = ? AND id = ? AND status = 'pending'
+  `);
+
+  const reopenSkillProposalStmt = db.prepare(`
+    UPDATE skill_proposals
+    SET status = 'pending', reviewer_user_id = NULL, reviewed_at = NULL
+    WHERE org_id = ? AND id = ? AND status = 'approved'
   `);
 
   const countPendingSkillProposalsStmt = db.prepare(`
@@ -6475,9 +6490,8 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         .all(orgId)
         .map((row) => toWorkflowRecord(row));
     },
-
     async markOrgInviteAccepted(id, acceptedAt) {
-      markOrgInviteAcceptedStmt.run(acceptedAt, id);
+      return markOrgInviteAcceptedStmt.run(acceptedAt, id).changes > 0;
     },
 
     async markSkillSuggestionApplied(orgId, id, appliedAt) {
@@ -6534,6 +6548,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       releaseMonthlyLlmQuotaStmt.run(reservationId, orgId);
     },
 
+    async releaseOrgInviteAcceptance(id, acceptedAt) {
+      releaseOrgInviteAcceptanceStmt.run(id, acceptedAt);
+    },
+
     async renameFilePins(orgId, profileId, oldPath, newPath) {
       if (oldPath === newPath) {
         return;
@@ -6566,6 +6584,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       const result = renameSessionTitleStmt.run(title, sessionId);
 
       return result.changes > 0;
+    },
+
+    async reopenSkillProposal(orgId, id) {
+      reopenSkillProposalStmt.run(orgId, id);
     },
     async replaceManagedSecrets(secrets, webhookSecrets) {
       replaceManagedSecretsTransaction(secrets, webhookSecrets);
@@ -6807,7 +6829,6 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     async updateSessionTodos(sessionId, todos) {
       updateSessionTodosStmt.run(JSON.stringify(todos), sessionId);
     },
-
     async updateSkillProposalStatus(orgId, id, update) {
       const result = updateSkillProposalStatusStmt.run(
         update.status,

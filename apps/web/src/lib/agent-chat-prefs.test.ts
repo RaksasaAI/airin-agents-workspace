@@ -7,6 +7,7 @@ import {
 
 function installMemoryStorage() {
   const store = new Map<string, string>();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
@@ -21,8 +22,13 @@ function installMemoryStorage() {
     },
   });
 
+  // Restore the preload's DOM storage so later files in a serial run keep it.
   return () => {
-    Reflect.deleteProperty(globalThis, "localStorage");
+    if (previous) {
+      Object.defineProperty(globalThis, "localStorage", previous);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
   };
 }
 

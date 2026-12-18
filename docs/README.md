@@ -28,31 +28,13 @@ Repository documentation. User documentation is the docs site, built from
 - [Product overview (HTML)](airin-product-overview.html)
 - [User guide, Bahasa Indonesia](panduan-pengguna/README.md)
 
-## Plans and designs
-
-Design records written before or during a change. They describe the
-repository as it was then.
-
-- [Move API keys and the email password out of `config.ini`](migrate-config-api-keys-to-env-plan.md)
-- [Organization, teams and shared resources](organization-teams-shared-foundation-plan.md)
-- [Platform admin agent search across organizations](platform-admin-cross-org-agent-search-plan.md)
-- [Fix tool call flicker when opening chat history](fix-chat-history-tool-collapse-plan.md)
-- [Code mode](plans/2026-10-07-feat-code-mode-plan.md)
-
 ## Testing and capture
 
 - [BrowserOS end-to-end test guide](browseros-end-to-end-test-guide.md)
 - [How to capture docs screenshots](how-to-capture-docs-screenshot.md)
 
-## Laundry Innovation Summit and sprint records
-
-Dated records. They are not updated.
-
-- [Sprint backlog](sprint-backlog.md), [P0](sprint-backlog-p0.md), [P1](sprint-backlog-p1.md)
-- [Demo environment status (P0-0)](demo-environment-p0-0.md)
-- [Summit pack](laundry-innovation-summit-pack.md)
-- [Demo script (Bahasa Indonesia)](laundry-innovation-summit-demo-script.md)
-
 ## History
 
 - [Changelog](../CHANGELOG.md)
+- Older plans, sprint backlogs and Laundry Innovation Summit records were
+  removed on 2026-12-18; they remain in git history and on branch `main-old`.

@@ -26,7 +26,7 @@ Lean is the line core keeps. Judge every design, review and issue breakdown agai
 - An issue someone else filed: comment to request it, state your plan, and wait for direction before code or a PR. This covers AI agents. Maintainers and issue authors are exempt. An issue assigned to someone else is not yours. A PR labelled `stale` is, with `Co-authored-by` for its author
 
 **Code**
-- Prefer edit over extract; no new package/file unless an existing module cannot hold the change. CI fails a new workspace unless the PR carries the `new-package` label
+- Prefer edit over extract; no new package/file unless an existing module cannot hold the change
 - No new abstractions for a single call site
 - Tests assert behavior (status, data, side effects), not prompt/description/error copy
 - React UI: one self-explanatory heading/label; no subtitles or helper copy unless the user asks or misunderstanding would cause errors

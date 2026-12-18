@@ -17,14 +17,12 @@
 1. [Product model](./current-state-brd-prd-model.md) — ringkasan, mental model, aktor, arsitektur
 2. [Feature catalog](./current-state-brd-prd-catalog.md) — katalog fitur lengkap
 3. [Limits and gaps](./current-state-brd-prd-gaps.md) — matriks klien, hard limits, drift, gap analysis, evidence
-4. [Sprint backlog](./sprint-backlog.md) — P0/P1 dan status per item
 
 ## Peta dokumen terkait (20 Nov 2026)
 
 | Dokumen | Peran | Status remap |
 |---|---|---|
 | `docs/current-state-brd-prd*.md` | BRD as-is | Updated Stage-1/2 |
-| `docs/sprint-backlog.md` | Status sprint | Updated Accio rows |
 | `docs/panduan-pengguna/*` + `apps/web/src/content/user-guide/*` | Panduan ID in-app | Updated hub bahasa |
 | `docs/website/content/docs/{mcp,composio,integrations}.mdx` | Docs EN operator | Pointer Accio / Custom connectors |
 | `docs/website/content/docs/plugins.mdx`, `skills.mdx` | Docs EN | Belum rewrite penuh Accio (isi protokol masih valid) |

@@ -93,7 +93,6 @@ Parent: [current-state-brd-prd.md](./current-state-brd-prd.md)
 | Routing Jovan menyebut nama agen tetap (Toni, Dimas, Ardi, …) | `catalog.ts`; org dengan nama lain bergantung pada pencocokan nama `send_to_bot` |
 | UI route `/settings/skills` platform-admin-only vs org admin skill learning di Organization | `apps/web` routing vs OrganizationPanel |
 | Root `AGENTS.md` satu baris workers tidak selalu sebut Slack/Teams | Diganti detail di ARCHITECTURE |
-| Plan file `organization-teams-shared-foundation-plan.md` masih berisi teks “current code” lama di bagian atas | Implementasi teams sudah ada; treat plan Progress, bukan as-is |
 
 ---
 

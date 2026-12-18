@@ -1,4 +1,5 @@
 import type { ToolContext, ToolDefinition } from "@airin/core";
+import { filterProfilesForChatAccess } from "@airin/core/profiles";
 import { z } from "zod";
 import type { AgentService } from "../services/agent-service";
 import {
@@ -100,7 +101,18 @@ export async function runSendToBotTool(
     return failSubAgentResult("bot_name and message are required.");
   }
 
-  const { profiles } = await agentService.listProfiles(orgId);
+  const { profiles: orgProfiles } = await agentService.listProfiles(orgId);
+
+  // Only agents the human behind this turn may chat with are reachable.
+  // Super Airin is never a target: its admin tools would run for whoever
+  // asked, including a member (the same rule agent groups use).
+  const profiles = filterProfilesForChatAccess(orgProfiles, {
+    excludeSuperAirin: true,
+    isPlatformAdmin: context.isPlatformAdmin,
+    orgRole: context.orgRole,
+    userId: context.userId,
+  });
+
   const target = resolveBotByName(profiles, botName);
 
   if (!target) {
@@ -124,7 +136,7 @@ export async function runSendToBotTool(
   const timeoutMs = clampTimeout(input.timeoutMs ?? null);
 
   const fromName =
-    profiles.find((profile) => profile.id === fromProfileId)?.name ??
+    orgProfiles.find((profile) => profile.id === fromProfileId)?.name ??
     "another agent";
 
   const task = [

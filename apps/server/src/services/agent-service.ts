@@ -338,6 +338,7 @@ import {
   type SubAgentRunResult,
 } from "../tools/sub-agent-shared";
 import { SUB_AGENT_TOOL_NAME } from "../tools/sub-agent-tool";
+import { requireSuperAirinCaller } from "../tools/super-airin-access";
 import { createSuperAirinTools } from "../tools/super-airin-tools";
 import { createTodoTools } from "../tools/todo-tools";
 import {
@@ -2595,7 +2596,22 @@ export class AgentService {
   }
 
   /** Cross-profile A2A hop; uses the same one-shot path as sub_agent. */
-  runSendToBotPrompt(input: SubAgentRunInput): Promise<SubAgentRunResult> {
+  async runSendToBotPrompt(
+    input: SubAgentRunInput
+  ): Promise<SubAgentRunResult> {
+    // send_to_bot runs another profile with that profile's tools. The person
+    // behind the turn must be allowed to chat with it, and Super Airin is
+    // never a target: its admin tools would run for whoever asked. The role
+    // comes from the database, not from the caller.
+    const profile = await this.requireProfile(input.orgId, input.profileId);
+    const access = await this.resolveSessionAccess(input.orgId, input.userId);
+
+    this.assertChatProfileAccess(profile, {
+      ...access,
+      excludeSuperAirin: true,
+      user: input.userId ? { id: input.userId } : undefined,
+    });
+
     return this.runOneShotTurn(input, "sub_agent", () => []);
   }
 
@@ -6644,10 +6660,12 @@ export class AgentService {
     if (!limit && profile.isSuper) {
       resolved = [
         ...resolved,
-        ...this.superAirinTools.filter(
-          (tool) =>
-            tool.name !== "create_group" || profile.groupsEnabled !== false
-        ),
+        ...this.superAirinTools
+          .filter(
+            (tool) =>
+              tool.name !== "create_group" || profile.groupsEnabled !== false
+          )
+          .map(requireSuperAirinCaller),
       ];
     } else if (
       !limit &&

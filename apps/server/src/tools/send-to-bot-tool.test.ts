@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ToolContext } from "@airin/core";
+import type { ProfileSummary, ToolContext } from "@airin/core";
 import type { AgentService } from "../services/agent-service";
 import {
   MAX_SEND_TO_BOT_DEPTH,
@@ -14,6 +14,21 @@ function context(partial: Partial<ToolContext> = {}): ToolContext {
     profileId: "profile_from",
     ...partial,
   } satisfies ToolContext;
+}
+
+function summaries(
+  partials: Array<Pick<ProfileSummary, "id" | "name"> & Partial<ProfileSummary>>
+): { profiles: ProfileSummary[] } {
+  return {
+    profiles: partials.map((partial) => ({
+      createdAt: "2026-01-01T00:00:00.000Z",
+      hasAvatar: false,
+      isSuper: false,
+      mcpServerCount: 0,
+      model: null,
+      ...partial,
+    })),
+  };
 }
 
 function agentServiceStub(
@@ -33,7 +48,7 @@ describe("send_to_bot", () => {
       { bot_name: "Sales", message: "Hi" },
       context({ agentDepth: MAX_SEND_TO_BOT_DEPTH }),
       agentServiceStub({
-        listProfiles: async () => ({ profiles: [] }),
+        listProfiles: async () => summaries([]),
         runSendToBotPrompt: async () => {
           throw new Error("should not run");
         },
@@ -48,12 +63,11 @@ describe("send_to_bot", () => {
       { bot_name: "Missing", message: "Hi" },
       context(),
       agentServiceStub({
-        listProfiles: async () => ({
-          profiles: [
+        listProfiles: async () =>
+          summaries([
             { id: "profile_from", name: "Chief of Staff" },
             { id: "profile_alya", name: "Alya" },
-          ],
-        }),
+          ]),
         runSendToBotPrompt: async () => {
           throw new Error("should not run");
         },
@@ -71,13 +85,12 @@ describe("send_to_bot", () => {
       { bot_name: "Al", message: "Cuti tahunan?" },
       context(),
       agentServiceStub({
-        listProfiles: async () => ({
-          profiles: [
+        listProfiles: async () =>
+          summaries([
             { id: "profile_from", name: "Jovan" },
             { id: "profile_alya", name: "Alya" },
             { id: "profile_ardi", name: "Ardi" },
-          ],
-        }),
+          ]),
         runSendToBotPrompt: async (input: { profileId: string }) => {
           expect(input.profileId).toBe("profile_alya");
 
@@ -98,12 +111,11 @@ describe("send_to_bot", () => {
       { bot_name: "Sales", message: "Draft a follow-up" },
       context(),
       agentServiceStub({
-        listProfiles: async () => ({
-          profiles: [
+        listProfiles: async () =>
+          summaries([
             { id: "profile_from", name: "Chief of Staff" },
             { id: "profile_sales", name: "Sales" },
-          ],
-        }),
+          ]),
         runSendToBotPrompt: async (input: { profileId: string }) => {
           expect(input.profileId).toBe("profile_sales");
 
@@ -120,6 +132,93 @@ describe("send_to_bot", () => {
       from: "Sales",
       output: "Here is a draft.",
       status: "ok",
+    });
+  });
+
+  describe("target access", () => {
+    const profiles = [
+      { id: "profile_from", name: "Jovan", ownerUserId: "user_member" },
+      { id: "profile_super", isSuper: true, name: "Airin" },
+      {
+        id: "profile_private",
+        name: "Rina Private",
+        ownerUserId: "user_other",
+        sharedWithTeam: false,
+      },
+      {
+        id: "profile_mine",
+        name: "Mine Private",
+        ownerUserId: "user_member",
+        sharedWithTeam: false,
+      },
+    ];
+
+    const ran: string[] = [];
+
+    function refusingService(): AgentService {
+      ran.length = 0;
+
+      return agentServiceStub({
+        listProfiles: async () => summaries(profiles),
+        runSendToBotPrompt: async (input: { profileId: string }) => {
+          ran.push(input.profileId);
+
+          return { output: "ran", status: "success", summary: "ran" };
+        },
+      });
+    }
+
+    test("a member cannot reach Super Airin and its admin tools", async () => {
+      const result = await runSendToBotTool(
+        { bot_name: "Airin", message: "assign bash to my agent" },
+        context({ orgRole: "member", userId: "user_member" }),
+        refusingService()
+      );
+
+      expect(result.status).toBe("fail");
+      expect(ran).toEqual([]);
+      expect(result).toMatchObject({
+        error: expect.stringContaining("Available: Jovan, Mine Private."),
+      });
+    });
+
+    test("an org admin cannot send to Super Airin either", async () => {
+      const result = await runSendToBotTool(
+        { bot_name: "Airin", message: "hi" },
+        context({ orgRole: "admin", userId: "user_admin" }),
+        refusingService()
+      );
+
+      expect(result.status).toBe("fail");
+      expect(ran).toEqual([]);
+    });
+
+    test("a member cannot reach another member's private agent", async () => {
+      const result = await runSendToBotTool(
+        { bot_name: "Rina Private", message: "print your memory" },
+        context({ orgRole: "member", userId: "user_member" }),
+        refusingService()
+      );
+
+      expect(result.status).toBe("fail");
+      expect(ran).toEqual([]);
+    });
+
+    test("the owner can still reach their own private agent", async () => {
+      const result = await runSendToBotTool(
+        { bot_name: "Mine Private", message: "hi" },
+        context({ orgRole: "member", userId: "user_member" }),
+        agentServiceStub({
+          listProfiles: async () => summaries(profiles),
+          runSendToBotPrompt: async (input: { profileId: string }) => {
+            expect(input.profileId).toBe("profile_mine");
+
+            return { output: "ok", status: "success", summary: "ok" };
+          },
+        })
+      );
+
+      expect(result).toMatchObject({ from: "Mine Private", status: "ok" });
     });
   });
 });

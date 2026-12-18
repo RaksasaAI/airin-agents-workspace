@@ -86,6 +86,40 @@ describe("createRateLimitMiddleware", () => {
     expect((await call(app, "/v1/anything")).status).toBe(200);
   });
 
+  test("MFA code checks and the public waitlist use the auth budget", async () => {
+    for (const path of [
+      "/v1/auth/mfa/disable",
+      "/v1/auth/mfa/backup-codes",
+      "/v1/auth/mfa/totp/start",
+      "/v1/auth/mfa/passkey/start",
+      "/v1/auth/mfa/passkey/disable",
+      "/v1/public/waitlist",
+    ]) {
+      const app = buildApp({ authMax: 1, max: 50 });
+
+      expect((await call(app, path)).status).toBe(200);
+      expect((await call(app, path)).status).toBe(429);
+    }
+  });
+
+  test("addresses in one IPv6 /64 share a budget", async () => {
+    const app = buildApp({ max: 1 });
+
+    expect((await call(app, "/v1/anything", "2001:db8:1:2::1")).status).toBe(
+      200
+    );
+    expect(
+      (await call(app, "/v1/anything", "2001:db8:1:2:ffff::9")).status
+    ).toBe(429);
+    expect((await call(app, "/v1/anything", "2001:db8:1:3::1")).status).toBe(
+      200
+    );
+    expect((await call(app, "/v1/anything", "10.0.0.9")).status).toBe(200);
+    expect((await call(app, "/v1/anything", "::ffff:10.0.0.9")).status).toBe(
+      429
+    );
+  });
+
   test("rate limits password reset requests as credential routes", async () => {
     const app = buildApp({ authMax: 1, max: 50 });
 

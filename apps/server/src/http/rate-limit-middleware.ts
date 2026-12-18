@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { embeddedIpv4, ipv6Groups } from "../services/mcp-fetch";
 import type { AppEnv } from "./types";
 
 /**
@@ -37,9 +38,39 @@ const AUTH_PATHS = new Set([
   "/v1/auth/passkey/login/options",
   "/v1/auth/mfa/totp/verify",
   "/v1/auth/mfa/passkey/verify",
+  // Signed-in routes that check a TOTP or backup code before acting.
+  "/v1/auth/mfa/backup-codes",
+  "/v1/auth/mfa/disable",
+  "/v1/auth/mfa/passkey/disable",
+  "/v1/auth/mfa/passkey/start",
+  "/v1/auth/mfa/totp/start",
+  // Public, and each call writes an audit row that cannot be deleted.
+  "/v1/public/waitlist",
+  "/v1/public/waitlist/laundry-innovation-summit",
   // Public, and each call holds a pending pairing slot.
   "/v1/meet/extension/pair",
 ]);
+
+/**
+ * The budget key for an address. One IPv6 client usually holds a whole /64,
+ * so IPv6 addresses share the budget of their /64; an IPv4 address written
+ * as IPv6 counts as that IPv4 address.
+ */
+function budgetAddress(address: string): string {
+  const groups = ipv6Groups(address);
+
+  if (!groups) {
+    return address;
+  }
+
+  return (
+    embeddedIpv4(groups) ??
+    `${groups
+      .slice(0, 4)
+      .map((group) => group.toString(16))
+      .join(":")}::/64`
+  );
+}
 
 export interface RateLimitOptions {
   /** Requests per window for the auth paths, counted separately. */
@@ -115,7 +146,7 @@ export function createRateLimitMiddleware(
 
     const isAuthPath = AUTH_PATHS.has(c.req.path);
     const limit = isAuthPath ? authMax : max;
-    const key = `${isAuthPath ? "auth" : "general"}:${address}`;
+    const key = `${isAuthPath ? "auth" : "general"}:${budgetAddress(address)}`;
     const at = now();
 
     if (budgets.size > SWEEP_AFTER_KEYS) {

@@ -10,7 +10,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
  * The eight 16-bit groups of an IPv6 address, or null when it is not one.
  * Handles `::` and a dotted IPv4 tail (`::ffff:169.254.169.254`).
  */
-function ipv6Groups(address: string): number[] | null {
+export function ipv6Groups(address: string): number[] | null {
   if (isIP(address) !== 6) {
     return null;
   }
@@ -40,7 +40,7 @@ function ipv6Groups(address: string): number[] | null {
  * prefix routes it to IPv4: mapped (::ffff:0:0/96), the SIIT form
  * (::ffff:0:0:0/96), IPv4-compatible (::/96) and NAT64 (64:ff9b::/96).
  */
-function embeddedIpv4(groups: number[]): string | null {
+export function embeddedIpv4(groups: number[]): string | null {
   const prefix = groups.slice(0, 6).join(":");
 
   if (

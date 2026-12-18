@@ -116,13 +116,33 @@ export async function fetchMcpRemote(
   input: string | URL | Request,
   init?: RequestInit
 ): Promise<Response> {
-  let request = new Request(input, init);
+  const source = input instanceof Request ? input : null;
+  let url = source ? source.url : String(input);
+  let method = (init?.method ?? source?.method ?? "GET").toUpperCase();
+  const headers = new Headers(init?.headers ?? source?.headers);
+  const signal = init?.signal ?? source?.signal;
+
+  // A stream body cannot be sent twice; read it once so a 307/308 hop can
+  // repeat it. MCP and OAuth bodies are small JSON or form data.
+  let body: RequestInit["body"] = init?.body ?? undefined;
+
+  if (body instanceof ReadableStream) {
+    body = await new Response(body).arrayBuffer();
+  } else if (body === undefined && source?.body) {
+    body = await source.arrayBuffer();
+  }
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    await assertNotLinkLocal(new URL(request.url).hostname);
+    await assertNotLinkLocal(new URL(url).hostname);
 
-    // A clone keeps the body for a 307/308 hop.
-    const response = await fetch(request.clone(), { redirect: "manual" });
+    const response = await fetch(url, {
+      body,
+      headers,
+      method,
+      redirect: "manual",
+      signal,
+    });
+
     const location = response.headers.get("location");
 
     if (
@@ -136,11 +156,10 @@ export async function fetchMcpRemote(
       throw new TypeError("MCP server redirected the request.");
     }
 
-    const next = new URL(location, request.url);
-    const headers = new Headers(request.headers);
+    const next = new URL(location, url);
 
     // Like fetch: credentials do not follow a redirect to another origin.
-    if (next.origin !== new URL(request.url).origin) {
+    if (next.origin !== new URL(url).origin) {
       headers.delete("authorization");
       headers.delete("cookie");
       headers.delete("proxy-authorization");
@@ -148,20 +167,18 @@ export async function fetchMcpRemote(
 
     // 303, and 301/302 after a POST, continue as a GET without a body, as
     // browsers and fetch do.
-    const asGet =
+    if (
       response.status === 303 ||
       ((response.status === 301 || response.status === 302) &&
-        request.method === "POST");
+        method === "POST")
+    ) {
+      method = "GET";
+      body = undefined;
+      headers.delete("content-type");
+      headers.delete("content-length");
+    }
 
-    request = asGet
-      ? new Request(next, { headers, method: "GET", signal: request.signal })
-      : new Request(next, {
-          body: request.body,
-          duplex: "half",
-          headers,
-          method: request.method,
-          signal: request.signal,
-        });
+    url = next.href;
   }
 
   throw new TypeError("MCP server redirected too many times.");

@@ -30,6 +30,9 @@ function summaries(
       isSuper: false,
       mcpServerCount: 0,
       model: null,
+      soulActive: true,
+      toolCount: 0,
+      updatedAt: "2026-01-01T00:00:00.000Z",
       ...partial,
     })),
   };

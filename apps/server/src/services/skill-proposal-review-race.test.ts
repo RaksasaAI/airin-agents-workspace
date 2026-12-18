@@ -80,7 +80,7 @@ describe("SkillProposalService review races", () => {
       service.rejectProposal(ORG_ID, second.proposalId!, "admin_c"),
     ]);
 
-    const final = await service.getProposal(ORG_ID, second.proposalId!);
+    const final = await proposalById(service, second.proposalId!);
 
     expect(writes).toBe(final.status === "approved" ? 2 : 1);
     expect(raced.filter((result) => result.status === "rejected")).toEqual([
@@ -110,8 +110,19 @@ describe("SkillProposalService review races", () => {
     await expect(
       service.approveProposal(ORG_ID, staged.proposalId!, "admin")
     ).rejects.toMatchObject({ status: 500 });
-    expect((await service.getProposal(ORG_ID, staged.proposalId!)).status).toBe(
+    expect((await proposalById(service, staged.proposalId!)).status).toBe(
       "pending"
     );
   });
 });
+
+async function proposalById(service: SkillProposalService, id: string) {
+  const { proposals } = await service.listProposals(ORG_ID);
+  const found = proposals.find((proposal) => proposal.id === id);
+
+  if (!found) {
+    throw new Error(`proposal ${id} missing`);
+  }
+
+  return found;
+}

@@ -130,6 +130,55 @@ function caseRecord(
 }
 
 describe("regression case routes", () => {
+  test("a session from another org cannot become a regression case", async () => {
+    const { app, databaseAdapter } = createApp();
+
+    // Org B owns the agent and the chat being copied.
+    const other = await seedOrgAdmin(databaseAdapter, {
+      email: "b@example.com",
+      orgId: "org_b",
+      profileId: "agent_b",
+      userId: "user_b",
+    });
+
+    await seedSession(databaseAdapter, {
+      id: "session_b",
+      profileId: other.profileId!,
+      userId: other.userId,
+      userMessages: ["Org B secret question"],
+    });
+
+    // Org A's admin names org B's agent and chat in the URL and body.
+    const { email, password, orgId } = await seedOrgAdmin(databaseAdapter, {
+      email: "a@example.com",
+      orgId: "org_a",
+      profileId: "agent_a",
+      userId: "user_a",
+    });
+    const session = await loginUserSession(app, email, password, orgId);
+
+    const response = await app.fetch(
+      new Request(
+        "http://localhost:4310/v1/profiles/agent_b/regression-cases",
+        {
+          body: JSON.stringify({
+            expectedResult: "leak",
+            messageIndex: 1,
+            sourceId: "session_b",
+            sourceType: "session",
+          }),
+          headers: session.headers({
+            "Content-Type": "application/json",
+            "X-CSRF-Token": session.csrfToken,
+          }),
+          method: "POST",
+        }
+      )
+    );
+
+    expect(response.status).toBe(404);
+  });
+
   test("saves a finished chat session and lists it with the source link", async () => {
     const { app, databaseAdapter } = createApp();
 

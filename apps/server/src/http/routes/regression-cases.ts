@@ -336,7 +336,13 @@ export function registerRegressionCaseRoutes(
 
       const session = await databaseAdapter.getSession(body.sourceId);
 
-      if (!session || session.profileId !== profileId) {
+      // Sessions carry no org; their agent does. Without this check a chat of
+      // another org, named with that org's agent id, would be copied here.
+      if (
+        !session ||
+        session.profileId !== profileId ||
+        !(await databaseAdapter.getProfileForOrg(session.profileId, orgId))
+      ) {
         return errorResponse("Source run not found", 404);
       }
 

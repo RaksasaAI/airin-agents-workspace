@@ -901,6 +901,15 @@ export interface StoredAuditEvent {
 
 export type StoredWaitlistEntry = PlatformWaitlistResponse["entries"][number];
 
+/** A signup on an event waitlist page, one per (waitlist, email). */
+export interface EventWaitlistSignup {
+  businessName: string;
+  email: string;
+  name: string;
+  waitlist: string;
+  whatsapp: string;
+}
+
 export interface StoredAutomationWebhookSecret {
   automationId: string;
   createdAt: string;
@@ -1048,6 +1057,11 @@ export interface DatabaseAdapter {
   createBrowserSession(record: StoredBrowserSessionRecord): Promise<void>;
   /** Stores a pending email change and voids the user's earlier ones. */
   createEmailChangeToken(record: StoredEmailChangeTokenRecord): Promise<void>;
+  /** Keeps the first signup per (waitlist, email); a repeat changes nothing. */
+  createEventWaitlistEntry(
+    entry: EventWaitlistSignup,
+    createdAt: string
+  ): Promise<void>;
   createMfaBackupCode(record: StoredMfaBackupCode): Promise<void>;
 
   createOrgInvite(record: StoredOrgInviteRecord): Promise<void>;
@@ -1461,6 +1475,11 @@ export interface DatabaseAdapter {
     userId: string
   ): Promise<StoredComposioUserConnectionRecord[]>;
   listEphemeralAttachments(): Promise<StoredAttachmentRecord[]>;
+  listEventWaitlistEntries(
+    waitlist: string,
+    before: number | null,
+    limit: number
+  ): Promise<StoredWaitlistEntry[]>;
   listFilePins(
     orgId: string,
     userId: string,

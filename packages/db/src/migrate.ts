@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { orgIdFromSkillSourcePath } from "@airin/core";
 import { GENERATE_IMAGE_TOOL_ID } from "@airin/core/tools/protected";
+import { migrateEventWaitlistEntriesTable } from "./migrate-event-waitlist";
 
 const BOOTSTRAP_SCHEMA_VERSION = 1;
 
@@ -100,6 +101,7 @@ export function migrateDatabase(db: Database): void {
       }
     }
   });
+  atomic(migrateEventWaitlistEntriesTable);
   atomic(migrateProfileChangeEventsTable);
   atomic(migrateSkillVersionsTable);
   atomic(migratePluginTables);

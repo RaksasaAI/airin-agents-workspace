@@ -3046,6 +3046,24 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       AND waitlist_entries.whatsapp IS NULL
   `);
 
+  const createEventWaitlistEntryStmt = db.prepare(`
+    INSERT OR IGNORE INTO event_waitlist_entries (
+      waitlist, email, name, business_name, whatsapp, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+
+  const listEventWaitlistEntriesStmt = db.prepare<
+    StoredWaitlistEntry,
+    [string, number | null, number]
+  >(`
+    SELECT id, email, created_at AS createdAt, name AS contactName,
+      business_name AS businessName, NULL AS businessType, whatsapp
+    FROM event_waitlist_entries
+    WHERE waitlist = ? AND id < COALESCE(?, 9223372036854775807)
+    ORDER BY id DESC LIMIT ?
+  `);
+
   const listWaitlistEntriesStmt = db.prepare<
     StoredWaitlistEntry,
     [number | null, number]
@@ -5123,6 +5141,16 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     async createEmailChangeToken(record) {
       createEmailChangeTokenTransaction.immediate(record);
     },
+    async createEventWaitlistEntry(entry, createdAt) {
+      createEventWaitlistEntryStmt.run(
+        entry.waitlist,
+        entry.email,
+        entry.name,
+        entry.businessName,
+        entry.whatsapp,
+        createdAt
+      );
+    },
     async createMfaBackupCode(record) {
       createMfaBackupCodeStmt.run(
         record.id,
@@ -6274,6 +6302,10 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return listEphemeralAttachmentsStmt
         .all()
         .map((row) => toAttachmentRecord(row));
+    },
+
+    async listEventWaitlistEntries(waitlist, before, limit) {
+      return listEventWaitlistEntriesStmt.all(waitlist, before, limit);
     },
 
     async listFilePins(orgId, userId, profileId) {

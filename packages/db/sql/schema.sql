@@ -776,6 +776,18 @@ CREATE TABLE IF NOT EXISTS audit_events (
   created_at TEXT NOT NULL
 );
 
+-- One row per (waitlist, email) for event signup pages; see migrate-event-waitlist.ts.
+CREATE TABLE IF NOT EXISTS event_waitlist_entries (
+  id INTEGER PRIMARY KEY,
+  waitlist TEXT NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  business_name TEXT NOT NULL,
+  whatsapp TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (waitlist, email)
+);
+
 CREATE INDEX IF NOT EXISTS audit_events_created
   ON audit_events (created_at DESC, id DESC);
 

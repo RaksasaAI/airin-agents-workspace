@@ -191,9 +191,20 @@ export class OrgsClient extends AuthClient {
   }
 
   async listPlatformWaitlist(
-    before: number | null = null
+    before: number | null = null,
+    waitlist?: "laundry-innovation-summit"
   ): Promise<import("@airin/core/contract").PlatformWaitlistResponse> {
-    const query = before === null ? "" : `?before=${before}`;
+    const params = new URLSearchParams();
+
+    if (before !== null) {
+      params.set("before", String(before));
+    }
+
+    if (waitlist) {
+      params.set("waitlist", waitlist);
+    }
+
+    const query = params.size > 0 ? `?${params}` : "";
 
     return this.request(`/v1/platform/waitlist${query}`);
   }

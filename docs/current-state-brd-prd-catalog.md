@@ -299,7 +299,7 @@ Semua channel: base commands `!help|!new|!clear|!stop|!status` (variasi per chan
 | Isi landing | Ada | Hero, roster agen, fitur, groups, perbandingan, industri (laundry, carwash, restoran, retail), logo integrasi |
 | Form waitlist | Ada | Field: nama bisnis, jenis bisnis, nama kontak, email, WhatsApp (8–15 digit). `POST /v1/public/waitlist` → **202**, body max 4 KB |
 | Daftar waitlist (admin) | Ada | `GET /v1/platform/waitlist`, platform admin, 50 per halaman, cursor `before` |
-| Waitlist Laundry Innovation Summit | Ada | `/laundry-innovation-summit` → `POST /v1/public/waitlist/laundry-innovation-summit`, disimpan sebagai audit event |
+| Waitlist Laundry Innovation Summit | Ada | `/laundry-innovation-summit` → `POST /v1/public/waitlist/laundry-innovation-summit`, disimpan di tabel `event_waitlist_entries` (satu baris per email); admin platform membacanya lewat `GET /v1/platform/waitlist?waitlist=laundry-innovation-summit` |
 | Daftar akun / bayar dari landing | **Tidak** | Sengaja di luar scope |
 
 ---

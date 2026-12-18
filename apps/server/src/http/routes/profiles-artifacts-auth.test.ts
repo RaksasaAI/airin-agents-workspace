@@ -322,10 +322,17 @@ function createApp() {
         throw new AirinApiError(`Artifact not found: ${filename}`, 404);
       }
 
-      return {
-        bytes: new TextEncoder().encode("# Report"),
-        contentType: "text/markdown",
+      const typed: Record<string, [string, string]> = {
+        "evil.svg": ["image/svg+xml", "<svg onload=alert(1)/>"],
+        "page.html": ["text/html", "<script>alert(1)</script>"],
+        "feed.xml": ["application/xml", "<x/>"],
       };
+      const [contentType, body] = typed[filename] ?? [
+        "text/markdown",
+        "# Report",
+      ];
+
+      return { bytes: new TextEncoder().encode(body), contentType };
     },
     writeProfileArtifact: async (
       _orgId: string,
@@ -379,6 +386,47 @@ describe("profile artifact content auth", () => {
     expect(response.headers.get("Content-Type")).toBe("text/markdown");
     expect(response.headers.get("Content-Disposition")).toContain("inline");
     expect(await response.text()).toBe("# Report");
+  });
+
+  test("never renders script-capable artifacts inline on the app origin", async () => {
+    const { app, databaseAdapter } = createApp();
+
+    const session = await setupFreshInstallSession(
+      app,
+      databaseAdapter,
+      "inline@example.com",
+      "member"
+    );
+
+    for (const path of ["evil.svg", "feed.xml"]) {
+      const response = await app.fetch(
+        new Request(
+          `http://localhost:4310/v1/profiles/profile_1/artifacts/content?path=${path}&inline=1`,
+          { headers: session.headers({}, session.orgId) }
+        )
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Disposition")).toStartWith(
+        "attachment"
+      );
+    }
+
+    const html = await app.fetch(
+      new Request(
+        "http://localhost:4310/v1/profiles/profile_1/artifacts/content?path=page.html&inline=1",
+        { headers: session.headers({}, session.orgId) }
+      )
+    );
+
+    // An HTML artifact may still open in a tab, but in an opaque origin:
+    // its script cannot read the session or call the API as the viewer.
+    expect(html.headers.get("Content-Security-Policy")).toContain(
+      "sandbox allow-scripts"
+    );
+    expect(html.headers.get("Content-Security-Policy")).not.toContain(
+      "allow-same-origin"
+    );
   });
 
   test("serves artifact content with a Unicode filename", async () => {

@@ -31,6 +31,10 @@ import {
   renameWorkspaceEntry,
 } from "@airin/core";
 import {
+  isHtmlArtifactMimeType,
+  isInlineSafeArtifactMimeType,
+} from "@airin/core/artifact-mime";
+import {
   canChatWithProfile,
   filterProfilesForChatAccess,
 } from "@airin/core/profiles";
@@ -1706,7 +1710,14 @@ export function registerProfileRoutes(
     );
 
     const downloadName = artifactPath.split("/").pop() ?? "artifact";
-    const disposition = c.req.query("inline") === "1" ? "inline" : "attachment";
+    // Inline only for passive types and HTML (which app.ts sandboxes). SVG,
+    // XML or JavaScript inline would run as the viewer on the app origin.
+    const disposition =
+      c.req.query("inline") === "1" &&
+      (isInlineSafeArtifactMimeType(artifact.contentType) ||
+        isHtmlArtifactMimeType(artifact.contentType))
+        ? "inline"
+        : "attachment";
 
     return new Response(new Uint8Array(artifact.bytes), {
       headers: {

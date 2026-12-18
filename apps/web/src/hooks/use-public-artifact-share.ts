@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   isHtmlArtifactMimeType,
   isImageArtifactMimeType,
+  isTextArtifactMimeType,
   isVideoArtifactMimeType,
   looksLikeUtf8Text,
   resolveArtifactMimeType,
@@ -51,7 +52,11 @@ async function loadPublicArtifactShare(
     return { content: null, metadata };
   }
 
-  if (!(metadata.inlineAllowed || previewAsHtml)) {
+  // Text the server sends as a download (JavaScript, XML, CSS) is still read
+  // here and shown as code; only the browser's inline rendering is refused.
+  const previewAsText = isTextArtifactMimeType(resolvedMime);
+
+  if (!(metadata.inlineAllowed || previewAsHtml || previewAsText)) {
     return { content: null, metadata };
   }
 

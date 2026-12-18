@@ -272,13 +272,38 @@ export function looksLikeUtf8Text(bytes: Uint8Array): boolean {
   }
 }
 
-/** MIME types that must not be served inline on the app origin (public shares). */
-export function isBrowserExecutableArtifactMimeType(mimeType: string): boolean {
-  const normalized = mimeType.toLowerCase().split(";")[0]?.trim() ?? "";
+/**
+ * Types a browser only displays and never runs: images (no SVG), audio,
+ * video, PDF, plain text and data. Anything else served inline on the app
+ * origin could run script there (HTML, SVG, XML with an XSLT or XHTML
+ * namespace, JavaScript), so it is served as a download.
+ */
+const INLINE_SAFE_MIME_TYPES = new Set([
+  "application/json",
+  "application/pdf",
+  "image/avif",
+  "image/bmp",
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/csv",
+  "text/markdown",
+  "text/plain",
+  "text/tab-separated-values",
+]);
+
+export function isInlineSafeArtifactMimeType(mimeType: string): boolean {
+  const normalized = normalizeMimeType(mimeType);
 
   return (
-    normalized === "text/html" ||
-    normalized === "application/xhtml+xml" ||
-    normalized.startsWith("image/svg")
+    INLINE_SAFE_MIME_TYPES.has(normalized) ||
+    normalized.startsWith("audio/") ||
+    normalized.startsWith("video/")
   );
+}
+
+/** MIME types that must not be served inline on the app origin (public shares). */
+export function isBrowserExecutableArtifactMimeType(mimeType: string): boolean {
+  return !isInlineSafeArtifactMimeType(mimeType);
 }

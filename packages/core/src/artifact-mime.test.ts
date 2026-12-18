@@ -3,6 +3,7 @@ import {
   artifactCodeLanguage,
   assertHtmlArtifactSize,
   inferArtifactMimeType,
+  isBrowserExecutableArtifactMimeType,
   isDelimitedSpreadsheetFile,
   isHtmlArtifactMimeType,
   isImageArtifactMimeType,
@@ -94,5 +95,36 @@ describe("looksLikeUtf8Text", () => {
       looksLikeUtf8Text(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x01]))
     ).toBe(false);
     expect(looksLikeUtf8Text(new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false);
+  });
+});
+
+describe("isBrowserExecutableArtifactMimeType", () => {
+  test.each([
+    "text/html",
+    "application/xhtml+xml",
+    "image/svg+xml",
+    "application/xml",
+    "text/xml",
+    "application/javascript",
+    "text/javascript",
+    "application/octet-stream",
+    "",
+    "application/x-unknown",
+  ])("serves %s as a download", (mimeType) => {
+    expect(isBrowserExecutableArtifactMimeType(mimeType)).toBe(true);
+  });
+
+  test.each([
+    "image/png",
+    "IMAGE/JPEG",
+    "video/mp4",
+    "audio/mpeg",
+    "application/pdf",
+    "application/json",
+    "text/plain; charset=utf-8",
+    "text/markdown",
+    "text/csv",
+  ])("serves %s inline", (mimeType) => {
+    expect(isBrowserExecutableArtifactMimeType(mimeType)).toBe(false);
   });
 });

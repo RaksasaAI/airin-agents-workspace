@@ -155,6 +155,7 @@ describe("regression case routes", () => {
       profileId: "agent_a",
       userId: "user_a",
     });
+
     const session = await loginUserSession(app, email, password, orgId);
 
     const response = await app.fetch(

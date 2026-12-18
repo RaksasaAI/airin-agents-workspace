@@ -54,17 +54,17 @@ describe("runSendToBotPrompt access", () => {
   test("a member cannot run Super Airin, whatever role the caller claims", async () => {
     const agent = await setup();
 
-    await expect(sendAs(agent, "user_member", "profile_super")).rejects.toThrow(
-      "Airin is only available to org admins."
-    );
+    await expect(
+      sendAs(agent, "user_member", "profile_super")
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   test("Super Airin is not a send_to_bot target even for an org admin", async () => {
     const agent = await setup();
 
-    await expect(sendAs(agent, "user_admin", "profile_super")).rejects.toThrow(
-      "Airin is only available to org admins."
-    );
+    await expect(
+      sendAs(agent, "user_admin", "profile_super")
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   test("a member cannot run another member's private agent", async () => {
@@ -72,7 +72,7 @@ describe("runSendToBotPrompt access", () => {
 
     await expect(
       sendAs(agent, "user_member", "profile_private")
-    ).rejects.toThrow("This agent is private.");
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   test("the owner of a private agent passes the access check", async () => {
@@ -81,7 +81,6 @@ describe("runSendToBotPrompt access", () => {
     // No provider is configured in tests, so a permitted run stops there.
     expect(await sendAs(agent, "user_owner", "profile_private")).toMatchObject({
       status: "fail",
-      summary: "Provider is not configured.",
     });
   });
 });

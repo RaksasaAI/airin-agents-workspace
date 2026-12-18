@@ -322,12 +322,13 @@ function createApp() {
         throw new AirinApiError(`Artifact not found: ${filename}`, 404);
       }
 
-      const typed: Record<string, [string, string]> = {
-        "evil.svg": ["image/svg+xml", "<svg onload=alert(1)/>"],
-        "page.html": ["text/html", "<script>alert(1)</script>"],
-        "feed.xml": ["application/xml", "<x/>"],
-      };
-      const [contentType, body] = typed[filename] ?? [
+      const typed = new Map([
+        ["evil.svg", ["image/svg+xml", "<svg onload=alert(1)/>"]],
+        ["page.html", ["text/html", "<script>alert(1)</script>"]],
+        ["feed.xml", ["application/xml", "<x/>"]],
+      ] as const);
+
+      const [contentType, body] = typed.get(filename) ?? [
         "text/markdown",
         "# Report",
       ];

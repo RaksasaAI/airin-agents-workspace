@@ -1710,6 +1710,7 @@ export function registerProfileRoutes(
     );
 
     const downloadName = artifactPath.split("/").pop() ?? "artifact";
+
     // Inline only for passive types and HTML (which app.ts sandboxes). SVG,
     // XML or JavaScript inline would run as the viewer on the app origin.
     const disposition =

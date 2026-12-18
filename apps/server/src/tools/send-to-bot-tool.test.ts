@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { ProfileSummary, ToolContext } from "@airin/core";
+import type {
+  ListProfilesResponse,
+  ProfileSummary,
+  ToolContext,
+} from "@airin/core";
 import type { AgentService } from "../services/agent-service";
 import {
   MAX_SEND_TO_BOT_DEPTH,
@@ -18,7 +22,7 @@ function context(partial: Partial<ToolContext> = {}): ToolContext {
 
 function summaries(
   partials: Array<Pick<ProfileSummary, "id" | "name"> & Partial<ProfileSummary>>
-): { profiles: ProfileSummary[] } {
+): ListProfilesResponse {
   return {
     profiles: partials.map((partial) => ({
       createdAt: "2026-01-01T00:00:00.000Z",

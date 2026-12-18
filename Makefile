@@ -16,7 +16,7 @@ K8S_OUT ?= .k8s-rendered/$(K8S_ENV)
 help: ## List the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
-install: ## Install dependencies from bun.lock (also installs docs/website)
+install: ## Install dependencies from bun.lock
 	$(BUN) install --frozen-lockfile
 
 dev: ## Web dashboard on :3003 (starts the server when none is running)
@@ -51,7 +51,7 @@ smoke: ## Check document conversion inside the built image (IMAGE=airin)
 test: ## All unit tests: server and packages, then apps/web (needs FFmpeg for media tests)
 	$(BUN) run test
 
-lint: ## Lint as the Quality workflow does (oxlint + ultracite on docs/website)
+lint: ## Lint as the Quality workflow does (oxlint)
 	$(BUN) run check:ci
 
 format-check: ## Check formatting of the whole repository (biome); `bun run fix` fixes it

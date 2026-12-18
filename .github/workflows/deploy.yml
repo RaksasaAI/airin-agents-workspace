@@ -5,8 +5,8 @@ name: Deploy (reusable)
 # deploy-production.yml. Settings: deployment/k8s/<dir>/k8s.env. Secrets: Vault
 # (in the cluster) and the registry password (secret REGISTRY_PASSWORD).
 # Runner: the self-hosted runner named by the repository variable DEPLOY_RUNNER;
-# the callers skip the deploy while it is empty. Docker Publish (GHCR images
-# for docker-compose installs) is separate and unchanged.
+# the callers skip the deploy while it is empty. This is the only workflow
+# that publishes an image.
 on:
   workflow_call:
     inputs:

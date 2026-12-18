@@ -6,10 +6,9 @@ container** (API, web dashboard, automation and channel workers) built from the
 root [`Dockerfile`](../Dockerfile), or the same source with Bun and PM2. Only
 the place it runs changes. Configuration: [CONFIGURATION.md](CONFIGURATION.md).
 
-User-facing detail lives on the docs site: [Docker](https://ahmadrosid.github.io/airin/docker),
-[Deployment hardening](https://ahmadrosid.github.io/airin/deployment-hardening),
-[Backup and restore](https://ahmadrosid.github.io/airin/backup-restore)
-(sources in [`website/content/docs`](website/content/docs)). This page is the
+User-facing detail: [Docker](website/content/docs/docker.mdx),
+[Deployment hardening](website/content/docs/deployment-hardening.mdx),
+[Backup and restore](website/content/docs/backup-restore.mdx). This page is the
 repository-side summary and points at the files that implement it.
 
 Contents:
@@ -194,7 +193,7 @@ update, `bun run build` again and `pm2 restart airin`. The data root is
 
 | File | Used by |
 | --- | --- |
-| [`Dockerfile`](../Dockerfile) | Every image: Docker Publish (GHCR, `amd64`/`arm64`, default and `-full`), `scripts/docker-build-run.sh`, `deployment/compose.sh local`, CI |
+| [`Dockerfile`](../Dockerfile) | Every image: the k8s deploy (internal registry), `scripts/docker-build-run.sh`, `deployment/compose.sh local`, CI |
 | [`.docker/runtime-deps/`](../.docker/runtime-deps) | Runtime dependencies of the image, from their own lockfile |
 | [`docker-compose.yaml`](../docker-compose.yaml) | Servers (downloaded as is) and `deployment/compose.sh` |
 | [`deployment/docker-compose/local.yml`](../deployment/docker-compose/local.yml) | `deployment/compose.sh local`: build from source |
@@ -202,7 +201,6 @@ update, `bun run build` again and `pm2 restart airin`. The data root is
 | [`deployment/local-up.sh`](../deployment/local-up.sh) | `make container/container-down/smoke`; wraps `scripts/docker-*.sh` |
 | [`scripts/airin-updater.sh`](../scripts/airin-updater.sh) | The Compose `updater` service (shipped inside the image) |
 | [`ecosystem.config.cjs.example`](../ecosystem.config.cjs.example) | PM2 |
-| [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml) | Publishes images on push to `main` and `v*` tags |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds and starts the image and renders the Kubernetes manifests on pull requests that touch these files |
 | [`deployment/k8s/`](../deployment/k8s) | Kubernetes manifests (`stg/`, `prd/`), `render.sh`, `make k8s-check` |
 | [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Builds into the internal registry and rolls out `deployment/k8s/<env>`; called by `deploy-staging.yml` (push to `staging`) and `deploy-production.yml` (push to `main`), both gated by repository variables |

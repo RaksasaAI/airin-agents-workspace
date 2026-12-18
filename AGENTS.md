@@ -26,7 +26,7 @@ Lean is the line core keeps. Judge every design, review and issue breakdown agai
 - An issue someone else filed: comment to request it, state your plan, and wait for direction before code or a PR. This covers AI agents. Maintainers and issue authors are exempt. An issue assigned to someone else is not yours. A PR labelled `stale` is, with `Co-authored-by` for its author
 
 **Code**
-- Prefer edit over extract; no new package/file unless an existing module cannot hold the change. CI fails a new workspace unless the PR carries the `new-package` label
+- Prefer edit over extract; no new package/file unless an existing module cannot hold the change
 - No new abstractions for a single call site
 - Tests assert behavior (status, data, side effects), not prompt/description/error copy
 - React UI: one self-explanatory heading/label; no subtitles or helper copy unless the user asks or misunderstanding would cause errors
@@ -56,7 +56,7 @@ Past reviews found these most often. Check them before you open a PR.
 
 | Command | What it runs | Gate in CI |
 |---|---|---|
-| `make lint` | `bun run check:ci` (oxlint, ultracite on `docs/website`) | Quality |
+| `make lint` | `bun run check:ci` (oxlint) | Quality |
 | `make typecheck` | `tsc --noEmit` in `apps/web` | Unit Tests (web build) |
 | `make test` | `bun run test` (server and packages, then `apps/web`) | Unit Tests |
 | `make build` | The Dockerfile build list | Unit Tests |
@@ -104,12 +104,12 @@ Runtime deps come from committed lockfiles. To change them, edit the manifest in
 | `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app |
 | `apps/platform/*` | Channel and automation workers (telegram, whatsapp, discord, slack, teams, automation) |
 | `packages/*` | `core`, `agent`, `db`, `client`, `ui`; plugins in `packages/plugins/*` |
-| `deployment/` | `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container), `docker-compose/local.yml` (source-build overlay) |
+| `deployment/` | `k8s/` (staging/production manifests, `render.sh`), `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container), `docker-compose/local.yml` (source-build overlay) |
 | `docker-compose.yaml`, `Dockerfile`, `.docker/` | Server Compose file (stays at the root), image, runtime-deps lockfile |
 | `scripts/` | Docker build/run/destroy/smoke scripts, `airin-updater.sh`, repo tooling |
-| `docs/` | Repository docs ([index](./docs/README.md)); user docs site in `docs/website` |
+| `docs/` | Repository docs ([index](./docs/README.md)); user docs (MDX) in `docs/website/content/docs` |
 | `tools/oxlint` | Custom oxlint rules (`check:anti-slop`) |
-| `.github/workflows` | Quality, Unit Tests, Knip, CI, Docker Publish, Docs, releases |
+| `.github/workflows` | Quality, Unit Tests, Knip, CI, Dependency audit, Deploy (k8s), Desktop Release |
 | `Makefile`, `.env.example` | Developer commands; environment variable inventory |
 
 ## Packages & server

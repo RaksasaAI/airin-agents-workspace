@@ -207,12 +207,20 @@ export function registerSetupImportRoutes(
     );
 
     try {
+      // A large upload can outlast the first check: if someone finished
+      // setup meanwhile, the restore must not replace their install. The
+      // check runs again right before the data is replaced.
+      await assertSetupImportAllowed(databaseAdapter);
+
       let restore;
 
       try {
         restore = await restoreAirinDataImportFile(archive.path, {
           afterFailedReplace: options.onDataRestored,
-          beforeReplace: options.onBeforeDataRestore,
+          beforeReplace: async () => {
+            await assertSetupImportAllowed(databaseAdapter);
+            await options.onBeforeDataRestore?.();
+          },
           confirm: archive.confirm,
           limits: SETUP_IMPORT_LIMITS,
         });

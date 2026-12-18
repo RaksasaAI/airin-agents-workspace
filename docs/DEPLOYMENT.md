@@ -33,7 +33,6 @@ Contents:
 | **Server Compose** | Production on one host, pinned release, daily backups | `deployment/compose.sh server up -d`, or plain `docker compose up -d` beside the downloaded file |
 | **PM2** | A host without Docker | [Bare host with PM2](#bare-host-with-pm2) |
 | **Kubernetes** | Staging and production on the RKE2 cluster, deployed from GitHub Actions | [deployment/k8s/README.md](../deployment/k8s/README.md) |
-| **Managed** | No server to run | [Airin Cloud](https://getairin.cloud/) |
 
 ## Requirements
 
@@ -86,6 +85,12 @@ make down               # volumes are kept
 `airin-secrets.env` with a new key when it is missing.
 
 ## Server with Docker Compose
+
+> **Upstream image.** `docker-compose.yaml` pulls `ghcr.io/ahmadrosid/airin`,
+> the upstream project's image, so it runs upstream code, not this repository.
+> This repository publishes no image: production runs on
+> [Kubernetes](../deployment/k8s/README.md). To run this repository's code with
+> Compose, use `make up` (`COMPOSE_ENV=local`, builds from the checkout).
 
 The root [`docker-compose.yaml`](../docker-compose.yaml) is the server file.
 It stays at the repository root because operators download it from there and

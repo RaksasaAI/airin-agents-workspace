@@ -217,6 +217,7 @@ const INSTALL_WRITES: { body?: unknown; method: string; path: string }[] = [
     method: "PUT",
     path: "/v1/settings/timezone",
   },
+  { body: { language: "en" }, method: "PUT", path: "/v1/settings/language" },
   {
     body: { effort: "medium", enabled: true },
     method: "PUT",

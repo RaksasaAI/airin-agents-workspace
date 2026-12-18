@@ -221,6 +221,8 @@ export function SettingsPage() {
 
 export function LanguageSettingsRow() {
   const { locale, setLocale, t } = useLocale();
+  // The saved language is install-wide; only a platform admin changes it.
+  const canSave = useAuth().user?.isPlatformAdmin === true;
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { data: savedLanguage } = useUserLanguage();
@@ -228,13 +230,13 @@ export function LanguageSettingsRow() {
   const hydratedRef = useRef(false);
 
   useEffect(() => {
-    if (!savedLanguage || hydratedRef.current) {
+    if (!(canSave && savedLanguage) || hydratedRef.current) {
       return;
     }
 
     hydratedRef.current = true;
     setLocale(savedLanguage);
-  }, [savedLanguage, setLocale]);
+  }, [canSave, savedLanguage, setLocale]);
 
   useEffect(() => {
     if (!hint) {
@@ -253,6 +255,10 @@ export function LanguageSettingsRow() {
       setHint(null);
       setLocale(next);
 
+      if (!canSave) {
+        return;
+      }
+
       saveLanguageMutation.mutate(next, {
         onError: (err) => {
           setLocale(savedLanguage ?? previous);
@@ -264,7 +270,7 @@ export function LanguageSettingsRow() {
         },
       });
     },
-    [locale, saveLanguageMutation, savedLanguage, setLocale, t]
+    [canSave, locale, saveLanguageMutation, savedLanguage, setLocale, t]
   );
 
   return (

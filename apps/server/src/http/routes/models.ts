@@ -2278,8 +2278,10 @@ export function registerModelRoutes(
   });
 
   app.put("/v1/settings/language", async (c) => {
-    // Install-wide UI + default agent reply language — any signed-in member.
-    getRequestAuth(c);
+    // Install-wide UI + default agent reply language: like timezone and
+    // thinking, only a platform admin changes it. Members pick a UI language
+    // in their own browser.
+    requirePlatformAdminFromContext(c);
     const body = await readJson(c.req.raw, updateLanguageRequestSchema);
     const language = await agent.setUserLanguage(body.language);
 

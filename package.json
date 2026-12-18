@@ -41,10 +41,16 @@
     "view:cassettes": "bun run apps/server/src/testing/cassettes/serve.ts"
   },
   "overrides": {
+    "@hono/node-server": "2.1.6",
     "@peculiar/asn1-schema": "2.9.5",
+    "cross-spawn": "7.1.1",
+    "dompurify": "3.5.0",
     "js-yaml": "4.3.2",
     "libsignal": "6.0.0",
     "nodemailer": "10.1.4",
+    "react-router": "7.18.5",
+    "vite": "8.3.7",
+    "ws": "8.23.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

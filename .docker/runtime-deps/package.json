@@ -3,7 +3,11 @@
   "private": true,
   "description": "Production runtime dependencies baked into the Airin container image. Installed from the committed bun.lock so the image resolves the same bytes on every build.",
   "overrides": {
+    "@hono/node-server": "2.1.6",
+    "cross-spawn": "7.1.1",
+    "hono": "4.13.17",
     "js-yaml": "4.3.2",
+    "ws": "8.23.0",
     "zod": "4.6.6"
   },
   "dependencies": {

@@ -34,6 +34,7 @@ import {
   slugifyProfileName,
   writePrivateBytesFile,
 } from "@airin/core";
+import { unzipWithinLimits, ZipLimitError } from "@airin/core/zip-limits";
 import type {
   DatabaseAdapter,
   StoredMcpServerRecord,
@@ -42,7 +43,7 @@ import type {
   StoredSkillRecord,
   StoredToolRecord,
 } from "@airin/db";
-import { unzipSync, zipSync } from "fflate";
+import { zipSync } from "fflate";
 import { getCustomToolHandler, isCustomToolType } from "./custom-tool-handlers";
 import { readHandlerModulePath } from "./custom-tool-shared";
 import {
@@ -1638,8 +1639,9 @@ function readProfilePackZip(
   let entryCount = 0;
   let uncompressedTotal = 0;
 
-  // fflate invokes the filter after reading ZIP metadata and before allocating
-  // or inflating the entry, so these checks reject bombs from their declarations.
+  // The filter sees each entry's declared size before anything inflates, so
+  // honest oversized packs fail fast; unzipWithinLimits then enforces the
+  // same limits on the bytes the archive really produces.
   const admitEntry = (name: string, size: number): boolean => {
     entryCount += 1;
 
@@ -1671,8 +1673,10 @@ function readProfilePackZip(
 
   try {
     return Object.entries(
-      unzipSync(toBuffer(archive), {
+      unzipWithinLimits(toBuffer(archive), {
         filter: (file) => admitEntry(file.name, file.originalSize),
+        maxEntryBytes: MAX_IMPORT_ENTRY_BYTES,
+        maxTotalBytes: MAX_IMPORT_UNCOMPRESSED_BYTES,
       })
     )
       .filter(([name]) => !name.endsWith("/"))
@@ -1691,6 +1695,13 @@ function readProfilePackZip(
   } catch (error) {
     if (error instanceof AirinApiError) {
       throw error;
+    }
+
+    if (error instanceof ZipLimitError) {
+      throw new AirinApiError(
+        `Profile pack exceeds the ${MAX_IMPORT_UNCOMPRESSED_BYTES / (1024 * 1024)} MB uncompressed limit.`,
+        413
+      );
     }
 
     if (error instanceof Error) {

@@ -2,9 +2,9 @@ import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
-import { unzipSync } from "fflate";
 import { AirinApiError } from "../api-error";
 import { withDisabledFetchIdle } from "../fetch-idle";
+import { unzipWithinLimits, ZipLimitError } from "../zip-limits";
 import { resolveGitHubSkillRawUrl } from "./github-skill-url";
 
 const RAW_HOST = "raw.githubusercontent.com";
@@ -371,9 +371,23 @@ function readSkillZip(
     return null;
   }
 
-  const extracted = unzipSync(bytes, {
-    filter: (file) => selected.has(file.name),
-  });
+  let extracted: Record<string, Uint8Array>;
+
+  try {
+    // The sizes checked above are the ones the archive declares; these
+    // limits hold for what it really inflates to.
+    extracted = unzipWithinLimits(bytes, {
+      filter: (file) => selected.has(file.name),
+      maxEntryBytes: 5 * 1024 * 1024,
+      maxTotalBytes: 10 * 1024 * 1024,
+    });
+  } catch (error) {
+    if (error instanceof ZipLimitError) {
+      throw new AirinApiError("Skill file or directory is too large.", 400);
+    }
+
+    throw error;
+  }
 
   return skillBundle(
     Object.entries(extracted).map(([name, content]) => ({

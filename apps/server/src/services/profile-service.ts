@@ -82,6 +82,7 @@ import {
   isProtectedToolId,
   SAVE_ARTIFACT_TOOL_ID,
 } from "@airin/core/tools/protected";
+import { unzipWithinLimits, ZipLimitError } from "@airin/core/zip-limits";
 import type {
   DatabaseAdapter,
   StoredProfileRecord,
@@ -91,7 +92,6 @@ import {
   ensureBuiltinToolDefinitions,
   ensureProfileDefaultBundledSkills,
 } from "@airin/db";
-import { unzipSync } from "fflate";
 import { z } from "zod";
 import {
   isTenantBashEnabled,
@@ -177,7 +177,7 @@ export function readZipUpload(
   let entries: Record<string, Uint8Array>;
 
   try {
-    entries = unzipSync(archive, {
+    entries = unzipWithinLimits(archive, {
       filter: ({ name, originalSize }) => {
         count += 1;
         totalBytes += originalSize;
@@ -219,10 +219,16 @@ export function readZipUpload(
 
         return true;
       },
+      maxEntryBytes: MAX_KNOWLEDGE_DOCUMENT_BYTES,
+      maxTotalBytes: maxBytes * MAX_ZIP_EXPANSION,
     });
   } catch (error) {
     if (error instanceof AirinApiError) {
       throw error;
+    }
+
+    if (error instanceof ZipLimitError) {
+      throw new AirinApiError("ZIP file exceeds the entry limits.", 413);
     }
 
     throw new AirinApiError("Invalid ZIP file.", 400);

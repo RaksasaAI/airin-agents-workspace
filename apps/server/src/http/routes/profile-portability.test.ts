@@ -361,6 +361,50 @@ describe("profile pack routes", () => {
     }
   });
 
+  test("rejects an entry that inflates past the size it declares", async () => {
+    const { app, authService, databaseAdapter } = createApp();
+
+    const { orgId, adminSession } = await createOrgAdminSession(
+      app,
+      authService,
+      databaseAdapter,
+      "pack-bomb",
+      "pack-bomb@example.com"
+    );
+
+    // About 100 KB on the wire, past the per-entry limit inflated, and a
+    // 10-byte size in both headers, so only real counting can stop it.
+    const bomb = zipSync(
+      { "MEMORY.md": new Uint8Array(MAX_IMPORT_ENTRY_BYTES + 1) },
+      { level: 9 }
+    );
+
+    const view = new DataView(bomb.buffer, bomb.byteOffset, bomb.byteLength);
+
+    for (let offset = 0; offset + 4 <= bomb.length; offset += 1) {
+      const signature = view.getUint32(offset, true);
+
+      if (signature === 0x04_03_4b_50) {
+        view.setUint32(offset + 22, 10, true);
+      } else if (signature === 0x02_01_4b_50) {
+        view.setUint32(offset + 24, 10, true);
+      }
+    }
+
+    const response = await app.fetch(
+      new Request(`${BASE}/v1/profiles/pack/import/preview`, {
+        body: JSON.stringify({
+          confirm: true,
+          data: Buffer.from(bomb).toString("base64"),
+        }),
+        headers: jsonHeaders(adminSession, orgId),
+        method: "POST",
+      })
+    );
+
+    expect(response.status).toBe(413);
+  });
+
   test.each([
     ["preview", "/v1/profiles/pack/import/preview"],
     ["import", "/v1/profiles/pack/import"],

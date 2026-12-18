@@ -369,10 +369,9 @@ describe("data portability routes", () => {
       "airin-user-export-"
     );
     const archive = unzipSync(new Uint8Array(await response.arrayBuffer()));
-    expect(Object.keys(archive).sort()).toEqual([
-      "attachments/attachment_dsar_target",
-      AIRIN_USER_EXPORT_MANIFEST,
-    ]);
+    expect(Object.keys(archive).sort()).toEqual(
+      [AIRIN_USER_EXPORT_MANIFEST, "attachments/attachment_dsar_target"].sort()
+    );
 
     // SAFETY: This test controls the fixture shape at this boundary.
     const manifest = JSON.parse(

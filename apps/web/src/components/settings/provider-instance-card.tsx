@@ -263,6 +263,7 @@ function ProviderInstanceRow({
   // Compatible providers edit name, URL and models in one dialog.
   const opensEdit = card.isCompatibleLike;
   const signsIn = card.isChatgpt || card.isXaiOAuth;
+  const checkable = connected || card.isCompatibleLike;
 
   return (
     <TableRow
@@ -287,16 +288,28 @@ function ProviderInstanceRow({
             {endpoint}
           </p>
         ) : null}
+        {/* Narrow card: auth and model count move under the name. */}
+        <p className="@xl:hidden truncate text-muted-foreground text-xs">
+          {providerAuthLabel(card, instance)} ·{" "}
+          {providerModelCountLabel(instance.modelCount)}
+        </p>
+        <div className="mt-1 @md:hidden">
+          <ProviderStatus
+            checkable={checkable}
+            connected={connected}
+            instance={instance}
+          />
+        </div>
       </TableCell>
-      <TableCell className="whitespace-nowrap text-muted-foreground">
+      <TableCell className="@xl:table-cell hidden whitespace-nowrap text-muted-foreground">
         {providerAuthLabel(card, instance)}
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="@xl:table-cell hidden whitespace-nowrap">
         {providerModelCountLabel(instance.modelCount)}
       </TableCell>
-      <TableCell>
+      <TableCell className="@md:table-cell hidden">
         <ProviderStatus
-          checkable={connected || card.isCompatibleLike}
+          checkable={checkable}
           connected={connected}
           instance={instance}
         />

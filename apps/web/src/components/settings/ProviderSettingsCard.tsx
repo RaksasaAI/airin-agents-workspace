@@ -83,7 +83,10 @@ export function ProviderSettingsCard({
   return (
     <>
       {isConfigured ? (
-        <section aria-labelledby="providers-heading" className="space-y-3">
+        <section
+          aria-labelledby="providers-heading"
+          className="@container space-y-3"
+        >
           <div className="flex items-center justify-between gap-3">
             <h2
               className="font-semibold text-foreground text-sm"
@@ -101,13 +104,19 @@ export function ProviderSettingsCard({
               {t("admin.provider.addProvider")}
             </Button>
           </div>
-          <Table aria-labelledby="providers-heading" className="min-w-xl">
+          <Table aria-labelledby="providers-heading">
             <TableHeader>
               <TableRow className="text-xs hover:bg-transparent">
                 <TableHead>{t("admin.provider.colProvider")}</TableHead>
-                <TableHead>{t("admin.provider.colAuth")}</TableHead>
-                <TableHead>{t("admin.provider.colModels")}</TableHead>
-                <TableHead>{t("admin.provider.colStatus")}</TableHead>
+                <TableHead className="@xl:table-cell hidden">
+                  {t("admin.provider.colAuth")}
+                </TableHead>
+                <TableHead className="@xl:table-cell hidden">
+                  {t("admin.provider.colModels")}
+                </TableHead>
+                <TableHead className="@md:table-cell hidden">
+                  {t("admin.provider.colStatus")}
+                </TableHead>
                 <TableHead>
                   <span className="sr-only">
                     {t("admin.provider.colActions")}

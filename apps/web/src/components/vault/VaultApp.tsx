@@ -179,9 +179,11 @@ export function VaultApp() {
   const saving = createNote.isPending || updateNote.isPending;
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] min-h-0 flex-col overflow-hidden">
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside className="flex w-72 shrink-0 flex-col border-border border-r bg-background">
+    <div className="@container flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-hidden">
+      {/* Narrower than 48rem (phone, tablet with the sidebar open): the note
+          list sits above the editor instead of beside it. */}
+      <div className="flex min-h-0 flex-1 @3xl:flex-row flex-col overflow-hidden">
+        <aside className="flex @3xl:max-h-none max-h-48 @3xl:w-72 w-full shrink-0 flex-col border-border @3xl:border-r border-b @3xl:border-b-0 bg-background">
           <div className="shrink-0 space-y-2 border-border border-b p-3">
             <div className="flex items-center gap-2">
               <Search01Icon className="size-3.5 text-muted-foreground" />
@@ -236,12 +238,12 @@ export function VaultApp() {
           </div>
         </aside>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
+        <main className="@container/note flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-muted/20">
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-border border-b bg-background px-4 py-3">
             <BookOpen01Icon className="size-4 text-primary" />
             <input
               aria-label={t("soul.vault.noteTitle")}
-              className="min-w-[200px] flex-1 bg-transparent font-semibold text-sm outline-none disabled:opacity-60"
+              className="min-w-40 flex-1 bg-transparent font-semibold text-sm outline-none disabled:opacity-60"
               disabled={viewMode === "graph" || !canWrite}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t("soul.vault.noteTitle")}
@@ -317,12 +319,14 @@ export function VaultApp() {
               }}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 overflow-hidden">
+            <div className="flex min-h-0 flex-1 @xl/note:flex-row flex-col overflow-hidden">
               {showEditor ? (
                 <div
                   className={cn(
                     "flex min-h-0 flex-col overflow-hidden",
-                    showPreview ? "w-1/2 border-border border-r" : "flex-1"
+                    showPreview
+                      ? "min-w-0 flex-1 basis-0 border-border @xl/note:border-r border-b @xl/note:border-b-0"
+                      : "flex-1"
                   )}
                 >
                   <div className="shrink-0 bg-secondary px-3 py-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
@@ -343,7 +347,7 @@ export function VaultApp() {
                 <div
                   className={cn(
                     "flex min-h-0 flex-col overflow-hidden bg-background",
-                    showEditor ? "w-1/2" : "flex-1"
+                    showEditor ? "min-w-0 flex-1 basis-0" : "flex-1"
                   )}
                 >
                   <div className="shrink-0 bg-secondary px-3 py-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
@@ -366,7 +370,7 @@ export function VaultApp() {
               ) : null}
 
               {detail ? (
-                <div className="min-h-0 w-52 shrink-0 overflow-y-auto border-border border-l bg-background p-3 text-xs">
+                <div className="@2xl/note:block hidden min-h-0 w-52 shrink-0 overflow-y-auto border-border border-l bg-background p-3 text-xs">
                   <div className="mb-2 flex items-center gap-1 font-semibold text-primary">
                     <LayoutGridIcon className="size-3" />
                     {t("soul.vault.backlinks")}

@@ -329,7 +329,7 @@ function OrgMembersToolbar({
   return (
     <div
       aria-label={t("admin.members.card.sections")}
-      className="flex items-center justify-between gap-3 px-4 py-2"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2"
       role="tablist"
     >
       <OrgMembersTabs onChange={setTab} value={tab} />

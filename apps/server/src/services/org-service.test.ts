@@ -73,6 +73,7 @@ import { McpService } from "./mcp-service";
 
 import { OrgService } from "./org-service";
 import { OrgUsageQuotaService } from "./org-usage-quota-service";
+import { OrgVaultService } from "./org-vault-service";
 import { ProfileService } from "./profile-service";
 import { modelExistsOnInstance } from "./provider-instance-helpers";
 import { sessionTurnRegistry } from "./session-turn-registry";
@@ -3752,6 +3753,11 @@ if __name__ == "__main__":
       }
 
       await writeFile(modulePath, source.replace('"first"', '"updated"'));
+      // Org memory tools are offered once the org has content.
+      await new OrgVaultService().createNote("org_team_a", {
+        content: "Support answers within one day.",
+        title: "Support hours",
+      });
       await db.upsertTool({ ...record, name: "org_memory_search" });
       await expect(
         agent.resolvePluginExecutionTools("org_team_a", profile.id)

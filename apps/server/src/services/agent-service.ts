@@ -171,6 +171,7 @@ import {
   isProviderConfigured,
   isWebSearchProvider,
   isWritableSoulFileKey,
+  knowledgeBaseSearchTool,
   listArtifacts,
   listTelegramAccessRequests,
   loadComposioSettingsPublic,
@@ -201,6 +202,7 @@ import {
   parseSentryDsn,
   partitionTools,
   persistInlineAttachmentsInContent,
+  profileHasKnowledgeBaseDocuments,
   readArtifactFile,
   readBundledSkillBody,
   readChatgptOAuthFromInstance,
@@ -556,6 +558,18 @@ async function rejectRefusedApiKey(instance: ProviderInstance): Promise<void> {
   }
 }
 
+/**
+ * Rare platform tools wait behind find_tools like plugin actions: their
+ * schemas cost every turn, and most turns never call them.
+ */
+function deferToDiscovery(
+  tools: ToolDefinition[],
+  discoveryGroup: string,
+  discoveryHint: string
+): ToolDefinition[] {
+  return tools.map((tool) => ({ ...tool, discoveryGroup, discoveryHint }));
+}
+
 export class AgentService {
   private userConfig: UserConfig | null;
   private readonly db: DatabaseAdapter;
@@ -604,6 +618,8 @@ export class AgentService {
         await this.capabilityRevisionForProfile(orgId, profileId),
         await this.pluginCapabilityRevision(orgId),
         this.composioService?.revisionFor(orgId) ?? "",
+        // The first org memory fact, vault note, or document adds its tools.
+        await this.sharedKnowledgeState(orgId, profileId),
       ]),
   });
   readonly turns = new TurnRunner({
@@ -758,6 +774,30 @@ export class AgentService {
     }
 
     return this.orgVaultService;
+  }
+
+  /**
+   * Org memory, Company Vault, and knowledge base tools search stores that
+   * start empty. On an empty store their schemas cost every turn and find
+   * nothing, so the tools wait for content. Sessions are rebuilt when this
+   * changes, because it is part of the session revision.
+   */
+  private async sharedKnowledgeState(
+    orgId: string,
+    profileId: string
+  ): Promise<{ knowledgeBase: boolean; orgMemory: boolean }> {
+    const [memorySummary, vaultHasNotes, profileDocuments, published] =
+      await Promise.all([
+        this.getOrgMemoryService().getSummary(orgId),
+        this.getOrgVaultService().hasNotes(orgId),
+        profileHasKnowledgeBaseDocuments(orgId, profileId),
+        this.profileService.listPublishedKnowledgeBaseDocuments(orgId),
+      ]);
+
+    return {
+      knowledgeBase: profileDocuments || published.length > 0,
+      orgMemory: memorySummary.trim() !== "" || vaultHasNotes,
+    };
   }
 
   private async resolveSessionAccess(
@@ -2264,6 +2304,7 @@ export class AgentService {
     const tools = policy.tools
       ? [
           ...(await this.resolveProfileTools(profile, kind, {
+            orgRole,
             toolLimit: input.toolLimit,
             userId,
           })),
@@ -6239,6 +6280,8 @@ export class AgentService {
       actorRole?: "admin" | "member" | null;
       /** A session's channel; it decides skill_manage for chats. */
       channel?: AgentChannel;
+      /** An org admin gets the org memory and vault tools to seed them. */
+      orgRole?: OrgRole | null;
       /** An automation's limit; only the listed items stay. */
       toolLimit?: AutomationToolLimit;
       userId?: string | null;
@@ -6591,7 +6634,14 @@ export class AgentService {
     const hasOwnTools = resolved.length > 0;
 
     if (hasOwnTools && policy.automation && this.automationTools.length > 0) {
-      resolved = [...resolved, ...this.automationTools];
+      resolved = [
+        ...resolved,
+        ...deferToDiscovery(
+          this.automationTools,
+          "automations",
+          "create, list, run, or delete saved and scheduled automations"
+        ),
+      ];
     }
 
     if (hasOwnTools && policy.todo && this.todoTools.length > 0) {
@@ -6647,10 +6697,14 @@ export class AgentService {
         ) {
           resolved = [
             ...resolved,
-            ...createSkillManageTools({
-              skillProposalService: this.skillProposalService,
-              skillsService: this.skillsService,
-            }),
+            ...deferToDiscovery(
+              createSkillManageTools({
+                skillProposalService: this.skillProposalService,
+                skillsService: this.skillsService,
+              }),
+              "skills",
+              "create, patch, install, or delete profile skills"
+            ),
           ];
         }
       }
@@ -6684,7 +6738,21 @@ export class AgentService {
       ];
     }
 
-    if (hasOwnTools && !limit) {
+    const knowledge = profile.orgId
+      ? await this.sharedKnowledgeState(profile.orgId, profile.id)
+      : { knowledgeBase: false, orgMemory: false };
+
+    if (!knowledge.knowledgeBase) {
+      resolved = resolved.filter(
+        (tool) => tool.name !== knowledgeBaseSearchTool.name
+      );
+    }
+
+    if (
+      hasOwnTools &&
+      !limit &&
+      (knowledge.orgMemory || options.orgRole === "admin")
+    ) {
       resolved = [...resolved, ...this.orgMemoryTools, ...this.orgVaultTools];
 
       for (const tool of [...this.orgMemoryTools, ...this.orgVaultTools]) {
@@ -6789,6 +6857,7 @@ export class AgentService {
           ? pluginOrgRole
           : undefined,
       channel,
+      orgRole,
       userId,
     });
 

@@ -9,9 +9,10 @@ import {
 } from "@airin/core";
 import type { StoredProfileRecord } from "@airin/db";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
+import { setupTestConfigDir } from "../test-config-dir";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
-
+import { OrgVaultService } from "./org-vault-service";
 import { SkillsService } from "./skills-service";
 import type { TurnKind } from "./turn-kinds";
 
@@ -116,6 +117,11 @@ describe("AgentService skill_manage injection", () => {
       updatedAt: new Date().toISOString(),
     });
     await db.assignToolToProfile("profile_default", "tool_for_turn_kinds");
+    // Org memory and vault tools wait for content; one vault note gives it.
+    await new OrgVaultService().createNote("org_test", {
+      content: "Support answers within one day.",
+      title: "Support hours",
+    });
 
     const service = new AgentService(null, null, db);
     service.setAutomationTools([
@@ -363,5 +369,129 @@ describe("AgentService skill_manage injection", () => {
     );
 
     expect(userMessage?.content).toBe("/learn");
+  });
+});
+
+describe("AgentService org knowledge tools wait for content", () => {
+  setupTestConfigDir("airin-knowledge-tools-");
+
+  const ORG_MEMORY_TOOLS = [
+    "propose_org_memory",
+    "org_memory_search",
+    "org_memory_list",
+    "vault_write",
+    "vault_search",
+    "vault_list",
+  ];
+
+  async function setup() {
+    const db = createInMemoryDatabaseAdapter();
+    const now = new Date().toISOString();
+    await db.upsertProfile(createDefaultProfile());
+
+    for (const name of ["read_file", "knowledge_base_search"]) {
+      await db.upsertTool({
+        createdAt: now,
+        description: name,
+        handlerConfig: {},
+        handlerType: "builtin",
+        id: `tool_${name}`,
+        name,
+        updatedAt: now,
+      });
+      await db.assignToolToProfile("profile_default", `tool_${name}`);
+    }
+
+    for (const role of ["admin", "member"] as const) {
+      await db.upsertOrgMember({
+        createdAt: now,
+        orgId: ORG_ID,
+        role,
+        userId: `user_${role}`,
+      });
+    }
+
+    const service = new AgentService(null, null, db);
+    const offered: string[][] = [];
+
+    const record = (input: { tools?: Array<{ name: string }> }) => {
+      offered.push((input.tools ?? []).map((tool) => tool.name));
+
+      return Promise.resolve({
+        assistantMessage: { content: "ok", role: "assistant", toolCalls: [] },
+        content: "ok",
+        toolCalls: [],
+      });
+    };
+
+    Object.assign(service, {
+      _providerConfigured: true,
+      createHarnessForProfile: () => ({
+        provider: { generateChat: record, name: "openai", streamChat: record },
+      }),
+    });
+
+    const open = async (role: "admin" | "member") => {
+      const sessionId = await service.createSession(
+        ORG_ID,
+        "web",
+        "profile_default",
+        `user_${role}`,
+        { orgRole: role }
+      );
+
+      // Each turn gets the session the way a chat request does.
+      return async () => {
+        const session = await service.sessions.get(sessionId, ORG_ID);
+        await session?.send({ message: "hello" });
+
+        return offered.at(-1) ?? [];
+      };
+    };
+
+    return { open, service };
+  }
+
+  test("an admin can seed org memory; a member gets it once it has content", async () => {
+    const { open } = await setup();
+    const adminTurn = await open("admin");
+    const memberTurn = await open("member");
+
+    expect(await adminTurn()).toEqual(expect.arrayContaining(ORG_MEMORY_TOOLS));
+
+    const before = await memberTurn();
+
+    for (const name of ORG_MEMORY_TOOLS) {
+      expect(before).not.toContain(name);
+    }
+
+    await new OrgVaultService().createNote(ORG_ID, {
+      content: "Support answers within one day.",
+      title: "Support hours",
+    });
+
+    // The cached chat is rebuilt on the next turn.
+    expect(await memberTurn()).toEqual(
+      expect.arrayContaining(ORG_MEMORY_TOOLS)
+    );
+  });
+
+  test("knowledge_base_search waits for the first document", async () => {
+    const { open, service } = await setup();
+
+    for (const role of ["admin", "member"] as const) {
+      expect(await (await open(role))()).not.toContain("knowledge_base_search");
+    }
+
+    const memberTurn = await open("member");
+    expect(await memberTurn()).toContain("read_file");
+
+    await service.uploadKnowledgeBaseDocument(ORG_ID, "profile_default", {
+      data: Buffer.from("Refunds take five days.", "utf8").toString("base64"),
+      filename: "refunds.txt",
+      mediaType: "text/plain",
+    });
+
+    expect(await memberTurn()).toContain("knowledge_base_search");
   });
 });

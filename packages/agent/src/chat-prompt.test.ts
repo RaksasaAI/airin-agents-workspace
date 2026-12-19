@@ -25,12 +25,25 @@ test.each([
   [["create_automation"], "create-automation skill"],
   [["skill_manage"], "[/learn]"],
   [["read_file", "edit_file"], "update-profile-memory skill"],
-  [["write_file"], "artifact-design skill"],
+  [["write_file"], "load_skill with artifact-design"],
+  [["save_artifact"], "load_skill with artifact-design"],
   [["browser_navigate"], "browser_read"],
   [["send_to_bot"], "send_to_bot (A2A)"],
 ] as const)("tool guidance follows available tools", (tools, marker) => {
   expect(prompt([...tools])).toContain(marker);
   expect(prompt([])).not.toContain(marker);
+});
+
+test("guidance for a tool behind find_tools says to load it first", () => {
+  const deferred = prompt(["find_tools"], {
+    discoverableToolNames: ["create_automation", "skill_manage"],
+  });
+
+  expect(deferred).toContain("create-automation skill");
+  expect(deferred).toContain("[/learn]");
+  expect(deferred).toContain('find_tools with query "automation"');
+  expect(deferred).toContain('find_tools with query "skill_manage"');
+  expect(prompt(["create_automation"])).not.toContain("find_tools");
 });
 
 // Every channel, so flipping one entry of MESSAGING_CHANNEL_PROMPT between a

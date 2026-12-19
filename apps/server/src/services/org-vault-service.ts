@@ -71,6 +71,19 @@ export class OrgVaultService {
     return { linksPath, notesDir, vaultDir };
   }
 
+  /** A directory listing only, cheap enough to check on every chat turn. */
+  async hasNotes(orgId: string): Promise<boolean> {
+    const notesDir = getOrgVaultNotesDir(orgId, this.configDir());
+
+    if (!(await pathExists(notesDir))) {
+      return false;
+    }
+
+    return (await readDirectoryEntries(notesDir)).some(
+      (entry) => entry.isFile() && entry.name.endsWith(".md")
+    );
+  }
+
   async listNotes(orgId: string): Promise<VaultNote[]> {
     const { notesDir } = await this.ensureDirs(orgId);
 

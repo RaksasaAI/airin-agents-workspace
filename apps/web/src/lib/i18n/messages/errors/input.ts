@@ -25,6 +25,7 @@ export default defineMessages({
       "Google Meet is temporarily unavailable. Try again later.",
     "errors.input.oauth":
       "Connecting the app didn't finish. Try connecting again.",
+    "errors.input.packInvalid": "This file isn't a valid Airin agent pack.",
     "errors.input.phone": "Enter a valid phone number.",
     "errors.input.promptRequired": "Enter a prompt first.",
     "errors.input.promptTooLong": "The prompt is too long. Shorten it.",
@@ -32,6 +33,7 @@ export default defineMessages({
       "This model provider isn't set up yet. Add it in model settings.",
     "errors.input.quota":
       "Your organization has reached its monthly AI usage limit. Ask an admin to raise it.",
+    "errors.input.searchTerm": "Enter a search term of 1 to 200 characters.",
     "errors.input.selectFile": "Choose a file.",
     "errors.input.selectModel": "Choose a model that has been set up.",
     "errors.input.skillManifest": "This skill folder needs a SKILL.md file.",
@@ -71,6 +73,7 @@ export default defineMessages({
       "Google Meet sedang tidak tersedia. Coba lagi nanti.",
     "errors.input.oauth":
       "Proses menghubungkan aplikasi tidak selesai. Coba hubungkan lagi.",
+    "errors.input.packInvalid": "File ini bukan paket agen Airin yang valid.",
     "errors.input.phone": "Masukkan nomor telepon yang valid.",
     "errors.input.promptRequired": "Masukkan prompt terlebih dahulu.",
     "errors.input.promptTooLong": "Prompt terlalu panjang. Persingkat.",
@@ -78,6 +81,8 @@ export default defineMessages({
       "Penyedia model ini belum diatur. Tambahkan di pengaturan model.",
     "errors.input.quota":
       "Organisasi Anda telah mencapai batas penggunaan AI bulanan. Minta admin untuk menaikkannya.",
+    "errors.input.searchTerm":
+      "Masukkan kata kunci pencarian 1 sampai 200 karakter.",
     "errors.input.selectFile": "Pilih file.",
     "errors.input.selectModel": "Pilih model yang sudah diatur.",
     "errors.input.skillManifest": "Folder skill ini memerlukan file SKILL.md.",

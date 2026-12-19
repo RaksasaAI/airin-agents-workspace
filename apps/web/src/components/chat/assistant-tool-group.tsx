@@ -101,6 +101,7 @@ import {
   shouldRenderWebSearchToolRow,
 } from "@/lib/chat-stream-web-search";
 import { isRunWorkflowTool } from "@/lib/chat-stream-workflow";
+import { failedTurnText } from "@/lib/chat-turn-error";
 import { client, formatError } from "@/lib/client";
 import { formatElapsedSeconds, useElapsedSeconds } from "@/lib/elapsed-time";
 import { t } from "@/lib/i18n";
@@ -181,6 +182,8 @@ function FailedTurnNotice({
   retryDisabled: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const { detail, summary } = failedTurnText(error);
+  const hasDetails = Boolean(detail || modelLabel);
 
   return (
     <div className="flex w-full min-w-0 items-start gap-3" role="alert">
@@ -193,7 +196,7 @@ function FailedTurnNotice({
             {t("chat.toolGroup.replyStopped")}
           </p>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("chat.toolGroup.replyStoppedBody")}
+            {summary}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -219,29 +222,35 @@ function FailedTurnNotice({
               {t("chat.toolGroup.switchModel")}
             </Button>
           ) : null}
-          <Button
-            aria-expanded={detailsOpen}
-            className="h-9 rounded-[10px] px-2.5 text-muted-foreground"
-            onClick={() => setDetailsOpen((open) => !open)}
-            type="button"
-            variant="ghost"
-          >
-            {t("chat.toolGroup.details")}
-            <ArrowDown01Icon
-              aria-hidden
-              className={cn(
-                "size-3.5 transition-transform",
-                detailsOpen && "rotate-180"
-              )}
-            />
-          </Button>
+          {hasDetails ? (
+            <Button
+              aria-expanded={detailsOpen}
+              className="h-9 rounded-[10px] px-2.5 text-muted-foreground"
+              onClick={() => setDetailsOpen((open) => !open)}
+              type="button"
+              variant="ghost"
+            >
+              {t("chat.toolGroup.details")}
+              <ArrowDown01Icon
+                aria-hidden
+                className={cn(
+                  "size-3.5 transition-transform",
+                  detailsOpen && "rotate-180"
+                )}
+              />
+            </Button>
+          ) : null}
         </div>
-        {detailsOpen ? (
+        {detailsOpen && hasDetails ? (
           <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-[13px] leading-normal">
-            <dt className="text-muted-foreground">
-              {t("chat.toolGroup.error")}
-            </dt>
-            <dd className="break-words font-mono">{error}</dd>
+            {detail ? (
+              <>
+                <dt className="text-muted-foreground">
+                  {t("chat.toolGroup.error")}
+                </dt>
+                <dd className="break-words font-mono">{detail}</dd>
+              </>
+            ) : null}
             {modelLabel ? (
               <>
                 <dt className="text-muted-foreground">

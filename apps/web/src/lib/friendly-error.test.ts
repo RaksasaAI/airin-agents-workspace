@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { AirinApiError } from "@airin/core/api-error";
 import { friendlyError, isCodeLike } from "@/lib/friendly-error";
 import { setCurrentLocale } from "@/lib/i18n";
@@ -104,6 +104,86 @@ describe("friendlyError", () => {
       friendlyError(apiError("Organization service not configured", 500))
     ).toBe(
       "Fitur ini belum disiapkan di server. Minta admin untuk mengaturnya."
+    );
+  });
+});
+
+describe("friendlyError server messages", () => {
+  afterEach(() => {
+    setCurrentLocale("en");
+  });
+
+  test("translates plain server sentences that were passing through", () => {
+    setCurrentLocale("id");
+
+    expect(
+      friendlyError(
+        apiError("A response is already in progress for this session.", 409)
+      )
+    ).toBe("Agen masih membalas. Tunggu sampai selesai, lalu coba lagi.");
+    expect(
+      friendlyError(apiError("Telegram rejected the bot token.", 400))
+    ).toBe("Token bot ditolak. Periksa token lalu coba lagi.");
+    expect(
+      friendlyError(
+        apiError("Password reset token is invalid or has expired.", 400)
+      )
+    ).toBe(
+      "Link reset kata sandi ini tidak valid atau sudah kedaluwarsa. Minta link baru."
+    );
+  });
+
+  test("fills captured values into the message", () => {
+    setCurrentLocale("id");
+
+    expect(
+      friendlyError(
+        apiError(
+          "Company vault is full (500 notes). Archive or delete notes first.",
+          409
+        )
+      )
+    ).toBe(
+      "Company Vault sudah penuh (500 catatan). Arsipkan atau hapus catatan terlebih dahulu."
+    );
+    expect(
+      friendlyError(
+        apiError(
+          'MCP server "GitHub" needs sign-in. Connect it on the MCP page.',
+          400
+        )
+      )
+    ).toBe("Server MCP “GitHub” meminta Anda masuk. Hubungkan di halaman MCP.");
+  });
+
+  test("explains tenant refusals that name environment variables", () => {
+    expect(
+      friendlyError(
+        apiError(
+          "The bash tool is turned off on this server (AIRIN_TENANT_BASH=0).",
+          403
+        )
+      )
+    ).toBe("Shell commands are turned off on this server.");
+  });
+
+  test("reads provider request dumps as a plain sentence", () => {
+    expect(
+      friendlyError(
+        apiError(
+          "OpenAI request failed (429 insufficient_quota): You exceeded your current quota.",
+          502
+        )
+      )
+    ).toBe(
+      "The AI provider account is out of credit or quota. Top up the account, or switch to another model."
+    );
+    expect(
+      friendlyError(
+        apiError("Anthropic request failed (529 overloaded): Overloaded", 502)
+      )
+    ).toBe(
+      "The AI provider is busy or unavailable. Try again in a moment, or switch to another model."
     );
   });
 });

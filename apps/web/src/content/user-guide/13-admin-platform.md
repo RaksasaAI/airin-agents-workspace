@@ -35,7 +35,7 @@ Tanpa worker **Start**, WhatsApp/Telegram tidak menerima pesan.
 
 - **Health:** `/health`, `/up`, `/readyz`.
 - Di UI: system status, nomor versi.
-- Upgrade dari Settings bila tidak dinonaktifkan (`AIRIN_DISABLE_UPDATE_CHECK`).
+- Cek rilis baru di Settings hanya aktif bila `AIRIN_UPDATE_CHECK_URL` diisi dan `AIRIN_DISABLE_UPDATE_CHECK` tidak `true`. Staging dan production (Kubernetes) mematikannya: rilis lewat merge ke branch.
 - Baca CHANGELOG sebelum naik versi minor/pre-1.0.
 
 ## Backup dan export/import
@@ -94,7 +94,7 @@ Panduan lebih dalam: docs *Docker*, *Deployment hardening*, *Secret managers*, *
 |---|---|---|
 | Channel diam | Worker stop | Start di Workers |
 | Key “hilang” setelah pindah server | Secrets key beda | Sama-kan `AIRIN_SECRETS_KEY` atau re-enter key |
-| Upgrade tidak muncul | Update check dimatikan | Cek env / changelog manual |
+| Upgrade tidak muncul | `AIRIN_UPDATE_CHECK_URL` kosong atau update check dimatikan | Cek env / changelog manual |
 | Disk penuh saat build | Image/cache Docker | Prune builder; pantau `df` |
 
 ## Lihat juga

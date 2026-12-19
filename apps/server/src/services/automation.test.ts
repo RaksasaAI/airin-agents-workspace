@@ -332,7 +332,7 @@ describe("AutomationService", () => {
     const automation = await service.create(
       ORG_ID,
       {
-        delivery: { channel: "email", to: "hey@ahmadrosid.com" },
+        delivery: { channel: "email", to: "reports@example.com" },
         description: "Daily digest",
         name: "Digest",
         prompt: "Summarize news",
@@ -343,7 +343,7 @@ describe("AutomationService", () => {
 
     expect(automation.delivery).toEqual({
       channel: "email",
-      to: "hey@ahmadrosid.com",
+      to: "reports@example.com",
     });
   });
 
@@ -489,7 +489,7 @@ describe("AutomationService", () => {
     const automation = await service.create(
       ORG_ID,
       {
-        delivery: { channel: "email", to: "hey@ahmadrosid.com" },
+        delivery: { channel: "email", to: "reports@example.com" },
         description: "Digest",
         name: "Digest",
         prompt: "Summarize",
@@ -1898,7 +1898,7 @@ describe("AutomationRunner", () => {
     await db.upsertAutomation({
       createdAt: now,
       definition: {
-        delivery: { channel: "email", to: "hey@ahmadrosid.com" },
+        delivery: { channel: "email", to: "reports@example.com" },
         description: "Daily digest",
         prompt: "Summarize news",
         steps: [],
@@ -1949,7 +1949,7 @@ describe("AutomationRunner", () => {
     expect(sent[0]).toMatchObject({
       body: expect.stringContaining("News summary"),
       subject: "[Airin] Digest — completed",
-      to: "hey@ahmadrosid.com",
+      to: "reports@example.com",
     });
 
     const runs = await service.listRuns("automation_email_delivery_test");
@@ -1995,13 +1995,13 @@ describe("AutomationRunner", () => {
       profileId: PROFILE_ID,
       subject: "Daily digest",
       text: "Hello world",
-      to: "hey@ahmadrosid.com",
+      to: "reports@example.com",
     });
 
     expect(sent).toEqual([
       {
         message_body: "Hello world",
-        recipient_email: "hey@ahmadrosid.com",
+        recipient_email: "reports@example.com",
         title: "Daily digest",
       },
     ]);

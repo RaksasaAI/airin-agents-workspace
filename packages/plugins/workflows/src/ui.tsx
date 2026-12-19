@@ -566,8 +566,7 @@ function failedStep(run: WorkflowRunRecord) {
   return run.steps?.find((step) => step.status === "failed");
 }
 
-const WORKFLOW_DOCS =
-  "https://github.com/Conextlab-MIT/new-airin/blob/main/docs/website/content/docs/workflows.mdx";
+const WORKFLOW_DOCS = "/guide/10-otomasi-dan-workflow";
 
 const DISMISSED_KEY = "airin:workflows:dismissed-runs";
 

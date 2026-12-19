@@ -27,6 +27,8 @@ export {
   maskBotToken,
 } from "./channel-config-shared";
 
+import { AIRIN_GITHUB_REPO } from "./knowledge-base/sources";
+
 export { generatePairingCode } from "./pairing-code";
 
 export const DEFAULT_DISCORD_PROFILE_ID = "default";
@@ -35,8 +37,7 @@ export const SNOWFLAKE_PATTERN = /^\d{17,20}$/;
 
 export const DISCORD_API_BASE_URL = "https://discord.com/api/v10";
 
-export const DISCORD_USER_AGENT =
-  "DiscordBot (https://github.com/ahmadrosid/airin, 1.0)";
+export const DISCORD_USER_AGENT = `DiscordBot (${AIRIN_GITHUB_REPO}, 1.0)`;
 
 export function isDiscordSnowflake(value: string): boolean {
   return SNOWFLAKE_PATTERN.test(value);

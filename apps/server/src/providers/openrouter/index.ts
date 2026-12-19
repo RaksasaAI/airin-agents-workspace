@@ -13,6 +13,7 @@ import type {
   StreamChatHandlers,
   ToolCall,
 } from "@airin/core";
+import { AIRIN_GITHUB_REPO } from "@airin/core";
 import type { Fetcher } from "@openrouter/sdk";
 import { HTTPClient, OpenRouter } from "@openrouter/sdk";
 import type {
@@ -46,7 +47,7 @@ import {
 } from "../shared";
 import { openRouterModelSupportsThinking } from "./thinking";
 
-const OPENROUTER_REFERER = "https://github.com/ahmadrosid/airin";
+const OPENROUTER_REFERER = AIRIN_GITHUB_REPO;
 
 const OPENROUTER_APP_TITLE = "Airin";
 

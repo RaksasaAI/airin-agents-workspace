@@ -233,7 +233,7 @@ export interface HealthResponse {
   /** `AIRIN_ENABLE_ONBOARDING` is on: a new user gets the goal prompt. */
   onboardingEnabled: boolean;
   providerConfigured: boolean;
-  /** `AIRIN_DISABLE_UPDATE_CHECK` is not set: platform admins see newer releases. */
+  /** `AIRIN_UPDATE_CHECK_URL` is set and `AIRIN_DISABLE_UPDATE_CHECK` is not: platform admins see newer releases. */
   updateCheckEnabled: boolean;
   userConfigured: boolean;
   /** App version (`AIRIN_VERSION` or package.json). Not `apiVersion`. */

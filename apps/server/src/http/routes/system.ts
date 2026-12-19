@@ -123,7 +123,7 @@ export function registerSystemRoutes(
       providerConfigured: z.boolean(),
       updateCheckEnabled: z.boolean().openapi({
         description:
-          "False when AIRIN_DISABLE_UPDATE_CHECK is set. The web app then hides the release check.",
+          "False when AIRIN_UPDATE_CHECK_URL is unset or AIRIN_DISABLE_UPDATE_CHECK is set. The web app then hides the release check.",
       }),
       userConfigured: z.boolean(),
       version: z.string(),
@@ -243,7 +243,8 @@ export function registerSystemRoutes(
       },
       404: {
         content: { "application/json": { schema: errorSchema } },
-        description: "AIRIN_DISABLE_UPDATE_CHECK is set",
+        description:
+          "Update check is off (no AIRIN_UPDATE_CHECK_URL, or AIRIN_DISABLE_UPDATE_CHECK)",
       },
       502: {
         content: { "application/json": { schema: errorSchema } },

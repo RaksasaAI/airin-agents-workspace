@@ -39,6 +39,8 @@ export default defineMessages({
     "soul.mcp.list.signInRequired": "Sign-in required",
     "soul.mcp.popular.higgsfield":
       "Generate images and videos with Higgsfield models",
+    "soul.mcp.popular.n8n":
+      "Run your n8n workflows. Paste your instance's MCP server URL (…/mcp-server/http) and access token.",
     "soul.mcp.popular.notion": "Read and write your pages and databases",
     "soul.mcp.popular.supabase":
       "Query Postgres, manage auth, storage, and project docs",
@@ -124,6 +126,8 @@ export default defineMessages({
     "soul.mcp.list.signInRequired": "Perlu masuk",
     "soul.mcp.popular.higgsfield":
       "Buat gambar dan video dengan model Higgsfield",
+    "soul.mcp.popular.n8n":
+      "Jalankan workflow n8n Anda. Tempel URL server MCP instance Anda (…/mcp-server/http) dan access token-nya.",
     "soul.mcp.popular.notion": "Baca dan tulis halaman serta database Anda",
     "soul.mcp.popular.supabase":
       "Query Postgres, kelola auth, storage, dan dokumen proyek",

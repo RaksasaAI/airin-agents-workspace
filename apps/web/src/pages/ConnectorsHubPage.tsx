@@ -215,7 +215,7 @@ export function ConnectorsHubPage() {
                     null
                   }
                   name={app.label}
-                  status={libraryConfigured ? "connected" : "not_connected"}
+                  status={libraryConfigured ? "available" : "not_connected"}
                 />
               </li>
             ))}

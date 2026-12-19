@@ -9,6 +9,7 @@ test("offers the apps Composio can connect", () => {
     "Notion",
     "Higgsfield",
     "Supabase",
+    "n8n",
   ]);
 });
 
@@ -17,6 +18,7 @@ test("keeps apps with their own MCP sign-in when Composio cannot connect them", 
     "Notion",
     "Higgsfield",
     "Supabase",
+    "n8n",
   ]);
 });
 
@@ -25,6 +27,7 @@ test("does not offer Canva", () => {
     "Notion",
     "Higgsfield",
     "Supabase",
+    "n8n",
   ]);
 });
 
@@ -32,7 +35,12 @@ test("skips an app the org already added as an MCP server", () => {
   expect(
     names(
       unregisteredPopularServers(
-        [{ name: "notion" }, { name: "Higgsfield" }, { name: "Supabase" }],
+        [
+          { name: "notion" },
+          { name: "Higgsfield" },
+          { name: "Supabase" },
+          { name: "N8N" },
+        ],
         [{ slug: "notion" }]
       )
     )

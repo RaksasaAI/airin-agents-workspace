@@ -101,10 +101,10 @@ Runtime deps come from committed lockfiles. To change them, edit the manifest in
 |---|---|
 | `apps/server` | Hono API server, serves the built dashboard on 4310 |
 | `apps/web` | Vite + React dashboard |
-| `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app |
+| `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app (built, tested and released only by `desktop-release.yml`, not by CI or the image) |
 | `apps/platform/*` | Channel and automation workers (telegram, whatsapp, discord, slack, teams, automation) |
 | `packages/*` | `core`, `agent`, `db`, `client`, `ui`; plugins in `packages/plugins/*` |
-| `deployment/` | `k8s/` (staging/production manifests, `render.sh`), `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container), `docker-compose/local.yml` (source-build overlay) |
+| `deployment/` | `k8s/` (staging/production manifests, `render.sh`), `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container) |
 | `docker-compose.yaml`, `Dockerfile`, `.docker/` | Server Compose file (stays at the root), image, runtime-deps lockfile |
 | `scripts/` | Docker build/run/destroy/smoke scripts, repo tooling |
 | `docs/` | Repository docs ([index](./docs/README.md)); user guide in `docs/panduan-pengguna` |

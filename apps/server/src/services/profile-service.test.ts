@@ -2206,3 +2206,67 @@ describe("profile service with bash turned off", () => {
     await rm(process.env.AIRIN_CONFIG_DIR, { force: true, recursive: true });
   });
 });
+
+describe("MCP server assignment across orgs", () => {
+  setupTestConfigDir("profile-mcp-org-");
+
+  test("an org's own MCP server never goes to another org's agent", async () => {
+    const db = createInMemoryDatabaseAdapter();
+    const service = new ProfileService(db);
+    const now = new Date().toISOString();
+
+    for (const id of ["acme", "globex"]) {
+      await db.upsertOrganization({
+        createdAt: now,
+        id,
+        name: id,
+        parentOrgId: null,
+        slug: id,
+        updatedAt: now,
+      });
+    }
+
+    const { profile } = await service.createProfile("acme", {
+      id: "acme_bot",
+      name: "Acme bot",
+      systemPrompt: "Help Acme.",
+    });
+
+    for (const [id, orgId] of [
+      ["globex_server", "globex"],
+      ["acme_server", "acme"],
+      ["install_server", null],
+    ] as const) {
+      await db.upsertMcpServer({
+        cachedTools: [],
+        config: { url: "https://1.1.1.1/mcp" },
+        createdAt: now,
+        enabled: true,
+        id,
+        lastError: null,
+        name: id,
+        orgId,
+        status: "disconnected",
+        transport: "http",
+        updatedAt: now,
+      });
+    }
+
+    await expect(
+      service.assignMcpServer("acme", profile.id, {
+        serverId: "globex_server",
+      })
+    ).rejects.toThrow("MCP server not found.");
+
+    await service.assignMcpServer("acme", profile.id, {
+      serverId: "acme_server",
+    });
+    await service.assignMcpServer("acme", profile.id, {
+      serverId: "install_server",
+    });
+
+    expect(
+      (await db.listMcpServersForProfile(profile.id)).map((s) => s.id).sort()
+    ).toEqual(["acme_server", "install_server"]);
+  });
+});

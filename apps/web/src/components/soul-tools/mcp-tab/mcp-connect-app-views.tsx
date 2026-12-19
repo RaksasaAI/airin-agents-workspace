@@ -17,8 +17,10 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { POPULAR_SERVERS } from "@/components/soul-tools/mcp-tab/popular-mcp-servers";
 import type { McpServerKind } from "@/components/soul-tools/mcp-tab/use-mcp-server-dialog-state";
-import { useAuth } from "@/context/use-auth";
-import { useMcpServerDetailQuery } from "@/hooks/use-app-queries";
+import {
+  useCanManageMcp,
+  useMcpServerDetailQuery,
+} from "@/hooks/use-app-queries";
 import { client, formatError } from "@/lib/client";
 import { type MessageKey, t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
@@ -291,9 +293,8 @@ export function McpAppPicker({
 }) {
   const [filter, setFilter] = useState<AppFilter>("all");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const { user } = useAuth();
-  const isPlatformAdmin = user?.isPlatformAdmin === true;
-  const isSearchingRegistry = isPlatformAdmin && debouncedQuery.length >= 2;
+  const canManage = useCanManageMcp();
+  const isSearchingRegistry = canManage && debouncedQuery.length >= 2;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);

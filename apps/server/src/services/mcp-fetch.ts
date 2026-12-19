@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { isPrivateIp } from "@airin/core";
 
 /** Redirects an MCP or OAuth endpoint may take; each hop is checked. */
 const MAX_REDIRECTS = 5;
@@ -103,6 +104,37 @@ export async function assertNotLinkLocal(hostname: string): Promise<void> {
   if (addresses.some(isLinkLocal)) {
     throw new Error(
       `MCP server ${hostname} resolves to a link-local address, which is not allowed.`
+    );
+  }
+}
+
+/**
+ * For servers an org admin adds: the URL must be http(s) and its host may
+ * resolve only to public addresses. Loopback and private networks belong to
+ * the install, not to a tenant, so they stay reachable for platform admins only.
+ */
+export async function assertPublicMcpUrl(rawUrl: string): Promise<void> {
+  let url: URL;
+
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error("MCP server URL is not valid.");
+  }
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("MCP server URL must use http or https.");
+  }
+
+  const bare = url.hostname.replace(/^\[|\]$/g, "");
+
+  const addresses = isIP(bare)
+    ? [bare]
+    : (await lookup(bare, { all: true })).map((record) => record.address);
+
+  if (addresses.length === 0 || addresses.some(isPrivateIp)) {
+    throw new Error(
+      `MCP server ${url.hostname} must resolve to a public address.`
     );
   }
 }

@@ -1237,7 +1237,11 @@ export interface DatabaseAdapter {
     name: string
   ): Promise<StoredManagedSecret | null>;
   getMcpServer(id: string): Promise<StoredMcpServerRecord | null>;
-  getMcpServerByName(name: string): Promise<StoredMcpServerRecord | null>;
+  /** By name within one owner: an org id, or null for install-wide servers. */
+  getMcpServerByName(
+    name: string,
+    orgId?: string | null
+  ): Promise<StoredMcpServerRecord | null>;
   getMfaFailureState(userId: string): Promise<StoredMfaFailureState | null>;
   getNotificationDestination(
     id: string
@@ -1500,7 +1504,8 @@ export interface DatabaseAdapter {
   listManagedSecrets(): Promise<StoredManagedSecret[]>;
   listMcpServerProfileCounts(): Promise<Record<string, number>>;
 
-  listMcpServers(): Promise<StoredMcpServerRecord[]>;
+  /** Every server, or only those an org owns when orgId is given. */
+  listMcpServers(orgId?: string): Promise<StoredMcpServerRecord[]>;
 
   listMcpServersForProfile(profileId: string): Promise<StoredMcpServerRecord[]>;
 

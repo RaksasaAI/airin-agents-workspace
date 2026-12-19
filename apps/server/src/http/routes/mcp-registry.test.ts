@@ -27,7 +27,7 @@ describe("MCP official registry search", () => {
     globalThis.fetch = originalFetch;
   });
 
-  test("search returns remote servers to platform admins only", async () => {
+  test("search returns remote servers to platform and org admins, not members", async () => {
     let requestedUrl = "";
     // SAFETY: This test controls the fixture shape at this boundary.
     globalThis.fetch = asTestFetch(
@@ -181,7 +181,24 @@ describe("MCP official registry search", () => {
       tenantAdmin.orgId
     );
 
-    expect((await search(tenantSession, tenantAdmin.orgId)).status).toBe(403);
+    expect((await search(tenantSession, tenantAdmin.orgId)).status).toBe(200);
+
+    const tenantMember = await seedOrgAdmin(databaseAdapter, {
+      authService,
+      email: "tenant-member@example.com",
+      orgId: "mcp-tenant",
+      role: "member",
+      userId: "user_mcp_member",
+    });
+
+    const memberSession = await loginUserSession(
+      app,
+      tenantMember.email,
+      tenantMember.password,
+      tenantMember.orgId
+    );
+
+    expect((await search(memberSession, tenantMember.orgId)).status).toBe(403);
 
     globalThis.fetch = asTestFetch(
       mock(async () => new Response("down", { status: 503 }))

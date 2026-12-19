@@ -360,6 +360,109 @@ describe("McpService", () => {
     expect(listed.servers[0]?.toolCount).toBe(0);
   });
 
+  describe("org admin access", () => {
+    const acme = { kind: "org", orgId: "acme" } as const;
+    const globex = { kind: "org", orgId: "globex" } as const;
+
+    function http(name: string, url = "https://1.1.1.1/mcp") {
+      return { config: { url }, connect: false, name, transport: "http" };
+    }
+
+    test("an org sees and changes only its own servers", async () => {
+      const db = createInMemoryDatabaseAdapter();
+      const service = new McpService(db, new McpClientManager());
+
+      await service.createServer(http("install-wide"));
+      const own = await service.createServer(http("shared-name"), {}, acme);
+      const other = await service.createServer(http("shared-name"), {}, globex);
+
+      expect(
+        (await service.listServers(acme)).servers.map((s) => s.id)
+      ).toEqual([own.server.id]);
+      expect((await service.listServers()).servers).toHaveLength(3);
+
+      for (const action of [
+        () => service.getServer(other.server.id, acme),
+        () => service.updateServer(other.server.id, { name: "x" }, acme),
+        () => service.deleteServer(other.server.id, false, acme),
+        () => service.connectServer(other.server.id, {}, acme),
+        () => service.syncServer(other.server.id, {}, acme),
+      ]) {
+        await expect(action()).rejects.toThrow("MCP server not found.");
+      }
+
+      expect((await service.listServers(globex)).servers).toHaveLength(1);
+    });
+
+    test("names are unique within an org only", async () => {
+      const db = createInMemoryDatabaseAdapter();
+      const service = new McpService(db, new McpClientManager());
+
+      await service.createServer(http("n8n"), {}, acme);
+      await service.createServer(http("n8n"), {}, globex);
+
+      await expect(
+        service.createServer(http("n8n"), {}, acme)
+      ).rejects.toMatchObject({ status: 409 });
+    });
+
+    test("an org cannot add stdio servers or reach internal hosts", async () => {
+      const db = createInMemoryDatabaseAdapter();
+      const service = new McpService(db, new McpClientManager());
+
+      await expect(
+        service.createServer(
+          {
+            config: { command: "bun" },
+            connect: false,
+            name: "shell",
+            transport: "stdio",
+          },
+          {},
+          acme
+        )
+      ).rejects.toMatchObject({ status: 400 });
+
+      for (const url of [
+        "http://127.0.0.1:4310/v1",
+        "http://10.0.0.5/mcp",
+        "http://192.168.1.10/mcp",
+        "http://[::1]/mcp",
+        "http://169.254.169.254/latest",
+        "ftp://1.1.1.1/mcp",
+      ]) {
+        await expect(
+          service.createServer(http("internal", url), {}, acme)
+        ).rejects.toMatchObject({ status: 400 });
+        await expect(
+          service.testServer("http", { url }, undefined, acme)
+        ).rejects.toMatchObject({ status: 400 });
+      }
+
+      const saved = await service.createServer(http("public"), {}, acme);
+
+      await expect(
+        service.updateServer(
+          saved.server.id,
+          { config: { url: "http://127.0.0.1/mcp" } },
+          acme
+        )
+      ).rejects.toMatchObject({ status: 400 });
+      expect((await service.listServers(acme)).servers).toHaveLength(1);
+    });
+
+    test("a platform admin may still add internal and stdio servers", async () => {
+      const db = createInMemoryDatabaseAdapter();
+      const service = new McpService(db, new McpClientManager());
+
+      const saved = await service.createServer(
+        http("local", "http://127.0.0.1:9000/mcp")
+      );
+
+      expect(saved.server.name).toBe("local");
+    });
+  });
+
   test("assigns MCP servers to profiles", async () => {
     const db = createInMemoryDatabaseAdapter();
     const service = new McpService(db, new McpClientManager());

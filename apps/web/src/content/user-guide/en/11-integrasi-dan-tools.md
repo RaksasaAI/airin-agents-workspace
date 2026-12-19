@@ -2,7 +2,7 @@
 
 > Built-in tools, custom tools, Connectors (Composio + Airin Library + custom connectors), plugins (Workflows, Supermemory, Meet, Data View), browser, images, and coding agents.
 
-**Who can:** Platform admins (assign tools, custom connectors, plugin packages, Composio key). Organization admins (enable plugins/apps, email mailbox, some providers). Members use tools that are already assigned; each person connects their own Composio account in Connectors.
+**Who can:** Platform admins (assign tools, install-wide custom connectors including stdio and internal addresses, plugin packages, Composio key). Organization admins (enable plugins/apps, HTTP custom connectors owned by their own organization on public addresses, email mailbox, some providers). Members use tools that are already assigned; each person connects their own Composio account in Connectors.
 
 ## Mental model
 

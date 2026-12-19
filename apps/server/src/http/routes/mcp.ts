@@ -7,18 +7,50 @@ import type {
 import { AirinApiError } from "@airin/core";
 import type { McpRegistrySearchResponse } from "@airin/core/contract";
 import { createRoute, z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import {
   resolveCallbackBaseUrlFromRedirect,
   resolveComposioCallbackBaseUrl,
 } from "../../services/composio-callback-url";
 import { searchMcpRegistry } from "../../services/mcp-registry";
-import type { ServerOptions } from "../context";
 import {
-  requireActiveOrgIdFromContext,
-  requirePlatformAdminFromContext,
-} from "../org-guards";
-import { errorResponse, json, oauthResultPage, readJson } from "../shared";
-import type { HonoApp } from "../types";
+  type McpAccess,
+  PLATFORM_MCP_ACCESS,
+} from "../../services/mcp-service";
+import type { ServerOptions } from "../context";
+import { requireActiveOrgIdFromContext, requireOrgAdmin } from "../org-guards";
+import {
+  errorResponse,
+  getRequestAuth,
+  json,
+  oauthResultPage,
+  readJson,
+} from "../shared";
+import type { AppEnv, HonoApp } from "../types";
+
+/**
+ * Platform admins manage every MCP server; an org admin manages only the
+ * servers of its active org (see McpAccess). Members get 403.
+ */
+interface McpRequestAccess {
+  access: McpAccess;
+  auth: ReturnType<typeof getRequestAuth>;
+}
+
+function mcpAccessFromContext(c: Context<AppEnv>): McpRequestAccess {
+  const auth = getRequestAuth(c);
+
+  if (auth.isPlatformAdmin) {
+    return { access: PLATFORM_MCP_ACCESS, auth };
+  }
+
+  requireOrgAdmin(auth);
+
+  return {
+    access: { kind: "org", orgId: requireActiveOrgIdFromContext(c) },
+    auth,
+  };
+}
 
 /**
  * The OAuth provider redirects the operator's browser here, so this route is
@@ -437,7 +469,7 @@ export function registerMcpRoutes(app: HonoApp, options: ServerOptions): void {
   );
 
   app.get("/v1/mcp/registry", async (c) => {
-    requirePlatformAdminFromContext(c);
+    mcpAccessFromContext(c);
 
     return json<McpRegistrySearchResponse>(
       await searchMcpRegistry(c.req.query("search") ?? "")
@@ -445,34 +477,45 @@ export function registerMcpRoutes(app: HonoApp, options: ServerOptions): void {
   });
 
   app.get("/v1/mcp/servers", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
 
-    return json<ListMcpServersResponse>(await mcpService.listServers());
+    return json<ListMcpServersResponse>(await mcpService.listServers(access));
   });
 
   app.post("/v1/mcp/servers", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
     const body = await readJson(c.req.raw, createServerSchema);
 
     return json<McpServerResponse>(
-      await mcpService.createServer(body, {
-        callbackBaseUrl: resolveComposioCallbackBaseUrl({ request: c.req.raw }),
-      }),
+      await mcpService.createServer(
+        body,
+        {
+          callbackBaseUrl: resolveComposioCallbackBaseUrl({
+            request: c.req.raw,
+          }),
+        },
+        access
+      ),
       201
     );
   });
 
   app.post("/v1/mcp/servers/test", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
     const body = await readJson(c.req.raw, testServerRequestSchema);
 
     return json<TestMcpServerResponse>(
-      await mcpService.testServer(body.transport, body.config, body.serverId)
+      await mcpService.testServer(
+        body.transport,
+        body.config,
+        body.serverId,
+        access
+      )
     );
   });
 
   app.post("/v1/mcp/servers/:serverId/connect", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
 
     return json<McpServerResponse>(
       await mcpService.connectServer(
@@ -481,55 +524,72 @@ export function registerMcpRoutes(app: HonoApp, options: ServerOptions): void {
           callbackBaseUrl: resolveComposioCallbackBaseUrl({
             request: c.req.raw,
           }),
-        }
+        },
+        access
       )
     );
   });
 
   app.post("/v1/mcp/servers/:serverId/sync", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
 
     return json<McpServerResponse>(
-      await mcpService.syncServer(decodeURIComponent(c.req.param("serverId")), {
-        callbackBaseUrl: resolveComposioCallbackBaseUrl({ request: c.req.raw }),
-      })
+      await mcpService.syncServer(
+        decodeURIComponent(c.req.param("serverId")),
+        {
+          callbackBaseUrl: resolveComposioCallbackBaseUrl({
+            request: c.req.raw,
+          }),
+        },
+        access
+      )
     );
   });
 
   app.get("/v1/mcp/servers/:serverId", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
 
     return json<McpServerResponse>(
-      await mcpService.getServer(decodeURIComponent(c.req.param("serverId")))
+      await mcpService.getServer(
+        decodeURIComponent(c.req.param("serverId")),
+        access
+      )
     );
   });
 
   app.patch("/v1/mcp/servers/:serverId", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
     const body = await readJson(c.req.raw, updateServerSchema);
 
     return json<McpServerResponse>(
       await mcpService.updateServer(
         decodeURIComponent(c.req.param("serverId")),
-        body
+        body,
+        access
       )
     );
   });
 
   app.delete("/v1/mcp/servers/:serverId", async (c) => {
-    requirePlatformAdminFromContext(c);
+    const { access } = mcpAccessFromContext(c);
     await mcpService.deleteServer(
       decodeURIComponent(c.req.param("serverId")),
-      c.req.query("force") === "true"
+      c.req.query("force") === "true",
+      access
     );
 
     return new Response(null, { status: 204 });
   });
 
   app.post("/v1/profiles/:profileId/mcp-servers", async (c) => {
-    const auth = requirePlatformAdminFromContext(c);
+    const { access, auth } = mcpAccessFromContext(c);
     const orgId = requireActiveOrgIdFromContext(c);
     const body = await readJson(c.req.raw, assignServerSchema);
+
+    // An org admin assigns its own org's servers only, never install-wide ones.
+    if (access.kind === "org") {
+      await mcpService.getServer(body.serverId, access);
+    }
 
     return json<ProfileResponse>(
       await agent.assignMcpServer(
@@ -542,7 +602,7 @@ export function registerMcpRoutes(app: HonoApp, options: ServerOptions): void {
   });
 
   app.delete("/v1/profiles/:profileId/mcp-servers/:serverId", async (c) => {
-    const auth = requirePlatformAdminFromContext(c);
+    const { auth } = mcpAccessFromContext(c);
     const orgId = requireActiveOrgIdFromContext(c);
 
     return json<ProfileResponse>(

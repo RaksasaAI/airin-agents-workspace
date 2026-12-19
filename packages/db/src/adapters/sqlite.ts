@@ -405,6 +405,7 @@ interface McpServerRow {
   id: string;
   last_error: string | null;
   name: string;
+  org_id: string | null;
   status: string;
   transport: string;
   updated_at: string;
@@ -1878,19 +1879,23 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
     "SELECT * FROM mcp_servers"
   );
 
+  const listOrgMcpServersStmt = db.prepare<McpServerRow, SQLQueryBindings[]>(
+    "SELECT * FROM mcp_servers WHERE org_id = ?"
+  );
+
   const getMcpServerStmt = db.prepare<McpServerRow, SQLQueryBindings[]>(
     "SELECT * FROM mcp_servers WHERE id = ?"
   );
 
   const getMcpServerByNameStmt = db.prepare<McpServerRow, SQLQueryBindings[]>(
-    "SELECT * FROM mcp_servers WHERE name = ?"
+    "SELECT * FROM mcp_servers WHERE name = ? AND org_id IS ?"
   );
 
   const upsertMcpServerStmt = db.prepare(`
     INSERT INTO mcp_servers (
-      id, name, transport, config, enabled, status, last_error, cached_tools, created_at, updated_at
+      id, name, transport, config, enabled, status, last_error, cached_tools, created_at, updated_at, org_id
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       transport = excluded.transport,
@@ -5732,8 +5737,8 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return row ? await toMcpServerRecord(row) : null;
     },
 
-    async getMcpServerByName(name) {
-      const row = getMcpServerByNameStmt.get(name);
+    async getMcpServerByName(name, orgId = null) {
+      const row = getMcpServerByNameStmt.get(name, orgId);
 
       return row ? await toMcpServerRecord(row) : null;
     },
@@ -6401,10 +6406,13 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
       return counts;
     },
 
-    async listMcpServers() {
-      return Promise.all(
-        listMcpServersStmt.all().map((row) => toMcpServerRecord(row))
-      );
+    async listMcpServers(orgId) {
+      const rows =
+        orgId === undefined
+          ? listMcpServersStmt.all()
+          : listOrgMcpServersStmt.all(orgId);
+
+      return Promise.all(rows.map((row) => toMcpServerRecord(row)));
     },
 
     async listMcpServersForProfile(profileId) {
@@ -7201,7 +7209,8 @@ function createSqliteDatabaseAdapter(db: Database): DatabaseAdapter {
         record.lastError,
         JSON.stringify(record.cachedTools ?? []),
         record.createdAt,
-        record.updatedAt
+        record.updatedAt,
+        record.orgId ?? null
       );
     },
 
@@ -7550,6 +7559,7 @@ async function toMcpServerRecord(
     id: row.id,
     lastError: row.last_error,
     name: row.name,
+    orgId: row.org_id ?? null,
     // SAFETY: The adapter writes this row value through its typed contract.
     status: row.status as StoredMcpServerRecord["status"],
     // SAFETY: The adapter writes this row value through its typed contract.

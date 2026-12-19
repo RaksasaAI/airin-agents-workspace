@@ -197,7 +197,8 @@ function isPrivateIpv6(ip: string): boolean {
   return NON_PUBLIC_IPV6_RANGES.check(ip, "ipv6");
 }
 
-function isPrivateIp(ip: string): boolean {
+/** True for loopback, private, link-local and other non-public addresses, and for anything that is not an IP. */
+export function isPrivateIp(ip: string): boolean {
   const family = isIP(ip);
 
   if (family === 4) {

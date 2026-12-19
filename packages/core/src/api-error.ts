@@ -47,6 +47,12 @@ export class AirinAuthExpiredError extends AirinApiError {
 export const MODEL_CONNECTION_CLOSED_MESSAGE =
   "The model connection closed before the reply finished. Try again.";
 
+/**
+ * `AirinApiError.code` for a provider 429 the adapter already retried with
+ * backoff. The chat loop does not spend its transient retry on it.
+ */
+export const PROVIDER_RATE_LIMIT_RETRIED_CODE = "PROVIDER_RATE_LIMIT_RETRIED";
+
 /** A provider stream broke after it started. One more try can work. */
 export class ProviderStreamInterruptedError extends AirinApiError {
   constructor(message: string) {

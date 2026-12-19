@@ -1,4 +1,3 @@
-import { setTimeout as delay } from "node:timers/promises";
 import type {
   ChatCompletionResult,
   ChatMessage,
@@ -45,6 +44,14 @@ import {
   readProviderString,
   readRecord,
 } from "../shared";
+import {
+  parseRetryAfterMs,
+  type RateLimitInfo,
+  RateLimitRetriedError,
+  type RateLimitSleep,
+  tagRateLimitRetried,
+  withRateLimitRetry,
+} from "./rate-limit";
 import { openRouterModelSupportsThinking } from "./thinking";
 
 const OPENROUTER_REFERER = AIRIN_GITHUB_REPO;
@@ -53,8 +60,6 @@ const OPENROUTER_APP_TITLE = "Airin";
 
 const PROVIDER_LABEL = "OpenRouter";
 
-const STREAM_RETRY_DELAY_MS = 100;
-
 export interface OpenRouterProviderOptions {
   apiKey: string;
   customModels?: CustomModelEntry[];
@@ -62,6 +67,8 @@ export interface OpenRouterProviderOptions {
   fetcher?: Fetcher;
   model?: string;
   openRouterRouting?: OpenRouterRoutingSettings;
+  /** Injected in tests so 429 backoff runs without real waits. */
+  sleep?: RateLimitSleep;
 }
 
 type OpenAIMessage =
@@ -93,6 +100,10 @@ function createOpenRouterClient(apiKey: string, fetcher?: Fetcher): OpenRouter {
 }
 
 function formatOpenRouterError<ProviderError>(error: ProviderError): Error {
+  if (error instanceof RateLimitRetriedError) {
+    return tagRateLimitRetried(formatOpenRouterError(error.original));
+  }
+
   if (error instanceof SDKValidationError) {
     return new Error(`${PROVIDER_LABEL} returned an invalid response.`);
   }
@@ -364,6 +375,24 @@ class OpenRouterStreamError extends Error {
   }
 }
 
+// A 429 before any output is safe to send again: nothing reached the user.
+// An HTTP 429 never streamed; a stream 429 counts only before output.
+function openRouterRateLimit<ErrorValue>(error: ErrorValue): RateLimitInfo {
+  if (error instanceof OpenRouterError && error.statusCode === 429) {
+    return {
+      retryAfterMs: parseRetryAfterMs(error.headers.get("retry-after")),
+    };
+  }
+
+  if (
+    error instanceof OpenRouterStreamError &&
+    error.code === 429 &&
+    !error.outputStarted
+  ) {
+    return {};
+  }
+}
+
 async function readOpenRouterStream(
   stream: AsyncIterable<ChatStreamChunk>,
   handlers: StreamChatHandlers,
@@ -475,9 +504,17 @@ export function createOpenRouterProvider(
           request.provider = provider;
         }
 
-        const result = await client.chat.send(
-          { chatRequest: request },
-          { fetchOptions: { signal: input.signal } }
+        const result = await withRateLimitRetry(
+          () =>
+            client.chat.send(
+              { chatRequest: request },
+              { fetchOptions: { signal: input.signal } }
+            ),
+          {
+            rateLimit: openRouterRateLimit,
+            signal: input.signal,
+            sleep: options.sleep,
+          }
         );
 
         if (!("choices" in result)) {
@@ -559,8 +596,8 @@ export function createOpenRouterProvider(
 
         const request = { chatRequest: streamRequest };
 
-        for (let attempt = 0; ; attempt += 1) {
-          try {
+        return await withRateLimitRetry(
+          async () => {
             const stream = await client.chat.send(request, {
               fetchOptions: { signal: input.signal },
               retries: { strategy: "none" },
@@ -573,23 +610,13 @@ export function createOpenRouterProvider(
             }
 
             return await readOpenRouterStream(stream, handlers, input.signal);
-          } catch (error) {
-            if (
-              !(
-                error instanceof OpenRouterStreamError &&
-                error.code === 429 &&
-                !error.outputStarted &&
-                attempt === 0
-              )
-            ) {
-              throw error;
-            }
-
-            await delay(STREAM_RETRY_DELAY_MS, undefined, {
-              signal: input.signal,
-            });
+          },
+          {
+            rateLimit: openRouterRateLimit,
+            signal: input.signal,
+            sleep: options.sleep,
           }
-        }
+        );
       });
     },
   };

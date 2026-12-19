@@ -278,6 +278,7 @@ describe("createOpenRouterProvider", () => {
         requireParameters: true,
         zdr: true,
       },
+      sleep: async () => undefined,
     });
 
     const chunks: string[] = [];
@@ -304,7 +305,7 @@ describe("createOpenRouterProvider", () => {
     expect(bodies[1]).toBe(bodies[0]);
   });
 
-  test("stops after the retried streamed 429 and hides metadata", async () => {
+  test("stops after two retried streamed 429s and hides metadata", async () => {
     const fetchMock = mock(
       async () =>
         new Response(
@@ -324,6 +325,7 @@ describe("createOpenRouterProvider", () => {
     const provider = createOpenRouterProvider({
       apiKey: "test-key",
       fetcher: asTestFetch(fetchMock),
+      sleep: async () => undefined,
     });
 
     const error = await provider
@@ -337,7 +339,7 @@ describe("createOpenRouterProvider", () => {
     expect(String(error)).toContain("429");
     expect(String(error)).toContain("temporarily rate-limited upstream");
     expect(String(error)).not.toContain("must-not-leak");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   test("rejects a streamed error after output without retrying", async () => {

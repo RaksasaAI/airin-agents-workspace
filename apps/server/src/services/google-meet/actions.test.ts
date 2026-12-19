@@ -239,6 +239,7 @@ test("recording import saves only a complete Whisper result in the member's hist
       throw new Error("Unexpected download");
     }),
     listMeetRecordings: mock(async () => ({
+      composioConfigured: true,
       driveConnected: true,
       gmailConnected: true,
       recordings: [

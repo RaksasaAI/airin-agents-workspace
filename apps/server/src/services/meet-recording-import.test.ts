@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { asTestFetch } from "@airin/core/channel-test-helpers";
 import type { MeetImportProgress } from "@airin/core/google-meet";
 import { importMeetRecording } from "./meet-recording-import";
 
@@ -41,7 +42,16 @@ test("recorded video becomes a Whisper transcript and temporary media is removed
 
     const composio = {
       async downloadMeetRecording() {
-        return { file, recording: { name: "Sprint.mp4" } };
+        return {
+          file,
+          recording: {
+            date: "",
+            fileId: "drive_file_123",
+            messageId: "msg_1",
+            name: "Sprint.mp4",
+            size: 0,
+          },
+        };
       },
     };
 
@@ -133,21 +143,20 @@ test("recorded video becomes a Whisper transcript and temporary media is removed
         })
       ),
     ]) {
-      // SAFETY: The surrounding code checked this value before the assertion.
-      globalThis.fetch = (async () => response) as typeof fetch;
+      globalThis.fetch = asTestFetch(async () => response);
       await expect(importRecording()).rejects.toThrow();
     }
 
-    // SAFETY: The surrounding code checked this value before the assertion.
-    globalThis.fetch = (async () =>
-      new Response(await readFile(video))) as typeof fetch;
+    globalThis.fetch = asTestFetch(
+      async () => new Response(await readFile(video))
+    );
     await expect(importRecording(AbortSignal.abort())).rejects.toThrow();
 
     // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     file = { base64: (await readFile(video)).toString("base64") };
-    // SAFETY: The surrounding code checked this value before the assertion.
-    globalThis.fetch = (async () =>
-      new Response("{}", { status: 500 })) as typeof fetch;
+    globalThis.fetch = asTestFetch(
+      async () => new Response("{}", { status: 500 })
+    );
     await expect(importRecording()).rejects.toThrow();
     expect(
       (await readdir(tmpdir())).filter((name) => name.startsWith("airin-meet-"))

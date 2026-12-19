@@ -1,5 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { AirinApiError, getProfileSoulDir, nanoid } from "@airin/core";
+import type { CreateMcpServerRequest } from "@airin/core/contract";
 import { PREINSTALLED_MCP_SERVER_IDS } from "@airin/core/mcp/preinstalled";
 import {
   createInMemoryDatabaseAdapter,
@@ -364,7 +365,10 @@ describe("McpService", () => {
     const acme = { kind: "org", orgId: "acme" } as const;
     const globex = { kind: "org", orgId: "globex" } as const;
 
-    function http(name: string, url = "https://1.1.1.1/mcp") {
+    function http(
+      name: string,
+      url = "https://1.1.1.1/mcp"
+    ): CreateMcpServerRequest {
       return { config: { url }, connect: false, name, transport: "http" };
     }
 

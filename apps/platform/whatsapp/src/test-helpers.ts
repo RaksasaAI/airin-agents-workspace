@@ -101,11 +101,13 @@ export function createMockClient(
         throw options.streamError;
       }
 
+      const reply = options.reply ?? "Agent reply";
+
       if (options.done !== false) {
-        streamHandlers.onDone?.();
+        streamHandlers.onDone?.(reply);
       }
 
-      return options.reply ?? "Agent reply";
+      return reply;
     }
 
     return new Promise<string>((resolve, reject) => {
@@ -118,7 +120,7 @@ export function createMockClient(
           }
 
           settled = true;
-          streamHandlers.onDone?.();
+          streamHandlers.onDone?.(reply);
           resolve(reply);
         },
         fail(error = new Error("Stream failed")) {
@@ -229,7 +231,10 @@ export function createMockClient(
 
       return session;
     },
-    createSession: async (_channel, options = {}) => {
+    createSession: async (
+      _channel: string,
+      options: { profileId?: string } = {}
+    ) => {
       calls.createSession += 1;
       calls.profileIds.push(options.profileId ?? "default");
 
@@ -293,7 +298,7 @@ export function createMockClient(
   };
 
   // SAFETY: Tests call only the client methods supplied by this mock.
-  const client = clientFixture as AirinClient;
+  const client: AirinClient = clientFixture as never;
 
   assertBridgeClientMethods(client);
 

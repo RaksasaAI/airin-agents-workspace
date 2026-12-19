@@ -168,7 +168,7 @@ export function createMessageContext(options: {
   };
 
   // SAFETY: This test context implements only fields exercised by the channel tests.
-  const typedContext = ctx as Context;
+  const typedContext: Context = ctx as never;
 
   return {
     buttonRemovals,
@@ -476,7 +476,7 @@ export function createMockClient(
   };
 
   // SAFETY: Tests call only the client methods supplied by this mock.
-  const typedClient = client as AirinClient;
+  const typedClient: AirinClient = client as never;
 
   assertBridgeClientMethods(typedClient);
 

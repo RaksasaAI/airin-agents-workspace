@@ -129,7 +129,7 @@ describe("regression cases", () => {
 
     const marked = {
       ...run,
-      verdict: "pass",
+      verdict: mark.verdict,
       verdictAt: mark.at,
       verdictByUserId: "user_1",
     };

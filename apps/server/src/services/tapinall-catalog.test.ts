@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { AirinApiError } from "@airin/core";
+import { asTestFetch } from "@airin/core/channel-test-helpers";
 import { TapinallCatalogService } from "./tapinall-catalog";
 
 describe("TapinallCatalogService", () => {
@@ -33,12 +34,16 @@ describe("TapinallCatalogService", () => {
     const previousFetch = globalThis.fetch;
     process.env.TAPINALL_TOKEN = "tap_test_token";
 
-    // SAFETY: Test stub implements the fetch subset this status() call uses.
-    globalThis.fetch = (async () =>
-      new Response(
-        JSON.stringify({ availableMicro: "1000000", balanceMicro: "1000000" }),
-        { headers: { "Content-Type": "application/json" }, status: 200 }
-      )) as typeof fetch;
+    globalThis.fetch = asTestFetch(
+      async () =>
+        new Response(
+          JSON.stringify({
+            availableMicro: "1000000",
+            balanceMicro: "1000000",
+          }),
+          { headers: { "Content-Type": "application/json" }, status: 200 }
+        )
+    );
 
     try {
       const service = new TapinallCatalogService(null, async () => []);

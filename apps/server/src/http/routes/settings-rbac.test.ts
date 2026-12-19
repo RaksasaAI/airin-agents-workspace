@@ -22,6 +22,7 @@ import {
   loginUserSession,
   seedOrgAdmin,
 } from "../test-session-helpers";
+import type { WithRedactedProviders } from "./models";
 
 setupTestConfigDir("airin-settings-rbac-test-");
 
@@ -704,7 +705,8 @@ describe("the install-wide provider inventory read is scoped by role", () => {
     expect(response.status).toBe(200);
 
     // SAFETY: This test controls the fixture shape at this boundary.
-    const body = (await response.json()) as ListProvidersResponse;
+    const body =
+      (await response.json()) as WithRedactedProviders<ListProvidersResponse>;
 
     expect(body.defaultProviderId).toBe("provider_1");
     expect(body.providers).toEqual([
@@ -1052,7 +1054,8 @@ describe("the model list read is scoped by role", () => {
     expect(response.status).toBe(200);
 
     // SAFETY: This test controls the fixture shape at this boundary.
-    const body = (await response.json()) as ModelsResponse;
+    const body =
+      (await response.json()) as WithRedactedProviders<ModelsResponse>;
 
     expect(body.baseUrl).toBeUndefined();
     expect(body.customModels).toBeUndefined();

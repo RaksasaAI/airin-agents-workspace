@@ -148,7 +148,7 @@ describe("regression rerun tools", () => {
 
     const service = new AgentService(null, null, db);
     let mode: "empty" | "provider_hang" | "reject" | "setup_hang" = "reject";
-    let leave = () => undefined;
+    let leave: () => void = () => undefined;
 
     Object.assign(service, {
       _providerConfigured: true,

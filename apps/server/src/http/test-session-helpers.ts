@@ -151,6 +151,18 @@ export async function loginUserSession(
   app: AppFetch,
   email: string,
   password: string,
+  orgId: string
+): Promise<TestBrowserSession & { orgId: string }>;
+export async function loginUserSession(
+  app: AppFetch,
+  email: string,
+  password: string,
+  orgId?: string
+): Promise<TestBrowserSession>;
+export async function loginUserSession(
+  app: AppFetch,
+  email: string,
+  password: string,
   orgId?: string
 ): Promise<TestBrowserSession> {
   const response = await app.fetch(

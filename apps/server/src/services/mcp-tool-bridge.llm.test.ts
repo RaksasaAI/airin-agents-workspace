@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createAgentChatSession } from "@airin/agent";
 import {
   applyChatgptOAuthToInstance,
+  type JsonValue,
   loadUserConfig,
   type ProviderInstance,
   saveUserConfig,
@@ -171,7 +172,7 @@ test("live MCP discovery matches eager reads, follow-up and unavailable-action o
     const tools = buildMcpToolDefinitions(
       servers,
       {
-        async callTool(server, name, args) {
+        async callTool(server, name, args): Promise<JsonValue> {
           const qualified = `${server.name}__${name}`;
           calls.push({ args, name: qualified });
 

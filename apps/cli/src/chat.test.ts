@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { AirinClient } from "@airin/client";
+import type { ProfileSummary } from "@airin/core/contract";
 import {
   createChatExitController,
   createDebouncedEscAbortHandler,
@@ -92,7 +93,7 @@ describe("tool rendering", () => {
   test("detects failed tool results", () => {
     expect(toolResultFailed({ isError: true })).toBe(true);
     expect(toolResultFailed({ error: "failed" })).toBe(true);
-    expect(toolResultFailed({ content: "ok" })).toBe(false);
+    expect(toolResultFailed({ isError: false })).toBe(false);
   });
 });
 
@@ -240,7 +241,7 @@ describe("disableRawModeIfActive", () => {
       disableRawModeIfActive({
         isRaw: true,
         isTTY: true,
-        setRawMode: () => {
+        setRawMode: (_mode: boolean): void => {
           throw new Error("setRawMode rejected");
         },
       } as NodeJS.ReadStream)

@@ -196,13 +196,18 @@ describe("PluginService", () => {
     ).rejects.toThrow();
 
     const manifest = notesManifest();
-    manifest.actions[0].inputSchema = {
-      properties: { query: { description: "Search text", type: "string" } },
-      type: "object",
+
+    const unsupportedAction = {
+      ...manifest.actions[0],
+      inputSchema: {
+        properties: { query: { description: "Search text", type: "string" } },
+        type: "object",
+      },
     };
+
     await writeFile(
       join(directory, "airin.plugin.json"),
-      JSON.stringify(manifest)
+      JSON.stringify({ ...manifest, actions: [unsupportedAction] })
     );
 
     await expect(

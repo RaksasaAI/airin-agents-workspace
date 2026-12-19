@@ -49,8 +49,8 @@ async function startPairedServer(port: number) {
 
   const server = await startWhatsAppOutboundServer({
     getSendHandle: () => ({
-      sendMessage: async (_jid, content) => {
-        sent.push(content.text);
+      sendMessage: async (_jid, content): Promise<undefined> => {
+        sent.push("text" in content ? content.text : "");
       },
     }),
   });
@@ -86,8 +86,9 @@ describe("whatsapp outbound server", () => {
         servers.push(
           await startWhatsAppOutboundServer({
             getSendHandle: () => ({
-              sendMessage: async (jid, content) => {
-                sent.push(orgId + ":" + jid + ":" + content.text);
+              sendMessage: async (jid, content): Promise<undefined> => {
+                const text = "text" in content ? content.text : "";
+                sent.push(orgId + ":" + jid + ":" + text);
               },
             }),
             orgId: { orgId, profileId: "agent" },

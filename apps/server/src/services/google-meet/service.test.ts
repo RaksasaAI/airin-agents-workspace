@@ -354,7 +354,12 @@ test("built-in recording imports use the current member and cancel without savin
       async listMeetRecordings(orgId, userId) {
         expect([orgId, userId]).toEqual(["a", "alice"]);
 
-        return { driveConnected: true, gmailConnected: true, recordings: [] };
+        return {
+          composioConfigured: true,
+          driveConnected: true,
+          gmailConnected: true,
+          recordings: [],
+        };
       },
     }
   );

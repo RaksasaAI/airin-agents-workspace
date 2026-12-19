@@ -18,6 +18,7 @@ function createMockClient(): Pick<
   ComposioApiClient,
   | "createProfileSession"
   | "deleteConnectedAccount"
+  | "executeTool"
   | "linkToolkitAccount"
   | "listCatalogToolkits"
   | "listSessionTools"

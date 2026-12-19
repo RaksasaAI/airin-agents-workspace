@@ -270,6 +270,7 @@ describe("AutomationService", () => {
     const automation = await service.create(
       ORG_ID,
       {
+        description: "",
         name: "First automation",
         prompt: "Say hello",
         trigger: { cron: "0 8 * * *", type: "schedule" },
@@ -293,6 +294,7 @@ describe("AutomationService", () => {
     await service.create(
       ORG_ID,
       {
+        description: "",
         name: "Existing automation",
         prompt: "Say hello",
         trigger: { type: "manual" },
@@ -306,6 +308,7 @@ describe("AutomationService", () => {
     await service.create(
       ORG_ID,
       {
+        description: "",
         name: "Second automation",
         prompt: "Say hello again",
         trigger: { cron: "0 8 * * *", type: "schedule" },

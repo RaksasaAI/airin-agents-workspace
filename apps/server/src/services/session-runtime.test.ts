@@ -61,7 +61,7 @@ function setup() {
   const ended: string[] = [];
   let revision = "r1";
 
-  const runtime = new SessionRuntime({
+  const runtime: SessionRuntime = new SessionRuntime({
     accessFor: async (
       _orgId,
       userId
@@ -167,7 +167,7 @@ describe("SessionRuntime", () => {
     ]);
 
     expect(first).toBe(second);
-    expect(runtime.peek("s1")).toBe(first);
+    expect(runtime.peek("s1") ?? null).toBe(first);
     expect(builds).toHaveLength(1);
   });
 
@@ -183,7 +183,7 @@ describe("SessionRuntime", () => {
     ]);
 
     expect(first).toBe(second);
-    expect(runtime.peek("c1")).toBe(first);
+    expect(runtime.peek("c1") ?? null).toBe(first);
     expect(builds).toHaveLength(2);
   });
 

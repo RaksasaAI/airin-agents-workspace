@@ -228,15 +228,14 @@ describe("WhatsApp socket reconnect", () => {
     logSpy = spyOn(console, "log").mockImplementation(() => {});
     warnSpy = spyOn(console, "warn").mockImplementation(() => {});
     timeoutSpy = spyOn(globalThis, "setTimeout").mockImplementation(
-      (fn, ms) => {
+      // SAFETY: This test schedules only callback functions, and its opaque
+      // numeric timer handle is never passed to a real timer API.
+      ((fn: () => void, ms?: number) => {
         delays.push(Number(ms));
+        queueMicrotask(() => fn());
 
-        // SAFETY: This test schedules only callback functions.
-        queueMicrotask(() => (fn as () => void)());
-
-        // SAFETY: This opaque timer handle is never passed to a real timer API.
-        return 0 as ReturnType<typeof setTimeout>;
-      }
+        return 0;
+      }) as never
     );
   });
 

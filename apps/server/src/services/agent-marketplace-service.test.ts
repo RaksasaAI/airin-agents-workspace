@@ -3,7 +3,9 @@ import { AirinApiError } from "@airin/core";
 import { AgentMarketplaceService } from "./agent-marketplace-service";
 import type { ProfileService } from "./profile-service";
 
-function profilesStub(initial: { id: string; name: string }[] = []) {
+function profilesStub(
+  initial: { id: string; name: string }[] = []
+): ProfileService {
   const profiles = [...initial];
 
   const stub = {
@@ -51,7 +53,7 @@ function profilesStub(initial: { id: string; name: string }[] = []) {
   };
 
   // SAFETY: These tests call only create/get/list/update profile methods.
-  return stub as ProfileService;
+  return stub as never;
 }
 
 describe("AgentMarketplaceService", () => {

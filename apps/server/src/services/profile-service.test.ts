@@ -630,6 +630,7 @@ describe("profile service createProfile", () => {
       name: "Imported",
       orgId: "org_first",
       systemPrompt: "first org prompt",
+      updatedAt: "2020-01-01T00:00:00.000Z",
     });
 
     // The taken check runs before a concurrent import inserts its row.

@@ -38,7 +38,10 @@ describe("Baileys logger", () => {
   test("redacts Signal session objects written directly to the console", () => {
     const info = mock(() => {});
     const warn = mock(() => {});
-    const consoleTarget = { info, warn };
+
+    const consoleTarget: NonNullable<
+      Parameters<typeof installBaileysConsoleRedaction>[0]
+    > = { info, warn };
 
     const session = {
       currentRatchet: { rootKey: Buffer.from("private-key-material") },

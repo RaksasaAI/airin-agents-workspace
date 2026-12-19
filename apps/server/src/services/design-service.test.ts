@@ -3,10 +3,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JsonValue } from "@airin/core";
-import type { DatabaseAdapter, StoredMcpServerRecord } from "@airin/db";
+import type { StoredMcpServerRecord } from "@airin/db";
 import { DesignService } from "./design-service";
 import type { McpToolArguments } from "./mcp-client-manager";
-import type { McpService } from "./mcp-service";
 
 describe("DesignService results store", () => {
   let configDir = "";
@@ -78,10 +77,7 @@ describe("DesignService results store", () => {
     };
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
-    const service = new DesignService(
-      db as DatabaseAdapter,
-      mcpService as McpService
-    );
+    const service = new DesignService(db as never, mcpService as never);
 
     const output = await service.generate("org_1", {
       estimateOnly: true,
@@ -193,10 +189,7 @@ describe("DesignService results store", () => {
       };
 
       // SAFETY: This mock implements only the database methods DesignService calls in this test.
-      const service = new DesignService(
-        db as DatabaseAdapter,
-        mcpService as McpService
-      );
+      const service = new DesignService(db as never, mcpService as never);
 
       const output = await service.generate("org_1", {
         kind: "image",
@@ -276,10 +269,7 @@ describe("DesignService results store", () => {
     };
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
-    const service = new DesignService(
-      db as DatabaseAdapter,
-      mcpService as McpService
-    );
+    const service = new DesignService(db as never, mcpService as never);
 
     const output = await service.generate("org_1", {
       kind: "image",
@@ -374,10 +364,7 @@ describe("DesignService results store", () => {
     };
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
-    const service = new DesignService(
-      db as DatabaseAdapter,
-      mcpService as McpService
-    );
+    const service = new DesignService(db as never, mcpService as never);
 
     const output = await service.generate("org_1", {
       kind: "image",
@@ -473,10 +460,7 @@ describe("DesignService results store", () => {
     };
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
-    const service = new DesignService(
-      db as DatabaseAdapter,
-      mcpService as McpService
-    );
+    const service = new DesignService(db as never, mcpService as never);
 
     const stored = await service.listResults("org_1");
 
@@ -529,10 +513,7 @@ describe("DesignService results store", () => {
     };
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
-    const service = new DesignService(
-      db as DatabaseAdapter,
-      mcpService as McpService
-    );
+    const service = new DesignService(db as never, mcpService as never);
 
     await expect(service.status("org_a")).resolves.toEqual({
       connected: true,
@@ -561,9 +542,9 @@ describe("DesignService results store", () => {
 
     // SAFETY: This mock implements only the database methods DesignService calls in this test.
     const service = new DesignService(
-      db as DatabaseAdapter,
+      db as never,
       // SAFETY: status() returns before it reaches the MCP service here.
-      {} as McpService
+      {} as never
     );
 
     await expect(service.status("org_a")).resolves.toMatchObject({

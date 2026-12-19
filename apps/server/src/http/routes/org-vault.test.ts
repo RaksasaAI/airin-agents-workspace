@@ -5,11 +5,12 @@ import { setupTestConfigDir } from "../../test-config-dir";
 import { createMinimalHonoApp } from "../test-app-helpers";
 import { setupFreshInstallSession } from "../test-session-helpers";
 
-const configDir = setupTestConfigDir("airin-org-vault-routes-test-");
+// Each test gets its own AIRIN_CONFIG_DIR, which the vault service reads by default.
+setupTestConfigDir("airin-org-vault-routes-test-");
 
 function createApp() {
   const databaseAdapter = createInMemoryDatabaseAdapter();
-  const orgVaultService = new OrgVaultService({ configDir });
+  const orgVaultService = new OrgVaultService();
 
   return {
     ...createMinimalHonoApp({ databaseAdapter, orgVaultService }),

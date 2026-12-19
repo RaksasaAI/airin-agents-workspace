@@ -80,7 +80,10 @@ function createMockSocket() {
       off: () => {},
       on: () => {},
     },
-    sendMessage: async (jid: string, content: MessageContent) => {
+    sendMessage: async (
+      jid: string,
+      content: MessageContent
+    ): Promise<{ key: { id: string } } | undefined> => {
       sent.push({
         content,
         jid,
@@ -133,7 +136,7 @@ function documentSendCount(
     content: Parameters<baileys.WASocket["sendMessage"]>[1];
   }>
 ): number {
-  return sent.filter((entry) => entry.content.document !== undefined).length;
+  return sent.filter((entry) => "document" in entry.content).length;
 }
 
 beforeEach(() => {
@@ -1440,13 +1443,15 @@ describe("createChatHandler group chats", () => {
       const orgStore = createTestOrgStore(homeDir);
       await orgStore.load();
       const { socket } = createMockSocket();
-      socket.groupMetadata = async () => ({
-        participants: [
-          {
-            id: "104784384290844@lid",
-            jid: "6281352311912@s.whatsapp.net",
-          },
-        ],
+      Object.assign(socket, {
+        groupMetadata: async () => ({
+          participants: [
+            {
+              id: "104784384290844@lid",
+              jid: "6281352311912@s.whatsapp.net",
+            },
+          ],
+        }),
       });
 
       const handleMessage = createChatHandler({
@@ -1858,8 +1863,8 @@ describe("createChatHandler artifact delivery", () => {
       },
       async (ctx) => {
         const texts: string[] = [];
-        ctx.socket.sendMessage = async (_jid, content) => {
-          if (content.document) {
+        ctx.socket.sendMessage = async (_jid, content): Promise<undefined> => {
+          if ("document" in content) {
             throw new Error("upload rejected");
           }
 
@@ -1918,8 +1923,8 @@ describe("createChatHandler artifact delivery", () => {
       },
       async (ctx) => {
         let attempted = 0;
-        ctx.socket.sendMessage = async (_jid, content) => {
-          if (content.document) {
+        ctx.socket.sendMessage = async (_jid, content): Promise<undefined> => {
+          if ("document" in content) {
             attempted += 1;
             stopActiveStream(PAIRED_JID);
           }
@@ -1944,7 +1949,11 @@ describe("createChatHandler artifact delivery", () => {
           text: "@Airin send report.md",
         })
       );
-      const documents = ctx.sent.filter((message) => message.content.document);
+
+      const documents = ctx.sent.filter(
+        (message) => "document" in message.content
+      );
+
       expect(documents).toHaveLength(1);
       expect(documents[0]?.jid).toBe(GROUP_JID);
     });

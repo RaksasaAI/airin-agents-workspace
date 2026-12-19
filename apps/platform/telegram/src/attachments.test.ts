@@ -35,7 +35,7 @@ function createDocumentContext(options: {
   };
 
   // SAFETY: The fixture supplies the file context used by the download helper.
-  return fixture as Context;
+  return fixture as never;
 }
 
 describe("buildTelegramDocumentInput", () => {
@@ -166,7 +166,7 @@ describe("downloadTelegramFile", () => {
     };
 
     // SAFETY: The fixture supplies the API fields used by the download helper.
-    const ctx = fixture as Context;
+    const ctx: Context = fixture as never;
 
     await expect(
       downloadTelegramFile(ctx, "file-1", MAX_DOCUMENT_BYTES)
@@ -193,7 +193,7 @@ describe("downloadTelegramFile", () => {
     };
 
     // SAFETY: The fixture supplies the API fields used by the download helper.
-    const ctx = fixture as Context;
+    const ctx: Context = fixture as never;
 
     const result = await downloadTelegramFile(
       ctx,
@@ -251,7 +251,7 @@ describe("downloadTelegramFile", () => {
     };
 
     // SAFETY: The fixture supplies the API fields used by the download helper.
-    const ctx = fixture as Context;
+    const ctx: Context = fixture as never;
 
     await expect(downloadTelegramFile(ctx, "file-1", maxBytes)).rejects.toThrow(
       "File is too large."

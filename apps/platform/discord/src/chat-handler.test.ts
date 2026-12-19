@@ -6,7 +6,11 @@ import {
   resetActiveStreamsForTests,
 } from "@airin/core/channel-active-stream";
 import { ChannelSessionStore as SessionStore } from "@airin/core/channel-session-store";
-import type { ChatMessage, SendMessageInput } from "@airin/core/contract";
+import type {
+  ChatMessage,
+  SendMessageInput,
+  SessionSummary,
+} from "@airin/core/contract";
 import { loadDiscordConfigFile } from "@airin/core/discord-config";
 import { MAX_ATTACHMENTS_PER_MESSAGE } from "@airin/core/message-content";
 import type {
@@ -69,12 +73,10 @@ function createPickerInteraction(
   }
 
   // SAFETY: The fixture supplies the interaction fields read by these handler tests.
-  return {
-    ...mock,
-    interaction: pickerInteraction as
-      | StringSelectMenuInteraction
-      | ButtonInteraction,
-  };
+  const typedInteraction: StringSelectMenuInteraction | ButtonInteraction =
+    pickerInteraction as never;
+
+  return { ...mock, interaction: typedInteraction };
 }
 
 function readPickerPayload(
@@ -336,10 +338,7 @@ describe("Discord selection pickers", () => {
         "org_b",
       ]);
 
-      // SAFETY: The picker fixture models the select interaction used here.
-      const preview = readPickerPayload(
-        pick.interaction as typeof command.interaction
-      );
+      const preview = readPickerPayload(pick.interaction);
 
       await handler.handleSelectionInteraction(pick.interaction);
       expect(handler.orgStore.get(key)?.orgId).toBe("org_a");
@@ -523,10 +522,7 @@ describe("Discord selection pickers", () => {
       const nextId = payload().components[1]!.components[1]!.custom_id;
       const next = createPickerInteraction(nextId);
 
-      // SAFETY: The picker fixture models the select interaction used here.
-      const nextPayload = readPickerPayload(
-        next.interaction as typeof command.interaction
-      );
+      const nextPayload = readPickerPayload(next.interaction);
 
       await handler.handleSelectionInteraction(next.interaction);
       expect(
@@ -1101,12 +1097,17 @@ describe("createChatHandler early ack", () => {
     const orgStore = createTestOrgStore(homeDir);
     await orgStore.load();
 
+    const threadStore = new ThreadStore(
+      path.join(homeDir, ".airin", "discord", "chat-threads.json")
+    );
+
     return createChatHandler({
       authStore,
       client,
       config: { botToken: "discord-bot-token", profileId: "default" },
       orgStore,
       sessionStore,
+      threadStore,
     });
   }
 
@@ -2639,14 +2640,18 @@ describe("stream cleanup", () => {
 describe("Discord session history", () => {
   const key = "g:guild_channel_1:t:thread_1";
 
-  const summary = (id: string) => ({
+  const summary = (id: string): SessionSummary => ({
     active: false,
-    channel: "discord" as const,
+    branchMessageIndex: null,
+    channel: "discord",
     createdAt: "2026-09-14T08:00:00.000Z",
     id,
     messageCount: 2,
+    parentSessionId: null,
+    pinned: false,
     preview: `hello from ${id}`,
     profileId: "default",
+    sortPosition: null,
     title: null,
     updatedAt: "2026-09-14T09:30:00.000Z",
   });

@@ -47,9 +47,25 @@ export class DesignService {
     private readonly mcpService: McpService
   ) {}
 
-  async status(): Promise<DesignStatus> {
-    const servers = await this.db.listMcpServers();
-    const stored = servers.find((item) => isHiggsfieldServer(item));
+  /**
+   * The Higgsfield server `orgId` may use: its own first, else an install-wide
+   * one. Another org's server (its account, its OAuth grant) never qualifies.
+   */
+  private async findHiggsfieldServer(
+    orgId: string
+  ): Promise<StoredMcpServerRecord | undefined> {
+    const servers = (await this.db.listMcpServers()).filter(
+      (item) => isHiggsfieldServer(item) && (item.orgId ?? orgId) === orgId
+    );
+
+    return (
+      servers.find((item) => item.orgId === orgId) ??
+      servers.find((item) => !item.orgId)
+    );
+  }
+
+  async status(orgId: string): Promise<DesignStatus> {
+    const stored = await this.findHiggsfieldServer(orgId);
 
     if (!stored) {
       return {
@@ -92,7 +108,7 @@ export class DesignService {
     let profileId: string;
 
     try {
-      server = await this.resolveHiggsfieldServer();
+      server = await this.resolveHiggsfieldServer(orgId);
       profileId = await this.resolveProfileId(orgId);
     } catch {
       return results;
@@ -151,9 +167,8 @@ export class DesignService {
     return next;
   }
 
-  async resolveHiggsfieldServer(): Promise<StoredMcpServerRecord> {
-    const servers = await this.db.listMcpServers();
-    const server = servers.find((item) => isHiggsfieldServer(item));
+  async resolveHiggsfieldServer(orgId: string): Promise<StoredMcpServerRecord> {
+    const server = await this.findHiggsfieldServer(orgId);
 
     if (!server) {
       throw new AirinApiError(
@@ -414,7 +429,7 @@ export class DesignService {
       }
     }
 
-    const server = await this.resolveHiggsfieldServer();
+    const server = await this.resolveHiggsfieldServer(orgId);
     const profileId = await this.resolveProfileId(orgId, input.profileId);
     const medias: Array<{ role: string; value: string }> = [];
     const mediaRole = input.kind === "video" ? "start_image" : "image";

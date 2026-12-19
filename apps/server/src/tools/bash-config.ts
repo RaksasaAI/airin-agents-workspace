@@ -47,6 +47,9 @@ export function resolveBashSandboxNetwork(
 export const REMOTE_BACKEND_HOST_CODE_REFUSAL =
   "This code would run on the Airin server, but this server runs tenant code only in its remote sandbox (AIRIN_BASH_BACKEND=remote). Use the bash tool instead.";
 
+export const MESSAGING_HOST_BASH_REFUSAL =
+  "Shell commands are not available in chats from WhatsApp, Telegram, Discord, Slack or Teams on this server: they would run on the Airin server itself. They work there only with the remote sandbox (AIRIN_BASH_BACKEND=remote).";
+
 export const TENANT_BASH_DISABLED =
   "The bash tool is turned off on this server (AIRIN_TENANT_BASH=0).";
 
@@ -71,4 +74,24 @@ export function isTenantBashEnabled(
   throw new Error(
     `Invalid AIRIN_TENANT_BASH="${env.AIRIN_TENANT_BASH}". Use "0" to turn the bash tool off for org profiles.`
   );
+}
+
+export const TENANT_HOST_CODE_DISABLED =
+  "This code would run on the Airin server, and tenant code is turned off on this server (AIRIN_TENANT_BASH=0). Ask the operator to install it as a server-wide tool or skill.";
+
+/**
+ * Why tenant code (org custom tools, org and profile skill code) may not run
+ * on this host, or null when it may. The remote backend moves it off the host;
+ * AIRIN_TENANT_BASH=0 is the operator saying org admins are not trusted with
+ * the server process, which bash alone would not cover: a custom tool runs
+ * with the same permissions.
+ */
+export function tenantHostCodeRefusal(
+  env: NodeJS.ProcessEnv = process.env
+): string | null {
+  if (resolveBashBackend(env) === "remote") {
+    return REMOTE_BACKEND_HOST_CODE_REFUSAL;
+  }
+
+  return isTenantBashEnabled(env) ? null : TENANT_HOST_CODE_DISABLED;
 }

@@ -209,6 +209,23 @@ export const AGENT_CHANNELS = [
 export type AgentChannel = (typeof AGENT_CHANNELS)[number];
 
 /**
+ * Channels where the person typing is an outside sender, not a signed-in
+ * Airin user: chats there never get the owning account's admin rights or a
+ * host shell.
+ */
+const MESSAGING_CHANNELS: ReadonlySet<string> = new Set([
+  "discord",
+  "slack",
+  "teams",
+  "telegram",
+  "whatsapp",
+]);
+
+export function isMessagingChannel(channel: string | undefined): boolean {
+  return channel !== undefined && MESSAGING_CHANNELS.has(channel);
+}
+
+/**
  * Narrow a stored channel string to `AgentChannel`. Session rows keep the
  * column as `string`, so this is the one place that decides what an unknown
  * value means: `null`, never a silent pass.

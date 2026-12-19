@@ -83,10 +83,7 @@ import type {
   StoredSkillUsageRecord,
 } from "@airin/db";
 import { z } from "zod";
-import {
-  REMOTE_BACKEND_HOST_CODE_REFUSAL,
-  resolveBashBackend,
-} from "../tools/bash-config";
+import { tenantHostCodeRefusal } from "../tools/bash-config";
 import { isCloudBrowserRuntime } from "./agent-browser-service";
 import { loadJavascriptSkillTool } from "./javascript-tool-loader";
 import type { PluginService } from "./plugin-service";
@@ -2026,7 +2023,7 @@ export class SkillsService {
       return true;
     };
 
-    const remoteBackend = resolveBashBackend() === "remote";
+    const hostCodeRefusal = tenantHostCodeRefusal();
 
     const loadable: typeof assigned = [];
 
@@ -2040,15 +2037,16 @@ export class SkillsService {
         continue;
       }
 
-      // Review approves code for the host, but under the remote backend only
-      // code the operator installed may run there.
+      // Review approves code for the host, but under the remote backend or
+      // with tenant code turned off only code the operator installed may run
+      // there.
       if (
-        remoteBackend &&
+        hostCodeRefusal &&
         !isGlobalSkillSourcePath(item.discovered.directory)
       ) {
         blocked.push({
           discovered: item.discovered,
-          reason: REMOTE_BACKEND_HOST_CODE_REFUSAL,
+          reason: hostCodeRefusal,
         });
         continue;
       }
@@ -2151,7 +2149,7 @@ export class SkillsService {
     // org's profile, whose tools this one does not see, so it gets none. Under
     // the remote backend bash is not a host shell, so no profile gets one.
     const runners =
-      !(sharedContext || remoteBackend) &&
+      !(sharedContext || hostCodeRefusal) &&
       (await this.db.listToolsForProfile(profileId)).some(
         (tool) => tool.handlerType === "bash"
       )

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createAgentChatSession } from "@airin/agent";
-import type { ProviderClient } from "@airin/core";
+import type { OrgRole, ProviderClient } from "@airin/core";
 import type { StoredSessionRecord } from "@airin/db";
 import {
   type ChatBuildContext,
@@ -62,10 +62,16 @@ function setup() {
   let revision = "r1";
 
   const runtime = new SessionRuntime({
-    accessFor: async (_orgId, userId) => ({
-      isPlatformAdmin: false,
-      orgRole: userId === "owner" ? "member" : null,
-    }),
+    accessFor: async (
+      _orgId,
+      userId
+    ): Promise<{ isPlatformAdmin: boolean; orgRole: OrgRole | null }> =>
+      userId === "local"
+        ? { isPlatformAdmin: true, orgRole: "admin" }
+        : {
+            isPlatformAdmin: false,
+            orgRole: userId === "owner" ? "member" : null,
+          },
     build: async (built, context) => {
       builds.push({ context, record: { ...built } });
 
@@ -246,6 +252,22 @@ describe("SessionRuntime", () => {
     expect(builds.map((build) => build.context.orgRole)).toEqual([
       "member",
       null,
+    ]);
+  });
+
+  test("a messaging channel chat gets member rights, not its owner's", async () => {
+    const { builds, rows, runtime } = setup();
+    rows.set("wa", record("wa", { channel: "whatsapp", userId: "local" }));
+    rows.set("cli", record("cli", { channel: "cli", userId: "local" }));
+
+    await runtime.get("wa", ORG_ID);
+    await runtime.get("cli", ORG_ID);
+
+    expect(
+      builds.map(({ context }) => [context.orgRole, context.isPlatformAdmin])
+    ).toEqual([
+      ["member", false],
+      ["admin", true],
     ]);
   });
 

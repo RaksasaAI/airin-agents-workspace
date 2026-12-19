@@ -55,6 +55,20 @@ describe("MCP secret store", () => {
     );
   });
 
+  test("listing by org keeps the org filter", async () => {
+    const { db, secrets } = await setup();
+    await installMcpSecretStore(db, secrets, true);
+
+    await db.upsertMcpServer({ ...server("mcp_a"), orgId: "org_a" });
+    await db.upsertMcpServer({ ...server("mcp_b"), orgId: "org_b" });
+    await db.upsertMcpServer(server("mcp_platform"));
+
+    expect((await db.listMcpServers("org_a")).map((row) => row.id)).toEqual([
+      "mcp_a",
+    ]);
+    expect(await db.listMcpServers()).toHaveLength(3);
+  });
+
   test("rows written before the store moves their secrets out at install", async () => {
     const { db, raw, secrets } = await setup();
     await db.upsertMcpServer(server("mcp_old"));

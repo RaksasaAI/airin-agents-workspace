@@ -6,9 +6,16 @@
 export type SwStrategy = "immutable" | "passthrough" | "revalidate" | "shell";
 
 /** Mirrors `API_PREFIXES` in `apps/server/src/static-web.ts`. */
-const API_PATHS = new Set(["/docs", "/health", "/openapi.json"]);
+const API_PATHS = new Set([
+  "/artifact-frame",
+  "/docs",
+  "/health",
+  "/metrics",
+  "/openapi.json",
+  "/readyz",
+]);
 
-const API_PREFIXES = ["/v1/", "/docs/"];
+const API_PREFIXES = ["/v1/", "/docs/", "/artifact-frame/"];
 
 /** Vite content-hashes everything under here, so a hit can never be stale. */
 const IMMUTABLE_PREFIX = "/assets/";

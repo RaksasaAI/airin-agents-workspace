@@ -15,6 +15,7 @@ import {
   getProfileSoulDir,
   getUserConfigDir,
   guardFilePath,
+  isMessagingChannel,
   resolveWithRealpath,
   type ToolContext,
   type ToolDefinition,
@@ -24,6 +25,7 @@ import { mergeCodingAgentSpawnEnv } from "../services/coding-agent-spawn-env";
 import { killProcessTree } from "../services/custom-tool-subprocess";
 import {
   isTenantBashEnabled,
+  MESSAGING_HOST_BASH_REFUSAL,
   resolveBashBackend,
   TENANT_BASH_DISABLED,
 } from "./bash-config";
@@ -164,6 +166,13 @@ export async function runBash(
       signal: context.signal,
       timeoutMs: readTimeout(input.timeoutMs),
     });
+  }
+
+  // A messaging channel's sender is an outside person (a customer on
+  // WhatsApp, say). Host bash would hand them the server process, so there
+  // bash runs only in the remote sandbox.
+  if (isMessagingChannel(context.channel)) {
+    throw new Error(MESSAGING_HOST_BASH_REFUSAL);
   }
 
   const codingWorkspace =

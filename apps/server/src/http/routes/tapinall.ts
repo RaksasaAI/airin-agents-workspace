@@ -12,8 +12,10 @@ export function registerTapinallRoutes(
 ): void {
   const service = new TapinallCatalogService(
     options.databaseAdapter ?? null,
+    // The catalog token is the install's: an org admin's server named
+    // "tapinall" must not redirect every org's catalog to its own host.
     async () => {
-      const { servers } = await options.mcpService.listServers();
+      const servers = await options.mcpService.listInstallServers();
 
       return servers.map((server) => ({
         enabled: server.enabled,

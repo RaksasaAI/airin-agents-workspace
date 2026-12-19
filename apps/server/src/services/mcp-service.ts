@@ -30,7 +30,7 @@ import {
   type McpToolArguments,
   toCachedMcpToolSummaries,
 } from "./mcp-client-manager";
-import { assertPublicMcpUrl, fetchMcpRemote } from "./mcp-fetch";
+import { assertPublicMcpUrl, mcpFetchFor } from "./mcp-fetch";
 import {
   type McpOAuthGrant,
   McpServerOAuthProvider,
@@ -94,15 +94,17 @@ function buildOAuthProvider(
  */
 async function signInBeforeConnect(
   provider: McpServerOAuthProvider,
-  serverUrl: string
+  server: Pick<StoredMcpServerRecord, "config" | "orgId">
 ): Promise<void> {
-  if (!(await serverAdvertisesOAuth(serverUrl))) {
+  const serverUrl = resolveMcpConfig("http", server.config).url;
+
+  if (!(await serverAdvertisesOAuth(serverUrl, server.orgId))) {
     return;
   }
 
   if (
     (await auth(provider, {
-      fetchFn: fetchMcpRemote,
+      fetchFn: mcpFetchFor(server.orgId),
       serverUrl,
     })) === "REDIRECT"
   ) {
@@ -156,6 +158,14 @@ async function assertOrgMayUse(
     );
   }
 
+  // `env` is for stdio processes; on an HTTP server it is only read by
+  // install features (the Tapinall catalog), never by the transport.
+  if ("env" in config) {
+    throw invalidMcpServerRequest(
+      "HTTP MCP servers take headers, not environment variables."
+    );
+  }
+
   try {
     await assertPublicMcpUrl(resolveMcpConfig("http", config).url);
   } catch (error) {
@@ -170,6 +180,15 @@ export class McpService {
     private readonly db: DatabaseAdapter,
     private readonly manager: McpClientManager
   ) {}
+
+  /** Servers a platform admin added for the whole install: no owning org. */
+  async listInstallServers(): Promise<McpServerSummary[]> {
+    const servers = await this.db.listMcpServers();
+
+    return servers
+      .filter((server) => !server.orgId)
+      .map((server) => toMcpServerSummary(this.withLiveStatus(server)));
+  }
 
   async listServers(
     access: McpAccess = PLATFORM_MCP_ACCESS
@@ -255,10 +274,7 @@ export class McpService {
 
       try {
         if (request.signIn && provider) {
-          await signInBeforeConnect(
-            provider,
-            resolveMcpConfig("http", record.config).url
-          );
+          await signInBeforeConnect(provider, record);
         }
 
         const cachedTools = await this.manager.connect(
@@ -440,10 +456,7 @@ export class McpService {
 
     try {
       if (signInPending && provider) {
-        await signInBeforeConnect(
-          provider,
-          resolveMcpConfig("http", server.config).url
-        );
+        await signInBeforeConnect(provider, server);
       }
 
       const cachedTools = await this.manager.connect(
@@ -531,7 +544,7 @@ export class McpService {
 
     const result = await auth(provider, {
       authorizationCode: options.code,
-      fetchFn: fetchMcpRemote,
+      fetchFn: mcpFetchFor(server.orgId),
       serverUrl: config.url,
     });
 
@@ -577,14 +590,16 @@ export class McpService {
     access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<TestMcpServerResponse> {
     const normalizedTransport = normalizeTransport(transport);
+    const existing = serverId
+      ? await this.requireServer(serverId, access)
+      : null;
+    // A saved server keeps its owner's address rules, whoever tests it.
+    const owner = existing ? (existing.orgId ?? null) : ownerOrgId(access);
 
-    const resolvedConfig = serverId
+    const resolvedConfig = existing
       ? mergeMcpConfig(
           normalizedTransport,
-          resolveMcpConfig(
-            normalizedTransport,
-            (await this.requireServer(serverId, access)).config
-          ),
+          resolveMcpConfig(normalizedTransport, existing.config),
           config
         )
       : config;
@@ -595,7 +610,8 @@ export class McpService {
     try {
       const tools = await this.manager.testConnection(
         normalizedTransport,
-        resolvedConfig
+        resolvedConfig,
+        owner
       );
 
       return {
@@ -609,7 +625,7 @@ export class McpService {
       const requiresAuthorization =
         normalizedTransport === "http" &&
         "url" in resolvedConfig &&
-        (await serverAdvertisesOAuth(resolvedConfig.url));
+        (await serverAdvertisesOAuth(resolvedConfig.url, owner));
 
       const response: TestMcpServerResponse = {
         error: requiresAuthorization ? AUTHORIZATION_REQUIRED_MESSAGE : message,

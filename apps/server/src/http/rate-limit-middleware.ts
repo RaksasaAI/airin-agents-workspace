@@ -45,12 +45,22 @@ const AUTH_PATHS = new Set([
   "/v1/auth/mfa/passkey/disable",
   "/v1/auth/mfa/passkey/start",
   "/v1/auth/mfa/totp/start",
+  // Signed-in routes that check the current password before acting.
+  "/v1/auth/change-password",
   // Public, and each call writes an audit row that cannot be deleted.
   "/v1/public/waitlist",
   "/v1/public/waitlist/laundry-innovation-summit",
   // Public, and each call holds a pending pairing slot.
   "/v1/meet/extension/pair",
 ]);
+
+/**
+ * `PATCH /v1/auth/me` checks the current password before an email change;
+ * `GET /v1/auth/me` runs on every dashboard load and keeps the general budget.
+ */
+function isAuthRequest(method: string, path: string): boolean {
+  return AUTH_PATHS.has(path) || (method === "PATCH" && path === "/v1/auth/me");
+}
 
 /**
  * The budget key for an address. One IPv6 client usually holds a whole /64,
@@ -145,7 +155,7 @@ export function createRateLimitMiddleware(
       return;
     }
 
-    const isAuthPath = AUTH_PATHS.has(c.req.path);
+    const isAuthPath = isAuthRequest(c.req.method, c.req.path);
     const limit = isAuthPath ? authMax : max;
     const clientKey = budgetAddress(address);
     // Routes with their own per-caller caps (Meet pairing and capture) use

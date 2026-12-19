@@ -726,10 +726,16 @@ export function registerSessionRoutes(
     const body: CreateSessionRequest = parsedBody.data;
     const channel = parseChannel(body.channel);
 
-    if (
-      body.codingWorkspaceRoot !== undefined &&
-      (channel !== "cli" || auth.mode !== "local-token")
-    ) {
+    // The cli channel runs bash on the host, outside the tenant sandbox, so
+    // only the local CLI (holding the local token) may open one.
+    if (channel === "cli" && auth.mode !== "local-token") {
+      return errorResponse(
+        "The cli channel is only available to the local CLI.",
+        403
+      );
+    }
+
+    if (body.codingWorkspaceRoot !== undefined && channel !== "cli") {
       return errorResponse(
         "Coding workspace is only available to the local CLI.",
         400

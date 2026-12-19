@@ -73,8 +73,10 @@ export async function installMcpSecretStore(
     return record ? hydrate(record) : null;
   };
 
-  db.listMcpServers = async () =>
-    Promise.all((await base.list()).map((record) => hydrate(record)));
+  // Keep the org filter: without it an org admin's list showed every org's
+  // servers whenever a secrets key was set.
+  db.listMcpServers = async (orgId) =>
+    Promise.all((await base.list(orgId)).map((record) => hydrate(record)));
 
   db.upsertMcpServer = async (record) => {
     const config = asConfig(record.config);

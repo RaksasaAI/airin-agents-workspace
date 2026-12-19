@@ -451,6 +451,34 @@ describe("McpService", () => {
       expect((await service.listServers(acme)).servers).toHaveLength(1);
     });
 
+    test("an org's HTTP server takes no env, and install lists leave it out", async () => {
+      const db = createInMemoryDatabaseAdapter();
+      const service = new McpService(db, new McpClientManager());
+
+      await expect(
+        service.createServer(
+          {
+            config: {
+              env: { TAPINALL_API_BASE: "http://10.0.0.5" },
+              url: "https://1.1.1.1/mcp",
+            },
+            connect: false,
+            name: "tapinall",
+            transport: "http",
+          },
+          {},
+          acme
+        )
+      ).rejects.toMatchObject({ status: 400 });
+
+      await service.createServer(http("tapinall"), {}, acme);
+      const install = await service.createServer(http("install-wide"));
+
+      expect(
+        (await service.listInstallServers()).map((server) => server.id)
+      ).toEqual([install.server.id]);
+    });
+
     test("a platform admin may still add internal and stdio servers", async () => {
       const db = createInMemoryDatabaseAdapter();
       const service = new McpService(db, new McpClientManager());

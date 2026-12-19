@@ -109,11 +109,25 @@ export async function assertNotLinkLocal(hostname: string): Promise<void> {
 }
 
 /**
- * For servers an org admin adds: the URL must be http(s) and its host may
- * resolve only to public addresses. Loopback and private networks belong to
- * the install, not to a tenant, so they stay reachable for platform admins only.
+ * The addresses `hostname` resolves to, all of them public, or an error. For
+ * servers an org admin adds: loopback and private networks belong to the
+ * install, not to a tenant, so they stay reachable for platform admins only.
  */
-export async function assertPublicMcpUrl(rawUrl: string): Promise<void> {
+async function resolvePublicAddresses(hostname: string): Promise<string[]> {
+  const bare = hostname.replace(/^\[|\]$/g, "");
+
+  const addresses = isIP(bare)
+    ? [bare]
+    : (await lookup(bare, { all: true })).map((record) => record.address);
+
+  if (addresses.length === 0 || addresses.some(isPrivateIp)) {
+    throw new Error(`MCP server ${hostname} must resolve to a public address.`);
+  }
+
+  return addresses;
+}
+
+function parseMcpUrl(rawUrl: string): URL {
   let url: URL;
 
   try {
@@ -126,17 +140,39 @@ export async function assertPublicMcpUrl(rawUrl: string): Promise<void> {
     throw new Error("MCP server URL must use http or https.");
   }
 
-  const bare = url.hostname.replace(/^\[|\]$/g, "");
+  return url;
+}
 
-  const addresses = isIP(bare)
-    ? [bare]
-    : (await lookup(bare, { all: true })).map((record) => record.address);
+/** The URL must be http(s) and its host may resolve only to public addresses. */
+export async function assertPublicMcpUrl(rawUrl: string): Promise<void> {
+  await resolvePublicAddresses(parseMcpUrl(rawUrl).hostname);
+}
 
-  if (addresses.length === 0 || addresses.some(isPrivateIp)) {
-    throw new Error(
-      `MCP server ${url.hostname} must resolve to a public address.`
-    );
+/** Bun's fetch takes a TLS override; the DOM `RequestInit` type does not model it. */
+type PinnedInit = RequestInit & { tls?: { serverName: string } };
+
+/**
+ * One hop of an org-owned server's request: every address of the host must
+ * be public, and the request goes to the checked address, so a second DNS
+ * answer (rebinding) cannot send it into the install's network.
+ */
+async function pinnedPublicHop(
+  rawUrl: string,
+  init: RequestInit
+): Promise<Response> {
+  const logical = parseMcpUrl(rawUrl);
+  const [address = ""] = await resolvePublicAddresses(logical.hostname);
+  const target = new URL(logical.href);
+  target.hostname = isIP(address) === 6 ? `[${address}]` : address;
+  const headers = new Headers(init.headers);
+  headers.set("host", logical.host);
+  const pinned: PinnedInit = { ...init, headers };
+
+  if (logical.protocol === "https:") {
+    pinned.tls = { serverName: logical.hostname };
   }
+
+  return fetch(target, pinned);
 }
 
 /**
@@ -144,9 +180,33 @@ export async function assertPublicMcpUrl(rawUrl: string): Promise<void> {
  * here, one hop at a time, so a server cannot send the request on to the
  * metadata host after the first check passed.
  */
-export async function fetchMcpRemote(
+export function fetchMcpRemote(
   input: string | URL | Request,
   init?: RequestInit
+): Promise<Response> {
+  return fetchWithRedirects(input, init, false);
+}
+
+/**
+ * `fetchMcpRemote` for a server an org admin added: every hop, redirects and
+ * OAuth endpoints included, may reach public addresses only.
+ */
+export function fetchPublicMcpRemote(
+  input: string | URL | Request,
+  init?: RequestInit
+): Promise<Response> {
+  return fetchWithRedirects(input, init, true);
+}
+
+/** The fetch for a server: org-owned ones stay on public addresses. */
+export function mcpFetchFor(orgId: string | null | undefined) {
+  return orgId ? fetchPublicMcpRemote : fetchMcpRemote;
+}
+
+async function fetchWithRedirects(
+  input: string | URL | Request,
+  init: RequestInit | undefined,
+  publicOnly: boolean
 ): Promise<Response> {
   const source = input instanceof Request ? input : null;
   let url = source ? source.url : String(input);
@@ -165,15 +225,22 @@ export async function fetchMcpRemote(
   }
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    await assertNotLinkLocal(new URL(url).hostname);
-
-    const response = await fetch(url, {
+    const hopInit: RequestInit = {
       body,
       headers,
       method,
       redirect: "manual",
       signal,
-    });
+    };
+
+    let response: Response;
+
+    if (publicOnly) {
+      response = await pinnedPublicHop(url, hopInit);
+    } else {
+      await assertNotLinkLocal(new URL(url).hostname);
+      response = await fetch(url, hopInit);
+    }
 
     const location = response.headers.get("location");
 

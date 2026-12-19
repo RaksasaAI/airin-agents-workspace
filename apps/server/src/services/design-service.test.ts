@@ -534,12 +534,57 @@ describe("DesignService results store", () => {
       mcpService as McpService
     );
 
-    await expect(service.status()).resolves.toEqual({
+    await expect(service.status("org_a")).resolves.toEqual({
       connected: true,
       needsAuth: false,
       serverId: "mcp_hf",
       serverName: "Higgsfield",
       toolCount: 12,
     });
+  });
+
+  test("never uses another org's Higgsfield server", async () => {
+    const higgsfield = (id: string, orgId: string | null) => ({
+      config: { url: "https://mcp.higgsfield.ai/mcp" },
+      enabled: true,
+      id,
+      name: "Higgsfield",
+      orgId,
+      status: "connected",
+    });
+
+    const db = {
+      async listMcpServers() {
+        return [higgsfield("mcp_org_b", "org_b")];
+      },
+    };
+
+    // SAFETY: This mock implements only the database methods DesignService calls in this test.
+    const service = new DesignService(
+      db as DatabaseAdapter,
+      // SAFETY: status() returns before it reaches the MCP service here.
+      {} as McpService
+    );
+
+    await expect(service.status("org_a")).resolves.toMatchObject({
+      connected: false,
+      serverId: null,
+    });
+    await expect(service.resolveHiggsfieldServer("org_a")).rejects.toThrow(
+      "Connect Higgsfield MCP first"
+    );
+
+    db.listMcpServers = async () => [
+      higgsfield("mcp_install", null),
+      higgsfield("mcp_org_a", "org_a"),
+      higgsfield("mcp_org_b", "org_b"),
+    ];
+
+    expect((await service.resolveHiggsfieldServer("org_a")).id).toBe(
+      "mcp_org_a"
+    );
+    expect((await service.resolveHiggsfieldServer("org_c")).id).toBe(
+      "mcp_install"
+    );
   });
 });

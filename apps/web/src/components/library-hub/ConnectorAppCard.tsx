@@ -5,7 +5,12 @@ import type { ReactNode } from "react";
 import { ComposioToolkitLogo } from "@/components/ComposioToolkitLogo";
 import { t } from "@/lib/i18n";
 
+/**
+ * `available`: usable through a shared connection (an Airin Library app),
+ * with nothing for this user to sign in to.
+ */
 export type ConnectorStatus =
+  | "available"
   | "connected"
   | "connecting"
   | "error"
@@ -14,6 +19,8 @@ export type ConnectorStatus =
 
 function statusLabel(status: ConnectorStatus): string {
   switch (status) {
+    case "available":
+      return t("shell.connectorCard.available");
     case "connected":
       return t("shell.common.connected");
     case "connecting":
@@ -29,6 +36,8 @@ function statusLabel(status: ConnectorStatus): string {
 
 function statusDot(status: ConnectorStatus): string {
   switch (status) {
+    case "available":
+      return "bg-sky-500";
     case "connected":
       return "bg-emerald-500";
     case "connecting":

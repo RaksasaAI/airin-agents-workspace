@@ -33,6 +33,15 @@ export const POPULAR_SERVERS = [
     url: "https://mcp.supabase.com/mcp",
     viewBox: "0 0 24 24",
   },
+  {
+    description: "soul.mcp.popular.n8n" satisfies MessageKey,
+    name: "n8n",
+    path: "M4 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm16-5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.5 11.25h4.2l3.3-4.5H18v1.5h-4.24l-3.3 4.5H5.5zm5.5 1.5 2.5 4.5H18v-1.5h-3.62L11.9 12.75z",
+    // Every n8n instance has its own address: the user fills in the URL and
+    // the access token from the instance's MCP settings.
+    selfHosted: true,
+    viewBox: "0 0 24 24",
+  },
 ] as const;
 
 /**
@@ -48,7 +57,9 @@ export function unregisteredPopularServers(
 
   return POPULAR_SERVERS.filter(
     (item) =>
-      (("toolkit" in item && slugs.has(item.toolkit)) || "url" in item) &&
+      (("toolkit" in item && slugs.has(item.toolkit)) ||
+        "url" in item ||
+        "selfHosted" in item) &&
       !names.has(item.name.toLowerCase())
   );
 }

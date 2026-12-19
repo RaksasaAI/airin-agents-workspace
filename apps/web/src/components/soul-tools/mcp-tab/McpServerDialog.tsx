@@ -247,6 +247,18 @@ function McpCreateBody({
     if (
       !(toolkitSlug && offered.some((toolkit) => toolkit.slug === toolkitSlug))
     ) {
+      // A self-hosted app: the user fills in its URL and access token.
+      if ("selfHosted" in item) {
+        state.selectKind("http");
+        state.setName(item.name);
+        state.setUrl("");
+        state.setHeaders([{ key: "Authorization", value: "Bearer " }]);
+        state.clearTestResult();
+        setView("custom");
+
+        return;
+      }
+
       // No Composio for this app here: sign in to its own MCP server.
       if ("url" in item) {
         state.selectKind("signin");

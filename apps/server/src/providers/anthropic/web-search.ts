@@ -42,7 +42,8 @@ type AnthropicReplay = {
 
 function buildAnthropicTools(
   tools: LlmToolDefinition[] | undefined,
-  webSearch: boolean
+  webSearch: boolean,
+  provider: ProviderName = "anthropic"
 ): ToolUnion[] | undefined {
   const customTools = tools?.length ? tools.map(toAnthropicCustomTool) : [];
 
@@ -57,6 +58,17 @@ function buildAnthropicTools(
     : [];
 
   const combined = [...hostedTools, ...customTools];
+  const last = combined.at(-1);
+
+  // Tools lead the prompt prefix, so one breakpoint on the last caches them
+  // all. The system string mixes per-turn context into one block and stays
+  // unmarked. Only Anthropic's own API; compatible hosts get the plain list.
+  if (last && provider === "anthropic") {
+    combined[combined.length - 1] = {
+      ...last,
+      cache_control: { type: "ephemeral" },
+    };
+  }
 
   return combined.length > 0 ? combined : undefined;
 }
@@ -241,7 +253,12 @@ export async function continueAnthropicUntilDone(
   let totalCachedInputTokens = 0;
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
-  const tools = buildAnthropicTools(options.tools, options.webSearch);
+
+  const tools = buildAnthropicTools(
+    options.tools,
+    options.webSearch,
+    options.provider
+  );
 
   const thinkingRequest = buildAnthropicThinkingRequest(
     options.thinking,

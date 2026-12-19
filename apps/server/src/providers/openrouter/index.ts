@@ -18,6 +18,7 @@ import { HTTPClient, OpenRouter } from "@openrouter/sdk";
 import type {
   ChatContentItems,
   ChatFunctionTool,
+  ChatFunctionToolFunction,
   ChatMessages,
   ChatRequest,
   ChatRequestReasoning,
@@ -132,14 +133,18 @@ async function withOpenRouterError<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+// Anthropic models on OpenRouter cache only at explicit breakpoints. Tools
+// lead the prompt prefix, so one on the last tool caches the whole list. The
+// system string mixes per-turn context into one block and stays unmarked.
 function toSdkTools(
-  tools: LlmToolDefinition[] | undefined
+  tools: LlmToolDefinition[] | undefined,
+  model: string
 ): ChatFunctionTool[] | undefined {
   if (!tools?.length) {
     return;
   }
 
-  return tools.map((tool) => ({
+  const sdkTools: ChatFunctionToolFunction[] = tools.map((tool) => ({
     function: {
       description: tool.description,
       name: tool.name,
@@ -147,6 +152,17 @@ function toSdkTools(
     },
     type: "function" as const,
   }));
+
+  const last = sdkTools.at(-1);
+
+  if (last && model.trim().toLowerCase().startsWith("anthropic/")) {
+    sdkTools[sdkTools.length - 1] = {
+      ...last,
+      cacheControl: { type: "ephemeral" },
+    };
+  }
+
+  return sdkTools;
 }
 
 function isImageUrl(value: unknown): value is { url: string } {
@@ -340,7 +356,7 @@ async function buildChatRequestBase(options: {
   providerOptions?: ProviderChatOptions;
   customModels?: CustomModelEntry[];
 }): Promise<Omit<ChatRequest, "stream">> {
-  const tools = toSdkTools(options.tools);
+  const tools = toSdkTools(options.tools, options.model);
 
   const reasoningRequest = buildOpenRouterReasoningRequest(
     options.model,

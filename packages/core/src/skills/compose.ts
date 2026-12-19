@@ -47,6 +47,23 @@ function describeSkillTooling(skill: DiscoveredSkill): string {
 
 export const LOAD_SKILL_TOOL_NAME = "load_skill";
 
+/** Longest description the catalog shows; `load_skill` returns the rest. */
+const SKILL_CATALOG_DESCRIPTION_CHARS = 100;
+
+/** One line cut at a word, so each listed skill costs one short line. */
+function summarizeSkillDescription(description: string): string {
+  const line = description.replace(/\s+/g, " ").trim();
+
+  if (line.length <= SKILL_CATALOG_DESCRIPTION_CHARS) {
+    return line;
+  }
+
+  const cut = line.slice(0, SKILL_CATALOG_DESCRIPTION_CHARS);
+  const boundary = cut.lastIndexOf(" ");
+
+  return `${(boundary > 0 ? cut.slice(0, boundary) : cut).replace(/[\s,;:.—-]+$/, "")}…`;
+}
+
 /**
  * The model picks skills from this list and loads one with `load_skill`.
  * Skills that only run on `/skill <name>` stay out of it.
@@ -60,11 +77,10 @@ export function composeSkillsCatalog(skills: DiscoveredSkill[]): string {
 
   const lines = [
     "# Available Agent Skills",
-    `Workflow skills extend your capabilities for specific tasks. When the user's request matches a skill's description, call \`${LOAD_SKILL_TOOL_NAME}\` with the skill name before you start the task, then follow its instructions. Do not claim to have used a skill based only on its description.`,
-    "",
+    `Before a task that matches a skill below, call \`${LOAD_SKILL_TOOL_NAME}\` with its name and follow it. Do not claim to have used a skill from its description alone.`,
     ...listed.map(
       (skill) =>
-        `- **${skill.name}**: ${skill.description}${describeSkillTooling(skill)}${skill.sourceOrganization ? ` (shared from ${JSON.stringify(skill.sourceOrganization.name)}; source is read-only)` : ""}`
+        `- **${skill.name}**: ${summarizeSkillDescription(skill.description)}${describeSkillTooling(skill)}${skill.sourceOrganization ? ` (shared from ${JSON.stringify(skill.sourceOrganization.name)}; source is read-only)` : ""}`
     ),
   ];
 

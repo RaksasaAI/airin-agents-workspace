@@ -51,6 +51,17 @@ describe("composeSkillsCatalog", () => {
     expect(catalog).not.toContain(baseSkill.body);
   });
 
+  test("shows each skill on one line with a short description", () => {
+    const description = `Create and manage things.\n${"Use when the user wants it. ".repeat(10)}`;
+    const catalog = composeSkillsCatalog([{ ...baseSkill, description }]);
+    const entry = catalog.split("\n").find((line) => line.includes("weather"));
+
+    expect(catalog.split("\n")).toHaveLength(3);
+    expect(entry).toStartWith("- **weather**: Create and manage things. Use");
+    expect(entry).toEndWith("… (includes tool)");
+    expect(entry!.length).toBeLessThan(140);
+  });
+
   test("is empty when every skill is /skill-only", () => {
     expect(
       composeSkillsCatalog([{ ...baseSkill, disableModelInvocation: true }])

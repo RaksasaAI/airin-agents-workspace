@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { writeFileTool } from "@airin/core";
+import { toLlmToolDefinition, writeFileTool } from "@airin/core";
 import {
   cassetteFilePath,
   withMswCassette,
@@ -33,7 +33,7 @@ test("Netra writes complete HTML with the file tool schema", async () => {
         ],
         providerOptions: { thinking: { enabled: false } },
         system: "Copy the complete file content without changes.",
-        tools: [writeFileTool],
+        tools: [toLlmToolDefinition(writeFileTool)],
       }),
     { url: "https://api.netraruntime.com/v1/chat/completions" }
   );

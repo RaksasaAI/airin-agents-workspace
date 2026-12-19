@@ -1,4 +1,9 @@
-import type { ImageAttachment, ToolContext, ToolDefinition } from "@airin/core";
+import type {
+  ImageAttachment,
+  JsonValue,
+  ToolContext,
+  ToolDefinition,
+} from "@airin/core";
 import { z } from "zod";
 import { resolveAgentBrowserConfig } from "../services/agent-browser-service";
 import {

@@ -37,6 +37,7 @@ export class AutomationWorkerScheduler {
   private readonly scheduler: AutomationScheduler;
   private pollIntervalMs: number | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollInFlight = false;
 
   constructor(
     private readonly client: AirinClient,

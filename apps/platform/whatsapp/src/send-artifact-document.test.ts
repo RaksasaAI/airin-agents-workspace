@@ -118,7 +118,7 @@ test("upload deadline reports unknown, settles late rejection, and never retries
   };
 
   // SAFETY: The sender uses only sendMessage from this test socket.
-  const socket = socketFixture as WASocket;
+  const socket: WASocket = socketFixture as never;
 
   const result = await sendWhatsAppArtifactDocument(
     socket,
@@ -152,7 +152,7 @@ test("cancellation before upload sends nothing; cancellation in flight has unkno
   };
 
   // SAFETY: The sender uses only sendMessage from this test socket.
-  const socket = socketFixture as WASocket;
+  const socket: WASocket = socketFixture as never;
 
   const input = {
     bytes: new Uint8Array([1]),

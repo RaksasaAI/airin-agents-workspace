@@ -150,7 +150,7 @@ export function deleteProfileWithHistoryArchives(
 
           const stagedPath = join(
             dirname(path),
-            `.${basename(path)}.delete-${createId()}`
+            `.${basename(path)}.delete-${crypto.randomUUID()}`
           );
 
           await rename(path, stagedPath);

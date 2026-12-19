@@ -150,7 +150,7 @@ describe("bash tool", () => {
         command: "printf '%s' 'quoted argument with spaces' > result.txt",
       },
       { orgId: "org_test", profileId: "profile_test" },
-      { backend: "host", workspaceRoot }
+      { workspaceRoot }
     );
 
     expect(result.exitCode).toBe(0);
@@ -194,7 +194,7 @@ describe("bash tool", () => {
           profileId: "profile_test",
           signal: controller.signal,
         },
-        { backend: "host", workspaceRoot }
+        { workspaceRoot }
       ).catch((error: Error) => error);
 
       const pid = await waitForPositivePid(
@@ -258,7 +258,7 @@ describe("bash tool", () => {
         command: `sleep 30 & ${childPidCommand} > child.pid; echo done; exit 0`,
       },
       { orgId: "org_test", profileId: "profile_test" },
-      { backend: "host", workspaceRoot }
+      { workspaceRoot }
     );
 
     const pid = await waitForPositivePid(path.join(workspaceRoot, "child.pid"));
@@ -307,7 +307,7 @@ const timer = setInterval(() => {
         env: { AIRIN_TEST_BUN: process.execPath },
       },
       { orgId: "org_test", profileId: "profile_test" },
-      { backend: "host", workspaceRoot }
+      { workspaceRoot }
     );
 
     expect(result).toMatchObject({
@@ -329,7 +329,7 @@ const timer = setInterval(() => {
           profileId: "profile_test",
           signal: controller.signal,
         },
-        { backend: "host", workspaceRoot }
+        { workspaceRoot }
       )
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(await readdir(workspaceRoot)).toEqual([]);
@@ -434,8 +434,7 @@ const timer = setInterval(() => {
               codingWorkspaceRoot,
               orgId: "org_test",
               profileId: "profile_test",
-            },
-            { backend: "host" }
+            }
           );
 
           expect(result.exitCode).toBe(0);
@@ -462,8 +461,7 @@ const timer = setInterval(() => {
         orgId: "org_test",
         profileId: "profile_test",
         workspaceRoot,
-      },
-      { backend: "host" }
+      }
     );
 
     expect(result.exitCode).toBe(0);
@@ -488,10 +486,7 @@ const timer = setInterval(() => {
     for (const cwd of [undefined, ".", workspaceRoot, "nested"]) {
       const result = await runBash(
         { command: process.platform === "win32" ? "pwd -W" : "pwd", cwd },
-        context,
-        {
-          backend: "host",
-        }
+        context
       );
 
       expect(result.exitCode).toBe(0);
@@ -505,8 +500,7 @@ const timer = setInterval(() => {
     await expect(
       runBash(
         { command: process.platform === "win32" ? "pwd -W" : "pwd", cwd: ".." },
-        context,
-        { backend: "host" }
+        context
       )
     ).rejects.toBeInstanceOf(PathGuardError);
   });
@@ -851,9 +845,7 @@ describe("bash tool Airin state guard", () => {
 
     for (const command of commands) {
       await expect(
-        runBash({ command: `${command}; touch ${marker}` }, context, {
-          backend: "host",
-        })
+        runBash({ command: `${command}; touch ${marker}` }, context)
       ).rejects.toThrow();
     }
 
@@ -901,9 +893,7 @@ describe("bash tool Airin state guard", () => {
 
     for (const command of commands) {
       await expect(
-        runBash({ command: `${command}; touch ${marker}` }, context, {
-          backend: "host",
-        })
+        runBash({ command: `${command}; touch ${marker}` }, context)
       ).rejects.toThrow();
     }
 
@@ -923,8 +913,7 @@ describe("bash tool Airin state guard", () => {
         {
           command: `cat ${parent}/airin[[:space:]]${rest}/${leaf}; touch ${marker}`,
         },
-        context,
-        { backend: "host" }
+        context
       )
     ).rejects.toThrow();
 
@@ -937,15 +926,11 @@ describe("bash tool Airin state guard", () => {
     await writeFile(path.join(profileWorkspace, "report.md"), "md\n");
     const workspace = profileWorkspace.replaceAll("\\", "/");
 
-    const matched = await runBash({ command: "cat notes?.txt" }, context, {
-      backend: "host",
-    });
+    const matched = await runBash({ command: "cat notes?.txt" }, context);
 
     expect(matched.stdout.trim()).toBe("one");
 
-    const listed = await runBash({ command: `ls ${workspace}/*.md` }, context, {
-      backend: "host",
-    });
+    const listed = await runBash({ command: `ls ${workspace}/*.md` }, context);
 
     expect(listed.exitCode).toBe(0);
     expect(listed.stdout).toContain("report.md");
@@ -962,8 +947,7 @@ describe("bash tool Airin state guard", () => {
 
     const relative = await runBash(
       { command: "cat reports/q?/summary.md" },
-      context,
-      { backend: "host" }
+      context
     );
 
     expect(relative.exitCode).toBe(0);
@@ -977,14 +961,13 @@ describe("bash tool Airin state guard", () => {
 
     try {
       await expect(
-        runBash({ command: "touch ran.txt" }, context, { backend: "host" })
+        runBash({ command: "touch ran.txt" }, context)
       ).rejects.toThrow(/AIRIN_TENANT_BASH=0/);
       expect(await readdir(profileWorkspace)).not.toContain("ran.txt");
 
       const cli = await runBash(
         { command: "echo ok" },
-        { ...context, channel: "cli" },
-        { backend: "host" }
+        { ...context, channel: "cli" }
       );
 
       expect(cli.stdout.trim()).toBe("ok");
@@ -1002,13 +985,7 @@ describe("bash tool Airin state guard", () => {
 
     for (const channel of ["whatsapp", "telegram", "discord"] as const) {
       await expect(
-        runBash(
-          { command: "touch ran.txt" },
-          { ...context, channel },
-          {
-            backend: "host",
-          }
-        )
+        runBash({ command: "touch ran.txt" }, { ...context, channel })
       ).rejects.toThrow(/remote sandbox/);
     }
 
@@ -1020,17 +997,14 @@ describe("bash tool Airin state guard", () => {
     await writeFile(path.join(profileWorkspace, "notes.md"), "hello notes\n");
     const workspace = profileWorkspace.replaceAll("\\", "/");
 
-    const listing = await runBash({ command: "ls" }, context, {
-      backend: "host",
-    });
+    const listing = await runBash({ command: "ls" }, context);
 
     expect(listing.exitCode).toBe(0);
     expect(listing.stdout).toContain("notes.md");
 
     const read = await runBash(
       { command: `cat notes.md && cat ${workspace}/notes.md` },
-      context,
-      { backend: "host" }
+      context
     );
 
     expect(read.exitCode).toBe(0);
@@ -1038,8 +1012,7 @@ describe("bash tool Airin state guard", () => {
 
     const ownDatabase = await runBash(
       { command: `echo rows > ${workspace}/own.db && cat ${workspace}/own.db` },
-      context,
-      { backend: "host" }
+      context
     );
 
     expect(ownDatabase.exitCode).toBe(0);
@@ -1051,8 +1024,7 @@ describe("bash tool Airin state guard", () => {
           "mkdir -p plugin-drafts/demo && cd plugin-drafts/demo && echo 'console.log(1)' > index.ts && bun build index.ts --outfile=dist/index.js",
         timeoutMs: 60_000,
       },
-      context,
-      { backend: "host" }
+      context
     );
 
     expect(build.exitCode).toBe(0);

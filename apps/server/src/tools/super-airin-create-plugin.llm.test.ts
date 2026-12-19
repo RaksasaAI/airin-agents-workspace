@@ -152,9 +152,7 @@ test(
                   expect(input.cwd).toBe("plugin-drafts/greeting");
                 }
 
-                const result = await runBash(input, context, {
-                  backend: "host",
-                });
+                const result = await runBash(input, context);
 
                 expect(result.exitCode).toBe(0);
                 output = result;

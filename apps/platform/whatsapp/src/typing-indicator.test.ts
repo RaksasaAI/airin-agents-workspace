@@ -31,7 +31,7 @@ function createBlockingSocket() {
   let sendCount = 0;
 
   const socketFixture = {
-    async sendPresenceUpdate() {
+    async sendPresenceUpdate(_presence: string) {
       sendCount += 1;
       await new Promise<void>((resolve) => {
         releases.push(resolve);

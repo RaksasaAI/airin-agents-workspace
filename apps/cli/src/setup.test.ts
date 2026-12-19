@@ -155,11 +155,7 @@ setupTestConfigDir("airin-cli-remote-test-");
 
 test("login stores only tokens; restored sessions authenticate and logout revokes them", async () => {
   const { app, databaseAdapter } = createMinimalHonoApp();
-  await setupFreshInstallSession(
-    // SAFETY: Hono app.fetch accepts the Fetch API request used by this test.
-    { fetch: app.fetch as typeof fetch },
-    databaseAdapter
-  );
+  await setupFreshInstallSession(app, databaseAdapter);
   let saved: string | null = null;
 
   const options = {
@@ -234,6 +230,10 @@ test("server arguments reject insecure URLs and embedded credentials", () => {
 test("local logout rotates the persisted token through the CLI entrypoint", async () => {
   const originalToken = await loadLocalAuthToken("cli@airin.internal");
   const configDir = process.env.AIRIN_CONFIG_DIR;
+
+  if (!originalToken) {
+    throw new Error("Expected a persisted local auth token");
+  }
 
   if (!configDir) {
     throw new Error("Expected an isolated test config directory");

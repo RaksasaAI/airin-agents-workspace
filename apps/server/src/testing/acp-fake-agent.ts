@@ -196,4 +196,4 @@ const app = acp
     fake.prompt(params)
   );
 
-const fake = new FakeAgent(app.connect(stream).client);
+const fake: FakeAgent = new FakeAgent(app.connect(stream).client);

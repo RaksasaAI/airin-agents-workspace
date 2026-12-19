@@ -89,7 +89,7 @@ export function createHarness(
   };
 
   // SAFETY: The handler calls only the methods supplied by this mock.
-  const client = {
+  const client: AirinClient = {
     createChatSession: () => createSession(),
     createSession: async () => {
       await options.beforeCreateSession?.();
@@ -108,7 +108,7 @@ export function createHarness(
     }),
     listUserOrgs: async () => ({ orgs }),
     setOrgId: () => {},
-  } as AirinClient;
+  } as never;
 
   const sessionStore = new ChannelSessionStore(
     join(

@@ -5,6 +5,7 @@ export { AirinClient } from "./client";
 export type {
   RemoteChatSession,
   SendMessageArg,
+  SendStreamOptions,
   StreamHandlers,
   TransferProgress,
 } from "./types";

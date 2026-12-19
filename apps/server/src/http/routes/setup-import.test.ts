@@ -101,7 +101,7 @@ describe("setup import routes", () => {
         new Request(
           `http://localhost:4310/v1/auth/setup/import/restore${query}`,
           {
-            body: archive,
+            body: new Uint8Array(archive),
             headers: { "Content-Type": contentType },
             method: "POST",
           }

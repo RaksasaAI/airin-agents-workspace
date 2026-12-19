@@ -733,9 +733,9 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
       });
     }
 
-    const typingLoop = createTypingLoop(() =>
-      ctx.replyWithChatAction("typing")
-    );
+    const typingLoop = createTypingLoop(async () => {
+      await ctx.replyWithChatAction("typing");
+    });
 
     const todoStatus = new TelegramTodoStatusMessage(telegram);
     const draft = createReplyDraft(ctx);
@@ -864,7 +864,9 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
       await deliverTurnArtifactShares({
         conversationKey,
         publish: (path) => client.publishProfileArtifactShare(profileId, path),
-        sendFooter: (footer) => telegram.sendRaw(footer),
+        sendFooter: async (footer) => {
+          await telegram.sendRaw(footer);
+        },
         session,
         sessionStore,
       });

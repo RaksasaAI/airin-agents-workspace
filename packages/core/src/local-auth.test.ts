@@ -148,6 +148,10 @@ describe("loadLocalAuthToken", () => {
     });
     const before = await loadUserConfig();
 
+    if (!before) {
+      throw new Error("Expected the saved config to load.");
+    }
+
     const rotated = await rotateLocalAuthToken();
     const after = await loadUserConfig();
 
@@ -155,7 +159,7 @@ describe("loadLocalAuthToken", () => {
       ...before,
       localAuthTokenHash: createHash("sha256").update(rotated).digest("hex"),
     });
-    expect(after?.localAuthTokenHash).not.toBe(before?.localAuthTokenHash);
+    expect(after?.localAuthTokenHash).not.toBe(before.localAuthTokenHash);
   });
 
   test("rotateLocalAuthToken refuses when the token comes from env", async () => {

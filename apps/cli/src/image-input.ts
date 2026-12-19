@@ -6,13 +6,13 @@ import { getUserConfigDir, MAX_IMAGE_BYTES } from "@airin/core";
 
 const IMAGE_PATH_PATTERN = /^@(\S+)(?:\s+([\s\S]*))?$/;
 
-const EXTENSION_MEDIA_TYPES = {
-  ".gif": "image/gif",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".png": "image/png",
-  ".webp": "image/webp",
-} satisfies Record<string, string>;
+const EXTENSION_MEDIA_TYPES = new Map<string, string>([
+  [".gif", "image/gif"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".png", "image/png"],
+  [".webp", "image/webp"],
+]);
 
 /**
  * Resolve `@path` image reads to an allowlisted absolute path.
@@ -118,7 +118,7 @@ export async function parseImageLine(
     .slice(resolvedPath.lastIndexOf("."))
     .toLowerCase();
 
-  const mediaType = EXTENSION_MEDIA_TYPES[extension];
+  const mediaType = EXTENSION_MEDIA_TYPES.get(extension);
 
   if (!mediaType) {
     throw new Error(

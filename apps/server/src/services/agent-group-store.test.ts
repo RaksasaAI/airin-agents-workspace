@@ -183,6 +183,10 @@ describe("agent group store", () => {
     appendAgentGroupMessage(ORG_ID, first, "p1", "Answer");
     const preview = getAgentGroup(ORG_ID, "u1", group.id)?.lastMessage;
 
+    if (preview === undefined) {
+      throw new Error("Expected the group to exist.");
+    }
+
     appendAgentGroupMessage(
       ORG_ID,
       second,

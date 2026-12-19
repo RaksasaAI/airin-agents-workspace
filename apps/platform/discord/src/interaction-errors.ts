@@ -1,4 +1,8 @@
-import { MessageFlags } from "discord.js";
+import {
+  type InteractionResponse,
+  type Message,
+  MessageFlags,
+} from "discord.js";
 import { z } from "zod";
 
 export const discordErrorSchema = z.object({ code: z.number() }).passthrough();
@@ -27,13 +31,14 @@ export function isIgnorableInteractionError(error: DiscordErrorInput): boolean {
   return code === UNKNOWN_INTERACTION || code === ALREADY_ACKNOWLEDGED;
 }
 
+/** The slice of a slash command interaction used to acknowledge it; fakes resolve void. */
 type SlashDeferInteraction = {
   commandName: string;
   deferReply: (options?: {
     flags: typeof MessageFlags.Ephemeral;
-  }) => Promise<void>;
-  reply: (options: { content: string }) => Promise<void>;
-  editReply: (options: { content: string }) => Promise<void>;
+  }) => Promise<InteractionResponse | void>;
+  reply: (options: { content: string }) => Promise<InteractionResponse | void>;
+  editReply: (options: { content: string }) => Promise<Message | void>;
 };
 
 /**

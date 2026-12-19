@@ -307,7 +307,9 @@ export function readUploadTarget<Value>(
   return null;
 }
 
-export function decodeSourceFileBytes(file: DesignSourceFileInput): Buffer {
+export function decodeSourceFileBytes(
+  file: DesignSourceFileInput
+): Buffer<ArrayBuffer> {
   const trimmed = file.data.trim();
   const dataUrl = trimmed.match(/^data:([^;]+);base64,(.+)$/s);
   const base64 = dataUrl ? dataUrl[2] : trimmed;
@@ -317,7 +319,7 @@ export function decodeSourceFileBytes(file: DesignSourceFileInput): Buffer {
     throw new AirinApiError("Source files must be images or videos.", 400);
   }
 
-  let bytes: Buffer;
+  let bytes: Buffer<ArrayBuffer>;
 
   try {
     bytes = Buffer.from(base64 ?? "", "base64");

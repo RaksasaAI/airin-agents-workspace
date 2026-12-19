@@ -301,7 +301,7 @@ describe("OpenAI provider streaming", () => {
     );
 
     const toolInputDeltas: Array<{
-      accumulatedArguments: string;
+      accumulatedArguments?: string;
       delta: string;
       tool: string;
       toolCallId: string;

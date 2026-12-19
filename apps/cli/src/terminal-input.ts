@@ -38,8 +38,16 @@ export function restoreReadableEncoding(
   state.decoder = null;
 }
 
+interface StrippedCursorReports {
+  pending: string;
+  /** Row of the first cursor position report, or null when there was none. */
+  row: number | null;
+}
+
 /** Strip all CPR sequences in one pass; return the first report's row. */
-export function stripCursorPositionReports(pending: string) {
+export function stripCursorPositionReports(
+  pending: string
+): StrippedCursorReports {
   let row: number | null = null;
 
   const cleaned = pending.replace(

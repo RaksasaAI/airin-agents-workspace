@@ -5,7 +5,10 @@ import {
   listAgentMarketplaceCatalog,
   MARKETPLACE_LEGACY_NAME_TO_PERSON,
 } from "@airin/core";
-import type { ProfileResponse } from "@airin/core/contract";
+import type {
+  CreateProfileRequest,
+  ProfileResponse,
+} from "@airin/core/contract";
 import type { DatabaseAdapter } from "@airin/db";
 import type { ProfileService } from "./profile-service";
 
@@ -24,6 +27,11 @@ export interface AgentMarketplaceListResponse {
 }
 
 export type AgentMarketplaceInstallResponse = ProfileResponse;
+
+/** Own keys only, so a profile named like an Object method is never renamed. */
+const LEGACY_PERSON_BY_NAME_KEY = new Map<string, string>(
+  Object.entries(MARKETPLACE_LEGACY_NAME_TO_PERSON)
+);
 
 function marketplaceNameKey(name: string): string {
   return name.trim().toLowerCase();
@@ -47,7 +55,7 @@ function installedNameKeysForEntry(entry: AgentMarketplaceEntry): Set<string> {
 export class AgentMarketplaceService {
   constructor(
     private readonly profiles: ProfileService,
-    private readonly db?: DatabaseAdapter
+    private readonly db?: DatabaseAdapter | null
   ) {}
 
   async list(orgId: string): Promise<AgentMarketplaceListResponse> {
@@ -75,8 +83,9 @@ export class AgentMarketplaceService {
     const existing = await this.profiles.listProfiles(orgId);
 
     for (const profile of existing.profiles) {
-      const next =
-        MARKETPLACE_LEGACY_NAME_TO_PERSON[marketplaceNameKey(profile.name)];
+      const next = LEGACY_PERSON_BY_NAME_KEY.get(
+        marketplaceNameKey(profile.name)
+      );
 
       if (!next || next === profile.name) {
         continue;
@@ -141,7 +150,7 @@ export class AgentMarketplaceService {
       ? `${entry.instructions}\n\n## Role one-liner\n\n${entry.roleOneLiner}`
       : entry.instructions;
 
-    let soulFiles = {
+    let soulFiles: NonNullable<CreateProfileRequest["soulFiles"]> = {
       "INSTRUCTIONS.md": instructions,
       "SOUL.md": entry.soul,
       "STYLE.md": entry.style,

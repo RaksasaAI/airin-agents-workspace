@@ -36,7 +36,9 @@ describe("OpenAI-compatible provider", () => {
         createOpenAICompatibleProvider({
           apiKey: "test-key",
           baseUrl: "https://example.test/v1",
+          displayName: "Test provider",
           model: "test-model",
+          supportsThinking: false,
         })
       ).toThrow();
       expect(fetch).not.toHaveBeenCalled();

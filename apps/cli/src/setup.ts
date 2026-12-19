@@ -310,6 +310,16 @@ export function readPassword(prompt: string): Promise<string> {
   });
 }
 
+function slugifyOrganizationName(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 64) || "org"
+  );
+}
+
 export async function ensureUserConfiguredViaCli(
   client: AirinClient
 ): Promise<boolean> {
@@ -326,9 +336,13 @@ export async function ensureUserConfiguredViaCli(
   });
 
   let email: string;
+  let name: string;
+  let organizationName: string;
 
   try {
+    name = (await rl.question("Your name: ")).trim();
     email = await rl.question("Email: ");
+    organizationName = (await rl.question("Organization name: ")).trim();
   } finally {
     rl.close();
   }
@@ -349,8 +363,13 @@ export async function ensureUserConfiguredViaCli(
   }
 
   try {
-    const result = await client.setupUser(email, password);
-    client.setAuthToken(result.token);
+    await client.setupUser({
+      admin: { email, name, password },
+      organization: {
+        name: organizationName,
+        slug: slugifyOrganizationName(organizationName),
+      },
+    });
     console.log("Admin user created successfully.");
 
     return true;

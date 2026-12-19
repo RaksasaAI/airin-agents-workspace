@@ -408,17 +408,17 @@ function globWordToRegExp(word: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-const POSIX_CLASSES = {
-  "[:alnum:]": "a-zA-Z0-9",
-  "[:alpha:]": "a-zA-Z",
-  "[:blank:]": " \\t",
-  "[:digit:]": "0-9",
-  "[:lower:]": "a-z",
-  "[:space:]": "\\s",
-  "[:upper:]": "A-Z",
-  "[:word:]": "a-zA-Z0-9_",
-  "[:xdigit:]": "0-9a-fA-F",
-} satisfies Record<string, string>;
+const POSIX_CLASSES = new Map<string, string>([
+  ["[:alnum:]", "a-zA-Z0-9"],
+  ["[:alpha:]", "a-zA-Z"],
+  ["[:blank:]", " \\t"],
+  ["[:digit:]", "0-9"],
+  ["[:lower:]", "a-z"],
+  ["[:space:]", "\\s"],
+  ["[:upper:]", "A-Z"],
+  ["[:word:]", "a-zA-Z0-9_"],
+  ["[:xdigit:]", "0-9a-fA-F"],
+]);
 
 function findClosingBracket(word: string, openIndex: number): number {
   let index = openIndex + 1;
@@ -510,7 +510,7 @@ function translateBracket(body: string): string {
   // One pass: escape backslash and `]`, and expand POSIX classes, so the
   // `\s` from `[:space:]` is not escaped again into a literal backslash.
   const escaped = content.replace(/\[:[a-z]+:\]|[\\\]]/g, (match) =>
-    match.length === 1 ? `\\${match}` : (POSIX_CLASSES[match] ?? "")
+    match.length === 1 ? `\\${match}` : (POSIX_CLASSES.get(match) ?? "")
   );
 
   return negated ? `[^/${escaped}]` : `[${escaped}]`;

@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { asTestFetch } from "@airin/core/channel-test-helpers";
 import { createSlackEventHandler, SlackEventInbox } from "./chat-handler";
 import { connectSlackSocket, type SlackMessageEvent } from "./socket";
 
@@ -77,12 +78,12 @@ test("acks envelopes, drops redelivered events, and reconnects on disconnect", a
   });
 
   let opens = 0;
-  // SAFETY: The mock ignores request arguments and returns a valid fetch response.
-  globalThis.fetch = (async () => {
+  // The mock ignores request arguments and returns a valid fetch response.
+  globalThis.fetch = asTestFetch(async () => {
     opens += 1;
 
     return Response.json({ ok: true, url: `ws://localhost:${server.port}` });
-  }) as typeof fetch;
+  });
 
   const events: SlackMessageEvent[] = [];
   const statuses: boolean[] = [];
@@ -149,12 +150,13 @@ test("a handler that throws produces the error reply in the event thread", async
     },
   });
 
-  // SAFETY: The mock ignores request arguments and returns a valid fetch response.
-  globalThis.fetch = (async () =>
+  // The mock ignores request arguments and returns a valid fetch response.
+  globalThis.fetch = asTestFetch(async () =>
     Response.json({
       ok: true,
       url: `ws://localhost:${server.port}`,
-    })) as typeof fetch;
+    })
+  );
 
   const slack = {
     postMessage: async (channel: string, text: string, threadTs?: string) => {
@@ -229,12 +231,13 @@ test("an event Slack was not told about comes back and is accepted then", async 
     },
   });
 
-  // SAFETY: The mock ignores request arguments and returns a valid fetch response.
-  globalThis.fetch = (async () =>
+  // The mock ignores request arguments and returns a valid fetch response.
+  globalThis.fetch = asTestFetch(async () =>
     Response.json({
       ok: true,
       url: `ws://localhost:${server.port}`,
-    })) as typeof fetch;
+    })
+  );
 
   let calls = 0;
   let finishAccept: () => void = () => {};
@@ -391,12 +394,13 @@ function fakeSlack(onOpen: (connection: number) => void) {
     },
   });
 
-  // SAFETY: The mock ignores request arguments and returns a valid fetch response.
-  globalThis.fetch = (async () =>
+  // The mock ignores request arguments and returns a valid fetch response.
+  globalThis.fetch = asTestFetch(async () =>
     Response.json({
       ok: true,
       url: `ws://localhost:${server.port}`,
-    })) as typeof fetch;
+    })
+  );
 
   return {
     acks,

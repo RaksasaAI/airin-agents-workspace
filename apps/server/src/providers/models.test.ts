@@ -263,6 +263,11 @@ describe("resolveModel", () => {
 describe("modelSupportsVision", () => {
   test("catalog vision flags and explicit overrides control image support", () => {
     for (const model of AVAILABLE_MODELS) {
+      // ACP agents bring their own models; the static catalog lists none.
+      if (model.provider === "acp") {
+        continue;
+      }
+
       const expected =
         model.provider === "opencode_go" || model.provider === "deepseek"
           ? false

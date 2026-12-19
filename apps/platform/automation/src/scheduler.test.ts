@@ -21,7 +21,7 @@ function createMockClient(
   };
 
   // SAFETY: The scheduler calls only the methods supplied by this mock.
-  return mockClient as AirinClient;
+  return mockClient as never;
 }
 
 describe("AutomationWorkerScheduler", () => {
@@ -52,7 +52,8 @@ describe("AutomationWorkerScheduler", () => {
     const intervals: number[] = [];
     const originalSetInterval = globalThis.setInterval;
     const originalClearInterval = globalThis.clearInterval;
-    // SAFETY: The mock uses a numeric sentinel only as an opaque timer handle.
+    // SAFETY: The mock uses a numeric sentinel only as an opaque timer handle,
+    // which the scheduler stores and clears through the mocked clearInterval.
     globalThis.setInterval = ((
       callback: () => Promise<void>,
       interval: number
@@ -60,9 +61,8 @@ describe("AutomationWorkerScheduler", () => {
       callbacks.push(callback);
       intervals.push(interval);
 
-      // SAFETY: The scheduler stores and clears this opaque mocked timer handle.
-      return 1 as ReturnType<typeof setInterval>;
-    }) as typeof setInterval;
+      return 1;
+    }) as never;
     // SAFETY: The mock accepts and ignores the opaque timer handle.
     globalThis.clearInterval = (() => undefined) as typeof clearInterval;
 

@@ -57,8 +57,10 @@ lint: ## Lint as the CI lint job does (oxlint)
 format-check: ## Check formatting of the whole repository (biome); `bun run fix` fixes it
 	$(BUN) x biome format .
 
-typecheck: ## Type check apps/web (the step its build runs first)
+typecheck: ## Type check apps/web (the step its build runs first), then the non-UI code (root tsconfig.json)
 	cd apps/web && $(BUN) x tsc --noEmit -p tsconfig.json
+	# The root has no TypeScript of its own; reuse apps/web's compiler.
+	cd apps/web && $(BUN) x tsc --noEmit -p ../../tsconfig.json
 
 compose-check: ## Validate docker-compose.yaml (no secrets read)
 	docker compose -f docker-compose.yaml config --quiet --no-env-resolution

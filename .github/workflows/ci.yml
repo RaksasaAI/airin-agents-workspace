@@ -116,6 +116,12 @@ jobs:
       - name: Check
         run: bun run check:ci
 
+      # Server, CLI, channel workers and shared packages (root tsconfig.json).
+      # The root has no TypeScript of its own, so apps/web's compiler runs it.
+      - name: Type check non-UI code
+        working-directory: apps/web
+        run: bun x tsc --noEmit -p ../../tsconfig.json
+
       # The gate is critical; the audit job below reports high. Raise this to
       # high once the deferred major upgrades (docs/SECURITY-REVIEW.md) land.
       - name: Audit dependencies

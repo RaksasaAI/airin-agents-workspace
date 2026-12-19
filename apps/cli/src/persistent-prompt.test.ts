@@ -78,7 +78,9 @@ describe("PersistentPrompt", () => {
       const prompt = new PersistentPrompt({
         onCancel: () => {},
         onScrollHistory: () => {},
-        onSubmit: (result) => submitted.push(result),
+        onSubmit: (result) => {
+          submitted.push(result);
+        },
         renderer,
         terminalInput,
       });
@@ -125,7 +127,9 @@ describe("PersistentPrompt", () => {
 
     const prompt = new PersistentPrompt({
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer: new FakeRenderer(),
       terminalInput,
     });
@@ -168,7 +172,9 @@ describe("PersistentPrompt", () => {
 
     const prompt = new PersistentPrompt({
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer,
       terminalInput,
     });
@@ -236,7 +242,9 @@ describe("PersistentPrompt", () => {
 
     const prompt = new PersistentPrompt({
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer,
       terminalInput,
     });
@@ -322,7 +330,9 @@ describe("PersistentPrompt", () => {
     const prompt = new PersistentPrompt({
       getSuggestions: (input) => (input === "/model " ? [suggestion] : []),
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer: new FakeRenderer(),
       terminalInput,
     });
@@ -352,7 +362,9 @@ describe("PersistentPrompt", () => {
         },
       ],
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer: new FakeRenderer(),
       terminalInput,
     });
@@ -376,7 +388,9 @@ describe("PersistentPrompt", () => {
 
     const prompt = new PersistentPrompt({
       onCancel: () => {},
-      onSubmit: (result) => submitted.push(result),
+      onSubmit: (result) => {
+        submitted.push(result);
+      },
       renderer,
       terminalInput,
     });

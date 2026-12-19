@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { streamFromChunks } from "../test-helpers";
+import { asTestFetch, streamFromChunks } from "../test-helpers";
 import { createAnthropicProvider } from "./index";
 
 // Anthropic answers `pause_turn` when a server-side tool needs another round
@@ -35,11 +35,11 @@ describe("Anthropic pause_turn continuations", () => {
 
       const provider = createAnthropicProvider({
         apiKey: "sk-ant-test",
-        fetch: async () => {
+        fetch: asTestFetch(async () => {
           calls += 1;
 
           return stream ? pausedStream() : pausedPayload();
-        },
+        }),
         model: "claude-sonnet-5-5",
       });
 

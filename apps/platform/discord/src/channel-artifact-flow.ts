@@ -9,13 +9,13 @@ import {
 } from "@airin/core";
 import type { ChannelSessionStore } from "@airin/core/channel-session-store";
 import { DISCORD_ARTIFACT_ATTACHMENT_MAX_BYTES } from "@airin/core/discord-attachment";
-import type { TextBasedChannel } from "discord.js";
+import type { SendableChannels } from "discord.js";
 import { z } from "zod";
 import type { DiscordMessenger } from "./messenger";
 import { sendDiscordArtifactAttachment } from "./send-artifact-attachment";
 
 async function uploadArtifactBytes(input: {
-  channel: TextBasedChannel;
+  channel: SendableChannels;
   client: AirinClient;
   profileId: string;
   path: string;
@@ -52,7 +52,7 @@ async function uploadArtifactBytes(input: {
 }
 
 export async function uploadDiscordArtifactFromToolResult(input: {
-  channel: TextBasedChannel;
+  channel: SendableChannels;
   client: AirinClient;
   messenger: DiscordMessenger;
   profileId: string;
@@ -85,7 +85,7 @@ export async function uploadDiscordArtifactFromToolResult(input: {
 }
 
 export async function maybeSendRequestedDiscordArtifactAttachment(input: {
-  channel: TextBasedChannel;
+  channel: SendableChannels;
   client: AirinClient;
   conversationKey: string;
   profileId: string;
@@ -149,7 +149,7 @@ export async function maybeSendRequestedDiscordArtifactAttachment(input: {
 }
 
 export async function deliverDiscordTurnArtifactShares(input: {
-  channel: TextBasedChannel;
+  channel: SendableChannels;
   client: AirinClient;
   session: RemoteChatSession;
   conversationKey: string;
@@ -171,14 +171,16 @@ export async function deliverDiscordTurnArtifactShares(input: {
     conversationKey: input.conversationKey,
     publish: (path) =>
       input.client.publishProfileArtifactShare(input.profileId, path),
-    sendFooter: (footer) => input.messenger.send(footer),
+    sendFooter: async (footer) => {
+      await input.messenger.send(footer);
+    },
     session: input.session,
     sessionStore: input.sessionStore,
   });
 }
 
 async function tryUploadDiscordArtifact(input: {
-  channel: TextBasedChannel;
+  channel: SendableChannels;
   client: AirinClient;
   profileId: string;
   artifact: DeliverableChannelArtifact;

@@ -39,6 +39,13 @@ class FrameComponent implements Component {
   }
 }
 
+/** Main-screen TUI that lets the layout drop its diff state after a clear. */
+class LayoutTui extends TuiMainScreen {
+  forgetRenderedFrame(): void {
+    this.resetRenderState();
+  }
+}
+
 function getVisiblePinnedInputRows(
   inputRows: number,
   terminalRows: number
@@ -69,7 +76,7 @@ export class TerminalLayout {
   private inputLines: StyledLine[] = [plainLine("")];
   previousFrame: FrameModel | null = null;
   private readonly frameComponent = new FrameComponent();
-  private readonly tui = new TuiMainScreen(new ProcessTerminal());
+  private readonly tui = new LayoutTui(new ProcessTerminal());
   private hasPainted = false;
   private historyOffset = 0;
   private followOutput = true;
@@ -102,7 +109,7 @@ export class TerminalLayout {
   }
 
   async anchorFromCursor(): Promise<void> {
-    const row = await this.terminalInput?.requestCursorRow();
+    const row = (await this.terminalInput?.requestCursorRow()) ?? null;
 
     if (row !== null && row > 0) {
       this.anchorRow = row;
@@ -158,7 +165,7 @@ export class TerminalLayout {
     this.inputLines = [plainLine("")];
     this.previousFrame = null;
     this.frameComponent.setLines([]);
-    this.tui.resetRenderState();
+    this.tui.forgetRenderedFrame();
     this.hasPainted = false;
   }
 
@@ -175,7 +182,7 @@ export class TerminalLayout {
     this.anchorRow = 1;
     this.viewportTopRow = 1;
     this.previousFrame = null;
-    this.tui.resetRenderState();
+    this.tui.forgetRenderedFrame();
     this.hasPainted = false;
 
     if (this.enabled) {

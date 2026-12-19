@@ -148,7 +148,9 @@ describe("inbound message routing", () => {
   test("extracts text from protobuf-like messages that only expose text via JSON", () => {
     const payload = {
       extendedTextMessage: {
-        get text() {},
+        get text(): null {
+          return null;
+        },
         toJSON() {
           return { text: "hi from toJSON" };
         },

@@ -553,11 +553,13 @@ describe("organization quota", () => {
       orgId
     );
 
-    for (const body of [
+    const quotaBodies: Array<Record<string, number>> = [
       { monthlyLlmTokenLimit: 0 },
       { monthlyLlmTurnLimit: 0 },
       { monthlyLlmWarningPercent: 99 },
-    ]) {
+    ];
+
+    for (const body of quotaBodies) {
       expect((await patch(admin, body)).status).toBe(403);
     }
 

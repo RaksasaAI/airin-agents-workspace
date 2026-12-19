@@ -88,7 +88,18 @@ import {
 } from "../shared";
 import type { AppEnv, HonoApp } from "../types";
 
-function providerIdentity(provider: ProviderInstanceSummary) {
+/** What a caller who may not manage providers sees of one. */
+type ProviderIdentity = Pick<
+  ProviderInstanceSummary,
+  "createdAt" | "id" | "label" | "modelCount" | "type"
+>;
+
+/** A contract response whose providers may be redacted to their identity. */
+export type WithRedactedProviders<
+  T extends { providers: ProviderInstanceSummary[] },
+> = Omit<T, "providers"> & { providers: ProviderIdentity[] };
+
+function providerIdentity(provider: ProviderInstanceSummary): ProviderIdentity {
   return {
     createdAt: provider.createdAt,
     id: provider.id,
@@ -1957,7 +1968,7 @@ export function registerModelRoutes(
     // identifying fields, not the endpoint, key status or custom inventory.
     const { baseUrl: _baseUrl, customModels: _customModels, ...rest } = result;
 
-    return json<ModelsResponse>({
+    return json<WithRedactedProviders<ModelsResponse>>({
       ...rest,
       providers: result.providers.map(providerIdentity),
     });
@@ -1992,7 +2003,7 @@ export function registerModelRoutes(
       ? result.providers
       : result.providers.map(providerIdentity);
 
-    return json<ListProvidersResponse>({
+    return json<WithRedactedProviders<ListProvidersResponse>>({
       defaultProviderId: result.defaultProviderId,
       providers,
     });

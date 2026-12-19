@@ -84,7 +84,7 @@ export function createHarness(
 
   // SAFETY: The handler calls only these client methods, and the fake answers
   // each one the way the real client does.
-  const client = {
+  const client: AirinClient = {
     createChatSession: (sessionId: string) => makeSession(sessionId),
     createSession: async () => {
       await options.beforeCreateSession?.();
@@ -110,7 +110,7 @@ export function createHarness(
     }),
     listUserOrgs: async () => ({ orgs: createDefaultTestOrgs() }),
     setOrgId: () => {},
-  } as AirinClient;
+  } as never;
 
   const sessionStore = new ChannelSessionStore(
     join(

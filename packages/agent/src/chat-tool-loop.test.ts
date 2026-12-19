@@ -1243,8 +1243,14 @@ describe("agent chat tool loop", () => {
 
           if (call === 101) {
             expect(input.messages.at(-1)?.role).toBe("user");
-            expect(input.messages.at(-2)?.role).toBe("assistant");
-            expect(input.messages.at(-2)?.toolCalls?.length ?? 0).toBe(0);
+            const finalAssistant = input.messages.at(-2);
+
+            expect(finalAssistant?.role).toBe("assistant");
+            expect(
+              finalAssistant?.role === "assistant"
+                ? (finalAssistant.toolCalls?.length ?? 0)
+                : 0
+            ).toBe(0);
             expect(
               input.messages
                 .filter((message) => message.role === "tool")

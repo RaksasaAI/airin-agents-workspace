@@ -777,7 +777,7 @@ describe("data portability routes", () => {
     const archive = Buffer.from(await exportResponse.arrayBuffer());
     await writeFile(join(getUserConfigDir(), "config.ini"), "changed");
 
-    const send = (path: string, body: Buffer = archive) =>
+    const send = (path: string, body: Buffer<ArrayBuffer> = archive) =>
       app.fetch(
         new Request(`http://localhost:4310/v1/platform/data/import/${path}`, {
           body,
@@ -851,7 +851,7 @@ describe("data portability routes", () => {
       const send = (path: string) =>
         app.fetch(
           new Request(`http://localhost:4310/v1/platform/data/import/${path}`, {
-            body: encrypted,
+            body: new Uint8Array(encrypted),
             headers: session.headers({
               "Content-Type": "application/zip",
               "X-CSRF-Token": session.csrfToken,
@@ -898,7 +898,7 @@ describe("data portability routes", () => {
 
       const socket = await Bun.connect({
         hostname: "127.0.0.1",
-        port: server.port,
+        port: Number(server.url.port),
         socket: { data() {} },
       });
 
@@ -948,7 +948,7 @@ describe("data portability routes", () => {
 
       const socket = await Bun.connect({
         hostname: "127.0.0.1",
-        port: server.port,
+        port: Number(server.url.port),
         socket: { data() {} },
       });
 

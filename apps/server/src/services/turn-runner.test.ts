@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { AirinApiError, type StreamEvent } from "@airin/core";
+import { AirinApiError, buildErrorReport, type StreamEvent } from "@airin/core";
 import type { StoredSessionRecord } from "@airin/db";
 import { createOpenAICompatibleProvider } from "../providers/openai-compatible";
 import { asTestFetch, streamFromChunks } from "../providers/test-helpers";
@@ -86,8 +86,10 @@ function setup(
     loadRecord: async () => record(),
     prepare: async () => undefined,
     registry,
-    reportError: async (error) => {
+    reportError: async (error, options) => {
       reported.push(error);
+
+      return buildErrorReport(error, options);
     },
     scheduleSkillReview: () => hooks.push("skill_review"),
     scheduleTitle: () => hooks.push("title"),

@@ -15,6 +15,7 @@ import {
 import type {
   AgentQuestionnaire,
   ChatMessage,
+  SendMessageInput,
   UserOrgSummary,
 } from "@airin/core/contract";
 import type { Message } from "discord.js";
@@ -132,7 +133,7 @@ export function createMockClient(
   let activeOrgId: string | null = orgs[0]?.id ?? null;
 
   // SAFETY: This client mock implements the bridge calls exercised by its tests.
-  const client = {
+  const client: AirinClient = {
     createChatSession: () => {
       calls.createChatSession += 1;
 
@@ -224,7 +225,7 @@ export function createMockClient(
     setOrgId: (orgId: string | null) => {
       activeOrgId = orgId?.trim() || null;
     },
-  } as AirinClient;
+  } as never;
 
   assertBridgeClientMethods(client);
 
@@ -313,14 +314,14 @@ export function createDmMessage(options: {
   };
 
   // SAFETY: This fixture mocks only the message fields used by bridge tests.
-  const message = {
+  const message: Message = {
     attachments: buildMockAttachments(options.attachments),
     author: { bot: false, id: options.userId ?? "424242424242424242" },
     channel,
     client: { user: { id: "bot_id", username: "airinbot" } },
     content: options.content ?? "",
     stickers: { size: 0 },
-  } as Message;
+  } as never;
 
   return {
     get fileSendCalls() {
@@ -493,7 +494,7 @@ export function createGuildChatMessage(options: {
   };
 
   // SAFETY: This fixture mocks only the message fields used by bridge tests.
-  const message = {
+  const message: Message = {
     attachments: buildMockAttachments(options.attachments),
     author: { bot: false, id: userId },
     channel,
@@ -542,7 +543,7 @@ export function createGuildChatMessage(options: {
       return thread;
     },
     stickers: { size: 0 },
-  } as Message;
+  } as never;
 
   return {
     get channelFileSendCalls() {
@@ -620,7 +621,7 @@ export function createSlashInteraction(options: {
       };
 
   // SAFETY: The mock implements command fields read by chat-handler tests.
-  const interaction = {
+  const interaction: import("discord.js").ChatInputCommandInteraction = {
     channel,
     channelId: options.inThread ? threadId : channelId,
     commandName: options.commandName,
@@ -647,7 +648,7 @@ export function createSlashInteraction(options: {
       replies.push(content);
     },
     user: { id: userId },
-  } as import("discord.js").ChatInputCommandInteraction;
+  } as never;
 
   return { interaction, replies };
 }

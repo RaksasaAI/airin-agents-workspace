@@ -325,7 +325,7 @@ describe("agent chat provider retry", () => {
       name: "slow",
     };
 
-    const ended: Array<{ result: { error?: string }; toolCallId: string }> = [];
+    const ended: Array<{ result: unknown; toolCallId: string }> = [];
 
     const provider: ProviderClient = {
       generateChat() {
@@ -339,7 +339,11 @@ describe("agent chat provider retry", () => {
         callIndex += 1;
 
         if (callIndex === 1) {
-          handlers.onToolInputDelta({ tool: toolCall, toolCallId: "call_1" });
+          handlers.onToolInputDelta?.({
+            delta: JSON.stringify(toolCall.arguments),
+            tool: toolCall.name,
+            toolCallId: toolCall.id,
+          });
           throw Object.assign(new TypeError("socket hang up"), {
             code: "ECONNRESET",
           });

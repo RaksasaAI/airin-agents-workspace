@@ -3,8 +3,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ToolContext } from "@airin/core";
+import { z } from "zod";
 import { OrgVaultService } from "../services/org-vault-service";
 import { createOrgVaultTools } from "./org-vault-tools";
+
+/** The note fields vault_write returns that these tests read. */
+const vaultNoteSchema = z.object({
+  content: z.string(),
+  id: z.string(),
+  title: z.string(),
+});
 
 function context(orgId: string, orgRole?: ToolContext["orgRole"]): ToolContext {
   return { orgId, orgRole };
@@ -40,8 +48,11 @@ describe("org vault tools", () => {
       context(orgId, "member")
     );
 
-    expect(result.titles).toContain("Deploy SOP");
-    expect(result.query).toBe("deploy tuesday");
+    expect(result).toHaveProperty(
+      "titles",
+      expect.arrayContaining(["Deploy SOP"])
+    );
+    expect(result).toHaveProperty("query", "deploy tuesday");
   });
 
   test("vault_search with undefined orgRole throws (deny-by-default)", async () => {
@@ -82,7 +93,7 @@ describe("org vault tools", () => {
     const listTool = createOrgVaultTools(service)[1];
     const result = await listTool.run({}, context(orgId, "admin"));
 
-    expect(result.notes).toEqual([
+    expect(result).toHaveProperty("notes", [
       {
         id: created.id,
         noteType: "sop",
@@ -105,13 +116,15 @@ describe("org vault tools", () => {
     const orgId = "org_write";
     const writeTool = createOrgVaultTools(service)[2];
 
-    const created = await writeTool.run(
-      {
-        content: "Step one then step two.",
-        noteType: "sop",
-        title: "New SOP",
-      },
-      context(orgId, "member")
+    const created = vaultNoteSchema.parse(
+      await writeTool.run(
+        {
+          content: "Step one then step two.",
+          noteType: "sop",
+          title: "New SOP",
+        },
+        context(orgId, "member")
+      )
     );
 
     expect(created.title).toBe("New SOP");
@@ -129,13 +142,15 @@ describe("org vault tools", () => {
       title: "Mutable Note",
     });
 
-    const updated = await writeTool.run(
-      {
-        content: "v2",
-        noteId: created.id,
-        title: "Mutable Note",
-      },
-      context(orgId, "member")
+    const updated = vaultNoteSchema.parse(
+      await writeTool.run(
+        {
+          content: "v2",
+          noteId: created.id,
+          title: "Mutable Note",
+        },
+        context(orgId, "member")
+      )
     );
 
     expect(updated.id).toBe(created.id);

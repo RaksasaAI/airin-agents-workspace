@@ -345,11 +345,11 @@ export async function createWhatsAppSocket(
 
           // SAFETY: Baileys supplies its documented disconnect error shape here.
           const error = lastDisconnect?.error as
-            | {
+            | (DisconnectDiagnostic & {
                 output?: { statusCode?: number };
                 cause?: DisconnectDiagnosticValue;
                 data?: DisconnectDiagnosticValue;
-              }
+              })
             | undefined;
 
           const statusCode = error?.output?.statusCode;
@@ -588,7 +588,7 @@ export function summarizeMissingTextPayload(msg: {
     id?: string | null;
   };
   message?: proto.IMessage | null;
-  messageStubType?: number;
+  messageStubType?: number | null;
 }): string {
   const extracted = msg.message
     ? extractMessageContent(msg.message)

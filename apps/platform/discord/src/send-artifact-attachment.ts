@@ -4,7 +4,7 @@ import {
   formatDiscordUnsupportedAttachmentMessage,
   isDiscordAttachableArtifact,
 } from "@airin/core/discord-attachment";
-import { AttachmentBuilder, type TextBasedChannel } from "discord.js";
+import { AttachmentBuilder, type SendableChannels } from "discord.js";
 
 export interface SendArtifactAttachmentInput {
   bytes: Uint8Array;
@@ -18,7 +18,7 @@ export interface SendArtifactAttachmentResult {
 }
 
 export async function sendDiscordArtifactAttachment(
-  channel: TextBasedChannel,
+  channel: SendableChannels,
   input: SendArtifactAttachmentInput
 ): Promise<SendArtifactAttachmentResult> {
   if (input.bytes.byteLength > DISCORD_ARTIFACT_ATTACHMENT_MAX_BYTES) {

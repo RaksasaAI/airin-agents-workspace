@@ -3,7 +3,11 @@ import type { OrgRole } from "@airin/core";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
 import { setupTestConfigDir } from "../../test-config-dir";
 import { createMinimalHonoApp } from "../test-app-helpers";
-import { loginUserSession, seedOrgAdmin } from "../test-session-helpers";
+import {
+  type AppFetch,
+  loginUserSession,
+  seedOrgAdmin,
+} from "../test-session-helpers";
 
 setupTestConfigDir("airin-channel-legacy-claim-test-");
 
@@ -82,7 +86,7 @@ async function login(role: OrgRole, isPlatformAdmin = false) {
 }
 
 function claim(
-  app: { fetch: typeof fetch },
+  app: AppFetch,
   session: {
     headers: (extra?: Record<string, string>) => Record<string, string>;
     csrfToken: string;

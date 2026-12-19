@@ -102,14 +102,18 @@ export function extractOpenAITokenUsage<Value>(
   value: Value
 ): ChatCompletionResult["usage"] | undefined {
   const record = readRecord(value);
+
   // OpenAI counts cached tokens inside prompt_tokens, so this is a subset.
-  const details = readRecord(record.prompt_tokens_details);
+  // Raw JSON is snake_case; @openrouter/sdk decodes the same usage to camelCase.
+  const details = readRecord(
+    record.prompt_tokens_details ?? record.promptTokensDetails
+  );
 
   return buildTokenUsage({
-    cachedInputTokens: details.cached_tokens,
-    inputTokens: record.prompt_tokens,
-    outputTokens: record.completion_tokens,
-    totalTokens: record.total_tokens,
+    cachedInputTokens: details.cached_tokens ?? details.cachedTokens,
+    inputTokens: record.prompt_tokens ?? record.promptTokens,
+    outputTokens: record.completion_tokens ?? record.completionTokens,
+    totalTokens: record.total_tokens ?? record.totalTokens,
   });
 }
 

@@ -52,7 +52,10 @@ import {
   tagRateLimitRetried,
   withRateLimitRetry,
 } from "./rate-limit";
-import { openRouterModelSupportsThinking } from "./thinking";
+import {
+  openRouterDefaultReasoningEffort,
+  openRouterModelSupportsThinking,
+} from "./thinking";
 
 const OPENROUTER_REFERER = AIRIN_GITHUB_REPO;
 
@@ -278,7 +281,9 @@ function buildOpenRouterReasoningRequest(
       openRouterModelSupportsThinking(model, customModels)
     )
   ) {
-    return;
+    const effort = openRouterDefaultReasoningEffort(model, customModels);
+
+    return effort ? { reasoning: { effort } } : undefined;
   }
 
   const reasoning: ChatRequestReasoning = {
@@ -539,6 +544,7 @@ export function createOpenRouterProvider(
           ],
           model,
           stream: false,
+          ...buildOpenRouterReasoningRequest(model, undefined, customModels),
         };
 
         if (provider) {

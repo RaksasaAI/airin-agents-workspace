@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "hugeicons-react";
 import { Link } from "react-router-dom";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLandingCopy } from "./use-landing-copy";
@@ -17,7 +16,7 @@ function LandingHeader() {
             width={414}
           />
         </a>
-        {/* Section ids (#fitur, #use-cases, #onboarding, #harga, #daftar-tunggu) live on sibling landing-* sections. */}
+        {/* Section ids (#fitur, #use-cases, #onboarding, #harga) live on sibling landing-* sections. */}
         {/* oxlint-disable react-doctor/anchor-target-exists */}
         <nav aria-label={m.headerNavAria}>
           <a className="landing-nav-section" href="#fitur">
@@ -38,9 +37,6 @@ function LandingHeader() {
           <Link className="landing-login" to="/login">
             {m.headerLogin}
           </Link>
-          <a className="landing-button landing-nav-cta" href="#daftar-tunggu">
-            {m.headerWaitlist} <ArrowRight01Icon aria-hidden />
-          </a>
         </nav>
         {/* oxlint-enable react-doctor/anchor-target-exists */}
       </div>

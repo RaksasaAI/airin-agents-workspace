@@ -186,11 +186,6 @@
   opacity: 0.65;
   transform: none;
 }
-.landing-nav-cta {
-  min-height: 2.8rem;
-  padding: 0.7rem 1rem;
-  font-size: 0.8rem;
-}
 .landing-lang {
   display: inline-flex;
   align-items: center;

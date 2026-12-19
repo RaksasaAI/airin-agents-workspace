@@ -64,11 +64,7 @@ Belum ada halaman **Audit** di sidebar. Platform admin membaca audit lewat API (
 
 ## Waitlist landing
 
-1. Pengunjung mengisi form di `/` → `POST /v1/public/waitlist`.
-2. Platform admin membuka daftar waitlist (endpoint admin / halaman platform).
-3. Halaman summit terpisah bisa menulis audit event waitlist laundry.
-
-Tidak ada signup otomatis dari waitlist.
+Pendaftaran waitlist publik sudah ditutup: landing page `/` dan halaman summit tidak lagi punya form. Platform admin tetap bisa melihat entri yang masuk sebelumnya lewat `GET /v1/platform/waitlist` (tambahkan `?waitlist=laundry-innovation-summit` untuk daftar summit).
 
 ## Plugins rilis
 

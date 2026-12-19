@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { createInMemoryDatabaseAdapter } from "@airin/db";
+import {
+  createInMemoryDatabaseAdapter,
+  LAUNDRY_SUMMIT_WAITLIST,
+} from "@airin/db";
 import { AuthService } from "../../services/auth-service";
 import { OrgService } from "../../services/org-service";
 import { setupTestConfigDir } from "../../test-config-dir";
@@ -32,45 +35,20 @@ function createApp() {
   return { app: createHonoApp(options), databaseAdapter };
 }
 
-const summitPath = "/v1/public/waitlist/laundry-innovation-summit";
-
-const summitEntry = {
-  businessName: "North Laundry",
-  email: " Team@Example.com ",
-  name: "Ari",
-  whatsapp: "+62 812 3456 789",
-};
-
 describe("laundry innovation summit waitlist", () => {
-  test("stores one entry per email and answers a repeat the same way", async () => {
+  test("lists entries collected before signups closed", async () => {
     const { app, databaseAdapter } = createApp();
 
-    const signup = (body: typeof summitEntry) =>
-      app.request(summitPath, {
-        body: JSON.stringify(body),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-      });
-
-    const first = await signup(summitEntry);
-
-    const repeat = await signup({
-      ...summitEntry,
-      email: "team@example.com",
-      name: "Someone else",
-    });
-
-    expect(first.status).toBe(repeat.status);
-    expect(await first.json()).toEqual(await repeat.json());
-
-    // No audit row per submission: the table is the record.
-    const audit = await databaseAdapter.listAuditEvents({
-      action: "demo.waitlist.laundry_innovation_summit",
-      limit: 10,
-      offset: 0,
-    });
-
-    expect(audit).toHaveLength(0);
+    await databaseAdapter.createEventWaitlistEntry(
+      {
+        businessName: "North Laundry",
+        email: "team@example.com",
+        name: "Ari",
+        waitlist: LAUNDRY_SUMMIT_WAITLIST,
+        whatsapp: "+628123456789",
+      },
+      new Date().toISOString()
+    );
 
     const admin = await setupFreshInstallSession(app, databaseAdapter);
 

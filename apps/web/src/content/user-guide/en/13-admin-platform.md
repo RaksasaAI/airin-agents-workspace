@@ -64,11 +64,7 @@ There is no **Audit** page in the sidebar yet. Platform admins read audit events
 
 ## Landing waitlist
 
-1. Visitors fill in the form at `/` → `POST /v1/public/waitlist`.
-2. A platform admin opens the waitlist (admin endpoint / platform page).
-3. A separate summit page can write waitlist laundry audit events.
-
-There is no automatic signup from the waitlist.
+The public waitlist is closed: the landing page `/` and the summit page have no form. Platform admins still see entries collected before through `GET /v1/platform/waitlist` (add `?waitlist=laundry-innovation-summit` for the summit list).
 
 ## Released plugins
 

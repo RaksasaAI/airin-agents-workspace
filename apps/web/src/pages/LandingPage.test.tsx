@@ -41,7 +41,7 @@ test("guests can switch team members and see industry designs directly", async (
   const { container, root } = await mountLanding();
 
   try {
-    expect(container.querySelectorAll("main > section")).toHaveLength(11);
+    expect(container.querySelectorAll("main > section")).toHaveLength(10);
     expect(
       container.querySelectorAll("#ai-team .landing-roster-grid > li")
     ).toHaveLength(10);
@@ -49,7 +49,10 @@ test("guests can switch team members and see industry designs directly", async (
       container.querySelectorAll("#agent-groups .landing-group-message")
     ).toHaveLength(3);
     expect(container.querySelector('a[href="/login"]')).not.toBeNull();
-    expect(container.querySelector('a[href="#daftar-tunggu"]')).not.toBeNull();
+    // The waitlist is closed: no signup form and no link to one.
+    expect(container.querySelector('a[href="#daftar-tunggu"]')).toBeNull();
+    expect(container.querySelector("#daftar-tunggu")).toBeNull();
+    expect(container.querySelector("form")).toBeNull();
     expect(container.querySelector("#harga")).not.toBeNull();
     expect(
       container.querySelector(".landing-pricing-card h3")?.textContent
@@ -64,20 +67,6 @@ test("guests can switch team members and see industry designs directly", async (
       )
     ).toHaveLength(4);
     expect(container.textContent).toContain("WhatsApp");
-    expect(
-      Array.from(
-        container.querySelectorAll<HTMLInputElement>(
-          "#daftar-tunggu input[required]"
-        ),
-        (input) => input.name
-      )
-    ).toEqual([
-      "contactName",
-      "businessName",
-      "businessType",
-      "whatsapp",
-      "email",
-    ]);
     expect(
       container.querySelectorAll(".landing-app-rows .landing-marquee")
     ).toHaveLength(2);

@@ -23,7 +23,7 @@ Contents:
 15. [Files, artifacts and design](#files-artifacts-and-design)
 16. [Notifications](#notifications)
 17. [Platform administration](#platform-administration)
-18. [Public landing page and waitlist](#public-landing-page-and-waitlist)
+18. [Public landing page](#public-landing-page)
 19. [Clients](#clients)
 20. [Removed on purpose](#removed-on-purpose)
 
@@ -251,14 +251,13 @@ For platform admins (install-wide):
 | Health and metrics | `/health`, `/up`, `/readyz`; Prometheus `/metrics` when `AIRIN_METRICS=true` |
 | API docs | `/openapi.json` and Scalar at `/docs` |
 
-## Public landing page and waitlist
+## Public landing page
 
 | Feature | Notes |
 | --- | --- |
-| Landing page `/` | For visitors who are not signed in; Indonesian and English. Hero, agent roster, features, groups, comparison, pricing, industries (laundry, car wash, restaurant, retail) |
-| Waitlist form | Business name and type, contact name, email, WhatsApp number. `POST /v1/public/waitlist` |
-| Event waitlist | `/laundry-innovation-summit`, stored separately |
-| Admin list | `GET /v1/platform/waitlist`, 50 per page |
+| Landing page `/` | For visitors who are not signed in; Indonesian and English. Hero, agent roster, features, groups, comparison, pricing (WhatsApp contact), industries (laundry, car wash, restaurant, retail) |
+| Event page | `/laundry-innovation-summit`: summit plans and pricing |
+| Waitlist | Closed: there is no public signup form or endpoint. Platform admins still list earlier entries with `GET /v1/platform/waitlist`, 50 per page |
 
 Sign-up and payment from the landing page are out of scope. Code: `apps/web/src/pages/landing-*`, `routes/demo-waitlist.ts`.
 

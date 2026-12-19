@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, ArrowRight01Icon } from "hugeicons-react";
+import { ArrowDown01Icon } from "hugeicons-react";
 import type { Dispatch, SetStateAction } from "react";
 import { TeamWorkbench } from "./landing-workbench";
 import { useLandingCopy } from "./use-landing-copy";
@@ -37,10 +37,9 @@ function LandingHero({
         </h1>
         <p className="landing-hero-tagline">{m.heroTagline}</p>
         <p>{m.heroBody}</p>
+        {/* #use-cases and #ai-agent live on sibling landing-* sections. */}
+        {/* oxlint-disable react-doctor/anchor-target-exists */}
         <div className="landing-actions">
-          <a className="landing-button" href="#daftar-tunggu">
-            {m.navCta} <ArrowRight01Icon aria-hidden />
-          </a>
           <a className="landing-text-link" href="#use-cases">
             {m.heroSeeHow} <ArrowDown01Icon aria-hidden />
           </a>
@@ -65,6 +64,7 @@ function LandingHero({
         <ArrowDown01Icon aria-hidden />
         <span>{m.heroScroll}</span>
       </a>
+      {/* oxlint-enable react-doctor/anchor-target-exists */}
     </section>
   );
 }

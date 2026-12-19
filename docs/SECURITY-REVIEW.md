@@ -54,6 +54,15 @@ assigns bash or writes custom tools runs code as the server user. Installs
 where org admins are not the operator set `AIRIN_BASH_BACKEND=remote` or
 `AIRIN_TENANT_BASH=0`.
 
+## Follow-up (2026-12-19)
+
+| ID | Item | Change |
+|---|---|---|
+| F-04 | Org admins of the hosted install can be anyone, so host bash made every org admin equal to the operator | `AIRIN_TENANT_BASH=0` in the staging and production manifests (ahead of Vault, so a Vault key cannot turn it back on) and as the Compose default. Bash, org custom tools and org or profile skill code are refused; built-in and server-wide skills still run |
+| F-09 | The public waitlists had no CAPTCHA | The public signup is closed: `POST /v1/public/waitlist` and `/v1/public/waitlist/laundry-innovation-summit` are gone (401 like any unknown route), and the landing and summit pages have no form or waitlist button. Platform admins still list earlier entries |
+| F-13 | Every Kubernetes probe called `/health`, which answers without the database | Readiness calls `/readyz` (database check, 503 on failure); liveness calls `/healthz` |
+| Deps | `tar` 7.5.22 inside `pacote` | Checked again: the server calls only `pacote.manifest` and `pacote.tarball.stream` and parses the bytes with `tar` 8.1.8 in strict mode, so pacote's tar never runs. Still deferred (see below) |
+
 ## Dependencies
 
 Checked against OSV.dev on 2026-12-18.
@@ -94,8 +103,12 @@ Checked against OSV.dev on 2026-12-18.
   session is signed out. Without SMTP the change is refused (503).
 - Five wrong second-factor codes in 15 minutes lock that account's MFA for a
   minute (doubling up to an hour), whatever address they come from.
-- The summit waitlist keeps the first signup per email; admins list it with
-  `GET /v1/platform/waitlist?waitlist=laundry-innovation-summit`.
+- The public waitlists are closed. Platform admins list entries collected
+  before with `GET /v1/platform/waitlist` (add
+  `?waitlist=laundry-innovation-summit` for the summit list).
+- Hosted installs (Kubernetes manifests, Compose default) run with
+  `AIRIN_TENANT_BASH=0`: agents get no bash tool, org custom tools and org or
+  profile skill code are refused with a message that names the setting.
 - One address may hold 3 pending Meet pairings and 2 pending capture sockets.
 - Tests no longer write to `~/.airin`: `bunfig.toml` preloads
   `scripts/test-preload.ts`, which gives every run its own temporary
@@ -117,5 +130,4 @@ Checked against OSV.dev on 2026-12-18.
 
 | ID | Finding | Why deferred | Next step |
 |---|---|---|---|
-| L-04 (CAPTCHA) | The public waitlist has no CAPTCHA | Product decision; dedup and the auth rate limit are in place | Add one if bot signups appear |
 | Deps | `tar` 7.5.22 (22 high) inside `pacote`, `node-gyp`, `electron-builder`; `glob` 13.0.7 and `minimatch` 9/10 (moderate) inside `pacote` and Electron tooling; `katex` 0.16 (low) via mermaid 11 | No fixed release in the range the parents accept; forcing tar 8 breaks pacote's stream API, and name-only overrides would also hit the glob 7 / minimatch 3-5 copies. The server never calls pacote's tar extract: plugin packages are read with the tar 8 parser (`7555d859`) | Upgrade when `pacote` moves to tar 8 / glob 14, and `@streamdown/mermaid` to mermaid 13 |

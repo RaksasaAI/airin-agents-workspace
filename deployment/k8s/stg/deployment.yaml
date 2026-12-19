@@ -36,7 +36,7 @@ spec:
         vault.hashicorp.com/agent-inject-template-airin.env: |
           {{- with secret "${VAULT_SECRET_PATH}" -}}
           {{- range $k, $v := .Data.data }}
-          {{- if not (or (eq $k "NODE_ENV") (eq $k "AIRIN_HOST") (eq $k "AIRIN_PORT") (eq $k "AIRIN_CONFIG_DIR") (eq $k "DATABASE_URL") (eq $k "AIRIN_BACKUP_DIR") (eq $k "AIRIN_WEB_PUBLIC_URL") (eq $k "AIRIN_TRUST_PROXY")) }}
+          {{- if not (or (eq $k "NODE_ENV") (eq $k "AIRIN_HOST") (eq $k "AIRIN_PORT") (eq $k "AIRIN_CONFIG_DIR") (eq $k "DATABASE_URL") (eq $k "AIRIN_BACKUP_DIR") (eq $k "AIRIN_WEB_PUBLIC_URL") (eq $k "AIRIN_TRUST_PROXY") (eq $k "AIRIN_TENANT_BASH")) }}
           export {{ $k }}='{{ printf "%v" $v | replaceAll "'" "'\\''" }}'
           {{- end }}
           {{- end }}
@@ -78,6 +78,12 @@ spec:
               value: "${AIRIN_TRUST_PROXY}"
             # Releases ship through this repository's deploy workflow; the
             # in-app updater (Docker socket) does not exist in the cluster.
+            # Org admins here are customers, not the operator: bash, org custom
+            # tools and org/profile skill code would run as the server process
+            # and reach every org's data. Built-in and server-wide skills still
+            # run. Set before Vault so a Vault key cannot turn it back on.
+            - name: AIRIN_TENANT_BASH
+              value: "0"
             - name: AIRIN_DISABLE_UPDATE_CHECK
               value: "true"
             # Only used when the image has Chromium (INSTALL_CHROMIUM=true):

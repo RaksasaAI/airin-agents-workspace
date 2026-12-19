@@ -11,7 +11,6 @@ import { LandingFooter } from "./landing-section-footer";
 import { GroupsOnboardingSections } from "./landing-section-groups";
 import { PricingSection } from "./landing-section-pricing";
 import { RosterSection } from "./landing-section-roster";
-import { WaitlistSection } from "./landing-section-waitlist";
 import { useLandingCopy } from "./use-landing-copy";
 import "./landing-page.css";
 
@@ -75,7 +74,6 @@ export function LandingPage() {
         <ComparisonSection />
         <GroupsOnboardingSections />
         <PricingSection />
-        <WaitlistSection />
       </main>
       <LandingFooter />
     </div>

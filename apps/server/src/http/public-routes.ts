@@ -55,9 +55,6 @@ export function isPublicRouteRequest(
     // Microsoft posts Teams activities with its own service token; the worker's
     // SDK verifies it. Only this method and path skip Airin authentication.
     (method === "POST" &&
-      /^\/v1\/channels\/teams\/[^/]+\/messages$/.test(pathname)) ||
-    (method === "POST" &&
-      (pathname === "/v1/public/waitlist" ||
-        pathname === "/v1/public/waitlist/laundry-innovation-summit"))
+      /^\/v1\/channels\/teams\/[^/]+\/messages$/.test(pathname))
   );
 }

@@ -17,7 +17,7 @@ import {
 import type { RequestOptions } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { z } from "zod";
-import { fetchMcpRemote } from "./mcp-fetch";
+import { fetchMcpRemote, mcpFetchFor } from "./mcp-fetch";
 
 /** A server that does not answer `initialize` must not hold a connect open. */
 const CONNECT_TIMEOUT_MS = 30_000;
@@ -168,7 +168,12 @@ export class McpClientManager {
   ): Promise<CachedMcpTool[]> {
     await this.disconnectKey(key);
 
-    const transport = createTransport(server.transport, server.config, options);
+    const transport = createTransport(
+      server.transport,
+      server.config,
+      options,
+      mcpFetchFor(server.orgId)
+    );
 
     const client = new Client({
       name: "airin",
@@ -292,11 +297,18 @@ export class McpClientManager {
     return boundToolResult(await formatToolContentResult(result.content));
   }
 
+  /** `orgId` is the owner of the server under test, for its address rules. */
   async testConnection(
     transport: McpTransport,
-    config: McpServerConfig
+    config: McpServerConfig,
+    orgId: string | null = null
   ): Promise<CachedMcpTool[]> {
-    const mcpTransport = createTransport(transport, config);
+    const mcpTransport = createTransport(
+      transport,
+      config,
+      undefined,
+      mcpFetchFor(orgId)
+    );
 
     const client = new Client({
       name: "airin",
@@ -469,7 +481,8 @@ function connectionKey(
 function createTransport(
   transport: McpTransport,
   config: StoredMcpServerRecord["config"],
-  options?: ConnectOptions
+  options: ConnectOptions | undefined,
+  fetchFn: typeof fetchMcpRemote
 ): Transport {
   if (transport === "http") {
     const http = readHttpConfig(config);
@@ -481,10 +494,10 @@ function createTransport(
       options?.authProvider
         ? {
             authProvider: options.authProvider,
-            fetch: fetchMcpRemote,
+            fetch: fetchFn,
             requestInit,
           }
-        : { fetch: fetchMcpRemote, requestInit }
+        : { fetch: fetchFn, requestInit }
     );
   }
 

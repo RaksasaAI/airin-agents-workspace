@@ -25,6 +25,14 @@ describe("classifyRequest", () => {
     expect(classify(`${ORIGIN}/health`)).toBe("passthrough");
     expect(classify(`${ORIGIN}/openapi.json`)).toBe("passthrough");
     expect(classify(`${ORIGIN}/docs`)).toBe("passthrough");
+    expect(classify(`${ORIGIN}/readyz`)).toBe("passthrough");
+    expect(classify(`${ORIGIN}/metrics`)).toBe("passthrough");
+  });
+
+  test("never stores the artifact frame as the offline shell", () => {
+    expect(classify(`${ORIGIN}/artifact-frame?v=1`, { mode: "navigate" })).toBe(
+      "passthrough"
+    );
   });
 
   test("leaves every non-GET request alone", () => {

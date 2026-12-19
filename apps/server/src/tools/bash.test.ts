@@ -997,6 +997,24 @@ describe("bash tool Airin state guard", () => {
     }
   });
 
+  test("a messaging channel chat gets no host shell", async () => {
+    await setupConfigDir();
+
+    for (const channel of ["whatsapp", "telegram", "discord"] as const) {
+      await expect(
+        runBash(
+          { command: "touch ran.txt" },
+          { ...context, channel },
+          {
+            backend: "host",
+          }
+        )
+      ).rejects.toThrow(/remote sandbox/);
+    }
+
+    expect(await readdir(profileWorkspace)).not.toContain("ran.txt");
+  });
+
   test("still runs ordinary commands in the profile workspace", async () => {
     await setupConfigDir();
     await writeFile(path.join(profileWorkspace, "notes.md"), "hello notes\n");

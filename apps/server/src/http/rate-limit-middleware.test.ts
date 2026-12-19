@@ -103,6 +103,21 @@ describe("createRateLimitMiddleware", () => {
     }
   });
 
+  test("password checks of a signed-in user use the auth budget", async () => {
+    const app = buildApp({ authMax: 1, max: 50 });
+
+    const patchMe = () =>
+      app.fetch(
+        new Request("http://localhost:4310/v1/auth/me", { method: "PATCH" }),
+        envFor("10.0.0.1")
+      );
+
+    expect((await call(app, "/v1/auth/change-password")).status).toBe(200);
+    expect((await patchMe()).status).toBe(429);
+    // Reading the signed-in user stays on the general budget.
+    expect((await call(app, "/v1/auth/me")).status).toBe(200);
+  });
+
   test("addresses in one IPv6 /64 share a budget", async () => {
     const app = buildApp({ max: 1 });
 

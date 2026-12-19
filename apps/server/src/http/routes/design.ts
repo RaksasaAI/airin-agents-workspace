@@ -65,9 +65,9 @@ export function registerDesignRoutes(
     }),
     async (c) => {
       requireOrgMemberFromContext(c);
-      requireActiveOrgIdFromContext(c);
+      const orgId = requireActiveOrgIdFromContext(c);
 
-      return json(await design.status());
+      return json(await design.status(orgId));
     }
   );
 

@@ -117,6 +117,7 @@ describe("member-authored skill code", () => {
   afterEach(() => {
     delete process.env.AIRIN_CONFIG_DIR;
     delete process.env.AIRIN_BASH_BACKEND;
+    delete process.env.AIRIN_TENANT_BASH;
   });
 
   function memberSkillDir(): string {
@@ -419,7 +420,32 @@ describe("member-authored skill code", () => {
         noSignal()
       )
     ).toEqual({ stdout: "20.0 None\n" });
+    // A WhatsApp sender gets no host Python, as they get no host bash.
+    expect(
+      await tools[0].run(
+        { code: "print(1)" },
+        // SAFETY: This test controls the fixture shape at this boundary.
+        {
+          channel: "whatsapp",
+          signal: new AbortController().signal,
+        } as never
+      )
+    ).toHaveProperty("error");
   }, 20_000);
+
+  test("with tenant code off, approved member code is refused and does not run", async () => {
+    const service = await seedMemberSkill();
+    await approveMemberSkillCode(service);
+    process.env.AIRIN_TENANT_BASH = "0";
+
+    const tools = await service.loadToolsForProfile(ORG_ID, profileId);
+
+    expect(tools.map((tool) => tool.name)).toEqual([`${SKILL_NAME}_payload`]);
+    expect(await tools[0].run({}, noSignal())).toHaveProperty("error");
+    await expect(
+      readFile(join(memberSkillDir(), "executed.marker"), "utf8")
+    ).rejects.toThrow();
+  });
 
   describe("under the remote bash backend", () => {
     test("approved member code is refused and does not run on the host", async () => {

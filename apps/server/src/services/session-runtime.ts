@@ -1,6 +1,10 @@
 import type { AgentChatSession } from "@airin/agent";
 import type { AgentChannel, ChatMessage, OrgRole } from "@airin/core";
-import { AirinApiError, parseAgentChannel } from "@airin/core";
+import {
+  AirinApiError,
+  isMessagingChannel,
+  parseAgentChannel,
+} from "@airin/core";
 import type { StoredSessionRecord } from "@airin/db";
 import {
   type EphemeralSession,
@@ -326,10 +330,13 @@ export class SessionRuntime {
     kind: SessionKind,
     initialHistory?: ChatMessage[]
   ): Promise<AgentChatSession> {
-    const { isPlatformAdmin, orgRole } = await this.deps.accessFor(
-      orgId,
-      record.userId
-    );
+    const access = await this.deps.accessFor(orgId, record.userId);
+    // A messaging channel chat is owned by the local account (an admin of
+    // every org), but the person typing is an outside sender. Their tools get
+    // member rights, never the owner's admin ones.
+    const outsideSender = isMessagingChannel(channel);
+    const isPlatformAdmin = outsideSender ? false : access.isPlatformAdmin;
+    const orgRole: OrgRole | null = outsideSender ? "member" : access.orgRole;
 
     return this.deps.build(record, {
       channel,

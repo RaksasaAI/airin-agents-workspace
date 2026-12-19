@@ -7,9 +7,11 @@ import {
   AirinApiError,
   getSkillPythonEnvBin,
   getSkillPythonEnvDir,
+  isMessagingChannel,
   pathExists,
   SKILL_REQUIREMENTS_FILE,
 } from "@airin/core";
+import { MESSAGING_HOST_BASH_REFUSAL } from "../tools/bash-config";
 import { spawnJsonTool } from "./custom-tool-subprocess";
 import { resolvePythonBin } from "./python-tool-loader";
 
@@ -141,6 +143,11 @@ export function createPythonSkillRunner(
       type: "object",
     },
     async run(input, context) {
+      // The runner stands in for host bash, which messaging chats never get.
+      if (isMessagingChannel(context.channel)) {
+        return { error: MESSAGING_HOST_BASH_REFUSAL };
+      }
+
       // SAFETY: Checked as a string before use; anything else is refused.
       const code = (input as { code?: unknown } | null)?.code;
 

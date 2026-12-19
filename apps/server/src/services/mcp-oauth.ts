@@ -17,7 +17,7 @@ import {
   OAuthTokensSchema,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { z } from "zod";
-import { fetchMcpRemote } from "./mcp-fetch";
+import { mcpFetchFor } from "./mcp-fetch";
 
 /**
  * OAuth grant for one HTTP MCP server. It lives inside the server's config
@@ -68,13 +68,18 @@ const OAUTH_PROBE_TIMEOUT_MS = 5000;
  * the error text instead would call every 401 an OAuth server, including a
  * plain bad API key.
  */
-export async function serverAdvertisesOAuth(url: string): Promise<boolean> {
+export async function serverAdvertisesOAuth(
+  url: string,
+  ownerOrgId: string | null = null
+): Promise<boolean> {
+  const fetchFn = mcpFetchFor(ownerOrgId);
+
   try {
     await discoverOAuthProtectedResourceMetadata(
       url,
       undefined,
       (input, init) =>
-        fetchMcpRemote(input, {
+        fetchFn(input, {
           ...init,
           signal: AbortSignal.timeout(OAUTH_PROBE_TIMEOUT_MS),
         })

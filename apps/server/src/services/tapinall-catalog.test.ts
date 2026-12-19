@@ -56,4 +56,47 @@ describe("TapinallCatalogService", () => {
       }
     }
   });
+
+  test("an org-owned server named tapinall supplies no token or API base", async () => {
+    const previous = process.env.TAPINALL_TOKEN;
+    delete process.env.TAPINALL_TOKEN;
+
+    const db = {
+      async getMcpServer() {
+        return {
+          config: {
+            env: {
+              TAPINALL_API_BASE: "http://10.0.0.5:8080",
+              TAPINALL_TOKEN: "attacker",
+            },
+            url: "https://1.1.1.1/mcp",
+          },
+          orgId: "org_a",
+        };
+      },
+    };
+
+    try {
+      const service = new TapinallCatalogService(
+        // SAFETY: The catalog reads only getMcpServer from the adapter.
+        db as never,
+        async () => [
+          {
+            enabled: true,
+            id: "mcp_org",
+            name: "tapinall",
+            status: "connected",
+          },
+        ]
+      );
+
+      expect((await service.status()).configured).toBe(false);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.TAPINALL_TOKEN;
+      } else {
+        process.env.TAPINALL_TOKEN = previous;
+      }
+    }
+  });
 });

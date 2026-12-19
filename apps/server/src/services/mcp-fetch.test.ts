@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { McpClientManager } from "./mcp-client-manager";
-import { assertNotLinkLocal, fetchMcpRemote } from "./mcp-fetch";
+import {
+  assertNotLinkLocal,
+  fetchMcpRemote,
+  fetchPublicMcpRemote,
+  mcpFetchFor,
+} from "./mcp-fetch";
 
 describe("MCP remote fetch", () => {
   test("refuses link-local addresses, including the cloud metadata host", async () => {
@@ -121,5 +126,93 @@ describe("MCP remote fetch", () => {
     ).rejects.toThrow("link-local");
 
     await manager.disconnectAll();
+  });
+
+  test("an org-owned server's fetch never reaches loopback or private hosts", async () => {
+    let hits = 0;
+
+    const server = Bun.serve({
+      fetch: () => {
+        hits += 1;
+
+        return new Response("internal");
+      },
+      hostname: "127.0.0.1",
+      port: 0,
+    });
+
+    try {
+      for (const url of [
+        `http://127.0.0.1:${server.port}/mcp`,
+        `http://localhost:${server.port}/mcp`,
+        "http://10.0.0.5/mcp",
+        "http://[::ffff:7f00:1]/mcp",
+      ]) {
+        await expect(fetchPublicMcpRemote(url)).rejects.toThrow(
+          "public address"
+        );
+      }
+
+      await expect(
+        fetchPublicMcpRemote("file:///etc/passwd")
+      ).rejects.toBeInstanceOf(Error);
+      expect(hits).toBe(0);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("picks the public-only fetch for servers an org owns", () => {
+    expect(mcpFetchFor("org_1")).toBe(fetchPublicMcpRemote);
+    expect(mcpFetchFor(null)).toBe(fetchMcpRemote);
+    expect(mcpFetchFor(undefined)).toBe(fetchMcpRemote);
+  });
+
+  test("an org-owned server connected in the background still gets the public-only rules", async () => {
+    let hits = 0;
+
+    const internal = Bun.serve({
+      fetch: () => {
+        hits += 1;
+
+        return new Response("internal");
+      },
+      hostname: "127.0.0.1",
+      port: 0,
+    });
+
+    const manager = new McpClientManager();
+
+    try {
+      // Startup and the OAuth callback connect without an org caller; the
+      // server's owner decides the address rules.
+      await expect(
+        manager.connect({
+          cachedTools: [],
+          config: { url: `http://127.0.0.1:${internal.port}/mcp` },
+          createdAt: "",
+          enabled: true,
+          id: "org_server",
+          lastError: null,
+          name: "org_server",
+          orgId: "org_1",
+          status: "disconnected",
+          transport: "http",
+          updatedAt: "",
+        })
+      ).rejects.toThrow("public address");
+
+      await expect(
+        manager.testConnection(
+          "http",
+          { url: `http://127.0.0.1:${internal.port}/mcp` },
+          "org_1"
+        )
+      ).rejects.toThrow("public address");
+      expect(hits).toBe(0);
+    } finally {
+      await manager.disconnectAll();
+      internal.stop(true);
+    }
   });
 });

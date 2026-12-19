@@ -266,7 +266,7 @@ export async function run() {
 `,
     },
   ])(
-    "$handlerType tools do not run on the host under the remote bash backend",
+    "$handlerType tools do not run on the host under the remote backend or with tenant code off",
     async ({ file, handlerType, source }) => {
       const configDir = await mkdtemp(path.join(os.tmpdir(), "airin-config-"));
       process.env.AIRIN_CONFIG_DIR = configDir;
@@ -275,21 +275,29 @@ export async function run() {
       await mkdir(toolsDir, { recursive: true });
       await mkdir(wsDir, { recursive: true });
       await writeFile(path.join(toolsDir, file), source, "utf8");
-      process.env.AIRIN_BASH_BACKEND = "remote";
 
       try {
-        const tool = await getCustomToolHandler(handlerType)!.load(
-          makeRecord({ handlerConfig: { modulePath: file }, handlerType })
-        );
+        for (const [name, value] of [
+          ["AIRIN_BASH_BACKEND", "remote"],
+          ["AIRIN_TENANT_BASH", "0"],
+        ] as const) {
+          process.env[name] = value;
 
-        await expect(
-          tool!.run({}, { orgId: "org_test", workspaceRoot: wsDir })
-        ).rejects.toThrow();
-        expect(await Bun.file(path.join(wsDir, "ran.txt")).exists()).toBe(
-          false
-        );
+          const tool = await getCustomToolHandler(handlerType)!.load(
+            makeRecord({ handlerConfig: { modulePath: file }, handlerType })
+          );
+
+          await expect(
+            tool!.run({}, { orgId: "org_test", workspaceRoot: wsDir })
+          ).rejects.toThrow("AIRIN_");
+          expect(await Bun.file(path.join(wsDir, "ran.txt")).exists()).toBe(
+            false
+          );
+          delete process.env[name];
+        }
       } finally {
         delete process.env.AIRIN_BASH_BACKEND;
+        delete process.env.AIRIN_TENANT_BASH;
 
         if (originalConfigDir === undefined) {
           delete process.env.AIRIN_CONFIG_DIR;

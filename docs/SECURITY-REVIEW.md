@@ -33,6 +33,27 @@ finding has its own commit with a test that fails without the fix.
 | L-10 | The Composio callback query could swap the connected account | The id from the link wins; a different one gets 400 | `d6dd75a3` |
 | L-11 | Org admins could lift the platform's LLM quota | Quota fields need a platform admin | `435f28bd` |
 
+## Second review (2026-12-19)
+
+A code review of `main` after the per-org MCP change. Each fix has a test that
+fails without it.
+
+| ID | Finding | Fix |
+|---|---|---|
+| R2-H1 | A WhatsApp, Telegram, Discord, Slack or Teams sender ran with the local account's admin rights, so `write_file` could replace an org custom tool's code, which then ran as the server user | Messaging channel chats get member rights and no platform admin, whatever account owns them (`SessionRuntime`) |
+| R2-H2 | An org admin's MCP server reached loopback and private hosts through redirects, DNS rebinding or OAuth endpoints, and the error body came back in `lastError`. Startup and the OAuth callback connected org servers without the check | Every request for an org-owned server (MCP, redirects, OAuth discovery and token calls, tests) resolves the host, refuses non-public addresses and connects to the checked address. The owner org of the server decides, not the caller |
+| R2-M1 | With `AIRIN_SECRETS_KEY` set, the MCP secret store dropped the org filter, so an org admin listed every org's servers | The wrapper passes the org through |
+| R2-M2 | The Airin Library catalog and Design (Higgsfield) took the first matching MCP server of any org; an org admin's server named `tapinall` could point every org's catalog at its own host | The catalog uses install-wide servers only. Design uses the active org's own Higgsfield server, else an install-wide one. Org HTTP servers cannot carry `env` |
+| R2-M3 | A browser session opened a `cli` chat, whose bash skips the remote sandbox and `AIRIN_TENANT_BASH=0` | Only the local CLI (local token) may open a `cli` chat; others get 403 |
+| R2-M4 | `AIRIN_TENANT_BASH=0` stopped bash but not org custom tools or org skill code, which run as the server user too; messaging chats could use host bash and the skill Python runner | `AIRIN_TENANT_BASH=0` also refuses org custom tools and non-global skill code. Messaging chats get bash only in the remote sandbox, and no skill Python runner |
+| R2-L1 | Password change and email change (both check the current password) used the general rate limit | Both use the auth budget |
+| R2-L2 | The service worker could store `/artifact-frame` as the offline app shell | It passes `/artifact-frame`, `/readyz` and `/metrics` through, like the server's API paths |
+
+Still by design: with host bash (the default backend), an org admin who
+assigns bash or writes custom tools runs code as the server user. Installs
+where org admins are not the operator set `AIRIN_BASH_BACKEND=remote` or
+`AIRIN_TENANT_BASH=0`.
+
 ## Dependencies
 
 Checked against OSV.dev on 2026-12-18.
@@ -79,6 +100,18 @@ Checked against OSV.dev on 2026-12-18.
 - Tests no longer write to `~/.airin`: `bunfig.toml` preloads
   `scripts/test-preload.ts`, which gives every run its own temporary
   `AIRIN_CONFIG_DIR`.
+- Chats from WhatsApp, Telegram, Discord, Slack and Teams run with member
+  rights. Without the remote sandbox they get no shell commands and no skill
+  Python runner.
+- `POST /v1/sessions` with `channel: "cli"` is for the local CLI only (403
+  from a browser).
+- With `AIRIN_TENANT_BASH=0`, org custom tools and org or profile skill code
+  are refused as well; server-wide skills still run.
+- An org admin's MCP server must stay on public addresses for every request,
+  including redirects and sign-in. HTTP MCP servers of an org cannot set
+  `env`.
+- The Airin Library catalog reads only an install-wide `tapinall` server.
+  Design uses the org's own Higgsfield server first, then an install-wide one.
 
 ## Deferred
 

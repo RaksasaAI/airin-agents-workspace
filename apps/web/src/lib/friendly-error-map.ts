@@ -1,3 +1,5 @@
+import { MORE_SERVER_MESSAGES } from "@/lib/friendly-error-map-more";
+import { SETUP_SERVER_MESSAGES } from "@/lib/friendly-error-map-setup";
 import type { MessageKey } from "@/lib/i18n";
 
 /**
@@ -290,20 +292,26 @@ const CODES: Partial<Record<MessageKey, readonly string[]>> = {
 };
 
 function invert(
-  groups: Partial<Record<MessageKey, readonly string[]>>
+  ...catalogs: Partial<Record<MessageKey, readonly string[]>>[]
 ): ReadonlyMap<string, MessageKey> {
   const lookup = new Map<string, MessageKey>();
 
-  for (const [key, texts] of Object.entries(groups)) {
-    for (const text of texts ?? []) {
-      // SAFETY: Object.entries widens keys to string; every key was typed as MessageKey above.
-      lookup.set(text, key as MessageKey);
+  for (const groups of catalogs) {
+    for (const [key, texts] of Object.entries(groups)) {
+      for (const text of texts ?? []) {
+        // SAFETY: Object.entries widens keys to string; every key was typed as MessageKey above.
+        lookup.set(text, key as MessageKey);
+      }
     }
   }
 
   return lookup;
 }
 
-export const SERVER_MESSAGE_KEYS = invert(SERVER_MESSAGES);
+export const SERVER_MESSAGE_KEYS = invert(
+  SERVER_MESSAGES,
+  MORE_SERVER_MESSAGES,
+  SETUP_SERVER_MESSAGES
+);
 
 export const ERROR_CODE_KEYS = invert(CODES);

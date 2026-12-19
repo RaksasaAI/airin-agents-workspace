@@ -1,6 +1,11 @@
 import { AirinApiError, fallbackApiErrorMessage } from "@airin/core/api-error";
 import { z } from "zod";
 import { ERROR_CODE_KEYS, SERVER_MESSAGE_KEYS } from "@/lib/friendly-error-map";
+import {
+  MESSAGE_PATTERNS,
+  PROVIDER_FAILURE,
+  PROVIDER_RULES,
+} from "@/lib/friendly-error-patterns";
 import { type MessageKey, t } from "@/lib/i18n";
 
 /**
@@ -21,10 +26,33 @@ export function friendlyError<ErrorValue>(error: ErrorValue): string {
   const text = z.string().safeParse(error);
 
   if (text.success && text.data.trim()) {
-    return friendlyText(text.data, t("errors.generic"));
+    return (
+      knownMessage(text.data.trim()) ??
+      friendlyText(text.data, t("errors.generic"))
+    );
   }
 
   return t("errors.generic");
+}
+
+/**
+ * Friendly text for the raw error of a failed chat turn (an SSE `error` event
+ * or a failed send). Provider failures (rate limit, quota, API key, context
+ * length, model, timeouts, network) read as plain sentences; anything else
+ * unknown and code-like becomes `fallback`.
+ */
+export function friendlyTurnError(text: string, fallback: string): string {
+  const message = text.trim();
+
+  if (!message) {
+    return fallback;
+  }
+
+  return (
+    knownMessage(message) ??
+    providerMessage(message) ??
+    friendlyText(message, fallback)
+  );
 }
 
 /** Friendly text for an API error message, its HTTP status and optional code. */
@@ -45,10 +73,14 @@ function friendlyApiMessage(
     return statusFallback(status);
   }
 
-  const known = lookupMessage(text);
+  const known = knownMessage(text);
 
   if (known) {
-    return t(known);
+    return known;
+  }
+
+  if (PROVIDER_FAILURE.test(text)) {
+    return providerMessage(text) ?? statusFallback(status);
   }
 
   const field = validationField(text);
@@ -83,34 +115,54 @@ function friendlyLocalMessage(error: Error): string {
     return t("errors.streamClosed");
   }
 
-  const known = lookupMessage(message);
-
-  if (known) {
-    return t(known);
-  }
-
-  return friendlyText(message, t("errors.generic"));
+  return knownMessage(message) ?? friendlyText(message, t("errors.generic"));
 }
 
 /** Keeps a plain sentence, replaces anything that reads like code. */
 function friendlyText(text: string, fallback: string): string {
   const trimmed = text.trim();
 
-  if (!trimmed || isCodeLike(trimmed)) {
+  if (!trimmed) {
     return fallback;
+  }
+
+  if (isCodeLike(trimmed)) {
+    return providerMessage(trimmed) ?? fallback;
   }
 
   return trimmed;
 }
 
-function lookupMessage(text: string): MessageKey | undefined {
+/** Translated text for a known server message, code or message pattern. */
+function knownMessage(text: string): string | undefined {
   const normalized = text
     .trim()
     .replace(/\s+/g, " ")
     .replace(/\.+$/, "")
     .toLowerCase();
 
-  return SERVER_MESSAGE_KEYS.get(normalized) ?? ERROR_CODE_KEYS.get(text);
+  const key = SERVER_MESSAGE_KEYS.get(normalized) ?? ERROR_CODE_KEYS.get(text);
+
+  if (key) {
+    return t(key);
+  }
+
+  for (const [pattern, patternKey] of MESSAGE_PATTERNS) {
+    const match = pattern.exec(text.trim());
+
+    if (match) {
+      return t(patternKey, match.groups);
+    }
+  }
+
+  return undefined;
+}
+
+/** Plain sentence for an AI provider failure, when the text names one. */
+function providerMessage(text: string): string | undefined {
+  const rule = PROVIDER_RULES.find(([pattern]) => pattern.test(text));
+
+  return rule ? t(rule[1]) : undefined;
 }
 
 function statusFallback(status: number): string {

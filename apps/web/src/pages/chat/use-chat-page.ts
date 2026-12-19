@@ -88,6 +88,7 @@ import {
   reconnectActiveSessionStream,
   seedStreamingStateForActiveTurn,
 } from "@/lib/chat-stream-resume";
+import { turnErrorDetail } from "@/lib/chat-turn-error";
 import { client, formatError } from "@/lib/client";
 import { createClientId } from "@/lib/client-id";
 import { t } from "@/lib/i18n";
@@ -1565,7 +1566,9 @@ export function useChatPage() {
           return;
         }
 
-        const message = formatError(err);
+        // The failed bubble keeps the technical text for its Details row and
+        // shows a friendly, localized summary of it.
+        const message = turnErrorDetail(err);
 
         // A detached turn owns no part of the page any more, so the failure is
         // only recorded against its session and surfaces when it is reopened.

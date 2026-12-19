@@ -1,4 +1,5 @@
 import {
+  Fragment,
   type ReactNode,
   useCallback,
   useEffect,
@@ -6,7 +7,12 @@ import {
   useState,
 } from "react";
 import { LocaleContext } from "@/context/locale-context-shared";
-import { type MessageKey, translate } from "@/lib/i18n";
+import {
+  type MessageKey,
+  type MessageVars,
+  setCurrentLocale,
+  translate,
+} from "@/lib/i18n";
 import {
   type AppLocale,
   applyDocumentLocale,
@@ -16,6 +22,10 @@ import {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AppLocale>(getInitialLocale);
+
+  // `t()` outside components reads this. Set during render so the children
+  // below already see the new language.
+  setCurrentLocale(locale);
 
   useEffect(() => {
     applyDocumentLocale(locale);
@@ -27,8 +37,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (key: MessageKey, vars?: Record<string, string | number>) =>
-      translate(locale, key, vars),
+    (key: MessageKey, vars?: MessageVars) => translate(locale, key, vars),
     [locale]
   );
 
@@ -38,6 +47,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+    <LocaleContext.Provider value={value}>
+      {/* A new language remounts the app, so text from `t()` updates too.
+          Query data lives outside the tree and is kept. */}
+      <Fragment key={locale}>{children}</Fragment>
+    </LocaleContext.Provider>
   );
 }

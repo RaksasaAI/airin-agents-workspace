@@ -39,6 +39,10 @@ for (const [key, value] of Object.entries(globals)) {
   });
 }
 
+// Tests assert English text. The app defaults to Indonesian; a test that
+// checks Indonesian sets the locale itself.
+dom.localStorage.setItem("airin-locale", "en");
+
 afterAll(() => {
   dom.happyDOM.abort();
 

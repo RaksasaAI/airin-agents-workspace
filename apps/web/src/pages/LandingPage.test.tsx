@@ -179,7 +179,12 @@ test("language toggle switches landing copy between Indonesian and English", asy
     expect(container.querySelector(".landing")?.getAttribute("lang")).toBe(
       "en"
     );
-    expect(en?.getAttribute("aria-pressed")).toBe("true");
+    // A new language remounts the tree: read the button again.
+    expect(
+      [...container.querySelectorAll<HTMLButtonElement>("button")]
+        .find((button) => button.textContent?.trim() === "EN")
+        ?.getAttribute("aria-pressed")
+    ).toBe("true");
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
     expect(
       [...container.querySelectorAll("button")].some(

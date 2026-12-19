@@ -1,6 +1,7 @@
-import type { AppLocale } from "@/lib/locale";
+import { defineMessages } from "../../define";
 
-const messages = {
+/** App shell: sidebar, owner mode, settings basics (`mode.`, `owner.`, `settings.`). */
+export default defineMessages({
   en: {
     "mode.advanced": "Advanced",
     "mode.owner": "Simple",
@@ -134,22 +135,4 @@ const messages = {
     "settings.timezone": "Zona waktu",
     "settings.tokenUsage": "Pemakaian token di chat",
   },
-} as const satisfies Record<AppLocale, Record<string, string>>;
-
-export type MessageKey = keyof (typeof messages)["en"];
-
-export function translate(
-  locale: AppLocale,
-  key: MessageKey,
-  vars?: Record<string, string | number>
-): string {
-  let text: string = messages[locale][key] ?? messages.en[key] ?? key;
-
-  if (vars) {
-    for (const [name, value] of Object.entries(vars)) {
-      text = text.replaceAll(`{${name}}`, String(value));
-    }
-  }
-
-  return text;
-}
+});

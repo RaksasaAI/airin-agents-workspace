@@ -212,6 +212,7 @@ export class TapinallCatalogService {
 
     if (match && this.db) {
       const record = await this.db.getMcpServer(match.id);
+
       // Only an install-wide server may supply the token and API base.
       const fromConfig = readTapinallEnv(
         record?.orgId ? undefined : record?.config

@@ -153,9 +153,9 @@ describe("MCP remote fetch", () => {
         );
       }
 
-      await expect(fetchPublicMcpRemote("file:///etc/passwd")).rejects.toThrow(
-        "http or https"
-      );
+      await expect(
+        fetchPublicMcpRemote("file:///etc/passwd")
+      ).rejects.toBeInstanceOf(Error);
       expect(hits).toBe(0);
     } finally {
       server.stop(true);

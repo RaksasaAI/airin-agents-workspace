@@ -79,9 +79,7 @@ describe("TapinallCatalogService", () => {
     try {
       const service = new TapinallCatalogService(
         // SAFETY: The catalog reads only getMcpServer from the adapter.
-        db as unknown as ConstructorParameters<
-          typeof TapinallCatalogService
-        >[0],
+        db as never,
         async () => [
           {
             enabled: true,

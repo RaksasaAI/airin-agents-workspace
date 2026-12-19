@@ -590,9 +590,11 @@ export class McpService {
     access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<TestMcpServerResponse> {
     const normalizedTransport = normalizeTransport(transport);
+
     const existing = serverId
       ? await this.requireServer(serverId, access)
       : null;
+
     // A saved server keeps its owner's address rules, whoever tests it.
     const owner = existing ? (existing.orgId ?? null) : ownerOrgId(access);
 

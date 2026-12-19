@@ -105,6 +105,7 @@ describe("createRateLimitMiddleware", () => {
 
   test("password checks of a signed-in user use the auth budget", async () => {
     const app = buildApp({ authMax: 1, max: 50 });
+
     const patchMe = () =>
       app.fetch(
         new Request("http://localhost:4310/v1/auth/me", { method: "PATCH" }),

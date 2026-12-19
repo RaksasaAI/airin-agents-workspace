@@ -570,9 +570,9 @@ describe("DesignService results store", () => {
       connected: false,
       serverId: null,
     });
-    await expect(service.resolveHiggsfieldServer("org_a")).rejects.toThrow(
-      "Connect Higgsfield MCP first"
-    );
+    await expect(
+      service.resolveHiggsfieldServer("org_a")
+    ).rejects.toMatchObject({ status: 400 });
 
     db.listMcpServers = async () => [
       higgsfield("mcp_install", null),

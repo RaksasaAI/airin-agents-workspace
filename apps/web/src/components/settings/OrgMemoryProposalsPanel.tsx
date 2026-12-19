@@ -30,6 +30,7 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function shortenId(value: string): string {
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
@@ -91,7 +92,11 @@ function ProposalSources({
   );
 
   if (sourceDocumentIds.length === 0) {
-    return <p className="text-muted-foreground text-xs">No source document</p>;
+    return (
+      <p className="text-muted-foreground text-xs">
+        {t("admin.orgMemory.proposals.noSource")}
+      </p>
+    );
   }
 
   const knowledgeHref = proposal.profileId
@@ -101,7 +106,9 @@ function ProposalSources({
   return (
     <div className={variant === "detail" ? "space-y-1" : undefined}>
       {variant === "detail" ? (
-        <p className="text-black text-xs dark:text-white">Sources</p>
+        <p className="text-black text-xs dark:text-white">
+          {t("admin.orgMemory.proposals.sources")}
+        </p>
       ) : null}
       <ul className="space-y-0.5 text-xs">
         {sourceDocumentIds.map((documentId) => {
@@ -117,7 +124,7 @@ function ProposalSources({
             return (
               <li className="text-muted-foreground" key={documentId}>
                 {proposal.profileId
-                  ? "Removed document"
+                  ? t("admin.orgMemory.proposals.removedDocument")
                   : shortenId(documentId)}
               </li>
             );
@@ -198,7 +205,7 @@ function ProposalMetadata({
       <table className="w-full border-collapse text-xs">
         <tbody>
           {proposer ? (
-            <ProposalMetadataTableRow label="By">
+            <ProposalMetadataTableRow label={t("admin.orgMemory.proposals.by")}>
               <span className="min-w-0">
                 <span className="text-foreground">{proposer.name}</span>
                 {proposer.email ? (
@@ -210,13 +217,15 @@ function ProposalMetadata({
               </span>
             </ProposalMetadataTableRow>
           ) : null}
-          <ProposalMetadataTableRow label="When">
+          <ProposalMetadataTableRow label={t("admin.orgMemory.proposals.when")}>
             <time dateTime={proposal.createdAt} title={absoluteTime}>
               {relativeTime}
             </time>
           </ProposalMetadataTableRow>
           {profileLabel ? (
-            <ProposalMetadataTableRow label="Agent">
+            <ProposalMetadataTableRow
+              label={t("admin.orgMemory.proposals.agent")}
+            >
               {profileLabel}
             </ProposalMetadataTableRow>
           ) : null}
@@ -262,7 +271,9 @@ function ProposalReviewDialog({
         request: { pin: pinOnApprove },
       });
       toast(
-        pinOnApprove ? "Proposal approved and pinned." : "Proposal approved."
+        pinOnApprove
+          ? t("admin.orgMemory.proposals.approvedPinnedToast")
+          : t("admin.orgMemory.proposals.approvedToast")
       );
       handleOpenChange(false);
     } catch (err) {
@@ -273,7 +284,7 @@ function ProposalReviewDialog({
   async function handleReject() {
     try {
       await rejectMutation.mutateAsync(proposal.id);
-      toast("Proposal rejected.");
+      toast(t("admin.orgMemory.proposals.rejectedToast"));
       handleOpenChange(false);
     } catch (err) {
       toast(formatError(err));
@@ -284,19 +295,25 @@ function ProposalReviewDialog({
     <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="gap-4 overflow-hidden p-4 sm:max-w-md sm:p-6">
         <DialogHeader className="pr-8">
-          <DialogTitle>Approve for org memory?</DialogTitle>
+          <DialogTitle>
+            {t("admin.orgMemory.proposals.approveTitle")}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 space-y-4">
           <div className="min-w-0 space-y-1.5">
-            <p className="text-black text-xs dark:text-white">Content:</p>
+            <p className="text-black text-xs dark:text-white">
+              {t("admin.orgMemory.proposals.content")}
+            </p>
             <p className="min-w-0 max-w-full whitespace-pre-wrap break-all border-primary/40 border-l-2 bg-muted/50 px-3 py-2 font-mono text-foreground text-xs leading-relaxed">
               {proposal.bullet}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-black text-xs dark:text-white">Metadata:</p>
+            <p className="text-black text-xs dark:text-white">
+              {t("admin.orgMemory.proposals.metadata")}
+            </p>
             <ProposalMetadata
               profileLabel={profileLabel}
               proposal={proposal}
@@ -315,11 +332,11 @@ function ProposalReviewDialog({
 
           <div className="space-y-1.5">
             <p className="text-black text-xs dark:text-white">
-              Pin for all agents?
+              {t("admin.orgMemory.proposals.pinForAll")}
             </p>
             <div className="flex items-start gap-2">
               <Switch
-                aria-label="Yes / No"
+                aria-label={t("admin.orgMemory.proposals.yesNo")}
                 checked={pinOnApprove}
                 className="mt-0.5"
                 disabled={busy}
@@ -331,7 +348,7 @@ function ProposalReviewDialog({
                 className="pt-0.5 font-base text-foreground text-sm"
                 htmlFor={`pin-dialog-${proposal.id}`}
               >
-                Yes / No
+                {t("admin.orgMemory.proposals.yesNo")}
               </label>
             </div>
           </div>
@@ -346,7 +363,7 @@ function ProposalReviewDialog({
             variant="outline"
           >
             {rejectMutation.isPending ? <Spinner className="mr-2" /> : null}
-            Reject
+            {t("admin.orgMemory.proposals.reject")}
           </Button>
           <Button
             disabled={busy}
@@ -355,7 +372,7 @@ function ProposalReviewDialog({
             type="button"
           >
             {approveMutation.isPending ? <Spinner className="mr-2" /> : null}
-            Approve
+            {t("admin.orgMemory.proposals.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -386,7 +403,9 @@ function ProposalRow({
           </p>
           {warnings.length > 0 ? (
             <p className="break-all text-amber-600 text-xs dark:text-amber-400">
-              Warning: {warnings.join(" ")}
+              {t("admin.orgMemory.proposals.warning", {
+                text: warnings.join(" "),
+              })}
             </p>
           ) : null}
           <ProposalMetadata
@@ -403,7 +422,7 @@ function ProposalRow({
           type="button"
           variant="outline"
         >
-          Review
+          {t("admin.orgMemory.proposals.review")}
         </Button>
       </div>
 
@@ -429,7 +448,7 @@ export function OrgMemoryProposalsPanel({ orgId }: { orgId: string }) {
   if (isLoading) {
     return (
       <p className="px-4 py-2 text-muted-foreground text-xs">
-        Loading proposals…
+        {t("admin.orgMemory.proposals.loading")}
       </p>
     );
   }
@@ -445,7 +464,7 @@ export function OrgMemoryProposalsPanel({ orgId }: { orgId: string }) {
   if (proposals.length === 0) {
     return (
       <p className="px-4 py-2 text-muted-foreground text-xs">
-        No pending proposals.
+        {t("admin.orgMemory.proposals.empty")}
       </p>
     );
   }

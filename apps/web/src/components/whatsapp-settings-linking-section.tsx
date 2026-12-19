@@ -12,6 +12,7 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { type ReactNode, useState } from "react";
 import { SettingsRow } from "@/components/integration-settings.shared";
+import { type MessageKey, t } from "@/lib/i18n";
 
 function WhatsAppPairingCodeControls({
   copied,
@@ -48,7 +49,7 @@ function WhatsAppPairingCodeControls({
           ) : (
             <Copy01Icon aria-hidden className="size-3.5" />
           )}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("shell2.tgWa.copied") : t("shell2.tgWa.copy")}
         </Button>
         <Button
           disabled={regeneratePending || savePending}
@@ -62,7 +63,7 @@ function WhatsAppPairingCodeControls({
           ) : (
             <>
               <RefreshIcon aria-hidden="true" className="size-3.5" />
-              New code
+              {t("shell2.waLink.newCode")}
             </>
           )}
         </Button>
@@ -81,10 +82,10 @@ function WhatsAppPairingCodeControls({
       {regeneratePending ? (
         <>
           <Spinner className="size-3" />
-          Generating…
+          {t("shell2.waLink.generating")}
         </>
       ) : (
-        "Get pairing code"
+        t("shell2.waLink.getPairingCode")
       )}
     </Button>
   );
@@ -114,10 +115,10 @@ export function WhatsAppPairPhoneRow({
       <SettingsRow
         description={
           pairingCode
-            ? "The code works for 10 minutes and replaces the phone paired before."
-            : "Use this when the agent has its own number."
+            ? t("shell2.waLink.codeDescActive")
+            : t("shell2.waLink.codeDescIdle")
         }
-        label="Chat from your own WhatsApp"
+        label={t("shell2.waLink.chatFromOwn")}
       >
         <WhatsAppPairingCodeControls
           copied={copied}
@@ -130,18 +131,20 @@ export function WhatsAppPairPhoneRow({
       </SettingsRow>
       {pairingCode ? (
         <ol
-          aria-label="Steps to pair your WhatsApp"
+          aria-label={t("shell2.waLink.pairStepsLabel")}
           className="list-decimal space-y-1 px-4 pb-3 pl-8 text-muted-foreground text-xs"
         >
           <li>
-            Open <strong>WhatsApp</strong> on the phone you chat from
+            {t("shell2.tgWa.open")} <strong>WhatsApp</strong>{" "}
+            {t("shell2.waLink.onPhoneYouChatFrom")}
           </li>
           <li>
-            Send this code as a message to the{" "}
-            <strong>{"agent’s WhatsApp number"}</strong>
+            {t("shell2.waLink.sendCodeTo")}{" "}
+            <strong>{t("shell2.waLink.agentNumber")}</strong>
           </li>
           <li>
-            Wait for the reply <strong>Linked successfully</strong>
+            {t("shell2.waLink.waitForReply")}{" "}
+            <strong>Linked successfully</strong>
           </li>
         </ol>
       ) : null}
@@ -169,10 +172,10 @@ function WhatsAppReconnectRow({
       className={rowClassName}
       description={
         paired
-          ? "Disconnects this account until you scan the new QR code"
-          : "Try linking your account again with a QR code"
+          ? t("shell2.waLink.reconnectDescPaired")
+          : t("shell2.waLink.reconnectDescUnpaired")
       }
-      label="Reconnect"
+      label={t("shell2.waLink.reconnect")}
     >
       <Button
         disabled={reconnectPending || savePending || regeneratePending}
@@ -184,12 +187,12 @@ function WhatsAppReconnectRow({
         {reconnectPending ? (
           <>
             <Spinner className="size-3" />
-            Resetting…
+            {t("shell2.waLink.resetting")}
           </>
         ) : (
           <>
             <QrCodeScanIcon aria-hidden="true" className="size-3.5" />
-            Scan a new QR code
+            {t("shell2.waLink.scanNewQr")}
           </>
         )}
       </Button>
@@ -224,13 +227,13 @@ export function WhatsAppSettingsLinkingSection({
     <div className="divide-y divide-border border-border border-t">
       {confirmRelink ? (
         <ConfirmDialog
-          confirmLabel="Relink WhatsApp"
-          description="This will disconnect the current account. Your agent cannot receive WhatsApp messages until you link it again."
+          confirmLabel={t("shell2.waLink.relink")}
+          description={t("shell2.waLink.relinkBody")}
           onClose={() => setConfirmRelink(false)}
           onConfirm={async () => {
             onReconnect();
           }}
-          title="Relink WhatsApp?"
+          title={t("shell2.waLink.relinkTitle")}
         />
       ) : null}
       <WhatsAppReconnectRow
@@ -256,15 +259,15 @@ type WhatsAppLinkView =
 
 const LINK_BADGES: Record<
   WhatsAppLinkView,
-  { label: string; tone: "danger" | "neutral" | "waiting" }
+  { label: MessageKey; tone: "danger" | "neutral" | "waiting" }
 > = {
-  error: { label: "Not linked", tone: "danger" },
-  idle: { label: "Not linked", tone: "neutral" },
-  linking: { label: "Linking", tone: "waiting" },
-  preparing: { label: "Getting QR code", tone: "neutral" },
-  qr: { label: "Waiting for scan", tone: "waiting" },
-  setup: { label: "Not set up", tone: "neutral" },
-  start: { label: "Offline", tone: "neutral" },
+  error: { label: "shell2.waLink.badgeNotLinked", tone: "danger" },
+  idle: { label: "shell2.waLink.badgeNotLinked", tone: "neutral" },
+  linking: { label: "shell2.waLink.badgeLinking", tone: "waiting" },
+  preparing: { label: "shell2.waLink.badgeGettingQr", tone: "neutral" },
+  qr: { label: "shell2.waLink.badgeWaiting", tone: "waiting" },
+  setup: { label: "shell2.waLink.badgeNotSetUp", tone: "neutral" },
+  start: { label: "shell2.tgWa.offline", tone: "neutral" },
 };
 
 function resolveWhatsAppLinkView({
@@ -346,7 +349,7 @@ function WhatsAppLinkBody({
   if (view === "setup") {
     return (
       <p className="px-4 py-5 text-muted-foreground text-sm">
-        Connect WhatsApp to let people message this agent.
+        {t("shell2.waLink.connectIntro")}
       </p>
     );
   }
@@ -359,19 +362,20 @@ function WhatsAppLinkBody({
         </span>
         <div className="min-w-0 space-y-2">
           <h2 className="font-semibold text-base">
-            Could not link this number
+            {t("shell2.waLink.couldNotLink")}
           </h2>
           {linkOwner ? (
             <p className="text-pretty text-muted-foreground text-sm">
               <strong className="text-foreground">{linkOwner.agentName}</strong>{" "}
-              in{" "}
+              {t("shell2.waLink.ownerIn")}{" "}
               <strong className="text-foreground">{linkOwner.orgName}</strong>{" "}
-              already uses this number. Scan with a different number, or unlink
-              it from {linkOwner.agentName} first.
+              {t("shell2.waLink.ownerAfter", {
+                agentName: linkOwner.agentName,
+              })}
             </p>
           ) : (
             <p className="text-pretty text-muted-foreground text-sm">
-              {linkError} Scan again with a different WhatsApp number.
+              {linkError} {t("shell2.waLink.scanAgainOther")}
             </p>
           )}
           <Button
@@ -381,7 +385,7 @@ function WhatsAppLinkBody({
             type="button"
           >
             {reconnectIcon}
-            Scan with another number
+            {t("shell2.waLink.scanOther")}
           </Button>
         </div>
       </div>
@@ -392,26 +396,36 @@ function WhatsAppLinkBody({
     return (
       <div className="flex flex-wrap items-center gap-6 px-4 py-5">
         <div className="rounded-xl border border-border bg-white p-3">
-          <QRCodeSVG size={180} title="WhatsApp QR code" value={qrCode!} />
+          <QRCodeSVG
+            size={180}
+            title={t("shell2.waLink.qrTitle")}
+            value={qrCode!}
+          />
         </div>
         <div className="min-w-56 flex-1 basis-56 space-y-3">
-          <h2 className="font-semibold text-base">Scan with your phone</h2>
+          <h2 className="font-semibold text-base">
+            {t("shell2.waLink.scanWithPhone")}
+          </h2>
           <ol
-            aria-label="Steps to connect WhatsApp"
+            aria-label={t("shell2.waLink.stepsLabel")}
             className="list-decimal space-y-1.5 pl-5 text-muted-foreground text-sm"
           >
             <li>
-              Open <strong className="text-foreground">WhatsApp</strong>
+              {t("shell2.tgWa.open")}{" "}
+              <strong className="text-foreground">WhatsApp</strong>
             </li>
             <li>
-              Go to{" "}
+              {t("shell2.waLink.goTo")}{" "}
               <strong className="text-foreground">
-                Settings › Linked devices
+                {t("shell2.waLink.linkedDevicesPath")}
               </strong>
             </li>
             <li>
-              Tap <strong className="text-foreground">Link a device</strong> and
-              scan this code
+              {t("shell2.waLink.tap")}{" "}
+              <strong className="text-foreground">
+                {t("shell2.waLink.linkADevice")}
+              </strong>{" "}
+              {t("shell2.waLink.scanAndCode")}
             </li>
           </ol>
         </div>
@@ -422,7 +436,9 @@ function WhatsAppLinkBody({
   if (view === "idle") {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
-        <p className="text-muted-foreground text-sm">No QR code yet.</p>
+        <p className="text-muted-foreground text-sm">
+          {t("shell2.waLink.noQrYet")}
+        </p>
         <Button
           disabled={reconnectPending || savePending}
           onClick={onReconnect}
@@ -430,7 +446,7 @@ function WhatsAppLinkBody({
           variant="outline"
         >
           {reconnectIcon}
-          Get a QR code
+          {t("shell2.waLink.getQr")}
         </Button>
       </div>
     );
@@ -439,7 +455,9 @@ function WhatsAppLinkBody({
   return (
     <div className="flex items-center gap-3 px-4 py-5 text-muted-foreground text-sm">
       <Spinner className="size-4" />
-      {view === "linking" ? "Linking your account…" : "Getting a QR code…"}
+      {view === "linking"
+        ? t("shell2.waLink.linkingAccount")
+        : t("shell2.waLink.gettingQr")}
     </div>
   );
 }
@@ -486,11 +504,13 @@ export function WhatsAppLinkStatusCard({
 
   return (
     <section
-      aria-label="WhatsApp link status"
+      aria-label={t("shell2.waLink.linkStatusLabel")}
       className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-center justify-between gap-3 bg-muted/40 px-4 py-3">
-        <span className="font-medium text-sm">Link status</span>
+        <span className="font-medium text-sm">
+          {t("shell2.waLink.linkStatus")}
+        </span>
         <span
           className={cn(
             "rounded-full px-2.5 py-0.5 font-medium text-xs",
@@ -500,7 +520,7 @@ export function WhatsAppLinkStatusCard({
             badge.tone === "neutral" && "bg-muted text-muted-foreground"
           )}
         >
-          {badge.label}
+          {t(badge.label)}
         </span>
       </div>
       <WhatsAppLinkBody

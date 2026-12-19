@@ -1,6 +1,7 @@
 import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon } from "hugeicons-react";
 import type { RefObject } from "react";
+import { t } from "@/lib/i18n";
 import {
   findHeadingElement,
   MARKDOWN_TOC_MIN_HEADINGS,
@@ -31,9 +32,9 @@ export function ArtifactMarkdownToc({
           aria-hidden
           className="size-3.5 -rotate-90 transition-transform group-open:rotate-0"
         />
-        Contents
+        {t("chat.artifactToc.contents")}
       </summary>
-      <nav aria-label="Table of contents" className="mt-2">
+      <nav aria-label={t("chat.artifactToc.label")} className="mt-2">
         <ul className="space-y-0.5">
           {headings.map((heading) => (
             <li

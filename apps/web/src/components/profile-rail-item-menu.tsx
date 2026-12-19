@@ -10,6 +10,7 @@ import {
 } from "hugeicons-react";
 import type { NavigateFunction } from "react-router-dom";
 import type { ProfileRailItemData } from "@/components/profile-rail-item";
+import { t } from "@/lib/i18n";
 import { profilePath } from "@/lib/navigation";
 
 export function ProfileRailItemMenu({
@@ -39,24 +40,26 @@ export function ProfileRailItemMenu({
         onClick={() => togglePin({ itemId: item.id, pinned: !pinned })}
       >
         {pinned ? <PinOffIcon /> : <PinIcon />}
-        {pinned ? "Unpin" : "Pin to top"}
+        {pinned
+          ? t("shell2.profileRailMenu.unpin")
+          : t("shell2.profileRailMenu.pinToTop")}
       </DropdownMenuItem>
       {item.kind === "group" ? (
         <>
           <DropdownMenuItem onClick={() => openGroup(item.id)}>
             <PlusSignSquareIcon />
-            New chat
+            {t("owner.newChat")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setEditingGroup(item.group)}>
             <PencilEdit02Icon />
-            Edit group
+            {t("shell2.profileRailMenu.editGroup")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setDeletingGroup(item.group)}
             variant="destructive"
           >
             <Delete02Icon />
-            Delete group
+            {t("shell2.profileRailMenu.deleteGroup")}
           </DropdownMenuItem>
         </>
       ) : canEditAgent(item.profile) ? (
@@ -67,7 +70,7 @@ export function ProfileRailItemMenu({
           }}
         >
           <PencilEdit02Icon />
-          Edit agent
+          {t("shell2.profileRailMenu.editAgent")}
         </DropdownMenuItem>
       ) : null}
     </>

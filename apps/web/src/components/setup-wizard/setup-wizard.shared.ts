@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/lib/i18n";
+
 export interface SetupAccountDraft {
   email: string;
   name: string;
@@ -6,10 +8,26 @@ export interface SetupAccountDraft {
 }
 
 export const SETUP_STEPS = [
-  { id: 1, label: "Account", required: true },
-  { id: 2, label: "Organization", required: true },
-  { id: 3, label: "Provider", required: true },
-  { id: 4, label: "About You", required: false },
+  {
+    id: 1,
+    label: "admin.setup.step.account" satisfies MessageKey,
+    required: true,
+  },
+  {
+    id: 2,
+    label: "admin.setup.step.organization" satisfies MessageKey,
+    required: true,
+  },
+  {
+    id: 3,
+    label: "admin.setup.step.provider" satisfies MessageKey,
+    required: true,
+  },
+  {
+    id: 4,
+    label: "admin.setup.step.aboutYou" satisfies MessageKey,
+    required: false,
+  },
 ] as const;
 
 export type SetupStepId = (typeof SETUP_STEPS)[number]["id"];

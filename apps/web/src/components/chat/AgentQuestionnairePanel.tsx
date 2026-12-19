@@ -12,6 +12,7 @@ import {
 } from "@/components/chat/agent-questionnaire.shared";
 import { AgentQuestionnaireNav } from "@/components/chat/agent-questionnaire-nav";
 import { AgentQuestionnaireQuestion } from "@/components/chat/agent-questionnaire-question";
+import { t } from "@/lib/i18n";
 
 interface AgentQuestionnairePanelProps {
   disabled?: boolean;
@@ -244,7 +245,7 @@ export function AgentQuestionnairePanel({
   return (
     <div className="w-full max-w-xl">
       <section
-        aria-label="Agent questions"
+        aria-label={t("chat.questionnaire.ariaLabel")}
         className="rounded-2xl border border-border bg-background"
       >
         <AgentQuestionnaireNav
@@ -274,7 +275,7 @@ export function AgentQuestionnairePanel({
               onClick={handleSkip}
               type="button"
             >
-              Skip
+              {t("chat.questionnaire.skip")}
             </button>
             <div className="flex items-center gap-2">
               {canGoPrevious ? (
@@ -286,7 +287,7 @@ export function AgentQuestionnairePanel({
                   type="button"
                   variant="outline"
                 >
-                  Back
+                  {t("chat.questionnaire.back")}
                 </Button>
               ) : null}
               <Button
@@ -294,7 +295,9 @@ export function AgentQuestionnairePanel({
                 onClick={handleContinue}
                 type="button"
               >
-                {canGoNext ? "Continue" : "Submit"}
+                {canGoNext
+                  ? t("chat.questionnaire.continue")
+                  : t("chat.questionnaire.submit")}
               </Button>
             </div>
           </div>
@@ -311,10 +314,10 @@ export function AgentQuestionnaireAnswers({
 }) {
   return (
     <section
-      aria-label="Agent questions"
+      aria-label={t("chat.questionnaire.ariaLabel")}
       className="w-full max-w-2xl rounded-xl border border-border bg-background px-3 py-3"
     >
-      <p className="font-medium text-sm">Questions · Confirmed</p>
+      <p className="font-medium text-sm">{t("chat.questionnaire.confirmed")}</p>
       <div className="mt-3 space-y-3">
         {answers.map((entry, index) => (
           <div key={entry.questionId}>
@@ -322,7 +325,7 @@ export function AgentQuestionnaireAnswers({
               {index + 1}. {entry.prompt}
             </p>
             <p className="mt-1 whitespace-pre-wrap text-muted-foreground text-sm">
-              {entry.answer || "Skipped"}
+              {entry.answer || t("chat.questionnaire.skipped")}
             </p>
           </div>
         ))}

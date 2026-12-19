@@ -1,16 +1,17 @@
 import { cn } from "@airin/ui/utils";
 import { ComputerIcon, Moon02Icon, Sun01Icon } from "hugeicons-react";
 import { useTheme } from "@/context/use-theme";
+import { type MessageKey, t } from "@/lib/i18n";
 import type { Theme } from "@/lib/theme";
 
 const THEME_OPTIONS: {
   icon: typeof Sun01Icon;
   id: Theme;
-  label: string;
+  label: MessageKey;
 }[] = [
-  { icon: ComputerIcon, id: "system", label: "System" },
-  { icon: Sun01Icon, id: "light", label: "Light" },
-  { icon: Moon02Icon, id: "dark", label: "Dark" },
+  { icon: ComputerIcon, id: "system", label: "shell2.theme.system" },
+  { icon: Sun01Icon, id: "light", label: "shell2.theme.light" },
+  { icon: Moon02Icon, id: "dark", label: "shell2.theme.dark" },
 ];
 
 export function ThemeToggle() {
@@ -36,7 +37,7 @@ export function ThemeToggle() {
             type="button"
           >
             <Icon aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-            {option.label}
+            {t(option.label)}
           </button>
         );
       })}

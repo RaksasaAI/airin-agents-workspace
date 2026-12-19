@@ -1,4 +1,5 @@
 import { MAX_IMAGE_BYTES } from "@airin/core/message-content";
+import { t } from "@/lib/i18n";
 import { readFileAsDataUrl } from "@/lib/read-file-as-data-url";
 
 export const COMPRESS_IMAGE_OVER_BYTES = 1024 * 1024;
@@ -74,7 +75,7 @@ async function loadImageBitmap(file: File): Promise<ImageBitmap> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const element = new Image();
     element.onload = () => resolve(element);
-    element.onerror = () => reject(new Error("Failed to load image."));
+    element.onerror = () => reject(new Error(t("data.image.loadFailed")));
     element.src = dataUrl;
   });
 
@@ -192,8 +193,8 @@ export async function prepareChatUploadFiles(files: File[]): Promise<File[]> {
       if (compressed.size > MAX_IMAGE_BYTES) {
         throw new Error(
           file.type === "image/gif"
-            ? "GIF images must be at most 5 MB."
-            : `Could not compress "${file.name}" below 5 MB. Try a smaller image.`
+            ? t("data.image.gifTooLarge")
+            : t("data.image.compressFailed", { name: file.name })
         );
       }
 

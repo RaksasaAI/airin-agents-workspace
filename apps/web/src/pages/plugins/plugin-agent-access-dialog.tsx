@@ -20,6 +20,7 @@ import {
   useSavePluginAgentAccess,
 } from "@/hooks/use-plugins";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function PluginAgentAccessDialog({
   plugin,
@@ -78,10 +79,9 @@ export function PluginAgentAccessDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Choose agents that can use this plugin</DialogTitle>
+          <DialogTitle>{t("studio.plugins.chooseAgentsTitle")}</DialogTitle>
           <DialogDescription>
-            {plugin.name} — selected agents receive all of this plugin’s tools
-            and skills.
+            {t("studio.plugins.chooseAgentsDesc", { name: plugin.name })}
           </DialogDescription>
         </DialogHeader>
         {access.isPending ? (
@@ -100,7 +100,7 @@ export function PluginAgentAccessDialog({
               size="sm"
               variant="outline"
             >
-              Retry
+              {t("studio.plugins.retry")}
             </Button>
           </div>
         ) : null}
@@ -116,18 +116,17 @@ export function PluginAgentAccessDialog({
             />
           ) : (
             <p className="text-muted-foreground text-sm">
-              This plugin has nothing for agents to use.
+              {t("studio.plugins.nothingForAgents")}
             </p>
           ))}
         {save.error ? (
           <p className="text-destructive text-sm" role="alert">
-            {formatError(save.error)} Some changes may have been saved. Review
-            the selection and retry.
+            {formatError(save.error)} {t("studio.plugins.partialSaveError")}
           </p>
         ) : null}
         <DialogFooter>
           <Button disabled={busy} onClick={onClose} variant="outline">
-            Cancel
+            {t("studio.plugins.cancel")}
           </Button>
           <Button
             disabled={
@@ -139,7 +138,8 @@ export function PluginAgentAccessDialog({
             }
             onClick={() => void onSave()}
           >
-            {busy ? <Spinner className="size-4" /> : null}Save
+            {busy ? <Spinner className="size-4" /> : null}
+            {t("studio.plugins.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -195,10 +195,10 @@ function PluginAgentAccessList({
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Search agents"
+              aria-label={t("studio.plugins.searchAgents")}
               className="pl-9"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search agents"
+              placeholder={t("studio.plugins.searchAgents")}
               value={query}
             />
           </div>
@@ -210,10 +210,13 @@ function PluginAgentAccessList({
                 indeterminate={someShownSelected && !allShownSelected}
                 onCheckedChange={selectShown}
               />
-              Select all
+              {t("studio.plugins.selectAll")}
             </label>
             <span className="text-muted-foreground text-xs">
-              {selectedCount} of {profiles.length} selected
+              {t("studio.plugins.selectedCount", {
+                selected: selectedCount,
+                total: profiles.length,
+              })}
             </span>
           </div>
         </>
@@ -221,12 +224,12 @@ function PluginAgentAccessList({
       <div className="max-h-80 space-y-1 overflow-y-auto">
         {profiles.length === 0 ? (
           <p className="py-4 text-muted-foreground text-sm">
-            No agents in this organization.
+            {t("studio.plugins.noAgentsInOrg")}
           </p>
         ) : null}
         {profiles.length > 0 && shown.length === 0 ? (
           <p className="py-4 text-center text-muted-foreground text-sm">
-            No agents match.
+            {t("studio.plugins.noAgentsMatch")}
           </p>
         ) : null}
         {shown.map((profile) => {
@@ -259,7 +262,7 @@ function PluginAgentAccessList({
               </span>
               {partial ? (
                 <span className="text-muted-foreground text-xs">
-                  Partial access
+                  {t("studio.plugins.partialAccess")}
                 </span>
               ) : null}
             </label>

@@ -24,6 +24,7 @@ import {
 import { usePluginWorkers } from "@/hooks/use-worker-actions";
 import { formatUsd } from "@/lib/chat-usage";
 import { formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 import { formatProviderLabel } from "@/lib/models";
 import { PAGE_PATHS, pluginIcon } from "@/lib/navigation";
 import { buildServiceColumns } from "@/pages/status-page.shared";
@@ -43,7 +44,7 @@ export function StatusPage() {
           role="alert"
         >
           <p className="min-w-0 flex-1 text-destructive text-sm">
-            Could not load system status: {errorMessage}
+            {t("pages.status.loadStatusError", { error: errorMessage })}
           </p>
           <Button
             className="shrink-0 border-destructive/30 bg-background text-destructive hover:bg-destructive/10"
@@ -52,7 +53,7 @@ export function StatusPage() {
             type="button"
             variant="outline"
           >
-            Try again
+            {t("pages.status.tryAgain")}
           </Button>
         </div>
       ) : null}
@@ -79,7 +80,7 @@ function PluginWorkersSection() {
         role="alert"
       >
         <p className="min-w-0 flex-1 text-destructive text-sm">
-          Could not load plugin workers: {formatError(error)}
+          {t("pages.status.loadWorkersError", { error: formatError(error) })}
         </p>
         <Button
           className="shrink-0 border-destructive/30 bg-background text-destructive hover:bg-destructive/10"
@@ -88,7 +89,7 @@ function PluginWorkersSection() {
           type="button"
           variant="outline"
         >
-          Try again
+          {t("pages.status.tryAgain")}
         </Button>
       </div>
     );
@@ -99,9 +100,9 @@ function PluginWorkersSection() {
   }
 
   return (
-    <section aria-label="Plugin workers" className="space-y-3">
+    <section aria-label={t("pages.status.pluginWorkers")} className="space-y-3">
       <h2 className="type-section-title font-medium text-muted-foreground">
-        Plugin workers
+        {t("pages.status.pluginWorkers")}
       </h2>
       <Card className="w-full overflow-hidden shadow-none">
         <CardContent className="divide-y divide-border p-0">
@@ -109,9 +110,9 @@ function PluginWorkersSection() {
             const running = worker.process.status === "online";
 
             const labels = {
-              errored: "Errored",
-              online: "Online",
-              stopped: "Offline",
+              errored: t("pages.status.errored"),
+              online: t("pages.status.online"),
+              stopped: t("pages.status.offline"),
             };
 
             const status = worker.process.status;
@@ -121,7 +122,9 @@ function PluginWorkersSection() {
                 canManage={Boolean(canManage)}
                 icon={pluginIcon(worker.pluginId)}
                 key={worker.name}
-                status={status ? labels[status] : "PM2 unavailable"}
+                status={
+                  status ? labels[status] : t("pages.status.pm2Unavailable")
+                }
                 title={worker.label}
                 titleHref={`/plugins/${encodeURIComponent(worker.pluginId)}`}
                 tone={running ? "ok" : status ? "bad" : "warn"}
@@ -177,7 +180,7 @@ function StatusDashboard({
           whatsappWorker.configured &&
           whatsappWorker.running &&
           !whatsappWorker.paired
-            ? { label: "Scan QR in Settings", to: PAGE_PATHS.settings }
+            ? { label: t("pages.status.scanQr"), to: PAGE_PATHS.settings }
             : undefined,
         worker: whatsappWorker,
         workerName: "whatsapp",
@@ -193,27 +196,30 @@ function StatusDashboard({
 
   return (
     <div className="space-y-8">
-      <section aria-label="Automation activity" className="space-y-3">
+      <section
+        aria-label={t("pages.status.automationActivity")}
+        className="space-y-3"
+      >
         <h2 className="type-section-title font-medium text-muted-foreground">
-          Automation activity
+          {t("pages.status.automationActivity")}
         </h2>
         <Card className="w-full overflow-hidden shadow-none">
           <CardContent className="divide-y divide-border p-0">
             <QuickStat
-              label="Scheduled jobs"
+              label={t("pages.status.scheduledJobs")}
               value={automationWorker.scheduledJobs}
             />
             <QuickStat
               active={automationWorker.activeRuns > 0}
-              label="Running now"
+              label={t("pages.status.runningNow")}
               value={automationWorker.activeRuns}
             />
           </CardContent>
         </Card>
       </section>
-      <section aria-label="Services" className="space-y-3">
+      <section aria-label={t("pages.status.services")} className="space-y-3">
         <h2 className="type-section-title font-medium text-muted-foreground">
-          Services
+          {t("pages.status.services")}
         </h2>
         <Card className="w-full overflow-hidden shadow-none">
           <CardContent className="divide-y divide-border p-0">
@@ -224,7 +230,11 @@ function StatusDashboard({
                 icon={row.icon}
                 key={row.title}
                 status={row.status}
-                title={row.title}
+                title={
+                  row.title === "Automation"
+                    ? t("pages.status.automation")
+                    : row.title
+                }
                 tone={row.tone}
                 worker={row.worker}
                 workerName={row.workerName}
@@ -259,10 +269,11 @@ export function LlmUsageTab() {
         >
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="font-medium text-sm">
-              Showing data from{" "}
-              {new Date(dataUpdatedAt).toLocaleTimeString(undefined, {
-                hour: "numeric",
-                minute: "2-digit",
+              {t("pages.status.showingDataFrom", {
+                time: new Date(dataUpdatedAt).toLocaleTimeString(intlLocale(), {
+                  hour: "numeric",
+                  minute: "2-digit",
+                }),
               })}
             </p>
             <p className="text-muted-foreground text-xs">{errorMessage}</p>
@@ -274,7 +285,7 @@ export function LlmUsageTab() {
             type="button"
             variant="outline"
           >
-            Retry
+            {t("pages.status.retry")}
           </Button>
         </div>
       ) : errorMessage ? (
@@ -283,7 +294,7 @@ export function LlmUsageTab() {
           role="alert"
         >
           <p className="min-w-0 flex-1 text-destructive text-sm">
-            Could not load usage: {errorMessage}
+            {t("pages.status.loadUsageError", { error: errorMessage })}
           </p>
           <Button
             className="shrink-0 border-destructive/30 bg-background text-destructive hover:bg-destructive/10"
@@ -292,7 +303,7 @@ export function LlmUsageTab() {
             type="button"
             variant="outline"
           >
-            Try again
+            {t("pages.status.tryAgain")}
           </Button>
         </div>
       ) : null}
@@ -300,7 +311,7 @@ export function LlmUsageTab() {
       {isLoading && !status ? (
         <div
           aria-busy="true"
-          aria-label="Loading LLM usage"
+          aria-label={t("pages.status.loadingUsage")}
           className="h-80 animate-pulse bg-muted/40"
         />
       ) : status ? (
@@ -337,21 +348,21 @@ function llmUsageCostNote(
 ): string {
   if (usage.costEstimated) {
     if (trackedModelCount > 1) {
-      return `Based on tracked usage across ${trackedModelCount} models. Actual billing may differ.`;
+      return t("pages.status.costNoteTracked", { count: trackedModelCount });
     }
 
     if (usesSavedModelPricing(usage.provider)) {
-      return `Based on pricing saved in Settings for ${modelLabel}. Actual billing may differ.`;
+      return t("pages.status.costNoteSaved", { model: modelLabel });
     }
 
-    return "Estimated cost uses Airin's built-in model prices. Your provider may charge a different amount.";
+    return t("pages.status.costNoteBuiltIn");
   }
 
   if (usesBrowsePricingHint(usage.provider)) {
-    return "Browse or add models in Settings → Manage model to save pricing for cost estimates.";
+    return t("pages.status.costNoteBrowse");
   }
 
-  return "Add input/output $/1M per model in Customize → AI Providers → Manage models to estimate cost.";
+  return t("pages.status.costNoteAdd");
 }
 
 function LlmUsageTrackedBody({
@@ -371,7 +382,7 @@ function LlmUsageTrackedBody({
         <UsageGroupList
           costEstimated={usage.costEstimated}
           groups={usage.agents}
-          title="By agent"
+          title={t("pages.status.byAgent")}
         />
       ) : null}
 
@@ -382,13 +393,32 @@ function LlmUsageTrackedBody({
   );
 }
 
-const compactNumber = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-  notation: "compact",
-});
+/** One formatter per locale: the dashboard language can change at runtime. */
+const compactNumberFormats = new Map<string, Intl.NumberFormat>();
+
+function compactNumber(): Intl.NumberFormat {
+  return compactNumberFormat(intlLocale());
+}
+
+function compactNumberFormat(locale: string): Intl.NumberFormat {
+  const cached = compactNumberFormats.get(locale);
+
+  if (cached) {
+    return cached;
+  }
+
+  const format = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+    notation: "compact",
+  });
+
+  compactNumberFormats.set(locale, format);
+
+  return format;
+}
 
 function formatUsageDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -429,7 +459,7 @@ function UsageDashboard({ usage }: { usage: LlmUsageStatus }) {
   const formatMetric = (value: number) =>
     usage.costEstimated
       ? formatUsd(value)
-      : `${compactNumber.format(value)} tokens`;
+      : t("pages.status.tokens", { count: compactNumber().format(value) });
 
   const users = usage.users ?? [];
 
@@ -440,9 +470,9 @@ function UsageDashboard({ usage }: { usage: LlmUsageStatus }) {
           aside={
             activeIndex !== null && daily[activeIndex]
               ? `${formatUsageDay(daily[activeIndex].day)} · ${formatMetric(metric(daily[activeIndex]))}`
-              : `${formatMetric(metric(usage))} · ${usage.requestCount.toLocaleString()} requests`
+              : `${formatMetric(metric(usage))} · ${t("pages.status.requests", { count: usage.requestCount.toLocaleString(intlLocale()) })}`
           }
-          title="AI spend"
+          title={t("pages.status.aiSpend")}
         >
           <SpendChart
             daily={daily}
@@ -454,7 +484,7 @@ function UsageDashboard({ usage }: { usage: LlmUsageStatus }) {
         <UsagePanel
           aside={providerAside(daily[selected])}
           className="border-border border-t md:border-t-0 md:border-l"
-          title="Model providers"
+          title={t("pages.status.modelProviders")}
         >
           <ProviderBars
             daily={daily}
@@ -462,7 +492,10 @@ function UsageDashboard({ usage }: { usage: LlmUsageStatus }) {
             selected={selected}
           />
         </UsagePanel>
-        <UsagePanel className="border-border border-t" title="Models">
+        <UsagePanel
+          className="border-border border-t"
+          title={t("pages.status.models")}
+        >
           <ModelShareList
             formatMetric={formatMetric}
             metric={metric}
@@ -472,7 +505,7 @@ function UsageDashboard({ usage }: { usage: LlmUsageStatus }) {
         {users.length > 0 ? (
           <UsagePanel
             className="border-border border-t md:border-l"
-            title="Adoption"
+            title={t("pages.status.adoption")}
           >
             <AdoptionGrid users={users} />
           </UsagePanel>
@@ -570,7 +603,7 @@ export function SpendChart({
   return (
     <div className="space-y-2">
       <svg
-        aria-label="Spend per day"
+        aria-label={t("pages.status.spendPerDay")}
         className="h-32 w-full overflow-visible text-primary"
         onMouseLeave={() => onSelect(null)}
         onMouseMove={(event) => {
@@ -656,7 +689,7 @@ function ProviderBars({
   return (
     <div className="space-y-2">
       <div
-        aria-label="Provider share per day"
+        aria-label={t("pages.status.providerSharePerDay")}
         className="flex h-32 items-stretch gap-0.5"
         onMouseLeave={() => onSelect(null)}
         role="img"
@@ -701,7 +734,9 @@ function ShareRing({ share }: { share: number }) {
 
   return (
     <svg
-      aria-label={`${Math.round(share * 100)} percent`}
+      aria-label={t("pages.status.percent", {
+        value: Math.round(share * 100),
+      })}
       className="size-5 shrink-0 -rotate-90 text-primary"
       role="img"
       viewBox="0 0 20 20"
@@ -761,7 +796,9 @@ function AdoptionGrid({ users }: { users: LlmUsageGroupStats[] }) {
   return (
     <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4">
       {users.map((user) => {
-        const label = user.id ? (user.name ?? user.id) : "Unattributed";
+        const label = user.id
+          ? (user.name ?? user.id)
+          : t("pages.status.unattributed");
 
         return (
           <li
@@ -781,7 +818,9 @@ function AdoptionGrid({ users }: { users: LlmUsageGroupStats[] }) {
             </span>
             <span className="w-full truncate text-sm">{label}</span>
             <span className="whitespace-nowrap text-muted-foreground text-xs tabular-nums">
-              {compactNumber.format(user.requestCount)} requests
+              {t("pages.status.requests", {
+                count: compactNumber().format(user.requestCount),
+              })}
             </span>
           </li>
         );
@@ -812,7 +851,11 @@ function UsageGroupList({
             <UsageRow
               costEstimated={costEstimated}
               key={group.id ?? ""}
-              label={group.id ? (group.name ?? group.id) : "Unattributed"}
+              label={
+                group.id
+                  ? (group.name ?? group.id)
+                  : t("pages.status.unattributed")
+              }
               maxTokens={maxTokens}
               usage={group}
             />
@@ -826,7 +869,9 @@ function UsageGroupList({
 function LlmUsageBody({ usage }: { usage: LlmUsageStatus }) {
   const modelLabel =
     usage.currentModel ??
-    (usage.providerConfigured ? "Default model" : "Not configured");
+    (usage.providerConfigured
+      ? t("pages.status.defaultModel")
+      : t("pages.status.notConfigured"));
 
   if (!usage.providerConfigured) {
     return (
@@ -836,11 +881,11 @@ function LlmUsageBody({ usage }: { usage: LlmUsageStatus }) {
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/90"
             to={PAGE_PATHS.providers}
           >
-            Add provider
+            {t("pages.status.addProvider")}
           </Link>
         }
-        description="Add a provider to start tracking token usage and API cost."
-        title="Connect a provider to track usage"
+        description={t("pages.status.connectProviderBody")}
+        title={t("pages.status.connectProviderTitle")}
       />
     );
   }
@@ -848,8 +893,8 @@ function LlmUsageBody({ usage }: { usage: LlmUsageStatus }) {
   if (usage.requestCount === 0) {
     return (
       <LlmUsageEmptyState
-        description="Usage appears here after chat messages, automation runs, or task executions."
-        title="No LLM calls yet"
+        description={t("pages.status.noCallsBody")}
+        title={t("pages.status.noCallsTitle")}
       />
     );
   }
@@ -864,7 +909,9 @@ function LlmUsageSection({ usage }: { usage: LlmUsageStatus }) {
 
       <div className="px-4">
         <p className="text-muted-foreground text-xs">
-          Tracking since {formatDate(usage.trackedSince)}.
+          {t("pages.status.trackingSince", {
+            date: formatDate(usage.trackedSince),
+          })}
         </p>
       </div>
     </section>
@@ -911,7 +958,9 @@ function UsageRow({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="truncate text-foreground text-sm">{label}</p>
             <p className="text-muted-foreground text-xs">
-              {usage.totalTokens.toLocaleString()} tokens
+              {t("pages.status.tokens", {
+                count: usage.totalTokens.toLocaleString(intlLocale()),
+              })}
             </p>
           </div>
           <UsageShareBar max={maxTokens} value={usage.totalTokens} />
@@ -920,12 +969,12 @@ function UsageRow({
         <div className="flex items-center justify-between gap-4 lg:min-w-[9rem] lg:justify-end">
           <UsageInlineMetric
             align="right"
-            label="Req"
-            value={usage.requestCount.toLocaleString()}
+            label={t("pages.status.req")}
+            value={usage.requestCount.toLocaleString(intlLocale())}
           />
           <UsageInlineMetric
             align="right"
-            label="Cost"
+            label={t("pages.status.cost")}
             value={costEstimated ? formatUsd(usage.estimatedCostUsd) : "—"}
           />
         </div>
@@ -1083,7 +1132,9 @@ function WorkerServiceRow({
           {pm2Managed && <WorkerViewLogsButton workerName={workerName} />}
         </div>
       ) : (
-        <span className="text-muted-foreground text-xs">View only</span>
+        <span className="text-muted-foreground text-xs">
+          {t("pages.status.viewOnly")}
+        </span>
       )}
     </div>
   );
@@ -1093,7 +1144,7 @@ function StatusSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading system status"
+      aria-label={t("pages.status.loadingStatus")}
       className="space-y-8"
     >
       <div className="h-24 animate-pulse rounded-md border border-border bg-muted/40" />
@@ -1103,5 +1154,5 @@ function StatusSkeleton() {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(intlLocale());
 }

@@ -8,6 +8,7 @@ import {
 } from "@airin/ui/select";
 import { cn } from "@airin/ui/utils";
 import { Message01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 import { AutomationDetailPanel } from "@/pages/automations/automation-detail-panel";
 import {
   AutomationDetailSkeleton,
@@ -67,10 +68,12 @@ export function AutomationsPageLayout(state: AutomationsPageState) {
               value={selectedId}
             >
               <SelectTrigger
-                aria-label="Selected automation"
+                aria-label={t("studio.automations.selectedAutomation")}
                 className="min-w-0 flex-1"
               >
-                <SelectValue placeholder="Select automation">
+                <SelectValue
+                  placeholder={t("studio.automations.selectAutomation")}
+                >
                   {
                     automations.find(
                       (automation) => automation.id === selectedId
@@ -96,7 +99,7 @@ export function AutomationsPageLayout(state: AutomationsPageState) {
               type="button"
             >
               <Message01Icon aria-hidden className="size-4" />
-              Create automation
+              {t("studio.automations.createAutomation")}
             </Button>
           </div>
 
@@ -129,7 +132,7 @@ export function AutomationsPageLayout(state: AutomationsPageState) {
               <AutomationDetailPanel key={selected.id} {...state} />
             ) : (
               <AutomationPanelPlaceholder>
-                Select an automation to view runs.
+                {t("studio.automations.selectToView")}
               </AutomationPanelPlaceholder>
             )}
           </div>

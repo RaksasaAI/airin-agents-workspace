@@ -25,6 +25,7 @@ import {
 import { Link } from "react-router-dom";
 import { useComposioToolkits } from "@/hooks/use-composio";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { pathForPage } from "@/lib/navigation";
 
 function StatusPill({
@@ -64,7 +65,7 @@ function formatMicroUsd(micro: string | null): string | null {
 
 function formatToolPrice(tool: TapinallCatalogTool): string {
   if (tool.free) {
-    return "Free";
+    return t("soul.mcp.library.free");
   }
 
   const micro = Number(tool.priceMicro);
@@ -76,10 +77,16 @@ function formatToolPrice(tool: TapinallCatalogTool): string {
   const dollars = micro / 1_000_000;
 
   if (dollars < 0.01) {
-    return `from $${dollars.toFixed(4)} / ${tool.priceUnit}`;
+    return t("soul.mcp.library.priceFrom", {
+      price: `$${dollars.toFixed(4)}`,
+      unit: tool.priceUnit,
+    });
   }
 
-  return `from $${dollars.toFixed(3)} / ${tool.priceUnit}`;
+  return t("soul.mcp.library.priceFrom", {
+    price: `$${dollars.toFixed(3)}`,
+    unit: tool.priceUnit,
+  });
 }
 
 function matchesQuery(text: string, query: string): boolean {
@@ -206,18 +213,16 @@ function GoogleSheetsGateBanner({
   if (ready) {
     return (
       <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-muted-foreground text-sm">
-        Scraped rows write to your Google Sheet workbook{" "}
+        {t("soul.mcp.library.sheetBefore")}{" "}
         <span className="font-medium text-foreground">Airin Research Data</span>
-        . Open it in Connectors or ask the agent to add it to Data View.
+        {t("soul.mcp.library.sheetAfter")}
       </p>
     );
   }
 
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 px-3 py-3">
-      <p className="text-sm">
-        Connect Google first so research data lands in your Drive sheet:
-      </p>
+      <p className="text-sm">{t("soul.mcp.library.connectGoogle")}</p>
       <ul className="list-inside list-disc text-muted-foreground text-sm">
         {missing.map((slug) => (
           <li key={slug}>{REQUIRED_GOOGLE_TOOLKIT_TITLES[slug]}</li>
@@ -228,7 +233,7 @@ function GoogleSheetsGateBanner({
         render={<Link to={pathForPage("composio")} />}
         size="sm"
       >
-        Open Connectors
+        {t("soul.mcp.library.openConnectors")}
       </Button>
     </div>
   );
@@ -350,11 +355,15 @@ function TapinallCatalogHeader({
         <div className="flex items-center gap-2">
           {balance ? (
             <span className="text-muted-foreground text-xs">
-              Usage {balance}
+              {t("soul.mcp.library.usage", { balance })}
             </span>
           ) : null}
           <StatusPill
-            label={configured ? "Connected" : "Not connected"}
+            label={
+              configured
+                ? t("soul.mcp.status.connected")
+                : t("soul.mcp.status.notConnected")
+            }
             tone={configured ? "ok" : "muted"}
           />
         </div>
@@ -365,11 +374,11 @@ function TapinallCatalogHeader({
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
-          aria-label="Search Airin Library connectors"
+          aria-label={t("soul.mcp.library.searchAria")}
           className="pl-9"
           disabled={!configured}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search connectors"
+          placeholder={t("soul.mcp.library.searchPlaceholder")}
           value={query}
         />
       </div>
@@ -411,7 +420,7 @@ function TapinallCatalogBody({
       {loadingStatus ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm">
           <Spinner className="size-4" />
-          Loading Airin Library…
+          {t("soul.mcp.library.loading")}
         </div>
       ) : null}
 
@@ -429,7 +438,7 @@ function TapinallCatalogBody({
 
       {loadingStatus || configured ? null : (
         <p className="text-muted-foreground text-sm">
-          Connect Airin Library to browse built-in data connectors.
+          {t("soul.mcp.library.notConfigured")}
         </p>
       )}
 
@@ -437,7 +446,7 @@ function TapinallCatalogBody({
         <div className="flex flex-wrap gap-2">
           <CategoryChip
             active={category === null}
-            label="All"
+            label={t("soul.mcp.apps.filterAll")}
             onClick={() => onCategoryChange(null)}
           />
           {categories.map((item) => (
@@ -503,7 +512,7 @@ function AppsList({ apps }: { apps: TapinallCatalogApp[] }) {
   if (apps.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        No apps match this filter.
+        {t("soul.mcp.library.noApps")}
       </p>
     );
   }
@@ -533,7 +542,9 @@ function CollectionsList({
 
   return (
     <div className="space-y-2">
-      <h3 className="font-medium text-sm">Collections</h3>
+      <h3 className="font-medium text-sm">
+        {t("soul.mcp.library.collections")}
+      </h3>
       <ul className="space-y-2">
         {collections.map((item) => (
           <li
@@ -543,7 +554,10 @@ function CollectionsList({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">{item.label}</span>
               <span className="text-muted-foreground text-xs">
-                {item.indexedToolCount} tools · {item.category}
+                {t("soul.mcp.library.collectionMeta", {
+                  category: item.category,
+                  count: item.indexedToolCount,
+                })}
               </span>
             </div>
             {item.description ? (
@@ -569,7 +583,7 @@ function ToolsList({
     return (
       <div className="flex items-center gap-2 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        Searching tools…
+        {t("soul.mcp.library.searching")}
       </div>
     );
   }
@@ -577,7 +591,7 @@ function ToolsList({
   if (tools.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        No tools match this search.
+        {t("soul.mcp.library.noTools")}
       </p>
     );
   }

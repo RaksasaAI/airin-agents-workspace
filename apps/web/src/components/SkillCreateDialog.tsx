@@ -13,6 +13,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { Textarea } from "@airin/ui/textarea";
 import { type SubmitEvent, useState } from "react";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 interface SkillCreateDialogProps {
   busy: boolean;
@@ -21,10 +22,6 @@ interface SkillCreateDialogProps {
   open: boolean;
   profileId: string | null;
 }
-
-const bodyPlaceholder = `# Skill instructions
-
-Describe when the agent should use this skill and what steps to follow.`;
 
 export function SkillCreateDialog({
   open,
@@ -92,9 +89,9 @@ function SkillCreateDialogContent({
     <DialogContent className="gap-6 p-6 sm:max-w-2xl">
       <form className="space-y-6" onSubmit={handleSubmit}>
         <DialogHeader className="gap-2">
-          <DialogTitle>Create skill</DialogTitle>
+          <DialogTitle>{t("shell2.skillCreate.title")}</DialogTitle>
           <DialogDescription>
-            Create a workflow skill for this profile.
+            {t("shell2.skillCreate.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
 
@@ -104,7 +101,7 @@ function SkillCreateDialogContent({
               className="block font-medium text-foreground text-sm"
               htmlFor="skill-create-name"
             >
-              Name
+              {t("shell2.skillCreate.name")}
             </label>
             <Input
               autoFocus
@@ -116,7 +113,7 @@ function SkillCreateDialogContent({
               value={name}
             />
             <p className="text-muted-foreground text-xs">
-              Lowercase letters, numbers, and hyphens only.
+              {t("shell2.skillCreate.nameHint")}
             </p>
           </div>
 
@@ -125,13 +122,13 @@ function SkillCreateDialogContent({
               className="block font-medium text-foreground text-sm"
               htmlFor="skill-create-description"
             >
-              Description
+              {t("shell2.skillCreate.description")}
             </label>
             <Input
               disabled={busy}
               id="skill-create-description"
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Get weather forecasts. Use when the user asks about weather."
+              placeholder={t("shell2.skillCreate.descriptionPlaceholder")}
               value={description}
             />
           </div>
@@ -141,14 +138,14 @@ function SkillCreateDialogContent({
               className="block font-medium text-foreground text-sm"
               htmlFor="skill-create-body"
             >
-              Instructions
+              {t("shell2.skillCreate.instructions")}
             </label>
             <Textarea
               className="max-h-64 min-h-40 overflow-y-auto font-mono text-sm"
               disabled={busy}
               id="skill-create-body"
               onChange={(event) => setBody(event.target.value)}
-              placeholder={bodyPlaceholder}
+              placeholder={t("shell2.skillCreate.bodyPlaceholder")}
               rows={8}
               value={body}
             />
@@ -171,10 +168,14 @@ function SkillCreateDialogContent({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell2.skill.cancel")}
           </Button>
           <Button disabled={busy || !canSubmit || !profileId} type="submit">
-            {busy ? <Spinner className="size-4" /> : "Create skill"}
+            {busy ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("shell2.skillCreate.title")
+            )}
           </Button>
         </DialogFooter>
       </form>

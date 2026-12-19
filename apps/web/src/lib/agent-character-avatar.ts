@@ -1,6 +1,7 @@
 import type { AgentCharacterId } from "@airin/core/agent-marketplace";
 import { agentCharacterPublicPath } from "@airin/core/agent-marketplace";
 import type { ImageAttachment } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 /** Load a curated portrait as an uploadable avatar attachment. */
 export async function characterIdToImageAttachment(
@@ -9,7 +10,7 @@ export async function characterIdToImageAttachment(
   const response = await fetch(agentCharacterPublicPath(characterId));
 
   if (!response.ok) {
-    throw new Error(`Could not load portrait ${characterId}.`);
+    throw new Error(t("data.avatar.loadFailed", { id: characterId }));
   }
 
   const blob = await response.blob();
@@ -33,7 +34,7 @@ export async function characterIdToFile(
   const response = await fetch(agentCharacterPublicPath(characterId));
 
   if (!response.ok) {
-    throw new Error(`Could not load portrait ${characterId}.`);
+    throw new Error(t("data.avatar.loadFailed", { id: characterId }));
   }
 
   const blob = await response.blob();

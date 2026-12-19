@@ -12,6 +12,7 @@ import {
   type ToolPlaygroundRunControls,
 } from "@/components/tools/use-tool-playground-run";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function ToolPlaygroundRunForm({
   tool,
@@ -25,10 +26,11 @@ export function ToolPlaygroundRunForm({
       <ToolConfigurationCard toolId={tool.id} />
       <div className="space-y-4 rounded-md border border-border bg-card p-4">
         <div>
-          <h3 className="type-section-title">Run</h3>
+          <h3 className="type-section-title">
+            {t("admin.tools.playground.run")}
+          </h3>
           <p className="type-body mt-1 text-xs">
-            Real side effects. Relative paths resolve in the assigned profile
-            workspace under{" "}
+            {t("admin.tools.playground.runHint")}{" "}
             <code className="type-code">~/.airin/orgs/…/profiles/…/</code>.
           </p>
         </div>
@@ -38,13 +40,13 @@ export function ToolPlaygroundRunForm({
             className="font-medium text-foreground text-xs"
             htmlFor={`${tool.id}-assist`}
           >
-            Describe test (optional)
+            {t("admin.tools.playground.describeLabel")}
           </label>
           <Input
             disabled={run.suggesting || run.running}
             id={`${tool.id}-assist`}
             onChange={(event) => run.setAssistPrompt(event.target.value)}
-            placeholder="e.g. convert sample.mp4 to sample.mp3"
+            placeholder={t("admin.tools.playground.describePlaceholder")}
             value={run.assistPrompt}
           />
           <Button
@@ -56,7 +58,7 @@ export function ToolPlaygroundRunForm({
             variant="outline"
           >
             {run.suggesting ? <Spinner className="size-4" /> : null}
-            Suggest params
+            {t("admin.tools.playground.suggestParams")}
           </Button>
         </div>
 
@@ -65,7 +67,7 @@ export function ToolPlaygroundRunForm({
             className="font-medium text-foreground text-xs"
             htmlFor={`${tool.id}-params`}
           >
-            Parameters (JSON)
+            {t("admin.tools.playground.parametersLabel")}
           </label>
           <Textarea
             className="font-mono text-xs"
@@ -95,7 +97,7 @@ export function ToolPlaygroundRunForm({
           ) : (
             <PlayIcon className="size-4" />
           )}
-          Run
+          {t("admin.tools.playground.run")}
         </Button>
 
         {run.actionError ? (
@@ -137,7 +139,7 @@ function ToolConfigurationCard({ toolId }: { toolId: string }) {
     : [
         {
           configured: status.data?.configured === true,
-          label: "API key",
+          label: t("admin.tools.config.apiKey"),
           name: "apiKey",
           secret: true,
         },
@@ -205,7 +207,7 @@ function ToolConfigurationCard({ toolId }: { toolId: string }) {
         }
       }}
     >
-      <h3 className="type-section-title">Configuration</h3>
+      <h3 className="type-section-title">{t("admin.tools.config.title")}</h3>
       {fields.map((field) => {
         const inputId = `${toolId}-config-${field.name}`;
 
@@ -233,7 +235,9 @@ function ToolConfigurationCard({ toolId }: { toolId: string }) {
                   {field.configured ? (
                     <CheckmarkCircle02Icon aria-hidden className="size-3.5" />
                   ) : null}
-                  {field.configured ? "Saved" : "Not set"}
+                  {field.configured
+                    ? t("admin.common.saved")
+                    : t("admin.tools.config.notSet")}
                 </span>
               ) : null}
             </div>
@@ -259,11 +263,13 @@ function ToolConfigurationCard({ toolId }: { toolId: string }) {
       <div className="flex items-center gap-3">
         <Button disabled={saving} type="submit" variant="outline">
           {saving ? <Spinner className="size-4" /> : null}
-          {anyConfigured ? "Update" : "Save"}
+          {anyConfigured
+            ? t("admin.tools.config.update")
+            : t("admin.common.save")}
         </Button>
         {justSaved ? (
           <span className="text-muted-foreground text-xs" role="status">
-            Saved just now
+            {t("admin.tools.config.savedJustNow")}
           </span>
         ) : null}
       </div>
@@ -287,14 +293,14 @@ export function ToolPlaygroundOutput({
     <div className="min-h-32">
       {run.runState.status === "idle" ? (
         <p className="text-muted-foreground text-sm">
-          Run the tool to see raw JSON output or errors here.
+          {t("admin.tools.playground.idle")}
         </p>
       ) : null}
 
       {run.runState.status === "running" ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm">
           <Spinner className="size-4" />
-          Executing tool…
+          {t("admin.tools.playground.executing")}
         </div>
       ) : null}
 
@@ -317,7 +323,7 @@ export function ToolPlaygroundOutput({
               type="button"
               variant="outline"
             >
-              Fix with Airin
+              {t("admin.tools.playground.fixWithAirin")}
             </Button>
           ) : null}
         </div>

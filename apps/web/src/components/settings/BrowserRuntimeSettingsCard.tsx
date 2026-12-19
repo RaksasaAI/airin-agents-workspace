@@ -20,6 +20,7 @@ import {
   useSaveAgentBrowserSettings,
 } from "@/hooks/use-agent-browser-settings";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const LOCAL_VALUE = "__browser_local__";
 
@@ -107,7 +108,7 @@ function KernelApiKeyFields({
         className="block font-medium text-foreground text-xs"
         htmlFor="browser-runtime-api-key"
       >
-        Kernel API key
+        {t("admin.browserRuntime.kernelApiKey")}
       </label>
       <div className="flex items-center gap-2">
         <InputGroup className="h-9 min-w-0 flex-1">
@@ -117,14 +118,20 @@ function KernelApiKeyFields({
             id="browser-runtime-api-key"
             onChange={(event) => onApiKeyChange(event.target.value)}
             placeholder={
-              keyAlreadySaved ? `Saved (${maskedKey})` : "Paste API key"
+              keyAlreadySaved
+                ? t("admin.browserRuntime.savedKey", { key: maskedKey ?? "" })
+                : t("admin.apiKeyField.paste")
             }
             type={showApiKey ? "text" : "password"}
             value={apiKey}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
-              aria-label={showApiKey ? "Hide API key" : "Show API key"}
+              aria-label={
+                showApiKey
+                  ? t("admin.apiKeyField.hide")
+                  : t("admin.apiKeyField.show")
+              }
               onClick={() => setShowApiKey((current) => !current)}
               size="icon-xs"
               type="button"
@@ -144,7 +151,7 @@ function KernelApiKeyFields({
           size="sm"
           type="button"
         >
-          {pending ? <Spinner className="size-4" /> : "Save"}
+          {pending ? <Spinner className="size-4" /> : t("admin.common.save")}
         </Button>
       </div>
     </div>
@@ -158,7 +165,9 @@ export function BrowserRuntimeSettingsCard() {
   return (
     <div className="space-y-3 px-4 py-3" id="browser-runtime-settings">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-foreground text-sm">Browser runtime</p>
+        <p className="text-foreground text-sm">
+          {t("admin.browserRuntime.title")}
+        </p>
         <div className="grid w-full min-w-0 gap-2 sm:w-[25rem] sm:grid-cols-2">
           <Select
             disabled={form.pending}
@@ -166,14 +175,18 @@ export function BrowserRuntimeSettingsCard() {
             value={form.selected}
           >
             <SelectTrigger
-              aria-label="Browser runtime"
+              aria-label={t("admin.browserRuntime.title")}
               className="h-8 w-full"
               id="browser-runtime-provider"
             >
-              <SelectValue>{kernel ? "Kernel" : "Local Chrome"}</SelectValue>
+              <SelectValue>
+                {kernel ? "Kernel" : t("admin.browserRuntime.localChrome")}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value={LOCAL_VALUE}>Local Chrome</SelectItem>
+              <SelectItem value={LOCAL_VALUE}>
+                {t("admin.browserRuntime.localChrome")}
+              </SelectItem>
               <SelectItem value={KERNEL_VALUE}>Kernel</SelectItem>
             </SelectContent>
           </Select>

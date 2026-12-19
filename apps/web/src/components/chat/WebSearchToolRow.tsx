@@ -6,6 +6,7 @@ import {
   buildWebSearchToolState,
   shouldRenderWebSearchToolRow,
 } from "@/lib/chat-stream-web-search";
+import { t } from "@/lib/i18n";
 
 export function WebSearchToolRow({ message }: { message: ChatListItem }) {
   const state = buildWebSearchToolState(message);
@@ -27,7 +28,7 @@ export function WebSearchToolRow({ message }: { message: ChatListItem }) {
   return (
     <div className="w-full max-w-full">
       <WebSourceCard
-        headerText={state.query ?? "the web"}
+        headerText={state.query ?? t("chat.webSearch.fallbackWeb")}
         isComplete={!isRunning}
         mode="search"
         onOpenChange={setOpen}

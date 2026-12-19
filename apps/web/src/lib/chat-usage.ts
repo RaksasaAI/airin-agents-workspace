@@ -1,4 +1,5 @@
 import type { ChatUsage } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 export const CHAT_USAGE_VISIBLE_KEY = "airin-chat-usage-visible";
 
@@ -91,20 +92,24 @@ export function formatChatUsageCost(usage: ChatUsage): string | null {
 
 export function chatUsageTitle(usage: ChatUsage): string {
   const parts = [
-    `${usage.totalTokens.toLocaleString()} tokens for this reply`,
+    t("data.usage.tokensForReply", {
+      count: usage.totalTokens.toLocaleString(),
+    }),
     usage.costUsd == null
-      ? "cost unknown (no pricing for this model)"
-      : "estimated API cost",
+      ? t("data.usage.costUnknown")
+      : t("data.usage.estimatedCost"),
   ];
 
   if (usage.cachedInputTokens) {
     parts.push(
-      `${usage.cachedInputTokens.toLocaleString()} input tokens served from cache`
+      t("data.usage.cachedTokens", {
+        count: usage.cachedInputTokens.toLocaleString(),
+      })
     );
   }
 
   if (usage.estimated) {
-    parts.push("token counts estimated from text length");
+    parts.push(t("data.usage.estimatedCounts"));
   }
 
   return parts.join(" · ");

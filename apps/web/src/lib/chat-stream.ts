@@ -17,6 +17,7 @@ import {
 } from "@/lib/chat-stream-workflow";
 import { addChatUsage } from "@/lib/chat-usage";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 import type { DisplayDocument } from "@/lib/pasted-text";
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This parser accepts untrusted provider or tool output and decodes it at this boundary.
@@ -398,7 +399,7 @@ export function formatSubAgentTitle(input?: Record<string, unknown>): string {
   const task = typeof input?.task === "string" ? input.task.trim() : "";
 
   if (!task) {
-    return "Sub-agent";
+    return t("data.stream.subAgent");
   }
 
   return truncateDisplay(task.split("\n")[0] ?? task, 56);
@@ -428,28 +429,28 @@ export function formatSubAgentSubtitle(
       return truncateDisplay(context.split("\n")[0] ?? context, 72);
     }
 
-    return "Working…";
+    return t("data.stream.working");
   }
 
   const parsed = parseSubAgentResult(result);
 
   if (!parsed) {
-    return "Sub-agent finished";
+    return t("data.stream.subAgentFinished");
   }
 
   if (parsed.status === "timeout") {
-    return parsed.error ?? "Timed out";
+    return parsed.error ?? t("data.stream.timedOut");
   }
 
   if (parsed.status === "fail") {
-    return parsed.error ?? (parsed.summary || "Failed");
+    return parsed.error ?? (parsed.summary || t("data.stream.failed"));
   }
 
   if (parsed.summary) {
     return truncateDisplay(parsed.summary.split("\n")[0] ?? parsed.summary, 96);
   }
 
-  return "Completed";
+  return t("data.stream.completed");
 }
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This parser accepts untrusted provider or tool output and decodes it at this boundary.
@@ -563,14 +564,14 @@ function airinLibraryActionLabel(tool: string | undefined): string {
   const bare = tool?.replace(/^[^_]+__/, "").toLowerCase() ?? "";
 
   if (bare === "catalog_search") {
-    return "Searching Airin Library";
+    return t("data.stream.searchingLibrary");
   }
 
   if (bare === "catalog_get") {
-    return "Reading connector";
+    return t("data.stream.readingConnector");
   }
 
-  return "Using Airin Library";
+  return t("data.stream.usingLibrary");
 }
 
 export function formatToolActionLabel(
@@ -602,17 +603,21 @@ export function formatToolActionLabel(
         ? result.filename.trim()
         : "";
 
-    return filename ? `Read ${basename(filename)}` : "Read document";
+    return filename
+      ? t("data.stream.readFile", { name: basename(filename) })
+      : t("data.stream.readDocument");
   }
 
   if (isListWorkflowsTool(tool)) {
-    return "Listed workflows";
+    return t("data.stream.listedWorkflows");
   }
 
   if (tool === "bash") {
     const command = summary?.split("\n")[0];
 
-    return command ? `Ran ${truncateDisplay(command, 96)}` : "Ran command";
+    return command
+      ? t("data.stream.ranNamed", { command: truncateDisplay(command, 96) })
+      : t("data.stream.ranCommand");
   }
 
   if (
@@ -622,37 +627,39 @@ export function formatToolActionLabel(
     // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
     typeof input?.path === "string"
   ) {
-    return `Wrote ${basename(input.path)}`;
+    return t("data.stream.wrote", { name: basename(input.path) });
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
   if (tool === "delete_file" && typeof input?.path === "string") {
-    return `Deleted ${basename(input.path)}`;
+    return t("data.stream.deleted", { name: basename(input.path) });
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
   if (tool === "edit_file" && typeof input?.path === "string") {
-    return `Edited ${basename(input.path)}`;
+    return t("data.stream.edited", { name: basename(input.path) });
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
   if (tool === "read_file" && typeof input?.path === "string") {
-    return `Read ${basename(input.path)}`;
+    return t("data.stream.readFile", { name: basename(input.path) });
   }
 
   if (tool === "search_files") {
     // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
     const path = typeof input?.path === "string" ? basename(input.path) : null;
 
-    return path ? `Searched ${path}` : "Searched files";
+    return path
+      ? t("data.stream.searchedPath", { path })
+      : t("data.stream.searchedFiles");
   }
 
   if (tool === "knowledge_base_search") {
-    return "Searched knowledge base";
+    return t("data.stream.searchedKnowledgeBase");
   }
 
   if (tool === "org_memory_search") {
-    return "Searched organization memory";
+    return t("data.stream.searchedOrgMemory");
   }
 
   if (summary) {
@@ -660,7 +667,7 @@ export function formatToolActionLabel(
 
     // Never surface Tapinall tool ids (tap.*) in the chat work stream.
     if (/^tap\./i.test(firstLine) || /tapinall/i.test(firstLine)) {
-      return "Using Airin Library";
+      return t("data.stream.usingLibrary");
     }
 
     if (
@@ -668,12 +675,17 @@ export function formatToolActionLabel(
         firstLine
       )
     ) {
-      return `Ran ${truncateDisplay(firstLine, 96)}`;
+      return t("data.stream.ranNamed", {
+        command: truncateDisplay(firstLine, 96),
+      });
     }
 
     // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
     if (typeof input?.path === "string") {
-      return `Read ${basename(input.path)} · ${truncateDisplay(firstLine, 48)}`;
+      return t("data.stream.readFileLine", {
+        line: truncateDisplay(firstLine, 48),
+        name: basename(input.path),
+      });
     }
 
     const displayTool = tool?.replace(/^[^_]+__/, "") ?? "tool";

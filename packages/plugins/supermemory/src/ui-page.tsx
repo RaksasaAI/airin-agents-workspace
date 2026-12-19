@@ -2,6 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 
+import { text } from "./i18n";
 import { createBrowser } from "./ui-browser";
 import {
   asJsonRecord,
@@ -79,7 +80,7 @@ function usePage(ctx: Context) {
         .catch((reason) => {
           if (alive) {
             setError(
-              errorText(reason instanceof Error ? reason : "Request failed")
+              errorText(reason instanceof Error ? reason : text().requestFailed)
             );
           }
         })
@@ -135,10 +136,10 @@ export function createPage(ctx: Context) {
 
     const controls = (
       <div className="sm-row sm-controls">
-        {configured && <span className="sm-ready">Ready</span>}
+        {configured && <span className="sm-ready">{text().ready}</span>}
         {canConfigure && (
           <Button onClick={() => setSettings(true)} variant="ghost">
-            Settings
+            {text().settings}
           </Button>
         )}
       </div>
@@ -149,7 +150,7 @@ export function createPage(ctx: Context) {
         {!configured && controls}
         {error && <p role="alert">{error}</p>}
         {loading ? (
-          <p role="status">Loading…</p>
+          <p role="status">{text().loading}</p>
         ) : configured ? (
           <Browser controls={controls} profiles={profiles} />
         ) : (
@@ -157,10 +158,10 @@ export function createPage(ctx: Context) {
             <p role={worker?.state === "error" ? "alert" : "status"}>
               {worker?.message ||
                 (worker?.state === "stopped"
-                  ? "Supermemory is stopped."
-                  : "Preparing Supermemory…")}
+                  ? text().stopped
+                  : text().preparing)}
             </p>
-            <a href="/workers">Open Workers</a>
+            <a href="/workers">{text().openWorkers}</a>
           </div>
         )}
         {settings && (

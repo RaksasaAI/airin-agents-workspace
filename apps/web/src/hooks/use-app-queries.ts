@@ -27,6 +27,7 @@ import { createContext, useCallback, useContext, useEffect } from "react";
 import { useAuth } from "@/context/use-auth";
 import { prefetchTimezoneData } from "@/hooks/use-timezones";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { needsMfaEnrollment } from "@/lib/mfa";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -119,7 +120,7 @@ const webSearchSettings = createSettingsHooks({
         settings.provider ?? (await client.getWebSearchSettings()).provider;
 
       if (!provider) {
-        throw new Error("Select a web search provider.");
+        throw new Error(t("data.provider.selectWebSearch"));
       }
 
       await client.setWebSearchSecret(provider, apiKey);

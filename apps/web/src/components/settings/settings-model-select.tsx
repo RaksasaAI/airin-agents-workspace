@@ -8,6 +8,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@airin/ui/popover";
 import { ArrowDown01Icon } from "hugeicons-react";
 import { type ReactNode, useState } from "react";
+import { t } from "@/lib/i18n";
 
 const PROVIDER_PREFIX = "provider:";
 
@@ -85,15 +86,15 @@ export function SettingsModelSelect({
     modelPicked && selected
       ? (selected.name ?? selected.label)
       : providerId
-        ? "Choose model"
+        ? t("admin.modelSelect.chooseModel")
         : "—";
 
   return (
     <div className="grid w-full grid-cols-2 gap-2">
       <SettingsPicker
-        ariaLabel={`${ariaLabel} provider`}
+        ariaLabel={t("admin.modelSelect.providerAria", { label: ariaLabel })}
         disabled={disabled}
-        emptyLabel="No provider found."
+        emptyLabel={t("admin.modelSelect.noProvider")}
         onValueChange={(next) => {
           if (!next.startsWith(PROVIDER_PREFIX)) {
             setPendingProviderId(null);
@@ -125,20 +126,20 @@ export function SettingsModelSelect({
           setPendingProviderId(nextId);
         }}
         options={providerOptions}
-        searchPlaceholder="Search providers…"
+        searchPlaceholder={t("admin.modelSelect.searchProviders")}
         triggerLabel={providerLabel}
         value={providerId ? `${PROVIDER_PREFIX}${providerId}` : value}
       />
       <SettingsPicker
-        ariaLabel={`${ariaLabel} model`}
+        ariaLabel={t("admin.modelSelect.modelAria", { label: ariaLabel })}
         disabled={disabled || !providerId}
-        emptyLabel="No model found."
+        emptyLabel={t("admin.modelSelect.noModel")}
         onValueChange={(next) => {
           setPendingProviderId(null);
           onValueChange(next);
         }}
         options={modelOptions}
-        searchPlaceholder="Search models…"
+        searchPlaceholder={t("admin.modelSelect.searchModels")}
         triggerLabel={
           <span className={modelPicked ? undefined : "text-muted-foreground"}>
             {modelLabel}

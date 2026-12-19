@@ -3,6 +3,7 @@ import { FormField } from "@airin/ui/form-field";
 import { Input } from "@airin/ui/input";
 import { Switch } from "@airin/ui/switch";
 import { ViewIcon, ViewOffIcon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 
 export function EmailSettingsFormFields({
   fromName,
@@ -58,7 +59,11 @@ export function EmailSettingsFormFields({
   return (
     <div className="space-y-4 px-4 py-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField density="compact" id="email-from-name" label="From name">
+        <FormField
+          density="compact"
+          id="email-from-name"
+          label={t("shell.email.fromName")}
+        >
           <Input
             onChange={(event) => onFromNameChange(event.target.value)}
             placeholder="Acme Support"
@@ -66,7 +71,11 @@ export function EmailSettingsFormFields({
           />
         </FormField>
 
-        <FormField density="compact" id="email-from" label="From address">
+        <FormField
+          density="compact"
+          id="email-from"
+          label={t("shell.email.fromAddress")}
+        >
           <Input
             onChange={(event) => onFromChange(event.target.value)}
             placeholder={username || "user@example.com"}
@@ -84,7 +93,11 @@ export function EmailSettingsFormFields({
           />
         </FormField>
 
-        <FormField density="compact" id="email-password" label="Password">
+        <FormField
+          density="compact"
+          id="email-password"
+          label={t("shell.email.password")}
+        >
           <div className="flex gap-2">
             <Input
               autoComplete="new-password"
@@ -96,7 +109,11 @@ export function EmailSettingsFormFields({
               value={password}
             />
             <Button
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                showPassword
+                  ? t("shell.email.hidePassword")
+                  : t("shell.email.showPassword")
+              }
               disabled={passwordManaged}
               onClick={onShowPasswordToggle}
               size="icon-sm"
@@ -174,7 +191,7 @@ function EmailImapSmtpTable({
               className="px-3 py-2 font-medium text-muted-foreground text-xs"
               scope="row"
             >
-              Host
+              {t("shell.email.host")}
             </th>
             <td className="px-3 py-2">
               <Input
@@ -198,7 +215,7 @@ function EmailImapSmtpTable({
               className="px-3 py-2 font-medium text-muted-foreground text-xs"
               scope="row"
             >
-              Port
+              {t("shell.email.port")}
             </th>
             <td className="px-3 py-2">
               <Input
@@ -237,7 +254,7 @@ function EmailImapSmtpTable({
                   className="text-muted-foreground text-xs"
                   htmlFor="email-imap-secure"
                 >
-                  Enabled
+                  {t("shell.common.enabled")}
                 </label>
               </div>
             </td>
@@ -252,7 +269,7 @@ function EmailImapSmtpTable({
                   className="text-muted-foreground text-xs"
                   htmlFor="email-smtp-secure"
                 >
-                  Enabled
+                  {t("shell.common.enabled")}
                 </label>
               </div>
             </td>

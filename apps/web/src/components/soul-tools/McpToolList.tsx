@@ -3,6 +3,7 @@ import { Input } from "@airin/ui/input";
 import { cn } from "@airin/ui/utils";
 import { ArrowRight01Icon, Search01Icon } from "hugeicons-react";
 import { useMemo, useState } from "react";
+import { t } from "@/lib/i18n";
 import { parseMcpToolParameters } from "@/lib/mcp-tool-schema";
 
 const searchThreshold = 4;
@@ -38,7 +39,7 @@ export function McpToolList({
   if (tools.length === 0) {
     return (
       <p className={cn("text-muted-foreground text-xs", className)}>
-        No tools discovered yet.
+        {t("soul.mcp.tools.noneYet")}
       </p>
     );
   }
@@ -54,10 +55,10 @@ export function McpToolList({
             className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label="Search tools"
+            aria-label={t("soul.mcp.tools.search")}
             className="h-8 border-border/60 bg-muted/20 pl-8 text-sm shadow-none focus-visible:border-foreground/20 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10 dark:bg-muted/15 dark:focus-visible:bg-background/60"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tools…"
+            placeholder={t("soul.mcp.tools.searchPlaceholder")}
             value={query}
           />
         </div>
@@ -65,7 +66,7 @@ export function McpToolList({
 
       {filteredTools.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground text-sm">
-          No tools match &ldquo;{query.trim()}&rdquo;.
+          {t("soul.mcp.tools.noMatch", { query: query.trim() })}
         </p>
       ) : (
         <ul className="overflow-hidden rounded-md border border-border">
@@ -98,9 +99,17 @@ function formatMcpToolParamSummary(
     (parameter) => parameter.required
   ).length;
 
-  const suffix = requiredCount > 0 ? ` · ${requiredCount} required` : "";
+  const suffix =
+    requiredCount > 0
+      ? t("soul.mcp.tools.requiredSuffix", { count: requiredCount })
+      : "";
 
-  return `${parameters.length} param${parameters.length === 1 ? "" : "s"}${suffix}`;
+  return `${t(
+    parameters.length === 1
+      ? "soul.mcp.tools.paramOne"
+      : "soul.mcp.tools.paramOther",
+    { count: parameters.length }
+  )}${suffix}`;
 }
 
 function McpToolItemButton({
@@ -152,7 +161,7 @@ function McpToolItemButton({
             !paramSummary && "invisible"
           )}
         >
-          {paramSummary ?? "No parameters"}
+          {paramSummary ?? t("soul.mcp.tools.noParams")}
         </span>
       </span>
 
@@ -246,7 +255,9 @@ function McpToolParameters({
 }) {
   return (
     <div className="space-y-2">
-      <p className="font-medium text-foreground text-xs">Parameters</p>
+      <p className="font-medium text-foreground text-xs">
+        {t("soul.mcp.tools.parameters")}
+      </p>
       <ul className="space-y-1.5">
         {parameters.map((parameter) => (
           <li
@@ -262,7 +273,7 @@ function McpToolParameters({
               </span>
               {parameter.required ? (
                 <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-2xs text-amber-800 dark:text-amber-200">
-                  required
+                  {t("soul.mcp.tools.required")}
                 </span>
               ) : null}
             </div>

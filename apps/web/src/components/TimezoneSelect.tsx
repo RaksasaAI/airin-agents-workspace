@@ -12,6 +12,7 @@ import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon } from "hugeicons-react";
 import { useMemo, useState } from "react";
 import { useTimezoneCatalog } from "@/hooks/use-timezones";
+import { t } from "@/lib/i18n";
 import {
   getBrowserTimezone,
   getFilteredTimezoneGroups,
@@ -35,8 +36,8 @@ export function TimezoneSelect({
   value,
   onValueChange,
   disabled = false,
-  placeholder = "Search timezones…",
-  emptyLabel = "Select timezone",
+  placeholder = t("shell2.timezone.searchPlaceholder"),
+  emptyLabel = t("shell2.timezone.selectEmpty"),
   allowAccountDefault = false,
   showBrowserQuickPick = true,
   className,
@@ -53,7 +54,7 @@ export function TimezoneSelect({
 
   const selectedLabel =
     allowAccountDefault && !value?.trim()
-      ? "Account default"
+      ? t("shell2.timezone.accountDefault")
       : getTimezoneDisplay(value, emptyLabel, catalog);
 
   const showSuggested = allowAccountDefault || showBrowserQuickPick;
@@ -133,11 +134,11 @@ function timezoneTriggerLabel(input: {
   unavailable: boolean;
 }): string {
   if (input.loading) {
-    return "Loading timezones…";
+    return t("shell2.timezone.loadingTimezones");
   }
 
   if (input.unavailable) {
-    return "Timezone list unavailable";
+    return t("shell2.timezone.listUnavailable");
   }
 
   return input.selectedLabel;
@@ -164,7 +165,9 @@ function TimezoneSelectTrigger({
 }) {
   return (
     <PopoverTrigger
-      aria-label={`Timezone: ${timezoneTriggerLabel({ loading, selectedLabel, unavailable })}`}
+      aria-label={t("shell2.timezone.triggerLabel", {
+        label: timezoneTriggerLabel({ loading, selectedLabel, unavailable }),
+      })}
       className={cn(
         "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50",
         !value?.trim() && allowAccountDefault && "text-muted-foreground",
@@ -202,13 +205,13 @@ function TimezoneSuggestedGroup({
   showBrowserQuickPick: boolean;
 }) {
   return (
-    <CommandGroup className="p-1" heading="Suggested">
+    <CommandGroup className="p-1" heading={t("shell2.timezone.suggested")}>
       {allowAccountDefault ? (
         <CommandItem
           onSelect={() => onSelectValue(undefined)}
           value="__account_default__"
         >
-          Account default
+          {t("shell2.timezone.accountDefault")}
         </CommandItem>
       ) : null}
       {showBrowserQuickPick ? (
@@ -216,7 +219,7 @@ function TimezoneSuggestedGroup({
           onSelect={() => onSelectValue(browserTimezone)}
           value={browserTimezone}
         >
-          Browser ·{" "}
+          {t("shell2.timezone.browser")}{" "}
           {getTimezoneDisplay(browserTimezone, browserTimezone, catalog)}
         </CommandItem>
       ) : null}
@@ -251,7 +254,7 @@ function TimezoneSelectOptions({
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground text-sm">
         <Spinner />
-        Loading…
+        {t("shell2.timezone.loading")}
       </div>
     );
   }
@@ -259,14 +262,16 @@ function TimezoneSelectOptions({
   if (unavailable) {
     return (
       <div className="py-8 text-center text-muted-foreground text-sm">
-        Could not load timezones.
+        {t("shell2.timezone.loadFailed")}
       </div>
     );
   }
 
   return (
     <>
-      <CommandEmpty className="py-6">No timezone found.</CommandEmpty>
+      <CommandEmpty className="py-6">
+        {t("shell2.timezone.noneFound")}
+      </CommandEmpty>
 
       {showSuggested && !query.trim() ? (
         <TimezoneSuggestedGroup

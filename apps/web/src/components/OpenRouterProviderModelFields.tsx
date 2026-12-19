@@ -10,6 +10,7 @@ import {
 import { BrowsableModelFields } from "@/components/BrowsableModelFields";
 import type { ModelListRow } from "@/components/ModelListEditor";
 import { OpenRouterModelsBrowseList } from "@/components/OpenRouterModelsBrowseList";
+import { t } from "@/lib/i18n";
 import type { OpenRouterModelRow } from "@/lib/openrouter-models";
 
 interface OpenRouterProviderModelFieldsProps {
@@ -34,7 +35,7 @@ export function OpenRouterProviderModelFields({
   return (
     <div className="space-y-4">
       <BrowsableModelFields
-        browseLabel="Browse models"
+        browseLabel={t("shell2.modelBrowse.browseModels")}
         customModels={customModels}
         density={density}
         disabled={disabled}
@@ -77,23 +78,25 @@ export function OpenRouterProviderModelFields({
         open={Object.values(routing).some((value) => value !== undefined)}
       >
         <summary className="cursor-pointer font-medium text-sm">
-          Routing (optional)
+          {t("shell2.openRouter.routingOptional")}
         </summary>
         <fieldset className="mt-3 space-y-3" disabled={disabled}>
-          <legend className="sr-only">OpenRouter routing</legend>
+          <legend className="sr-only">
+            {t("shell2.openRouter.routingLegend")}
+          </legend>
           {(
             [
               [
                 "zdr",
-                "Zero data retention (ZDR)",
-                "Enforce",
-                "No request-level enforcement",
+                t("shell2.openRouter.zdr"),
+                t("shell2.openRouter.enforce"),
+                t("shell2.openRouter.noEnforcement"),
               ],
               [
                 "requireParameters",
-                "Require all parameters",
-                "Require",
-                "Do not require",
+                t("shell2.openRouter.requireParams"),
+                t("shell2.openRouter.require"),
+                t("shell2.openRouter.doNotRequire"),
               ],
             ] as const
           ).map(([key, label, enabled, disabledLabel]) => (
@@ -118,14 +121,16 @@ export function OpenRouterProviderModelFields({
                 <SelectTrigger className="w-full" id={`openrouter-${key}`}>
                   <SelectValue>
                     {routing[key] === undefined
-                      ? "Default (not sent)"
+                      ? t("shell2.openRouter.defaultNotSent")
                       : routing[key]
                         ? enabled
                         : disabledLabel}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="unset">Default (not sent)</SelectItem>
+                  <SelectItem value="unset">
+                    {t("shell2.openRouter.defaultNotSent")}
+                  </SelectItem>
                   <SelectItem value="true">{enabled}</SelectItem>
                   <SelectItem value="false">{disabledLabel}</SelectItem>
                 </SelectContent>
@@ -135,7 +140,7 @@ export function OpenRouterProviderModelFields({
           <FormField
             density={density}
             id="openrouter-data-collection"
-            label="Data collection policy"
+            label={t("shell2.openRouter.dataCollection")}
           >
             <Select
               disabled={disabled}
@@ -151,21 +156,27 @@ export function OpenRouterProviderModelFields({
               <SelectTrigger className="w-full" id="openrouter-data-collection">
                 <SelectValue>
                   {routing.dataCollection === "deny"
-                    ? "Deny"
+                    ? t("shell2.openRouter.deny")
                     : routing.dataCollection === "allow"
-                      ? "Allow"
-                      : "Default (not sent)"}
+                      ? t("shell2.openRouter.allow")
+                      : t("shell2.openRouter.defaultNotSent")}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="unset">Default (not sent)</SelectItem>
-                <SelectItem value="deny">Deny</SelectItem>
-                <SelectItem value="allow">Allow</SelectItem>
+                <SelectItem value="unset">
+                  {t("shell2.openRouter.defaultNotSent")}
+                </SelectItem>
+                <SelectItem value="deny">
+                  {t("shell2.openRouter.deny")}
+                </SelectItem>
+                <SelectItem value="allow">
+                  {t("shell2.openRouter.allow")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </FormField>
           <p className="text-muted-foreground text-xs">
-            Stricter routing can fail when no endpoint supports the request.
+            {t("shell2.openRouter.stricterHint")}
           </p>
         </fieldset>
       </details>

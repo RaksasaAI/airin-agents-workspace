@@ -17,7 +17,8 @@ import type {
   DesignModel,
   DesignOutputKind,
 } from "@/lib/design/types";
-import { DESIGN_PROMPT_PLACEHOLDER } from "@/pages/design/design-page-helpers";
+import { t } from "@/lib/i18n";
+import { designPromptPlaceholder } from "@/pages/design/design-page-helpers";
 
 export function DesignStudioComposer({
   busy,
@@ -65,7 +66,7 @@ export function DesignStudioComposer({
     <div className="design-page__composer">
       <input
         accept="image/*,video/*"
-        aria-label="Upload image or video from folder"
+        aria-label={t("studio.design.uploadFromFolder")}
         className="sr-only"
         multiple
         onChange={onFileChange}
@@ -74,7 +75,10 @@ export function DesignStudioComposer({
       />
 
       {localSources.length > 0 ? (
-        <ul aria-label="Attached files" className="design-page__attachments">
+        <ul
+          aria-label={t("studio.design.attachedFiles")}
+          className="design-page__attachments"
+        >
           {localSources.map((source) => (
             <li className="design-page__attachment" key={source.id}>
               {source.mediaType.startsWith("video/") ? (
@@ -96,7 +100,9 @@ export function DesignStudioComposer({
                 {source.name}
               </span>
               <button
-                aria-label={`Remove ${source.name}`}
+                aria-label={t("studio.design.removeName", {
+                  name: source.name,
+                })}
                 className="design-page__attachment-remove"
                 onClick={() => onRemoveLocalSource(source.id)}
                 type="button"
@@ -109,7 +115,7 @@ export function DesignStudioComposer({
       ) : null}
 
       <textarea
-        aria-label="Prompt"
+        aria-label={t("studio.design.prompt")}
         className="design-page__textarea"
         onChange={(event) => onPromptChange(event.target.value)}
         onKeyDown={(event) => {
@@ -118,13 +124,13 @@ export function DesignStudioComposer({
             onGenerate();
           }
         }}
-        placeholder={DESIGN_PROMPT_PLACEHOLDER}
+        placeholder={designPromptPlaceholder()}
         value={prompt}
       />
 
       <div className="design-page__toolbar">
         <button
-          aria-label="Upload image or video"
+          aria-label={t("studio.design.uploadImageOrVideo")}
           className="design-page__tool"
           onClick={() => localFileInputRef.current?.click()}
           type="button"
@@ -132,7 +138,7 @@ export function DesignStudioComposer({
           <Image01Icon aria-hidden className="size-4" />
         </button>
         <button
-          aria-label="Open advanced settings"
+          aria-label={t("studio.design.openAdvanced")}
           className="design-page__tool"
           onClick={onToggleAdvanced}
           type="button"
@@ -145,7 +151,7 @@ export function DesignStudioComposer({
           type="button"
         >
           <PuzzleIcon aria-hidden className="size-3.5" />
-          Use plugins
+          {t("studio.design.usePlugins")}
         </button>
         <span className="design-page__tool design-page__tool--design">
           # Design
@@ -154,7 +160,7 @@ export function DesignStudioComposer({
         <span className="design-page__toolbar-spacer" />
 
         <div
-          aria-label="Output type"
+          aria-label={t("studio.design.outputType")}
           className="design-page__kind"
           role="group"
         >
@@ -164,7 +170,7 @@ export function DesignStudioComposer({
             onClick={() => onKindChange("image")}
             type="button"
           >
-            Photo
+            {t("studio.design.photo")}
           </button>
           <button
             aria-pressed={kind === "video"}
@@ -172,7 +178,7 @@ export function DesignStudioComposer({
             onClick={() => onKindChange("video")}
             type="button"
           >
-            Video
+            {t("studio.design.video")}
           </button>
         </div>
 
@@ -207,7 +213,7 @@ export function DesignStudioComposer({
         </DropdownMenu>
 
         <button
-          aria-label="Estimate cost"
+          aria-label={t("studio.design.estimateCost")}
           className="design-page__tool"
           disabled={busy != null}
           onClick={onEstimate}
@@ -216,7 +222,7 @@ export function DesignStudioComposer({
           <Mic01Icon aria-hidden className="size-4" />
         </button>
         <button
-          aria-label="Generate"
+          aria-label={t("studio.design.generate")}
           className="design-page__send"
           disabled={busy != null}
           onClick={onGenerate}

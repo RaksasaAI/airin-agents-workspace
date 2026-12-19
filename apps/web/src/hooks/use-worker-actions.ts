@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/use-auth";
 import { useChannelProfileId } from "@/hooks/use-app-queries";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -66,7 +67,7 @@ export function useDisconnectChannel() {
   return useMutation({
     mutationFn: (name: string) => {
       if (!profileId) {
-        throw new Error("Choose an agent connection");
+        throw new Error(t("data.workers.chooseConnection"));
       }
 
       return api.disconnectChannel(name, profileId);

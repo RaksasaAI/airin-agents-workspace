@@ -9,6 +9,7 @@ import {
 } from "@airin/ui/dialog";
 import { Spinner } from "@airin/ui/spinner";
 import { cn } from "@airin/ui/utils";
+import { t } from "@/lib/i18n";
 
 /**
  * The link is a plain anchor the operator clicks: a window.open fired after the
@@ -34,11 +35,11 @@ export function McpServerAuthorizeDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Sign in to {serverName}</DialogTitle>
+          <DialogTitle>
+            {t("soul.mcp.auth.title", { name: serverName })}
+          </DialogTitle>
           <DialogDescription>
-            {new URL(authorizationUrl).host} handles the sign-in. Approve
-            Airin's access there and this server connects on its own. Nothing is
-            stored until you approve.
+            {t("soul.mcp.auth.body", { host: new URL(authorizationUrl).host })}
           </DialogDescription>
         </DialogHeader>
 
@@ -48,12 +49,12 @@ export function McpServerAuthorizeDialog({
           rel="noreferrer"
           target="_blank"
         >
-          Open the sign-in page
+          {t("soul.mcp.auth.open")}
         </a>
 
         <p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
           <Spinner className="size-4" />
-          Waiting for approval. This closes itself once connected.
+          {t("soul.mcp.auth.waiting")}
         </p>
 
         <DialogFooter className="mx-0 mb-0 gap-2 border-0 bg-transparent p-0 sm:flex-row sm:justify-center">
@@ -62,7 +63,7 @@ export function McpServerAuthorizeDialog({
             onClick={() => onOpenChange(false)}
             type="button"
           >
-            Finish later
+            {t("soul.mcp.auth.later")}
           </button>
         </DialogFooter>
       </DialogContent>

@@ -49,6 +49,7 @@ import {
   resolveArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function ArtifactAttachmentPreviewHeaderActions({
   artifactPath,
@@ -91,7 +92,7 @@ function ArtifactAttachmentPreviewHeaderActions({
                 onClick={onDownloadPdf}
               >
                 <Pdf01Icon aria-hidden />
-                Download as PDF
+                {t("chat.artifactPanel.downloadPdfAs")}
               </DropdownMenuItem>
             ) : null}
             <ArtifactShareMenuItem share={share} />

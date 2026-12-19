@@ -1,5 +1,5 @@
 import * as React from "react";
-
+import { uiText } from "./lib/ui-text";
 import { cn } from "./utils";
 
 const Textarea = React.forwardRef<
@@ -92,7 +92,8 @@ function EditorStatus({ value }: { value: string }) {
 
   return (
     <p className="font-mono text-muted-foreground text-xs tabular-nums">
-      {lines} {lines === 1 ? "line" : "lines"} · {value.length} chars
+      {lines} {lines === 1 ? uiText().line : uiText().lines} · {value.length}{" "}
+      {uiText().charsSuffix}
     </p>
   );
 }

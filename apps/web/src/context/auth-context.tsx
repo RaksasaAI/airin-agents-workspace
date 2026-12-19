@@ -23,6 +23,7 @@ import {
   forgetThisDevicePush,
 } from "@/hooks/use-web-push";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   canArchiveOrganization,
   nextOrgIdAfterArchive,
@@ -340,7 +341,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const archiveOrg = useCallback(
     async (orgId: string) => {
       if (!canArchiveOrganization(user?.isPlatformAdmin === true)) {
-        throw new Error("Only platform admins can delete organizations.");
+        throw new Error(t("data.auth.adminDeleteOrg"));
       }
 
       const revision = ++authRevision.current;
@@ -407,7 +408,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createOrg = useCallback(
     async (input: { name: string; slug: string }) => {
       if (!user?.isPlatformAdmin) {
-        throw new Error("Only platform admins can create organizations.");
+        throw new Error(t("data.auth.adminCreateOrg"));
       }
 
       const revision = ++authRevision.current;
@@ -458,14 +459,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         platformOrgs.find((entry) => entry.id === orgId && !entry.archivedAt);
 
       if (!org) {
-        throw new Error("Organization not found.");
+        throw new Error(t("data.auth.orgNotFound"));
       }
 
       if (
         !user?.isPlatformAdmin &&
         (!("role" in org) || org.role !== "admin")
       ) {
-        throw new Error("Only org admins can edit organizations.");
+        throw new Error(t("data.auth.orgAdminEdit"));
       }
 
       const revision = authRevision.current;

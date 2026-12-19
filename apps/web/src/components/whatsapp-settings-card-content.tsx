@@ -13,6 +13,7 @@ import {
   WhatsAppPairPhoneRow,
   WhatsAppSettingsLinkingSection,
 } from "@/components/whatsapp-settings-linking-section";
+import { t } from "@/lib/i18n";
 
 export function WhatsAppSettingsCardContent({
   connected,
@@ -171,7 +172,9 @@ export function WhatsAppSettingsCardContent({
           />
           <div className="min-w-0">
             <p className="font-semibold text-sm">
-              {isConnected ? "Connected" : "Offline"}
+              {isConnected
+                ? t("shell2.tgWa.connected")
+                : t("shell2.tgWa.offline")}
             </p>
             <p
               className="break-all text-muted-foreground text-xs"
@@ -185,7 +188,7 @@ export function WhatsAppSettingsCardContent({
       </div>
       <Card className="w-full overflow-hidden shadow-none">
         <CardContent className="divide-y divide-border p-0">
-          <SettingsRow label="Who can message this agent?">
+          <SettingsRow label={t("shell2.waContent.whoCanMessage")}>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="text-muted-foreground text-xs">
                 {allowedPhoneSummary}
@@ -197,7 +200,7 @@ export function WhatsAppSettingsCardContent({
                 type="button"
                 variant="outline"
               >
-                Edit
+                {t("shell2.waContent.edit")}
               </Button>
             </div>
           </SettingsRow>
@@ -212,18 +215,18 @@ export function WhatsAppSettingsCardContent({
         </CardContent>
       </Card>
       <ChannelSettings>
-        <SettingsRow label="Only reply when mentioned in groups">
+        <SettingsRow label={t("shell2.waContent.onlyMentioned")}>
           <Switch
-            aria-label="Only reply when mentioned in groups"
+            aria-label={t("shell2.waContent.onlyMentioned")}
             checked={requireGroupMention}
             disabled={savePending}
             id="whatsapp-require-group-mention"
             onCheckedChange={onRequireGroupMentionChange}
           />
         </SettingsRow>
-        <SettingsRow label="Reply to unpaired group members">
+        <SettingsRow label={t("shell2.waContent.replyUnpaired")}>
           <Switch
-            aria-label="Reply to unpaired group members"
+            aria-label={t("shell2.waContent.replyUnpaired")}
             checked={allowUnpairedGroupMembers}
             disabled={savePending}
             id="whatsapp-allow-unpaired-group-members"

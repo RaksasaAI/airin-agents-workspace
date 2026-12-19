@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { BrowsableModelFields } from "@/components/BrowsableModelFields";
 import type { ModelListRow } from "@/components/ModelListEditor";
 import { RemoteModelsBrowseList } from "@/components/RemoteModelsBrowseList";
+import { t } from "@/lib/i18n";
 import { validateBaseUrlInput } from "@/lib/models";
 
 interface CustomProviderFieldsProps {
@@ -55,7 +56,7 @@ function defaultBrowseLabel(
 }
 
 function sentenceBrowseLabel(label: string): string {
-  return label === "endpoint" ? "this endpoint" : label;
+  return label === "endpoint" ? t("shell.providerFields.thisEndpoint") : label;
 }
 
 function FieldError({ message }: { message?: string | null }) {
@@ -95,7 +96,7 @@ function CustomProviderIdentityFields({
         density={density}
         footer={<FieldError message={displayNameError} />}
         id="provider-display-name"
-        label="Provider name"
+        label={t("shell.providerFields.providerName")}
       >
         <InputGroup>
           <InputGroupInput
@@ -112,7 +113,7 @@ function CustomProviderIdentityFields({
         density={density}
         footer={<FieldError message={baseUrlError} />}
         id="provider-base-url"
-        label="Base URL"
+        label={t("shell.providerFields.baseUrl")}
       >
         <InputGroup>
           <InputGroupInput
@@ -185,7 +186,11 @@ export function CustomProviderFields({
       {keyField}
 
       {onWireApiChange ? (
-        <FormField density={density} id="provider-wire-api" label="API format">
+        <FormField
+          density={density}
+          id="provider-wire-api"
+          label={t("shell.providerFields.apiFormat")}
+        >
           <Select
             disabled={disabled}
             onValueChange={(value) =>
@@ -196,15 +201,17 @@ export function CustomProviderFields({
             <SelectTrigger className="w-full" id="provider-wire-api">
               <SelectValue>
                 {wireApi === "responses"
-                  ? "Responses (/responses)"
-                  : "Chat completions (/chat/completions)"}
+                  ? t("shell.providerFields.responses")
+                  : t("shell.providerFields.chatCompletions")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="chat">
-                Chat completions (/chat/completions)
+                {t("shell.providerFields.chatCompletions")}
               </SelectItem>
-              <SelectItem value="responses">Responses (/responses)</SelectItem>
+              <SelectItem value="responses">
+                {t("shell.providerFields.responses")}
+              </SelectItem>
             </SelectContent>
           </Select>
         </FormField>
@@ -212,7 +219,7 @@ export function CustomProviderFields({
 
       {showModelsEditor ? (
         <BrowsableModelFields
-          browseLabel="Browse models"
+          browseLabel={t("shell.modelFields.browseModels")}
           canBrowse={canBrowse}
           customModels={customModels}
           density={density}

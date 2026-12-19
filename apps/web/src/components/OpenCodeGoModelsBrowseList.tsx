@@ -1,5 +1,6 @@
 import type { ProviderModelOption } from "@airin/core/contract";
 import { CatalogModelsBrowseList } from "@/components/CatalogModelsBrowseList";
+import { t } from "@/lib/i18n";
 
 interface OpenCodeGoModelsBrowseListProps {
   className?: string;
@@ -22,17 +23,24 @@ export function OpenCodeGoModelsBrowseList({
     <CatalogModelsBrowseList
       className={className}
       emptyMessage={
-        models.length === 0 ? "No catalog models loaded." : "No models found"
+        models.length === 0
+          ? t("shell2.openCodeGo.noCatalog")
+          : t("shell2.modelBrowse.noModels")
       }
       onSelect={onSelect}
       query={{ canFetch: true }}
       rows={rows}
-      status={({ filteredCount }) => `${filteredCount} available`}
+      status={({ filteredCount }) =>
+        t("shell2.openCodeGo.available", { count: filteredCount })
+      }
       toDisplayRow={(row) => ({
         description:
           row.inputPerMillionUsd !== undefined &&
           row.outputPerMillionUsd !== undefined
-            ? `$${row.inputPerMillionUsd}/M in · $${row.outputPerMillionUsd}/M out`
+            ? t("shell2.openCodeGo.price", {
+                input: `$${row.inputPerMillionUsd}`,
+                output: `$${row.outputPerMillionUsd}`,
+              })
             : undefined,
         id: row.id,
         name: row.name,

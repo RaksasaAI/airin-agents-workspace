@@ -10,15 +10,23 @@ import {
   formatSessionRelativeTime,
 } from "@/lib/chat-history";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
 function describeSession(session: BrowserSessionSummary): string {
   const used = session.lastUsedAt
-    ? `Last used ${formatSessionRelativeTime(session.lastUsedAt)}`
-    : `Signed in ${formatSessionRelativeTime(session.createdAt)}`;
+    ? t("admin.browserSessions.lastUsed", {
+        time: formatSessionRelativeTime(session.lastUsedAt),
+      })
+    : t("admin.browserSessions.signedIn", {
+        time: formatSessionRelativeTime(session.createdAt),
+      });
 
-  return `${used} · expires ${formatFutureRelativeTime(session.expiresAt)}`;
+  return t("admin.browserSessions.expires", {
+    time: formatFutureRelativeTime(session.expiresAt),
+    used,
+  });
 }
 
 export function BrowserSessionsCard() {
@@ -46,7 +54,9 @@ export function BrowserSessionsCard() {
       <CardContent className="divide-y divide-border p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 space-y-0.5">
-            <p className="text-foreground text-sm">Active sessions</p>
+            <p className="text-foreground text-sm">
+              {t("admin.browserSessions.title")}
+            </p>
             {error ? (
               <p className="text-destructive text-xs" role="status">
                 {error}
@@ -77,7 +87,7 @@ export function BrowserSessionsCard() {
                 {describeDevice(session.userAgent)}
                 {session.current ? (
                   <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground text-xs">
-                    This browser
+                    {t("admin.browserSessions.thisBrowser")}
                   </span>
                 ) : null}
               </p>
@@ -87,13 +97,16 @@ export function BrowserSessionsCard() {
             </div>
             {session.current ? null : (
               <Button
-                aria-label={`Sign out ${describeDevice(session.userAgent)}, ${describeSession(session)}`}
+                aria-label={t("admin.browserSessions.signOutLabel", {
+                  device: describeDevice(session.userAgent),
+                  session: describeSession(session),
+                })}
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(session.id)}
                 type="button"
                 variant="outline"
               >
-                Sign out
+                {t("admin.browserSessions.signOut")}
               </Button>
             )}
           </div>

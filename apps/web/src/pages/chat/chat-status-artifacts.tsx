@@ -8,6 +8,7 @@ import {
 } from "@/lib/chat-artifacts";
 import type { ChatListItem } from "@/lib/chat-history";
 import { groupMessagesIntoTurns } from "@/lib/chat-message-turns";
+import { t } from "@/lib/i18n";
 import {
   ChatStatusSection,
   useChatStatus,
@@ -137,9 +138,11 @@ export function ChatStatusOutputsSection({
   artifacts: ChatArtifactRef[];
 }) {
   return (
-    <ChatStatusSection title="Outputs">
+    <ChatStatusSection title={t("workspace.status.outputs")}>
       {artifacts.length === 0 ? (
-        <li className="text-muted-foreground text-sm">No files yet</li>
+        <li className="text-muted-foreground text-sm">
+          {t("workspace.status.noFiles")}
+        </li>
       ) : (
         artifacts.map((artifact) => (
           <ChatStatusArtifactRow

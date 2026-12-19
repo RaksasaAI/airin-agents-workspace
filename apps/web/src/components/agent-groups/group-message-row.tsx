@@ -24,7 +24,7 @@ import {
 } from "@/components/ai-elements/message";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { shortenSharedPaths } from "@/lib/agent-group-panels";
-import type { MessageKey } from "@/lib/i18n";
+import { type MessageKey, t as translate } from "@/lib/i18n";
 import { agentNameWithRoleLabel } from "@/lib/owner-agent-role-subtitle";
 
 export function GroupMessageRow({
@@ -146,7 +146,7 @@ function UserGroupMessage({
       ) : null}
       {delivered ? (
         <span className="mt-0.5 pr-1 text-muted-foreground text-xs">
-          Delivered
+          {translate("soul.groups.message.delivered")}
         </span>
       ) : null}
     </div>
@@ -195,7 +195,9 @@ function AgentGroupMessageBubble({
       <div className="flex min-w-0 max-w-[75%] flex-col items-start gap-1">
         {startsGroup ? (
           <div className="px-3.5 text-muted-foreground text-xs">
-            {author ? agentNameWithRoleLabel(author, t) : "Unavailable agent"}
+            {author
+              ? agentNameWithRoleLabel(author, t)
+              : t("soul.groups.message.unavailableAgent")}
           </div>
         ) : null}
         {message.content ? (

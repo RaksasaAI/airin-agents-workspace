@@ -18,6 +18,7 @@ import {
   ArtifactSharePublishDialogFromState,
 } from "@/components/chat/artifact-share-controls";
 import { useArtifactShareControls } from "@/components/chat/use-artifact-share-controls";
+import { t } from "@/lib/i18n";
 import {
   FileRenameContext,
   getArtifactDownloadUrl,
@@ -45,7 +46,7 @@ export function ArtifactRowMenu({
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label="Artifact actions"
+              aria-label={t("studio.files.artifactActions")}
               className={iconActionHitArea}
               size="icon-sm"
               type="button"
@@ -71,7 +72,7 @@ export function ArtifactRowMenu({
             }}
           >
             <FileDownloadIcon aria-hidden />
-            Download
+            {t("studio.files.download")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
@@ -80,7 +81,7 @@ export function ArtifactRowMenu({
             variant="destructive"
           >
             <Delete02Icon aria-hidden />
-            Delete
+            {t("studio.files.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -102,7 +103,7 @@ function FileRenameMenuItem({ path }: { path: string }) {
   return (
     <DropdownMenuItem onClick={() => rename(path)}>
       <PencilEdit02Icon aria-hidden />
-      Rename
+      {t("studio.files.rename")}
     </DropdownMenuItem>
   );
 }
@@ -125,7 +126,7 @@ export function FileRenameMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            aria-label={`Actions for ${filename}`}
+            aria-label={t("studio.files.actionsFor", { name: filename })}
             className="size-9"
             size="icon-sm"
             variant="ghost"

@@ -12,6 +12,7 @@ import { CloudUploadIcon } from "hugeicons-react";
 import { PendingIcon } from "@/components/data-portability/DataImportPreview";
 import { useExportProfilePackMutation } from "@/hooks/use-profile-pack";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 /** Trigger a browser download for an in-memory archive. */
 function downloadArchive(filename: string, data: ArrayBuffer): void {
@@ -46,7 +47,7 @@ export function ExportProfileDialog({
       const result = await exportMutation.mutateAsync(profileId);
       downloadArchive(result.filename, result.data);
       onOpenChange(false);
-      toast("Profile pack ready.");
+      toast(t("soul.profiles.export.ready"));
     } catch (err) {
       toast(formatError(err));
     }
@@ -63,9 +64,9 @@ export function ExportProfileDialog({
     >
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Export profile?</DialogTitle>
+          <DialogTitle>{t("soul.profiles.export.title")}</DialogTitle>
           <DialogDescription>
-            This downloads a profile pack for {profileName}.
+            {t("soul.profiles.export.description", { name: profileName })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3 border-t-0 bg-transparent p-0 pt-2 pb-2 sm:justify-end">
@@ -75,7 +76,7 @@ export function ExportProfileDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("soul.profiles.cancel")}
           </Button>
           <Button
             disabled={exportMutation.isPending}
@@ -86,7 +87,7 @@ export function ExportProfileDialog({
               idle={CloudUploadIcon}
               pending={exportMutation.isPending}
             />
-            Export
+            {t("soul.profiles.export.action")}
           </Button>
         </DialogFooter>
       </DialogContent>

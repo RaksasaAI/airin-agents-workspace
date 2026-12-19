@@ -2,6 +2,7 @@ import { Button } from "@airin/ui/button";
 import { DialogFooter } from "@airin/ui/dialog";
 import { Input } from "@airin/ui/input";
 import { Spinner } from "@airin/ui/spinner";
+import { t } from "@/lib/i18n";
 
 export function EmailSettingsFooter({
   hint,
@@ -47,7 +48,7 @@ export function EmailSettingsFooter({
             className="min-w-0 flex-1"
             id="email-test-recipient"
             onChange={(event) => onTestRecipientChange(event.target.value)}
-            placeholder="Test recipient"
+            placeholder={t("shell.email.testRecipient")}
             value={testRecipient}
           />
           <Button
@@ -60,10 +61,10 @@ export function EmailSettingsFooter({
             {testPending ? (
               <>
                 <Spinner className="mr-2" />
-                Sending…
+                {t("shell.email.sending")}
               </>
             ) : (
-              "Send test"
+              t("shell.email.sendTest")
             )}
           </Button>
         </div>
@@ -77,10 +78,10 @@ export function EmailSettingsFooter({
           {savePending ? (
             <>
               <Spinner className="mr-2" />
-              Saving…
+              {t("shell.common.saving")}
             </>
           ) : (
-            "Save settings"
+            t("shell.email.saveSettings")
           )}
         </Button>
       </div>

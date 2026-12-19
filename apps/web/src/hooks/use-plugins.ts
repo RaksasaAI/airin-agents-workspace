@@ -4,7 +4,6 @@ import type {
   InstallLocalPluginRequest,
   InstallPluginPackageRequest,
   OrgPluginDetail,
-  PluginPackagePreviewResponse,
   PluginPackageRequest,
   PluginUsageOrg,
   ProfileDetail,
@@ -20,9 +19,12 @@ import {
 } from "@tanstack/react-query";
 import { useAuth } from "@/context/use-auth";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canAccessIntegrationsPage } from "@/lib/navigation";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
+
+export { formatPluginTrustLines } from "@/hooks/plugin-trust-lines";
 
 export type PluginPageViewKind =
   | "loading"
@@ -68,7 +70,7 @@ export function groupAssignableTools(tools: ToolSummary[]) {
       group.tools.push(tool);
     } else if (key === "browser") {
       groups.set(key, {
-        label: "Cloud browser",
+        label: t("data.plugins.cloudBrowser"),
         tool,
         tools: [tool],
         unit: "tools",
@@ -167,7 +169,7 @@ async function savePluginAgentAccess(
   ]);
 
   if (plugin.lifecycleState !== "enabled") {
-    throw new Error("Enable this plugin before changing agent access.");
+    throw new Error(t("data.plugins.enableFirst"));
   }
 
   const pluginTools = tools.tools.filter((item) => item.pluginId === pluginId);
@@ -627,31 +629,6 @@ export function nextPluginVersions(plugin: OrgPluginDetail): string[] {
     .sort((a, b) => compareVersions(b, a));
 }
 
-export function formatPluginTrustLines(
-  preview: PluginPackagePreviewResponse
-): string[] {
-  const { contributions, digest, manifest } = preview;
-
-  return [
-    `${manifest.name} ${manifest.version}`,
-    manifest.id,
-    `Author ${manifest.author}`,
-    `License ${manifest.license}`,
-    `Digest ${digest}`,
-    contributions.hasUi ? "Includes a page" : "No page",
-    contributions.hasDatabase ? "Owns a database" : "No database",
-    ...(contributions.workerKeys?.length
-      ? [`Workers ${contributions.workerKeys.join(", ")}`]
-      : []),
-    contributions.actionKeys.length > 0
-      ? `Actions ${contributions.actionKeys.join(", ")}`
-      : "No actions",
-    contributions.skillKeys.length > 0
-      ? `Skills ${contributions.skillKeys.join(", ")}`
-      : "No skills",
-  ];
-}
-
 export function resolvePluginPageView(input: {
   errorStatus?: number;
   orgRole: string | undefined;
@@ -692,22 +669,22 @@ export function resolvePluginPageView(input: {
 
 export function pluginPageStateMessage(kind: PluginPageViewKind): string {
   if (kind === "unauthorized") {
-    return "You can't open this plugin";
+    return t("data.plugins.unauthorized");
   }
 
   if (kind === "disabled") {
-    return "This plugin is off";
+    return t("data.plugins.off");
   }
 
   if (kind === "unavailable") {
-    return "This plugin isn't available";
+    return t("data.plugins.unavailable");
   }
 
   if (kind === "failed") {
-    return "This plugin didn't load";
+    return t("data.plugins.failed");
   }
 
-  return "Loading plugin";
+  return t("data.plugins.loading");
 }
 
 export function pluginRowActions(plugin: OrgPluginDetail): {

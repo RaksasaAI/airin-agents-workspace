@@ -2,6 +2,7 @@ import type { TransferProgress as OnProgress } from "@airin/client";
 import { cn } from "@airin/ui/utils";
 import { useCallback, useRef, useState } from "react";
 import { formatDataPortabilityBytes } from "@/hooks/use-data-portability";
+import { t } from "@/lib/i18n";
 
 export interface TransferState {
   label: string;
@@ -61,7 +62,10 @@ export function TransferProgressBar({ label, loaded, total }: TransferState) {
 
   const detail =
     total > 0
-      ? `${formatDataPortabilityBytes(loaded)} of ${formatDataPortabilityBytes(total)}`
+      ? t("shell.transfer.ofTotal", {
+          loaded: formatDataPortabilityBytes(loaded),
+          total: formatDataPortabilityBytes(total),
+        })
       : loaded > 0
         ? formatDataPortabilityBytes(loaded)
         : null;

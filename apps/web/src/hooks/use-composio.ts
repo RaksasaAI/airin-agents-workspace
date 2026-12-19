@@ -13,6 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -129,7 +130,7 @@ export function useConnectComposioToolkit() {
       // No-auth toolkits finish in this call; OAuth ones leave for Composio.
       if (response.connected || !response.redirectUrl) {
         invalidateQueries(queryClient, queryKeys.composio.toolkits);
-        toast("Connected.");
+        toast(t("data.composio.connected"));
 
         return;
       }
@@ -137,7 +138,7 @@ export function useConnectComposioToolkit() {
       // Composio hosts the account picker and consent, then redirects back to
       // /integrations through our OAuth callback.
       if (!isAllowedComposioRedirectUrl(response.redirectUrl)) {
-        toast("Blocked an unexpected Composio redirect URL.");
+        toast(t("data.composio.blockedRedirect"));
 
         return;
       }
@@ -217,7 +218,7 @@ export async function connectComposioApp(input: {
   }
 
   if (!isAllowedComposioRedirectUrl(redirectUrl)) {
-    throw new Error("Blocked an unexpected Composio redirect URL.");
+    throw new Error(t("data.composio.blockedRedirect"));
   }
 
   return redirectUrl;

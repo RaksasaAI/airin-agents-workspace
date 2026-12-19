@@ -12,6 +12,7 @@ import { type FormEvent, useState } from "react";
 import { useAppNavigation } from "@/hooks/use-app-navigation";
 import { useCreateProfileMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 /**
  * Owner-mode “+”: create a plain agent (not marketplace), ask for a name and
@@ -50,13 +51,13 @@ function OwnerCreateAgentForm({
     const task = firstTask.trim();
 
     if (!trimmedName) {
-      setError("Name is required.");
+      setError(t("shell2.ownerCommon.nameRequired"));
 
       return;
     }
 
     if (!task) {
-      setError("First task is required.");
+      setError(t("shell2.ownerCreateAgent.firstTaskRequired"));
 
       return;
     }
@@ -92,23 +93,27 @@ function OwnerCreateAgentForm({
   return (
     <form onSubmit={(event) => void handleSubmit(event)}>
       <DialogHeader>
-        <DialogTitle>New agent</DialogTitle>
+        <DialogTitle>{t("shell2.ownerCreateAgent.title")}</DialogTitle>
       </DialogHeader>
       <div className="mt-4 space-y-4">
         <label className="block space-y-1.5">
-          <span className="text-foreground text-sm">Name</span>
+          <span className="text-foreground text-sm">
+            {t("shell2.ownerCommon.name")}
+          </span>
           <Input
             autoFocus
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Finance helper"
+            placeholder={t("shell2.ownerCreateAgent.namePlaceholder")}
             value={name}
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-foreground text-sm">First task</span>
+          <span className="text-foreground text-sm">
+            {t("shell2.ownerCreateAgent.firstTask")}
+          </span>
           <Input
             onChange={(event) => setFirstTask(event.target.value)}
-            placeholder="e.g. Help me track monthly expenses"
+            placeholder={t("shell2.ownerCreateAgent.firstTaskPlaceholder")}
             value={firstTask}
           />
         </label>
@@ -124,11 +129,11 @@ function OwnerCreateAgentForm({
           type="button"
           variant="ghost"
         >
-          Cancel
+          {t("shell2.ownerCommon.cancel")}
         </Button>
         <Button disabled={createMutation.isPending} type="submit">
           {createMutation.isPending ? <Spinner className="size-4" /> : null}
-          Create
+          {t("shell2.ownerCommon.create")}
         </Button>
       </DialogFooter>
     </form>

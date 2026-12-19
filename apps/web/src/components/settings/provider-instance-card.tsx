@@ -13,7 +13,7 @@ import {
   Settings02Icon,
   StarIcon,
 } from "hugeicons-react";
-import { type ComponentType, useEffect, useMemo, useRef } from "react";
+import { type ComponentType, useEffect, useRef } from "react";
 import { CatalogProviderModelFields } from "@/components/CatalogProviderModelFields";
 import { isCatalogShortlistProvider } from "@/components/catalog-provider-model-fields.shared";
 import { ModelUsageContext } from "@/components/model-list-editor.shared";
@@ -22,28 +22,19 @@ import { ShortlistBrowseProviderModelFields } from "@/components/ShortlistBrowse
 import {
   ProviderCompatibleEditDialog,
   ProviderManageModelsDialog,
-  ProviderReconnectDialog,
   ProviderRemoveDialog,
   ProviderReplaceKeyDialog,
 } from "@/components/settings/provider-instance-dialogs";
+import { ProviderReconnectDialog } from "@/components/settings/provider-reconnect-dialog";
+import { useProviderSettingUsage } from "@/components/settings/provider-setting-usage";
 import { useProviderInstanceCard } from "@/components/settings/use-provider-instance-card";
 import { isShortlistBrowseProvider } from "@/components/shortlist-browse-providers.shared";
 import {
   CHATGPT_SIGN_IN,
   XAI_SIGN_IN,
 } from "@/components/subscription-sign-in.shared";
-import {
-  useImageGenerationSettings,
-  useModelsQuery,
-  useTranscriptionSettings,
-  useVisionSettings,
-} from "@/hooks/use-app-queries";
 import { client } from "@/lib/client";
-import {
-  decodeModelSelection,
-  groupModelsByProvider,
-  profileModelSelectionValue,
-} from "@/lib/models";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 function ProviderActionButton({
@@ -94,7 +85,9 @@ function canManageProviderModels(card: {
 }
 
 function providerModelCountLabel(modelCount: number): string {
-  return modelCount === 1 ? "1 model" : `${modelCount} models`;
+  return modelCount === 1
+    ? t("admin.provider.modelCountOne")
+    : t("admin.provider.modelCountOther", { count: modelCount });
 }
 
 function compatibleRemoteProvider(
@@ -116,14 +109,18 @@ function providerKeyActionLabel(
   hasApiKey: boolean
 ): string {
   if (card.isXaiOAuth) {
-    return hasApiKey ? "Reconnect Grok" : "Connect Grok";
+    return hasApiKey
+      ? t("admin.provider.reconnectTitleBare", { label: "Grok" })
+      : t("admin.provider.connectTitleBare", { label: "Grok" });
   }
 
   if (card.isChatgpt) {
-    return hasApiKey ? "Reconnect ChatGPT" : "Connect ChatGPT";
+    return hasApiKey
+      ? t("admin.provider.reconnectTitleBare", { label: "ChatGPT" })
+      : t("admin.provider.connectTitleBare", { label: "ChatGPT" });
   }
 
-  return hasApiKey ? "Update key" : "Add key";
+  return hasApiKey ? t("admin.provider.updateKey") : t("admin.provider.addKey");
 }
 
 function providerAuthLabel(
@@ -131,14 +128,16 @@ function providerAuthLabel(
   instance: ProviderInstanceSummary
 ): string {
   if (instance.secretSource === "environment") {
-    return `Env ${instance.secretEnvName}`;
+    return t("admin.provider.authEnv", { env: instance.secretEnvName ?? "" });
   }
 
   if (card.isChatgpt || card.isXaiOAuth) {
-    return "Sign-in";
+    return t("admin.provider.authSignIn");
   }
 
-  return instance.hasApiKey ? "API key" : "None";
+  return instance.hasApiKey
+    ? t("admin.provider.apiKey")
+    : t("admin.common.none");
 }
 
 function providerCheckWarning(
@@ -147,13 +146,13 @@ function providerCheckWarning(
 ): string | null {
   switch (status) {
     case "error":
-      return "Could not check";
+      return t("admin.provider.checkError");
     case "rejected":
-      return "Key rejected";
+      return t("admin.provider.checkRejected");
     case "needs-key":
-      return "Needs a key";
+      return t("admin.provider.checkNeedsKey");
     case "unreachable":
-      return `Cannot reach ${label}`;
+      return t("admin.provider.checkUnreachable", { label });
     default:
       return null;
   }
@@ -170,7 +169,7 @@ function ProviderConnectedBadge({ ok }: { ok: boolean }) {
         aria-hidden
         className={`size-2 rounded-full ${ok ? "bg-emerald-500" : "bg-destructive"}`}
       />
-      {ok ? "Connected" : "Not connected"}
+      {ok ? t("admin.provider.connected") : t("admin.provider.notConnected")}
     </span>
   );
 }
@@ -224,7 +223,9 @@ function ProviderStatus({
         onClick={() => void checkAgain()}
         type="button"
       >
-        {checking ? "Checking…" : "Check again"}
+        {checking
+          ? t("admin.provider.checking")
+          : t("admin.provider.checkAgain")}
       </button>
     </span>
   );
@@ -274,7 +275,7 @@ function ProviderInstanceRow({
           <span className="truncate">{instance.label}</span>
           {isDefault ? (
             <span className="shrink-0 rounded-md border border-border px-1.5 font-normal text-muted-foreground text-xs">
-              Default
+              {t("admin.common.default")}
             </span>
           ) : null}
         </p>
@@ -304,7 +305,7 @@ function ProviderInstanceRow({
         {opensEdit || canManage ? (
           <ProviderActionButton
             icon={Settings02Icon}
-            label={`Manage ${instance.label}`}
+            label={t("admin.provider.manage", { label: instance.label })}
             onClick={opensEdit ? card.openEdit : card.openManage}
           />
         ) : null}
@@ -313,7 +314,9 @@ function ProviderInstanceRow({
           icon={signsIn ? RefreshIcon : Key01Icon}
           label={
             instance.secretSource === "environment"
-              ? `Key from ${instance.secretEnvName}`
+              ? t("admin.provider.keyFromEnv", {
+                  env: instance.secretEnvName ?? "",
+                })
               : providerKeyActionLabel(card, instance.hasApiKey)
           }
           onClick={() => card.setReplaceKeyOpen(true)}
@@ -322,7 +325,7 @@ function ProviderInstanceRow({
           <ProviderActionButton
             disabled={card.busy}
             icon={StarIcon}
-            label={`Make ${instance.label} default`}
+            label={t("admin.provider.makeDefault", { label: instance.label })}
             onClick={onMakeDefault}
           />
         ) : null}
@@ -330,7 +333,7 @@ function ProviderInstanceRow({
           destructive
           disabled={card.busy}
           icon={Delete02Icon}
-          label={`Remove ${instance.label}`}
+          label={t("admin.provider.removeLabel", { label: instance.label })}
           onClick={() => card.setDeleteOpen(true)}
         />
       </TableCell>
@@ -432,72 +435,6 @@ function ProviderKeyDialog({
   );
 }
 
-// The Defaults settings that use this provider, for Remove and Manage.
-function useProviderSettingUsage(instance: ProviderInstanceSummary) {
-  const { data: modelsResponse } = useModelsQuery();
-  const { data: vision } = useVisionSettings();
-  const { data: transcription } = useTranscriptionSettings();
-  const { data: imageGeneration } = useImageGenerationSettings();
-
-  return useMemo(() => {
-    const groups = groupModelsByProvider(modelsResponse?.models ?? []);
-
-    // Settings that pick a model from this provider lose it on remove.
-    const settingModels: Array<[string, string | null | undefined]> = [
-      ["Image parsing model", vision?.model],
-      ["Audio transcription model", transcription?.model],
-      ["Image generation model", imageGeneration?.model],
-    ];
-
-    // With no model saved, images come from a connected ChatGPT. Removing the
-    // last one leaves image generation with no provider.
-    const lastChatgpt =
-      instance.type === "chatgpt" &&
-      !groups.some(
-        (group) =>
-          group.providerId !== instance.id &&
-          group.models.some((model) => model.provider === "chatgpt")
-      );
-
-    // Manage marks the model each setting uses.
-    const modelUsage: Record<string, string[]> = {};
-
-    for (const [name, model] of settingModels) {
-      const resolved = model
-        ? decodeModelSelection(profileModelSelectionValue(model, groups))
-        : null;
-
-      if (resolved?.providerId === instance.id) {
-        modelUsage[resolved.modelId] = [
-          ...(modelUsage[resolved.modelId] ?? []),
-          name.replace(/ model$/, ""),
-        ];
-      }
-    }
-
-    const usedBy = settingModels.flatMap(([name, model]) => {
-      if (!model) {
-        return name === "Image generation model" && lastChatgpt ? [name] : [];
-      }
-
-      const resolved = decodeModelSelection(
-        profileModelSelectionValue(model, groups)
-      );
-
-      return resolved?.providerId === instance.id ? [name] : [];
-    });
-
-    return { modelUsage, usedBy };
-  }, [
-    imageGeneration?.model,
-    instance.id,
-    instance.type,
-    modelsResponse?.models,
-    transcription?.model,
-    vision?.model,
-  ]);
-}
-
 function ProviderInstanceCardDialogs({
   card,
   instance,
@@ -557,7 +494,7 @@ function ProviderInstanceCardDialogs({
           providerInstanceId={instance.id}
           remoteProvider={compatibleRemoteProvider(card)}
           saveSummary={card.saveSummary}
-          title={`Manage ${instance.label}`}
+          title={t("admin.provider.manage", { label: instance.label })}
           wireApi={card.editWireApi}
         />
       ) : null}
@@ -571,7 +508,7 @@ function ProviderInstanceCardDialogs({
           onSave={() => void card.saveManageModels()}
           open={card.manageOpen}
           saveSummary={card.saveSummary}
-          title={`Manage ${instance.label}`}
+          title={t("admin.provider.manage", { label: instance.label })}
         >
           <ProviderManageModelsFields card={card} instance={instance} />
         </ProviderManageModelsDialog>

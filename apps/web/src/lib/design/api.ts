@@ -1,5 +1,6 @@
 import type { JsonValue } from "@airin/core";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import type {
   DesignGenerateRequest,
   DesignResult,
@@ -42,9 +43,7 @@ function toDesignResult(
   const nested = payload.result;
 
   if (!nested) {
-    throw new Error(
-      "Generation finished but no result was returned. Check Higgsfield Assets."
-    );
+    throw new Error(t("data.design.noResult"));
   }
 
   const id = nested.id ?? crypto.randomUUID();
@@ -96,9 +95,7 @@ export async function estimateDesignCost(
   const payload = await client.generateDesign(toBody(request, true));
 
   if (payload.estimate === undefined || payload.estimate === null) {
-    throw new Error(
-      "Cost estimate was empty. Try again or check Design status."
-    );
+    throw new Error(t("data.design.emptyEstimate"));
   }
 
   return payload.estimate;

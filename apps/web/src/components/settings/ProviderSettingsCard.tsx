@@ -28,6 +28,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useProviderSetupForm } from "@/hooks/use-provider-setup-form";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { ProviderInstanceCard } from "./provider-instance-card";
 
 interface ProviderSettingsCardProps {
@@ -88,7 +89,7 @@ export function ProviderSettingsCard({
               className="font-semibold text-foreground text-sm"
               id="providers-heading"
             >
-              Providers
+              {t("admin.provider.heading")}
             </h2>
             <Button
               onClick={() => setAddOpen(true)}
@@ -97,18 +98,20 @@ export function ProviderSettingsCard({
               variant="outline"
             >
               <Add01Icon className="mr-1.5 size-4" />
-              Add provider
+              {t("admin.provider.addProvider")}
             </Button>
           </div>
           <Table aria-labelledby="providers-heading" className="min-w-xl">
             <TableHeader>
               <TableRow className="text-xs hover:bg-transparent">
-                <TableHead>Provider</TableHead>
-                <TableHead>Auth</TableHead>
-                <TableHead>Models</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("admin.provider.colProvider")}</TableHead>
+                <TableHead>{t("admin.provider.colAuth")}</TableHead>
+                <TableHead>{t("admin.provider.colModels")}</TableHead>
+                <TableHead>{t("admin.provider.colStatus")}</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">
+                    {t("admin.provider.colActions")}
+                  </span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -140,8 +143,11 @@ export function ProviderSettingsCard({
 
                     toast(
                       nextDefault
-                        ? `Removed ${instance.label}. ${nextDefault} is now the default.`
-                        : `Removed ${instance.label}.`
+                        ? t("admin.provider.removedNewDefault", {
+                            label: instance.label,
+                            next: nextDefault,
+                          })
+                        : t("admin.provider.removed", { label: instance.label })
                     );
                     onFormError(null);
                   }}
@@ -152,7 +158,11 @@ export function ProviderSettingsCard({
                           try {
                             await client.setDefaultProvider(instance.id);
                             await refetchProviders();
-                            toast(`${instance.label} is now the default.`);
+                            toast(
+                              t("admin.provider.nowDefault", {
+                                label: instance.label,
+                              })
+                            );
                             onFormError(null);
                           } catch (error) {
                             onFormError(formatError(error));
@@ -173,7 +183,7 @@ export function ProviderSettingsCard({
 
                     // A key save says its own result.
                     if (!("apiKey" in request)) {
-                      toast("Provider updated.");
+                      toast(t("admin.provider.updated"));
                     }
 
                     onFormError(null);
@@ -187,7 +197,7 @@ export function ProviderSettingsCard({
         <Card className="w-full shadow-none">
           <CardHeader className="border-border border-b px-4 py-3">
             <CardTitle className="min-w-0 font-semibold text-sm leading-snug tracking-normal">
-              Connected providers
+              {t("admin.provider.connectedProviders")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -198,17 +208,17 @@ export function ProviderSettingsCard({
               />
               <div className="min-w-0 space-y-0.5">
                 <p className="font-medium text-amber-900 text-sm dark:text-amber-100">
-                  No provider connected
+                  {t("admin.provider.noneConnected")}
                 </p>
                 <p className="text-amber-800 text-xs dark:text-amber-200/90">
-                  Chat is offline until you add a provider below.
+                  {t("admin.provider.chatOffline")}
                 </p>
               </div>
             </div>
             <div className="px-4 py-4">
               <ProviderSetupForm
                 onSuccess={() => {
-                  toast("Provider added.");
+                  toast(t("admin.provider.added"));
                   onFormError(null);
                 }}
               />
@@ -227,7 +237,7 @@ export function ProviderSettingsCard({
         key={addFormKey}
         onAdded={(providerId) => {
           setAddedProviderId(providerId);
-          toast("Provider added.");
+          toast(t("admin.provider.added"));
           onFormError(null);
         }}
         onClosed={() => setAddFormKey((key) => key + 1)}
@@ -303,7 +313,7 @@ function AddProviderDialog({
     >
       <DialogContent className="w-[min(96vw,56rem)] scroll-pb-24 grid-cols-[minmax(0,1fr)] sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Add provider</DialogTitle>
+          <DialogTitle>{t("admin.provider.addProvider")}</DialogTitle>
         </DialogHeader>
         <ProviderSetupFormBody
           discardPrompt={
@@ -317,7 +327,7 @@ function AddProviderDialog({
           form={form}
           onCancel={requestClose}
           showHeading={false}
-          submitLabel="Add provider"
+          submitLabel={t("admin.provider.addProvider")}
         />
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 import { Search01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 import {
   AutomationListItem,
   AutomationListSkeleton,
@@ -57,10 +58,10 @@ export function AutomationsListSidebar(state: ListState) {
               className="size-5 text-muted-foreground"
             />
             <p className="mt-3 font-medium text-foreground text-sm">
-              No matching automations
+              {t("studio.automations.noMatching")}
             </p>
             <p className="mt-1 text-muted-foreground text-sm">
-              Try a different search term.
+              {t("studio.automations.tryDifferentSearch")}
             </p>
           </div>
         ) : (

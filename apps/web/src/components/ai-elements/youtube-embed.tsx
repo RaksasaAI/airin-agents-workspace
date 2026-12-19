@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { youtubeEmbedSrc } from "@/lib/youtube-url";
 
 type YoutubeEmbedProps = {
@@ -7,7 +8,7 @@ type YoutubeEmbedProps = {
 
 export function YoutubeEmbed({
   videoId,
-  title = "YouTube video",
+  title = t("chat.markdown.youtubeVideo"),
 }: YoutubeEmbedProps) {
   return (
     <span

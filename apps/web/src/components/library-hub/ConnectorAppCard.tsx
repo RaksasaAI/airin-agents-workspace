@@ -3,6 +3,7 @@ import { cn } from "@airin/ui/utils";
 import { ArrowUpRight01Icon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import { ComposioToolkitLogo } from "@/components/ComposioToolkitLogo";
+import { t } from "@/lib/i18n";
 
 export type ConnectorStatus =
   | "connected"
@@ -14,15 +15,15 @@ export type ConnectorStatus =
 function statusLabel(status: ConnectorStatus): string {
   switch (status) {
     case "connected":
-      return "Connected";
+      return t("shell.common.connected");
     case "connecting":
-      return "Connecting…";
+      return t("shell.common.connecting");
     case "error":
-      return "Error";
+      return t("shell.common.error");
     case "coming_soon":
-      return "Coming soon";
+      return t("shell.connectorCard.comingSoon");
     default:
-      return "Not connected";
+      return t("shell.common.notConnected");
   }
 }
 
@@ -92,7 +93,9 @@ export function ConnectorAppCard({
               type="button"
               variant="link"
             >
-              {status === "connecting" ? "Finish" : "Connect"}
+              {status === "connecting"
+                ? t("shell.connectorCard.finish")
+                : t("shell.common.connect")}
               <ArrowUpRight01Icon aria-hidden className="size-3.5" />
             </Button>
           ) : null}

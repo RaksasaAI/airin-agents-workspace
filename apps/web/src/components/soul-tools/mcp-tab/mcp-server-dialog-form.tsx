@@ -12,6 +12,7 @@ import {
 } from "@/components/soul-tools/mcp-tab/McpFormEditors";
 import type { McpHeaderRow } from "@/components/soul-tools/mcp-tab/shared";
 import type { McpServerKind } from "@/components/soul-tools/mcp-tab/use-mcp-server-dialog-state";
+import { t } from "@/lib/i18n";
 
 const TEST_RESULT_TONE = {
   bad: "bg-destructive/10 text-destructive",
@@ -37,14 +38,14 @@ function testResultTone(
 
 function kindHint(kind: McpServerKind): string {
   if (kind === "signin") {
-    return "A hosted server that signs you in through your browser (OAuth). Airin registers itself with the provider and stores the grant, so there is no key to paste.";
+    return t("soul.mcp.form.hintSignIn");
   }
 
   if (kind === "stdio") {
-    return "A command Airin runs locally, one process per profile.";
+    return t("soul.mcp.form.hintStdio");
   }
 
-  return "A remote endpoint that takes an API key or another header, if it needs one at all.";
+  return t("soul.mcp.form.hintHttp");
 }
 
 export function McpServerDialogForm({
@@ -106,7 +107,7 @@ export function McpServerDialogForm({
     return (
       <div className="flex items-center gap-2 py-8 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        Loading server…
+        {t("soul.mcp.form.loadingServer")}
       </div>
     );
   }
@@ -125,21 +126,21 @@ export function McpServerDialogForm({
               variant="ghost"
             >
               <CodeIcon aria-hidden />
-              Import JSON
+              {t("soul.mcp.dialog.importJson")}
             </Button>
           }
-          label="Server type"
+          label={t("soul.mcp.form.serverType")}
         >
           <div
-            aria-label="MCP server type"
+            aria-label={t("soul.mcp.form.serverTypeAria")}
             className="segmented-control w-full"
             role="tablist"
           >
             {(
               [
                 { id: "http" as const, label: "HTTP" },
-                { id: "signin" as const, label: "Sign-in" },
-                { id: "stdio" as const, label: "Command" },
+                { id: "signin" as const, label: t("soul.mcp.form.signInTab") },
+                { id: "stdio" as const, label: t("soul.mcp.custom.command") },
               ] as const
             ).map((item) => (
               <button
@@ -162,13 +163,16 @@ export function McpServerDialogForm({
         </McpFormField>
       ) : null}
 
-      <McpFormField htmlFor={`${idPrefix}-name`} label="Name">
+      <McpFormField
+        htmlFor={`${idPrefix}-name`}
+        label={t("soul.mcp.form.name")}
+      >
         <Input
           autoFocus={nameAutoFocus}
           disabled={formDisabled}
           id={`${idPrefix}-name`}
           onChange={(event) => onNameChange(event.target.value)}
-          placeholder="server name"
+          placeholder={t("soul.mcp.form.namePlaceholder")}
           value={name}
         />
       </McpFormField>
@@ -193,7 +197,10 @@ export function McpServerDialogForm({
             </McpFormField>
 
             {kind === "http" ? (
-              <McpFormField hint="Optional" label="Headers">
+              <McpFormField
+                hint={t("soul.mcp.form.optional")}
+                label={t("soul.mcp.form.headers")}
+              >
                 <McpHeadersEditor
                   disabled={formDisabled}
                   headers={headers}
@@ -206,7 +213,10 @@ export function McpServerDialogForm({
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <McpFormField htmlFor={`${idPrefix}-command`} label="Command">
+              <McpFormField
+                htmlFor={`${idPrefix}-command`}
+                label={t("soul.mcp.custom.command")}
+              >
                 <Input
                   className="font-mono text-sm"
                   disabled={formDisabled}
@@ -217,7 +227,10 @@ export function McpServerDialogForm({
                 />
               </McpFormField>
 
-              <McpFormField hint="Optional" label="Arguments">
+              <McpFormField
+                hint={t("soul.mcp.form.optional")}
+                label={t("soul.mcp.form.arguments")}
+              >
                 <McpArgsEditor
                   args={args}
                   disabled={formDisabled}
@@ -227,16 +240,19 @@ export function McpServerDialogForm({
               </McpFormField>
             </div>
 
-            <McpFormField hint="Optional" label="Environment">
+            <McpFormField
+              hint={t("soul.mcp.form.optional")}
+              label={t("soul.mcp.form.environment")}
+            >
               <McpHeadersEditor
                 disabled={formDisabled}
                 headers={env}
                 isEdit={isEdit}
-                keyLabel="Variable"
+                keyLabel={t("soul.mcp.form.variable")}
                 onChange={onEnvChange}
-                valueLabel="Value"
+                valueLabel={t("soul.mcp.form.value")}
                 valuePlaceholder={
-                  isEdit ? "Leave blank to keep" : "secret-value"
+                  isEdit ? t("soul.mcp.form.leaveBlank") : "secret-value"
                 }
               />
             </McpFormField>
@@ -259,7 +275,9 @@ export function McpServerDialogForm({
           {testResult.ok && testResult.tools.length > 0 ? (
             <div className="rounded-md border border-border bg-muted/20 p-3">
               <p className="mb-3 font-medium text-foreground text-xs">
-                Discovered tools ({testResult.tools.length})
+                {t("soul.mcp.form.discovered", {
+                  count: testResult.tools.length,
+                })}
               </p>
               <McpToolList tools={testResult.tools} />
             </div>

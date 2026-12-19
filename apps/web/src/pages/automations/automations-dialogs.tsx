@@ -12,6 +12,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { Switch } from "@airin/ui/switch";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Cancel01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 import { AutomationEditorForm } from "@/pages/automations/automations-components";
 import type { AutomationsPageState } from "@/pages/automations/use-automations-page";
 
@@ -58,11 +59,13 @@ export function AutomationsDialogs({
         <DialogPrimitive.Portal>
           <DialogOverlay className="transition-opacity duration-200 ease-out data-closed:animate-none data-open:animate-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
           <DialogPrimitive.Popup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-border border-l bg-background text-foreground shadow-xl outline-none transition-transform duration-200 ease-out data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full motion-reduce:transition-none">
-            <DialogTitle className="sr-only">Edit automation</DialogTitle>
+            <DialogTitle className="sr-only">
+              {t("studio.automations.editAutomation")}
+            </DialogTitle>
             <DialogPrimitive.Close
               render={
                 <Button
-                  aria-label="Close editor"
+                  aria-label={t("studio.automations.closeEditor")}
                   className="absolute top-3 right-3 z-10 min-h-10 min-w-10"
                   disabled={busy}
                   size="icon"
@@ -74,7 +77,7 @@ export function AutomationsDialogs({
             </DialogPrimitive.Close>
             {editDraft ? (
               <>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-6 [&_input[aria-label=Name]]:pr-10">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-6 sm:px-6 [&_input[data-field=name]]:pr-10">
                   <AutomationEditorForm
                     automation={editDraft}
                     busy={busy}
@@ -91,14 +94,16 @@ export function AutomationsDialogs({
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-border border-t px-4 py-3 sm:px-6">
                   <label className="mr-auto flex min-h-11 items-center gap-2 text-sm sm:min-h-10">
                     <Switch
-                      aria-label="Automation enabled"
+                      aria-label={t("studio.automations.automationEnabled")}
                       checked={editDraft.enabled}
                       disabled={busy}
                       onCheckedChange={(enabled) =>
                         updateEditDraft({ enabled })
                       }
                     />
-                    {editDraft.enabled ? "Turned on" : "Turned off"}
+                    {editDraft.enabled
+                      ? t("studio.automations.turnedOn")
+                      : t("studio.automations.turnedOff")}
                   </label>
                   <Button
                     className="min-h-11 rounded-xl px-4 sm:min-h-10"
@@ -107,7 +112,7 @@ export function AutomationsDialogs({
                     type="button"
                     variant="outline"
                   >
-                    Cancel
+                    {t("studio.automations.cancel")}
                   </Button>
                   <Button
                     className="min-h-11 rounded-xl px-4 sm:min-h-10"
@@ -116,7 +121,7 @@ export function AutomationsDialogs({
                     type="button"
                   >
                     {busy ? <Spinner className="size-4" /> : null}
-                    Save changes
+                    {t("studio.automations.saveChanges")}
                   </Button>
                 </div>
               </>
@@ -135,13 +140,13 @@ export function AutomationsDialogs({
       >
         <DialogContent className="gap-6 p-6 sm:max-w-md">
           <DialogHeader className="gap-3">
-            <DialogTitle>Delete automation?</DialogTitle>
+            <DialogTitle>{t("studio.automations.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              This removes{" "}
+              {t("studio.automations.deleteBodyStart")}{" "}
               <span className="font-medium text-foreground">
                 {deleteTarget?.name}
               </span>{" "}
-              and its run history permanently.
+              {t("studio.automations.deleteBodyEnd")}
             </DialogDescription>
           </DialogHeader>
 
@@ -152,7 +157,7 @@ export function AutomationsDialogs({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("studio.automations.cancel")}
             </Button>
             <Button
               disabled={busy}
@@ -160,7 +165,11 @@ export function AutomationsDialogs({
               type="button"
               variant="destructive"
             >
-              {busy ? <Spinner className="size-4" /> : "Delete"}
+              {busy ? (
+                <Spinner className="size-4" />
+              ) : (
+                t("studio.automations.delete")
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -11,6 +11,7 @@ import { useAuth } from "@/context/use-auth";
 import { useProfilesQuery } from "@/hooks/use-app-queries";
 import { useSkillProposals } from "@/hooks/use-skill-proposals";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 type SkillApprovalTab = "gate" | "proposals";
 
@@ -73,8 +74,8 @@ export function SkillsWriteApprovalOrgCard() {
       await updateOrg(activeOrg!.id, { skillsWriteApproval: checked });
       toast(
         checked
-          ? "Approval before saving skills turned on."
-          : "Approval before saving skills turned off."
+          ? t("admin.skills.approval.onToast")
+          : t("admin.skills.approval.offToast")
       );
     } catch (err) {
       toast(formatError(err));
@@ -88,13 +89,13 @@ export function SkillsWriteApprovalOrgCard() {
       <div className="border-border border-b px-4 py-3">
         <div className="flex items-center justify-between gap-4">
           <p className="font-medium text-foreground text-sm">
-            Ask me before a bot saves a skill
+            {t("admin.skills.approval.title")}
           </p>
           {activeTab === "gate" ? (
             <div className="flex shrink-0 items-center gap-2">
               {busy ? <Spinner /> : null}
               <Switch
-                aria-label="Ask me before a bot saves a skill"
+                aria-label={t("admin.skills.approval.title")}
                 checked={enabled}
                 disabled={busy}
                 onCheckedChange={(checked) => void handleToggle(checked)}
@@ -111,13 +112,13 @@ export function SkillsWriteApprovalOrgCard() {
             active={activeTab === "gate"}
             onClick={() => setActiveTab("gate")}
           >
-            Settings
+            {t("owner.settings")}
           </SkillApprovalTabButton>
           <SkillApprovalTabButton
             active={activeTab === "proposals"}
             onClick={() => setActiveTab("proposals")}
           >
-            Proposals
+            {t("admin.skills.approval.proposals")}
             {pendingCount > 0 ? (
               <span className="ml-1 font-normal text-muted-foreground text-xs">
                 ({pendingCount > 99 ? "99+" : pendingCount})
@@ -140,7 +141,7 @@ export function SkillsWriteApprovalOrgCard() {
           disabled={busy}
           field="skillsWriteApproval"
           profiles={profiles}
-          savedToast="Saved."
+          savedToast={t("admin.skills.savedToast")}
         />
       )}
     </Card>

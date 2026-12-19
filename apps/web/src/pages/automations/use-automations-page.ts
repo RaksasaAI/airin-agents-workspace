@@ -15,6 +15,7 @@ import {
 } from "@/hooks/use-automations";
 import { useProfileComposioToolkits } from "@/hooks/use-composio";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { findSuperAirinProfile } from "@/lib/profiles";
 import type { AutomationToolOptions } from "@/pages/automations/automations-components";
 
@@ -361,7 +362,7 @@ export function useAutomationsPage() {
     }
 
     if (!superAirinProfile) {
-      setError("No super airin profile exists in this organization.");
+      setError(t("studio.automations.noSuperAirin"));
 
       return;
     }

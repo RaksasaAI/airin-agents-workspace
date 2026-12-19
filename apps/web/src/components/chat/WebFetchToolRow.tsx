@@ -6,6 +6,7 @@ import {
   buildWebFetchToolState,
   shouldRenderWebFetchToolRow,
 } from "@/lib/chat-stream-web-fetch";
+import { t } from "@/lib/i18n";
 
 export function WebFetchToolRow({ message }: { message: ChatListItem }) {
   const state = buildWebFetchToolState(message);
@@ -27,7 +28,7 @@ export function WebFetchToolRow({ message }: { message: ChatListItem }) {
   return (
     <div className="w-full max-w-full">
       <WebSourceCard
-        headerText={state.headerText ?? "page"}
+        headerText={state.headerText ?? t("chat.webSearch.fallbackPage")}
         isComplete={!isRunning}
         mode="fetch"
         onOpenChange={setOpen}

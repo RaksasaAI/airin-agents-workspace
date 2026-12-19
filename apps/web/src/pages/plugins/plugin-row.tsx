@@ -14,6 +14,7 @@ import { type MouseEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { pluginRowActions } from "@/hooks/use-plugins";
 import { usePinnedPlugins } from "@/hooks/use-sidebar-collapsed";
+import { t } from "@/lib/i18n";
 import { pluginIcon, pluginPagePath } from "@/lib/navigation";
 import {
   PLUGIN_DESCRIPTIONS,
@@ -55,12 +56,14 @@ function PluginReleasesList({
               {release.source === "local" || release.source === "agent" ? (
                 <span className="text-xs">
                   {release.source === "agent"
-                    ? "Made by an agent"
-                    : "From a folder"}
+                    ? t("studio.plugins.madeByAgent")
+                    : t("studio.plugins.fromFolder")}
                 </span>
               ) : null}
               <p className="text-muted-foreground text-xs">
-                {inUse ? "In use" : "Available"}
+                {inUse
+                  ? t("studio.plugins.inUse")
+                  : t("studio.plugins.available")}
               </p>
             </div>
             <Button
@@ -72,7 +75,7 @@ function PluginReleasesList({
               type="button"
               variant="ghost"
             >
-              Remove version
+              {t("studio.plugins.removeVersion")}
             </Button>
           </li>
         );
@@ -209,7 +212,12 @@ function PluginIdentity({
     <div className="relative flex min-w-0 flex-1 items-center gap-3">
       {detail ? null : (
         <Link
-          aria-label={`${canOpen ? "Open" : "View details for"} ${name}`}
+          aria-label={t(
+            canOpen
+              ? "studio.plugins.openName"
+              : "studio.plugins.viewDetailsFor",
+            { name }
+          )}
           className="absolute inset-0 rounded-md hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
           to={
             canOpen
@@ -235,7 +243,8 @@ function PluginIdentity({
           ) : null}
           {updateVersion ? (
             <span className="ml-2 rounded-full bg-muted px-2 py-0.5 font-normal text-2xs text-primary">
-              Update <span className="font-mono">{updateVersion}</span>
+              {t("studio.plugins.updateBadge")}{" "}
+              <span className="font-mono">{updateVersion}</span>
             </span>
           ) : null}
         </h2>
@@ -258,12 +267,12 @@ function PluginStatusLine({
   official,
   plugin,
 }: Pick<PluginRowProps, "official" | "plugin">) {
-  let status = "Not added";
+  let status = t("studio.plugins.notAdded");
 
   if (plugin?.lifecycleState === "enabled") {
-    status = "On";
+    status = t("studio.plugins.on");
   } else if (plugin?.installed && plugin.lifecycleState !== "retained") {
-    status = "Off";
+    status = t("studio.plugins.off");
   }
 
   return (
@@ -277,7 +286,7 @@ function PluginStatusLine({
       </span>
       {official ? (
         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
-          Built-in
+          {t("studio.plugins.builtIn")}
         </span>
       ) : null}
     </div>
@@ -326,13 +335,13 @@ function PluginRowControls({
           size="sm"
           variant="outline"
         >
-          Open
+          {t("studio.plugins.open")}
         </Button>
       ) : null}
       {plugin?.lifecycleState === "enabled" && !detail ? (
         <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 font-medium text-emerald-800 text-xs dark:text-emerald-400">
           <Tick02Icon aria-hidden="true" className="size-4" />
-          Added
+          {t("studio.plugins.added")}
         </span>
       ) : null}
       {canManage && (canInstall || actions?.enable) ? (
@@ -372,7 +381,9 @@ function PluginInstallButton({
 }) {
   return (
     <Button
-      aria-label={canInstall ? `Add ${name}` : undefined}
+      aria-label={
+        canInstall ? t("studio.plugins.addName", { name }) : undefined
+      }
       disabled={busy}
       onClick={(event) =>
         onAction(canInstall ? "install" : "enable", event.currentTarget)
@@ -383,12 +394,12 @@ function PluginInstallButton({
       {canInstall && !detail ? (
         <>
           <Add01Icon aria-hidden="true" className="size-4" />
-          Add
+          {t("studio.plugins.add")}
         </>
       ) : canInstall ? (
-        "Add"
+        t("studio.plugins.add")
       ) : (
-        "Turn on"
+        t("studio.plugins.turnOn")
       )}
     </Button>
   );
@@ -403,25 +414,29 @@ function pluginMenuActions({
   const actions = plugin ? pluginRowActions(plugin) : null;
 
   const all = [
-    ["disable", "Turn off", actions?.disable],
-    ["update", "Update", actions?.update || Boolean(updateVersion)],
+    ["disable", t("studio.plugins.turnOff"), actions?.disable],
+    [
+      "update",
+      t("studio.plugins.update"),
+      actions?.update || Boolean(updateVersion),
+    ],
     [
       "reinstall",
-      "Reinstall",
+      t("studio.plugins.reinstall"),
       official &&
         (plugin?.lifecycleState === "enabled" ||
           plugin?.lifecycleState === "disabled"),
     ],
-    ["uninstall", "Remove", actions?.uninstall],
-    ["purge", "Delete saved data", actions?.purge],
+    ["uninstall", t("studio.plugins.remove"), actions?.uninstall],
+    ["purge", t("studio.plugins.deleteSavedData"), actions?.purge],
     [
       "remove-plugin",
-      "Delete plugin",
+      t("studio.plugins.deletePlugin"),
       !(official || plugin?.installed) && releases.length > 0,
     ],
     [
       "force-delete",
-      "Force delete",
+      t("studio.plugins.forceDelete"),
       !official &&
         plugin?.installed &&
         releases.some(
@@ -483,7 +498,7 @@ function PluginRowMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            aria-label={`Actions for ${name}`}
+            aria-label={t("studio.plugins.actionsFor", { name })}
             disabled={busy}
             ref={menuRef}
             size="icon-sm"
@@ -500,14 +515,14 @@ function PluginRowMenu({
               <Link to={`/settings/plugins/${encodeURIComponent(pluginId)}`} />
             }
           >
-            View details
+            {t("studio.plugins.viewDetails")}
           </DropdownMenuItem>
         )}
         {canPin ? (
           <DropdownMenuItem onClick={() => togglePin(pluginId)}>
             {pinned.includes(pluginId)
-              ? "Unpin from sidebar"
-              : "Pin to sidebar"}
+              ? t("studio.plugins.unpinSidebar")
+              : t("studio.plugins.pinSidebar")}
           </DropdownMenuItem>
         ) : null}
         {canManageAccess ? (
@@ -515,7 +530,7 @@ function PluginRowMenu({
             disabled={busy}
             onClick={() => onAction("access", menuRef.current)}
           >
-            Choose agents
+            {t("studio.plugins.chooseAgents")}
           </DropdownMenuItem>
         ) : null}
         {visibleSecondaryActions.map(([type, label]) => (
@@ -560,7 +575,12 @@ function PluginRowDetails({
         </p>
         {accessCount !== undefined && plugin?.lifecycleState === "enabled" ? (
           <p className="mt-2">
-            Used by {accessCount} {accessCount === 1 ? "agent" : "agents"}
+            {t(
+              accessCount === 1
+                ? "studio.plugins.usedByOne"
+                : "studio.plugins.usedByOther",
+              { count: accessCount }
+            )}
           </p>
         ) : null}
         {plugin?.description ? (

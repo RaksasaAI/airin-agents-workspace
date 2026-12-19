@@ -12,6 +12,7 @@ import {
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import type { AllowedTelegramUser } from "@/lib/parse-allowed-telegram-users";
 
 interface TelegramSettingsCardProps {
@@ -62,14 +63,14 @@ function channelSaveHint(saved: {
     saved.pairedUserIds.length > 0 || saved.allowedUserIds.length > 0;
 
   if (saved.handshakeCode && !savedHasLinkedUsers) {
-    return "Saved. Send the pairing code to your bot.";
+    return t("shell2.tgCard.savedSendCode");
   }
 
   if (savedHasLinkedUsers) {
-    return "Saved.";
+    return t("shell2.tgCard.saved");
   }
 
-  return "Saved. Get a pairing code if you still need to link.";
+  return t("shell2.tgCard.savedGetCode");
 }
 
 function buildTelegramSaveRequest(
@@ -152,9 +153,9 @@ function useTelegramSettingsCard(onSaveSuccess?: () => void) {
 
     try {
       await navigator.clipboard.writeText(pairingCode);
-      setHint("Code copied — paste it in Telegram.");
+      setHint(t("shell2.tgCard.codeCopied"));
     } catch {
-      setHint("Copy the code manually.");
+      setHint(t("shell2.tgCard.copyManually"));
     }
   }
 
@@ -196,7 +197,7 @@ function useTelegramSettingsCard(onSaveSuccess?: () => void) {
         setFormError(formatError(err));
       },
       onSuccess: () => {
-        setHint("New code ready — send it to your bot in Telegram.");
+        setHint(t("shell2.tgCard.newCodeReady"));
       },
     });
   }
@@ -248,7 +249,7 @@ function TelegramSettingsCardLoaded({
           onAllowedUsersChange={card.setAllowedUsers}
           onError={card.setFormError}
           onSaved={() => {
-            card.setHint("Allowed users saved.");
+            card.setHint(t("shell2.tgCard.allowedUsersSaved"));
             card.setFormError(null);
           }}
           profileId={card.profileId}
@@ -298,7 +299,7 @@ function TelegramSettingsCardLoaded({
 
 export function TelegramSettingsCard({
   embedded = false,
-  submitLabel = "Save changes",
+  submitLabel = t("shell2.tgCard.saveChanges"),
   onSaveSuccess,
 }: TelegramSettingsCardProps) {
   const card = useTelegramSettingsCard(onSaveSuccess);

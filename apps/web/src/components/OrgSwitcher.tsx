@@ -18,6 +18,7 @@ import { cn } from "@airin/ui/utils";
 import { Add01Icon, ArrowDown01Icon, Edit03Icon } from "hugeicons-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/use-auth";
+import { t } from "@/lib/i18n";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -41,11 +42,11 @@ function validateCreateOrg(name: string, slug: string): string | null {
   const trimmedSlug = slug.trim().toLowerCase();
 
   if (!trimmedName) {
-    return "Organization name is required.";
+    return t("shell2.orgSwitcher.nameRequired");
   }
 
   if (!(trimmedSlug && SLUG_PATTERN.test(trimmedSlug))) {
-    return "Slug must use lowercase letters, numbers, and hyphens.";
+    return t("shell2.orgSwitcher.slugInvalid");
   }
 
   return null;
@@ -78,7 +79,12 @@ function OrgSwitcherTrigger({
 } & ComponentProps<typeof Button>) {
   return (
     <Button
-      aria-label={`Current ${isTeam ? "team" : "organization"}: ${label}`}
+      aria-label={t(
+        isTeam
+          ? "shell2.orgSwitcher.currentTeam"
+          : "shell2.orgSwitcher.currentOrg",
+        { name: label }
+      )}
       className={cn(
         "font-normal hover:bg-sidebar-accent/60 motion-reduce:transition-none",
         collapsed
@@ -130,7 +136,7 @@ function OrgSwitcherCreateDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create organization</DialogTitle>
+          <DialogTitle>{t("shell2.orgSwitcher.createTitle")}</DialogTitle>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
           <div>
@@ -138,7 +144,7 @@ function OrgSwitcherCreateDialog({
               className="mb-1 block font-medium text-sm"
               htmlFor="create-org-name"
             >
-              Name
+              {t("shell2.orgSwitcher.name")}
             </label>
             <Input
               id="create-org-name"
@@ -153,7 +159,7 @@ function OrgSwitcherCreateDialog({
               className="mb-1 block font-medium text-sm"
               htmlFor="create-org-slug"
             >
-              Slug
+              {t("shell2.orgSwitcher.slug")}
             </label>
             <Input
               id="create-org-slug"
@@ -166,7 +172,9 @@ function OrgSwitcherCreateDialog({
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
           <DialogFooter>
             <Button disabled={isSubmitting} type="submit">
-              {isSubmitting ? "Creating..." : "Create"}
+              {isSubmitting
+                ? t("shell2.orgSwitcher.creating")
+                : t("shell2.orgSwitcher.create")}
             </Button>
           </DialogFooter>
         </form>
@@ -196,7 +204,7 @@ function OrgSwitcherEditDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit organization</DialogTitle>
+          <DialogTitle>{t("shell2.orgSwitcher.editTitle")}</DialogTitle>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
           <div>
@@ -204,7 +212,7 @@ function OrgSwitcherEditDialog({
               className="mb-1 block font-medium text-sm"
               htmlFor="edit-org-name"
             >
-              Name
+              {t("shell2.orgSwitcher.name")}
             </label>
             <Input
               id="edit-org-name"
@@ -217,7 +225,9 @@ function OrgSwitcherEditDialog({
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
           <DialogFooter>
             <Button disabled={isSubmitting} type="submit">
-              {isSubmitting ? "Saving..." : "Save"}
+              {isSubmitting
+                ? t("shell2.orgSwitcher.saving")
+                : t("shell2.orgSwitcher.save")}
             </Button>
           </DialogFooter>
         </form>
@@ -286,8 +296,8 @@ function useOrgSwitcherDialogs() {
         orgSubmitError(
           err instanceof Error
             ? err
-            : new Error("Failed to create organization"),
-          "Failed to create organization"
+            : new Error(t("shell2.orgSwitcher.createFailed")),
+          t("shell2.orgSwitcher.createFailed")
         )
       );
     } finally {
@@ -307,7 +317,7 @@ function useOrgSwitcherDialogs() {
     const trimmedName = name.trim();
 
     if (!trimmedName) {
-      setError("Organization name is required.");
+      setError(t("shell2.orgSwitcher.nameRequired"));
 
       return;
     }
@@ -324,8 +334,8 @@ function useOrgSwitcherDialogs() {
         orgSubmitError(
           err instanceof Error
             ? err
-            : new Error("Failed to update organization"),
-          "Failed to update organization"
+            : new Error(t("shell2.orgSwitcher.updateFailed")),
+          t("shell2.orgSwitcher.updateFailed")
         )
       );
     } finally {
@@ -369,7 +379,7 @@ export function OrgSwitcher({ collapsed = false }: OrgSwitcherProps) {
     return null;
   }
 
-  const label = activeOrg?.name ?? "Organization";
+  const label = activeOrg?.name ?? t("owner.organization");
   const initial = label.charAt(0).toUpperCase();
 
   return (
@@ -395,8 +405,8 @@ export function OrgSwitcher({ collapsed = false }: OrgSwitcherProps) {
           <div className="border-border/50 border-b px-2 py-1.5">
             <p className="font-medium text-muted-foreground text-xs">
               {orgs.some((org) => org.parentOrgId)
-                ? "Select organization or team"
-                : "Select organization"}
+                ? t("shell2.orgSwitcher.selectOrgOrTeam")
+                : t("shell2.orgSwitcher.selectOrg")}
             </p>
           </div>
           <div className="p-1">
@@ -405,7 +415,12 @@ export function OrgSwitcher({ collapsed = false }: OrgSwitcherProps) {
             ) : null}
             {orgs.map((org) => (
               <DropdownMenuItem
-                aria-label={`Switch to ${org.parentOrgId ? "team" : "organization"} ${org.name}`}
+                aria-label={t(
+                  org.parentOrgId
+                    ? "shell2.orgSwitcher.switchToTeam"
+                    : "shell2.orgSwitcher.switchToOrg",
+                  { name: org.name }
+                )}
                 className="pr-1"
                 key={org.id}
                 onClick={() => {
@@ -417,12 +432,14 @@ export function OrgSwitcher({ collapsed = false }: OrgSwitcherProps) {
                 <span className="min-w-0 flex-1 truncate">{org.name}</span>
                 {org.parentOrgId ? (
                   <span className="shrink-0 text-muted-foreground text-xs">
-                    Team
+                    {t("shell2.orgSwitcher.team")}
                   </span>
                 ) : null}
                 {canEditOrg(org, Boolean(user.isPlatformAdmin)) ? (
                   <Button
-                    aria-label={`Edit ${org.name}`}
+                    aria-label={t("shell2.orgSwitcher.editOrg", {
+                      name: org.name,
+                    })}
                     className="pointer-events-none shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/dropdown-menu-item:pointer-events-auto group-hover/dropdown-menu-item:opacity-100"
                     onClick={(event) => {
                       event.preventDefault();
@@ -451,7 +468,7 @@ export function OrgSwitcher({ collapsed = false }: OrgSwitcherProps) {
                 onClick={dialogs.openCreateDialog}
               >
                 <Add01Icon className="size-4" />
-                Create organization
+                {t("shell2.orgSwitcher.createTitle")}
               </DropdownMenuItem>
             </div>
           ) : null}

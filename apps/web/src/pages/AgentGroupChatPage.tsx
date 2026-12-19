@@ -50,6 +50,7 @@ import {
   writeStoredGroupSessionId,
 } from "@/lib/chat-history";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { groupPath, PAGE_PATHS } from "@/lib/navigation";
 import { queryKeys } from "@/lib/query-keys";
 import { ChatPageColumn } from "@/pages/chat/chat-page-layout";
@@ -250,15 +251,20 @@ function GroupSidePanel({
 function joinNames(names: string[]): string {
   return names.length < 2
     ? (names[0] ?? "")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+    : t("pages.agentGroupChat.joinNames", {
+        head: names.slice(0, -1).join(", "),
+        last: names.at(-1) ?? "",
+      });
 }
 
 function GroupMissing({ message }: { message?: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm">
-      <p className="text-muted-foreground">{message ?? "Group not found"}</p>
+      <p className="text-muted-foreground">
+        {message ?? t("pages.agentGroupChat.groupNotFound")}
+      </p>
       <Link className="underline" to={PAGE_PATHS.groups}>
-        Back to groups
+        {t("pages.agentGroupChat.backToGroups")}
       </Link>
     </div>
   );
@@ -288,7 +294,9 @@ function GroupHeader({
         variant="ghost"
       >
         <MessageAdd01Icon aria-hidden />
-        <span className="@max-md:sr-only max-sm:sr-only">New chat</span>
+        <span className="@max-md:sr-only max-sm:sr-only">
+          {t("owner.newChat")}
+        </span>
       </Button>
       <GroupActionsMenu onEdit={() => setEditing(true)} />
     </>
@@ -306,14 +314,16 @@ function GroupHeader({
               {group.name}
             </h1>
             <span className="@max-md:hidden shrink-0 text-muted-foreground text-xs">
-              {group.memberIds.length} agents
+              {t("owner.agentsCount", { count: group.memberIds.length })}
             </span>
           </div>
           <div className="flex h-7 shrink-0 items-center gap-1">{actions}</div>
         </div>
         {members.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-border border-t px-6 py-2">
-            <span className="text-muted-foreground text-xs">Members</span>
+            <span className="text-muted-foreground text-xs">
+              {t("pages.agentGroupChat.members")}
+            </span>
             {members.map((member) => (
               <span
                 className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 py-0.5 pr-2 pl-1 text-xs"
@@ -556,7 +566,7 @@ function GroupDraft({
               type="button"
             >
               <span className="text-primary">@all</span>
-              introduce yourselves
+              {t("pages.agentGroupChat.introduceYourselves")}
             </button>
             {members.slice(0, 2).map((member) => (
               <button
@@ -574,7 +584,9 @@ function GroupDraft({
                   profile={member}
                   size="xs"
                 />
-                {member.name}: what can you help with?
+                {t("pages.agentGroupChat.whatCanYouHelp", {
+                  name: member.name,
+                })}
               </button>
             ))}
           </div>
@@ -615,7 +627,11 @@ function GroupSession({
 
   if (!data) {
     return (
-      <GroupMissing message={error ? formatError(error) : "Chat not found"} />
+      <GroupMissing
+        message={
+          error ? formatError(error) : t("pages.agentGroupChat.chatNotFound")
+        }
+      />
     );
   }
 

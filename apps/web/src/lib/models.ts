@@ -14,6 +14,7 @@ import {
 import { isOpenRouterModelSlug } from "@airin/core/openrouter-model-slug";
 import { formatConfiguredProviderLabel } from "@airin/core/provider-label";
 import type { UserProviderName } from "@airin/core/provider-resolution";
+import { t } from "@/lib/i18n";
 
 export type SelectedProvider = UserProviderName;
 
@@ -84,7 +85,7 @@ export function formatProviderLabel(
     return formatConfiguredProviderLabel(provider, displayName);
   }
 
-  return provider ?? "Provider";
+  return provider ?? t("data.models.provider");
 }
 
 export const PROVIDER_OPTIONS: Array<{ id: SelectedProvider; label: string }> =
@@ -122,7 +123,12 @@ export const PROVIDER_OPTIONS: Array<{ id: SelectedProvider; label: string }> =
     { id: "moonshot_cn", label: "Moonshot Kimi (CN)" },
     { id: "zhipu", label: "GLM (Z.ai)" },
     { id: "zhipu_cn", label: "GLM (CN)" },
-    { id: "openai_compatible", label: "Custom (OpenAI-compatible)" },
+    {
+      id: "openai_compatible",
+      get label() {
+        return t("data.models.customOpenAiCompatible");
+      },
+    },
   ];
 
 /** Custom OpenAI-compatible endpoints can be added more than once; builtins are one instance each. */
@@ -174,11 +180,11 @@ export function apiKeyPlaceholder(provider: SelectedProvider): string {
   }
 
   if (provider === "ollama") {
-    return "Optional for local Ollama";
+    return t("data.models.optionalOllama");
   }
 
   if (provider === "chatgpt") {
-    return "Use Sign in with ChatGPT";
+    return t("data.models.useChatgptSignIn");
   }
 
   if (provider === "gemini") {
@@ -186,7 +192,7 @@ export function apiKeyPlaceholder(provider: SelectedProvider): string {
   }
 
   if (provider === "openai_compatible") {
-    return "Optional for local endpoints";
+    return t("data.models.optionalLocal");
   }
 
   if (provider === "opencode_go") {
@@ -217,7 +223,7 @@ export function validateApiKeyForProvider(
   }
 
   if (!apiKey.trim()) {
-    return "API key is required.";
+    return t("data.models.apiKeyRequired");
   }
 
   return null;
@@ -239,7 +245,7 @@ export function validateDisplayNameInput(displayName: string): string | null {
   const trimmed = displayName.trim();
 
   if (!trimmed) {
-    return "Provider name is required.";
+    return t("data.models.nameRequired");
   }
 
   return null;
@@ -249,17 +255,17 @@ export function validateBaseUrlInput(baseUrl: string): string | null {
   const trimmed = baseUrl.trim();
 
   if (!trimmed) {
-    return "Base URL is required.";
+    return t("data.models.baseUrlRequired");
   }
 
   try {
     const parsed = new URL(trimmed);
 
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return "Base URL must use http or https.";
+      return t("data.models.baseUrlProtocol");
     }
   } catch {
-    return "Enter a valid base URL.";
+    return t("data.models.baseUrlInvalid");
   }
 
   return null;
@@ -296,13 +302,13 @@ export function validateCustomModelsInput(
   const valid = models.filter((model) => model.id.trim());
 
   if (valid.length === 0) {
-    return "Add at least one model.";
+    return t("data.models.addModel");
   }
 
   const duplicateId = findDuplicateModelIds(valid).values().next().value;
 
   if (duplicateId) {
-    return `Model ID "${duplicateId}" is in the list two times. Remove one.`;
+    return t("data.models.duplicateModel", { id: duplicateId });
   }
 
   for (const row of valid) {
@@ -310,7 +316,7 @@ export function validateCustomModelsInput(
     const hasOutput = row.outputPerMillionUsd !== undefined;
 
     if (hasInput !== hasOutput) {
-      return `Model "${row.id.trim()}" must set both input and output $/1M rates, or leave both blank.`;
+      return t("data.models.ratesPair", { id: row.id.trim() });
     }
   }
 
@@ -367,7 +373,7 @@ function validateOpenCodeGoModelId(model: string): string | null {
   }
 
   if (!OPENCODE_GO_MODEL_ID_PATTERN.test(trimmed)) {
-    return "Use opencode-go/model format, e.g. opencode-go/kimi-k2.7-code";
+    return t("data.models.opencodeFormat");
   }
 
   return null;
@@ -534,7 +540,7 @@ function validateCustomOpenRouterModel(model: string): string | null {
   }
 
   if (!isOpenRouterModelSlug(trimmed)) {
-    return "Use vendor/model format, e.g. anthropic/claude-sonnet-4-6";
+    return t("data.models.vendorFormat");
   }
 
   return null;
@@ -545,7 +551,7 @@ export function getModelDisplayName(
   modelId: string | null | undefined
 ): string {
   if (!modelId) {
-    return "Unknown";
+    return t("data.models.unknown");
   }
 
   return models.find((model) => model.id === modelId)?.name ?? modelId;
@@ -797,7 +803,7 @@ export function profileModelLabel(
   options: { withProvider?: boolean } = {}
 ): string {
   if (!modelId) {
-    return "Select model";
+    return t("data.models.selectModel");
   }
 
   const match = findModelMatch(modelId, groups);

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy01Icon, RefreshIcon } from "hugeicons-react";
 import { useState } from "react";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -29,7 +30,7 @@ export function LocalAuthTokenCard() {
     }
 
     await navigator.clipboard.writeText(rotatedToken);
-    setHint("Copied to clipboard");
+    setHint(t("shell.localToken.copied"));
   }
 
   async function handleRotate(): Promise<void> {
@@ -39,7 +40,7 @@ export function LocalAuthTokenCard() {
     try {
       const response = await rotateMutation.mutateAsync();
       setRotatedToken(response.token);
-      setHint("New token generated. Copy it now — it will not be shown again.");
+      setHint(t("shell.localToken.generated"));
     } catch (error) {
       // The dialog stays open and shows this message.
       throw new Error(formatError(error));
@@ -52,7 +53,7 @@ export function LocalAuthTokenCard() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 space-y-0.5">
             <p className="font-medium text-foreground text-sm">
-              Local API token
+              {t("shell.localToken.title")}
             </p>
             {hint ? (
               <p
@@ -71,24 +72,23 @@ export function LocalAuthTokenCard() {
             variant="outline"
           >
             <RefreshIcon aria-hidden="true" className="size-3.5" />
-            Rotate token
+            {t("shell.localToken.rotateToken")}
           </Button>
         </div>
         {confirmOpen ? (
           <ConfirmDialog
-            confirmLabel="Rotate"
-            description="The CLI, Telegram, and WhatsApp bridges on this machine stop working until they load the new token."
+            confirmLabel={t("shell.localToken.rotate")}
+            description={t("shell.localToken.rotateBody")}
             onClose={() => setConfirmOpen(false)}
             onConfirm={handleRotate}
-            title="Rotate the local API token?"
+            title={t("shell.localToken.rotateTitle")}
           />
         ) : null}
 
         {rotatedToken ? (
           <div className="space-y-3 px-4 py-3">
             <p className="text-muted-foreground text-xs">
-              Running workers reload the token from disk after the next failed
-              request. Restart them if anything stays disconnected.
+              {t("shell.localToken.reloadHint")}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <code className="max-w-full break-all rounded-md border border-border bg-background px-2.5 py-1 text-xs">
@@ -101,7 +101,7 @@ export function LocalAuthTokenCard() {
                 variant="outline"
               >
                 <Copy01Icon className="size-4" />
-                Copy
+                {t("shell.common.copy")}
               </Button>
             </div>
           </div>

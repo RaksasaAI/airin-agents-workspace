@@ -49,6 +49,7 @@ import {
   useOrgPublicationMutation,
 } from "@/hooks/use-org-members";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { decodeModelSelection, encodeModelSelection } from "@/lib/models";
 import {
   canAccessSystemPage,
@@ -60,22 +61,30 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 
 const RESOURCE_ROWS = [
-  { icon: BookOpen01Icon, kind: "knowledge", label: "Knowledge" },
-  { icon: TaskEdit01Icon, kind: "skill", label: "Skills" },
-  { icon: UserGroupIcon, kind: "agent", label: "Agents" },
-  { icon: ComputerTerminal01Icon, kind: "tool", label: "Tools" },
-  { icon: AiBrain01Icon, kind: "model", label: "Models" },
+  {
+    icon: BookOpen01Icon,
+    kind: "knowledge",
+    label: "admin.orgPanel.row.knowledge",
+  },
+  { icon: TaskEdit01Icon, kind: "skill", label: "admin.orgPanel.row.skill" },
+  { icon: UserGroupIcon, kind: "agent", label: "admin.orgPanel.row.agent" },
+  {
+    icon: ComputerTerminal01Icon,
+    kind: "tool",
+    label: "admin.orgPanel.row.tool",
+  },
+  { icon: AiBrain01Icon, kind: "model", label: "admin.orgPanel.row.model" },
 ] satisfies Array<{
   kind: OrgSharedResourceKind;
-  label: string;
+  label: MessageKey;
   icon: typeof BookOpen01Icon;
 }>;
 
 const READINESS_LABELS = {
-  ready: "Ready",
-  requires_setup: "Requires setup",
-  unavailable: "Unavailable",
-};
+  ready: "admin.orgPanel.readiness.ready",
+  requires_setup: "admin.orgPanel.readiness.requiresSetup",
+  unavailable: "admin.orgPanel.readiness.unavailable",
+} satisfies Record<string, MessageKey>;
 
 function SharedModelDialog({
   orgId,
@@ -99,13 +108,13 @@ function SharedModelDialog({
       );
 
       if (!publication || publication.readiness !== "ready") {
-        throw new Error("This shared model is unavailable.");
+        throw new Error(t("admin.orgPanel.modelUnavailable"));
       }
 
       const selection = decodeModelSelection(publication.resourceId);
 
       if (!selection) {
-        throw new Error("This shared model is unavailable.");
+        throw new Error(t("admin.orgPanel.modelUnavailable"));
       }
 
       const { models, providers } = await client.getModels();
@@ -121,7 +130,7 @@ function SharedModelDialog({
       );
 
       if (!(model && provider)) {
-        throw new Error("This shared model is unavailable.");
+        throw new Error(t("admin.orgPanel.modelUnavailable"));
       }
 
       return { model, provider, publication };
@@ -140,7 +149,10 @@ function SharedModelDialog({
       <DialogTrigger
         render={
           <Button
-            aria-label={`View shared model ${resource.label} from ${resource.sourceOrganization.name}`}
+            aria-label={t("admin.orgPanel.viewSharedModel", {
+              label: resource.label,
+              org: resource.sourceOrganization.name,
+            })}
             className="h-auto max-w-full whitespace-normal break-words text-left"
             size="sm"
             variant="secondary"
@@ -153,7 +165,9 @@ function SharedModelDialog({
         <DialogHeader>
           <DialogTitle>{resource.label}</DialogTitle>
         </DialogHeader>
-        {detail.isFetching && <p role="status">Loading model…</p>}
+        {detail.isFetching && (
+          <p role="status">{t("admin.orgPanel.loadingModel")}</p>
+        )}
         {detail.isError && (
           <div className="space-y-2" role="alert">
             <p>{formatError(detail.error)}</p>
@@ -162,29 +176,33 @@ function SharedModelDialog({
               onClick={() => void detail.refetch()}
               variant="outline"
             >
-              Retry model
+              {t("admin.orgPanel.retryModel")}
             </Button>
           </div>
         )}
         {detail.data && !detail.isFetching && !detail.isError && (
           <>
             <p className="break-words text-muted-foreground text-sm">
-              Shared from {detail.data.publication.sourceOrganization.name}
+              {t("admin.orgPanel.sharedFrom", {
+                org: detail.data.publication.sourceOrganization.name,
+              })}
             </p>
             <dl className="grid min-w-0 gap-3 break-words text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
-              <dt>Model</dt>
+              <dt>{t("admin.orgPanel.model")}</dt>
               <dd>{detail.data.model.name}</dd>
-              <dt>Provider</dt>
+              <dt>{t("admin.orgPanel.provider")}</dt>
               <dd>{detail.data.provider.label}</dd>
-              <dt>Provider ID</dt>
+              <dt>{t("admin.orgPanel.providerId")}</dt>
               <dd className="font-mono">{detail.data.provider.id}</dd>
-              <dt>Model ID</dt>
+              <dt>{t("admin.orgPanel.modelId")}</dt>
               <dd className="font-mono">{detail.data.model.id}</dd>
               {detail.data.model.contextWindow !== undefined && (
                 <>
-                  <dt>Context limit</dt>
+                  <dt>{t("admin.orgPanel.contextLimit")}</dt>
                   <dd className="tabular-nums">
-                    {detail.data.model.contextWindow.toLocaleString()} tokens
+                    {t("admin.orgPanel.tokens", {
+                      count: detail.data.model.contextWindow.toLocaleString(),
+                    })}
                   </dd>
                 </>
               )}
@@ -197,7 +215,7 @@ function SharedModelDialog({
                     navigateToPage("profiles");
                   }}
                 >
-                  Agent settings
+                  {t("admin.orgPanel.agentSettings")}
                 </Button>
                 {user?.isPlatformAdmin && (
                   <Button
@@ -207,7 +225,7 @@ function SharedModelDialog({
                     }}
                     variant="outline"
                   >
-                    Manage providers
+                    {t("admin.orgPanel.manageProviders")}
                   </Button>
                 )}
               </DialogFooter>
@@ -242,7 +260,10 @@ function SharedToolDialog({
       <DialogTrigger
         render={
           <Button
-            aria-label={`View shared tool ${resource.label} from ${resource.sourceOrganization.name}`}
+            aria-label={t("admin.orgPanel.viewSharedTool", {
+              label: resource.label,
+              org: resource.sourceOrganization.name,
+            })}
             className="h-auto max-w-full whitespace-normal break-words text-left"
             size="sm"
             variant="secondary"
@@ -252,7 +273,7 @@ function SharedToolDialog({
         {resource.label}
         {resource.readiness !== "ready" && (
           <span className="ml-2 text-muted-foreground">
-            {READINESS_LABELS[resource.readiness]}
+            {t(READINESS_LABELS[resource.readiness])}
           </span>
         )}
       </DialogTrigger>
@@ -260,7 +281,9 @@ function SharedToolDialog({
         <DialogHeader>
           <DialogTitle>{resource.label}</DialogTitle>
         </DialogHeader>
-        {detail.isFetching && <p role="status">Loading tool…</p>}
+        {detail.isFetching && (
+          <p role="status">{t("admin.orgPanel.loadingTool")}</p>
+        )}
         {detail.isError && (
           <div className="space-y-2" role="alert">
             <p>{formatError(detail.error)}</p>
@@ -269,7 +292,7 @@ function SharedToolDialog({
               onClick={() => void detail.refetch()}
               variant="outline"
             >
-              Retry tool
+              {t("admin.orgPanel.retryTool")}
             </Button>
           </div>
         )}
@@ -277,7 +300,9 @@ function SharedToolDialog({
           <>
             <div className="min-w-0 space-y-3 break-words">
               <p className="text-muted-foreground text-sm">
-                Shared from {resource.sourceOrganization.name}
+                {t("admin.orgPanel.sharedFrom", {
+                  org: resource.sourceOrganization.name,
+                })}
               </p>
               <ToolDetailSections tool={detail.data.tool} />
             </div>
@@ -289,8 +314,8 @@ function SharedToolDialog({
                 }}
               >
                 {resource.readiness === "requires_setup"
-                  ? "Set up tool"
-                  : "Open playground"}
+                  ? t("admin.orgPanel.setUpTool")
+                  : t("admin.orgPanel.openPlayground")}
               </Button>
             </DialogFooter>
           </>
@@ -349,7 +374,7 @@ function SharedAgentButton({
       }
 
       if (!profiles.some((item) => item.id === profile.id)) {
-        throw new Error("The selected agent is unavailable. Retry selection.");
+        throw new Error(t("admin.orgPanel.agentUnavailable"));
       }
 
       queryClient.setQueryData([...queryKeys.profiles.all, orgId], profiles);
@@ -372,7 +397,10 @@ function SharedAgentButton({
   return (
     <div className="min-w-0 max-w-full space-y-2">
       <Button
-        aria-label={`Open shared agent ${resource.label} from ${resource.sourceOrganization.name}`}
+        aria-label={t("admin.orgPanel.openSharedAgent", {
+          label: resource.label,
+          org: resource.sourceOrganization.name,
+        })}
         className="h-auto max-w-full whitespace-normal break-words text-left"
         disabled={pending}
         onClick={() => void select()}
@@ -380,7 +408,7 @@ function SharedAgentButton({
         size="sm"
         variant="secondary"
       >
-        {pending ? "Opening agent…" : resource.label}
+        {pending ? t("admin.orgPanel.openingAgent") : resource.label}
       </Button>
       {error && (
         <p className="break-words text-sm" role="alert">
@@ -479,7 +507,10 @@ function SharedKnowledgeDialog({
       <DialogTrigger
         render={
           <Button
-            aria-label={`View shared knowledge ${resource.label} from ${resource.sourceOrganization.name}`}
+            aria-label={t("admin.orgPanel.viewSharedKnowledge", {
+              label: resource.label,
+              org: resource.sourceOrganization.name,
+            })}
             className="h-auto max-w-full whitespace-normal break-words text-left"
             ref={trigger}
             size="sm"
@@ -494,9 +525,13 @@ function SharedKnowledgeDialog({
           <DialogTitle>{resource.label}</DialogTitle>
         </DialogHeader>
         <p className="text-muted-foreground text-sm">
-          Shared from {resource.sourceOrganization.name}
+          {t("admin.orgPanel.sharedFrom", {
+            org: resource.sourceOrganization.name,
+          })}
         </p>
-        {detail.isFetching && <p role="status">Loading document…</p>}
+        {detail.isFetching && (
+          <p role="status">{t("admin.orgPanel.loadingDocument")}</p>
+        )}
         {detail.isError && (
           <div className="space-y-2" role="alert">
             <p>{formatError(detail.error)}</p>
@@ -505,7 +540,7 @@ function SharedKnowledgeDialog({
               onClick={() => void detail.refetch()}
               variant="outline"
             >
-              Retry preview
+              {t("admin.orgPanel.retryPreview")}
             </Button>
           </div>
         )}
@@ -518,10 +553,10 @@ function SharedKnowledgeDialog({
         <DialogFooter>
           <Button disabled={downloading} onClick={() => void download()}>
             {downloading
-              ? "Downloading…"
+              ? t("admin.orgPanel.downloading")
               : downloadError
-                ? "Retry download"
-                : "Download document"}
+                ? t("admin.orgPanel.retryDownload")
+                : t("admin.orgPanel.downloadDocument")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -551,7 +586,10 @@ function SharedSkillDialog({
       <DialogTrigger
         render={
           <Button
-            aria-label={`View shared skill ${resource.label} from ${resource.sourceOrganization.name}`}
+            aria-label={t("admin.orgPanel.viewSharedSkill", {
+              label: resource.label,
+              org: resource.sourceOrganization.name,
+            })}
             className="h-auto max-w-full whitespace-normal break-words text-left"
             size="sm"
             variant="secondary"
@@ -564,7 +602,9 @@ function SharedSkillDialog({
         <DialogHeader>
           <DialogTitle>{resource.label}</DialogTitle>
         </DialogHeader>
-        {detail.isFetching && <p role="status">Loading skill…</p>}
+        {detail.isFetching && (
+          <p role="status">{t("admin.orgPanel.loadingSkill")}</p>
+        )}
         {detail.isError && (
           <div className="space-y-2" role="alert">
             <p>{formatError(detail.error)}</p>
@@ -573,14 +613,16 @@ function SharedSkillDialog({
               onClick={() => void detail.refetch()}
               variant="outline"
             >
-              Retry skill
+              {t("admin.orgPanel.retrySkill")}
             </Button>
           </div>
         )}
         {detail.data && !detail.isFetching && !detail.isError && (
           <div className="min-w-0 space-y-3">
             <p className="text-muted-foreground text-sm">
-              Shared from {detail.data.skill.sourceOrganization.name}
+              {t("admin.orgPanel.sharedFrom", {
+                org: detail.data.skill.sourceOrganization.name,
+              })}
             </p>
             {detail.data.skill.description && (
               <p className="break-words">{detail.data.skill.description}</p>
@@ -667,7 +709,8 @@ function ResourcePublicationDialog({
 
   const mutation = useOrgPublicationMutation(orgId);
 
-  const resourceLabel = kind === "knowledge" ? "document" : kind;
+  const resourceLabel = t(`admin.orgPanel.noun.${kind}` as const);
+  const resourceLabels = t(`admin.orgPanel.nouns.${kind}` as const);
 
   const publications = resources.filter(
     (resource) => resource.resourceKind === kind
@@ -707,17 +750,21 @@ function ResourcePublicationDialog({
       <DialogTrigger
         render={
           <Button
-            aria-label={`Manage shared ${label.toLowerCase()}`}
+            aria-label={t("admin.orgPanel.manageShared", {
+              label: label.toLowerCase(),
+            })}
             size="sm"
             variant="outline"
           />
         }
       >
-        Manage
+        {t("admin.orgPanel.manage")}
       </DialogTrigger>
       <DialogContent showCloseButton={!mutation.isPending}>
         <DialogHeader>
-          <DialogTitle>Shared {label.toLowerCase()}</DialogTitle>
+          <DialogTitle>
+            {t("admin.orgPanel.sharedTitle", { label: label.toLowerCase() })}
+          </DialogTitle>
         </DialogHeader>
         {catalog.isError && (
           <div className="space-y-2" role="alert">
@@ -727,11 +774,15 @@ function ResourcePublicationDialog({
               onClick={() => void catalog.refetch()}
               variant="outline"
             >
-              Retry {resourceLabel}s
+              {t("admin.orgPanel.retryItems", { items: resourceLabels })}
             </Button>
           </div>
         )}
-        {catalog.isPending && <p role="status">Loading {resourceLabel}s…</p>}
+        {catalog.isPending && (
+          <p role="status">
+            {t("admin.orgPanel.loadingItems", { items: resourceLabels })}
+          </p>
+        )}
         {catalog.data && (
           <div className="flex flex-col gap-3">
             <Select
@@ -744,10 +795,16 @@ function ResourcePublicationDialog({
               value={resourceId}
             >
               <SelectTrigger
-                aria-label={`${resourceLabel} to publish`}
+                aria-label={t("admin.orgPanel.itemToPublish", {
+                  item: resourceLabel,
+                })}
                 className="w-full"
               >
-                <SelectValue placeholder={`Select ${resourceLabel}`} />
+                <SelectValue
+                  placeholder={t("admin.orgPanel.selectItem", {
+                    item: resourceLabel,
+                  })}
+                />
               </SelectTrigger>
               <SelectContent>
                 {available.map((resource) => (
@@ -759,7 +816,7 @@ function ResourcePublicationDialog({
             </Select>
             {available.length === 0 && (
               <p className="text-muted-foreground text-sm">
-                No unpublished {resourceLabel}s
+                {t("admin.orgPanel.noUnpublished", { items: resourceLabels })}
               </p>
             )}
             <Button
@@ -780,7 +837,7 @@ function ResourcePublicationDialog({
                 }
               }}
             >
-              Publish {resourceLabel}
+              {t("admin.orgPanel.publishItem", { item: resourceLabel })}
             </Button>
           </div>
         )}
@@ -792,7 +849,9 @@ function ResourcePublicationDialog({
             >
               <span className="min-w-0 break-words">{publication.label}</span>
               <Button
-                aria-label={`Unpublish ${publication.label}`}
+                aria-label={t("admin.orgPanel.unpublishLabel", {
+                  label: publication.label,
+                })}
                 disabled={mutation.isPending}
                 onClick={() =>
                   mutation.mutate({
@@ -803,7 +862,7 @@ function ResourcePublicationDialog({
                 size="sm"
                 variant="outline"
               >
-                Unpublish
+                {t("admin.orgPanel.unpublish")}
               </Button>
             </li>
           ))}
@@ -896,7 +955,7 @@ function AddTeamDialog({
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug)
       )
     ) {
-      setError("Enter a team name, valid slug, and first admin.");
+      setError(t("admin.orgPanel.teamInvalid"));
 
       return;
     }
@@ -953,13 +1012,19 @@ function AddTeamDialog({
       open={open}
     >
       <DialogTrigger
-        render={<Button aria-label="Add team" size="sm" variant="outline" />}
+        render={
+          <Button
+            aria-label={t("admin.orgPanel.addTeam")}
+            size="sm"
+            variant="outline"
+          />
+        }
       >
-        Add team
+        {t("admin.orgPanel.addTeam")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg" showCloseButton={!pending}>
         <DialogHeader>
-          <DialogTitle>Add team</DialogTitle>
+          <DialogTitle>{t("admin.orgPanel.addTeam")}</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -971,7 +1036,7 @@ function AddTeamDialog({
               className="block font-medium text-sm"
               htmlFor={`${formId}-name`}
             >
-              Team name
+              {t("admin.orgPanel.teamName")}
             </label>
             <Input
               className="h-10 rounded-xl"
@@ -982,10 +1047,12 @@ function AddTeamDialog({
               value={name}
             />
             <div className="flex items-center gap-2 pt-1 text-sm">
-              <span className="text-muted-foreground">Slug</span>
+              <span className="text-muted-foreground">
+                {t("admin.orgPanel.slug")}
+              </span>
               {editingSlug ? (
                 <Input
-                  aria-label="Slug"
+                  aria-label={t("admin.orgPanel.slug")}
                   className="h-8 max-w-56 rounded-lg"
                   disabled={pending || created}
                   id={`${formId}-slug`}
@@ -1006,14 +1073,16 @@ function AddTeamDialog({
                     }}
                     type="button"
                   >
-                    Edit
+                    {t("admin.common.edit")}
                   </button>
                 </>
               )}
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="font-medium text-sm">First admin</p>
+            <p className="font-medium text-sm">
+              {t("admin.orgPanel.firstAdmin")}
+            </p>
             <TeamAdminPicker
               disabled={pending || created}
               onChange={setAdminUserId}
@@ -1034,10 +1103,12 @@ function AddTeamDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("admin.common.cancel")}
           </Button>
           <Button disabled={pending} form={formId} type="submit">
-            {pending ? "Creating…" : "Create team"}
+            {pending
+              ? t("admin.orgPanel.creating")
+              : t("admin.orgPanel.createTeam")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1055,7 +1126,7 @@ function OrganizationTeamRow({
   return (
     <li>
       <Link
-        aria-label={`View ${team.name}`}
+        aria-label={t("admin.orgPanel.viewTeam", { name: team.name })}
         className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left outline-none hover:bg-muted/40 focus-visible:bg-muted/40"
         to={teamDetailPath(team.id)}
       >
@@ -1064,22 +1135,28 @@ function OrganizationTeamRow({
             <span className="break-words font-medium">{team.name}</span>
             {team.id === activeOrgId && (
               <span className="rounded-full bg-orange-50 px-2 py-0.5 text-orange-700 text-xs dark:bg-orange-950 dark:text-orange-300">
-                Current
+                {t("admin.orgPanel.current")}
               </span>
             )}
           </span>
           <span className="block text-muted-foreground text-xs tabular-nums">
             {[
-              `${team.memberCount} members`,
-              ...Object.entries(team.localResourceCounts).map(
-                ([kind, count]) => `${count} ${kind}`
+              t("admin.orgPanel.membersCount", { count: team.memberCount }),
+              ...// SAFETY: Object.entries keeps the keys of localResourceCounts,
+              // which are exactly the counted resource kinds.
+              (
+                Object.entries(team.localResourceCounts) as Array<
+                  [keyof typeof team.localResourceCounts, number]
+                >
+              ).map(([kind, count]) =>
+                t(`admin.orgPanel.count.${kind}` as const, { count })
               ),
             ].join(" · ")}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3">
           <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground text-xs">
-            Shared foundation
+            {t("admin.orgPanel.sharedFoundation")}
           </span>
           <ArrowRight01Icon
             aria-hidden
@@ -1112,7 +1189,7 @@ export function OrganizationOverview() {
           onClick={() => void overview.refetch()}
           variant="outline"
         >
-          Retry
+          {t("admin.common.retry")}
         </Button>
       </div>
     );
@@ -1121,7 +1198,7 @@ export function OrganizationOverview() {
   if (!overview.data || overview.data.activeOrgId !== activeOrg.id) {
     return (
       <p className="text-muted-foreground text-sm" role="status">
-        Loading organization…
+        {t("admin.orgPanel.loadingOrg")}
       </p>
     );
   }
@@ -1135,8 +1212,7 @@ export function OrganizationOverview() {
           {organization.name}
         </h2>
         <p className="text-muted-foreground text-sm">
-          Shared with every team from day one. Teams build their own work on
-          top.
+          {t("admin.orgPanel.intro")}
         </p>
       </div>
       {overview.isError && (
@@ -1147,15 +1223,17 @@ export function OrganizationOverview() {
             onClick={() => void overview.refetch()}
             variant="outline"
           >
-            Retry overview
+            {t("admin.orgPanel.retryOverview")}
           </Button>
         </div>
       )}
       <Card className="overflow-hidden shadow-none">
         <CardHeader className="flex flex-row items-center justify-between gap-3 border-b px-5 py-3">
-          <CardTitle className="text-sm">Shared with every team</CardTitle>
+          <CardTitle className="text-sm">
+            {t("admin.orgPanel.sharedWithEveryTeam")}
+          </CardTitle>
           <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-orange-700 text-xs dark:bg-orange-950 dark:text-orange-300">
-            Available to all teams
+            {t("admin.orgPanel.availableToAll")}
           </span>
         </CardHeader>
         <dl className="divide-y">
@@ -1166,7 +1244,7 @@ export function OrganizationOverview() {
             >
               <dt className="flex shrink-0 items-center gap-3 font-medium text-sm sm:w-32">
                 <Icon aria-hidden className="size-4 text-muted-foreground" />
-                {label}
+                {t(label)}
               </dt>
               <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {sharedResources
@@ -1242,7 +1320,13 @@ export function OrganizationOverview() {
                         (resource.resourceKind === "skill" &&
                           user.isPlatformAdmin)) ? (
                       <Button
-                        aria-label={`View published ${resource.resourceKind} ${resource.label} from ${resource.sourceOrganization.name}`}
+                        aria-label={t("admin.orgPanel.viewPublished", {
+                          kind: t(
+                            `admin.orgPanel.noun.${resource.resourceKind}` as const
+                          ),
+                          label: resource.label,
+                          org: resource.sourceOrganization.name,
+                        })}
                         className="h-auto max-w-full whitespace-normal break-words text-left"
                         key={`${activeOrg.id}:${resource.id}`}
                         nativeButton={false}
@@ -1264,12 +1348,14 @@ export function OrganizationOverview() {
                       <span
                         className="max-w-full break-words rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground text-xs"
                         key={resource.id}
-                        title={`Shared from ${resource.sourceOrganization.name}`}
+                        title={t("admin.orgPanel.sharedFrom", {
+                          org: resource.sourceOrganization.name,
+                        })}
                       >
                         {resource.label}
                         {resource.readiness !== "ready" && (
                           <span className="ml-2 text-muted-foreground">
-                            {READINESS_LABELS[resource.readiness]}
+                            {t(READINESS_LABELS[resource.readiness])}
                           </span>
                         )}
                       </span>
@@ -1279,7 +1365,7 @@ export function OrganizationOverview() {
                   (resource) => resource.resourceKind === kind
                 ) && (
                   <span className="text-muted-foreground text-sm">
-                    None published
+                    {t("admin.orgPanel.nonePublished")}
                   </span>
                 )}
               </dd>
@@ -1288,7 +1374,7 @@ export function OrganizationOverview() {
                   <ResourcePublicationDialog
                     key={activeOrg.id}
                     kind={kind}
-                    label={label}
+                    label={t(label)}
                     orgId={activeOrg.id}
                     resources={sharedResources}
                   />
@@ -1300,9 +1386,11 @@ export function OrganizationOverview() {
       <Card className="overflow-hidden shadow-none">
         <CardHeader className="flex flex-row items-center justify-between gap-3 border-b px-5 py-3">
           <div className="space-y-0.5">
-            <CardTitle className="text-sm">Teams</CardTitle>
+            <CardTitle className="text-sm">
+              {t("admin.orgPanel.teams")}
+            </CardTitle>
             <p className="text-muted-foreground text-xs">
-              Every team starts from the shared foundation
+              {t("admin.orgPanel.teamsHint")}
             </p>
           </div>
           {overview.data.canManageOrganization &&
@@ -1325,7 +1413,9 @@ export function OrganizationOverview() {
           ))}
         </ul>
         {teams.length === 0 && (
-          <p className="px-5 py-4 text-muted-foreground text-sm">No teams</p>
+          <p className="px-5 py-4 text-muted-foreground text-sm">
+            {t("admin.orgPanel.noTeams")}
+          </p>
         )}
       </Card>
     </div>
@@ -1342,8 +1432,8 @@ export function OrganizationPanel() {
         <>
           <h2 className="mb-3 font-medium text-muted-foreground text-sm">
             {activeOrg?.parentOrgId
-              ? "Current team settings"
-              : "Organization settings"}
+              ? t("admin.orgPanel.currentTeamSettings")
+              : t("admin.orgPanel.orgSettings")}
           </h2>
           <OrgMembersCard />
           <SkillsLearningOrgCard />

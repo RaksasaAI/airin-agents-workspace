@@ -59,7 +59,7 @@ Setiap bab berisi: **siapa yang bisa**, **cara pakai** (langkah UI + tautan), **
 
 ## Catatan
 
-- Label tombol ditulis **tebal** persis seperti di UI. Mode Simple punya label Indonesia (contoh **Tim Anda**, **Chat baru**); banyak menu Advanced tetap bahasa Inggris.
+- Label tombol ditulis **tebal** persis seperti di UI. Dashboard mengikuti bahasa yang dipilih di **Bahasa** (ID/EN).
 - Role **viewer** sudah dihapus. Hanya **admin** dan **member**.
 - Panduan ini untuk pengguna, bukan developer. Path kode dan tabel API tidak disertakan.
 - **Cmd+K** / **Ctrl+K** (command palette) hanya di mode **Advanced**. Di Simple, pakai menu sidebar.

@@ -1,9 +1,11 @@
 import { getDesignModel, selectableParameters } from "@/lib/design/models";
 import type { DesignLocalSource, DesignSourceFile } from "@/lib/design/types";
+import { t } from "@/lib/i18n";
 import { readFileAsDataUrl } from "@/lib/read-file-as-data-url";
 
-export const DESIGN_PROMPT_PLACEHOLDER =
-  "Create a six-image Alibaba.com product image set for headphones.";
+export function designPromptPlaceholder(): string {
+  return t("studio.design.promptPlaceholder");
+}
 
 export const MAX_DESIGN_LOCAL_FILES = 4;
 
@@ -37,7 +39,7 @@ export function appendDesignLocalSources(
   for (const file of incoming) {
     if (next.length >= MAX_DESIGN_LOCAL_FILES) {
       const result = {
-        error: `You can attach up to ${MAX_DESIGN_LOCAL_FILES} files.`,
+        error: t("studio.design.maxFiles", { count: MAX_DESIGN_LOCAL_FILES }),
         sources: next,
       } satisfies DesignLocalSourcesResult;
 
@@ -46,7 +48,7 @@ export function appendDesignLocalSources(
 
     if (!isDesignSourceMediaType(file.type)) {
       const result = {
-        error: "Attach an image or video file.",
+        error: t("studio.design.attachImageOrVideo"),
         sources: next,
       } satisfies DesignLocalSourcesResult;
 
@@ -55,7 +57,7 @@ export function appendDesignLocalSources(
 
     if (file.size > MAX_DESIGN_LOCAL_FILE_BYTES) {
       const result = {
-        error: "Each file must be 1.5 MB or smaller.",
+        error: t("studio.design.fileTooLarge"),
         sources: next,
       } satisfies DesignLocalSourcesResult;
 
@@ -99,7 +101,7 @@ export async function encodeDesignLocalSources(
       const index = dataUrl.indexOf(marker);
 
       if (index < 0) {
-        throw new Error(`Could not read ${source.name}.`);
+        throw new Error(t("studio.design.couldNotRead", { name: source.name }));
       }
 
       return {

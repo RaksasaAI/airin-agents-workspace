@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { EmailSettingsDialog } from "@/components/EmailSettingsDialog";
 import { useAuth } from "@/context/use-auth";
 import { groupAssignableTools } from "@/hooks/use-plugins";
+import { t } from "@/lib/i18n";
 import { canUseToolPlayground, toolPlaygroundPath } from "@/lib/navigation";
 import type { RemoveAssignmentTarget } from "@/pages/profiles/profiles-page.shared";
 
@@ -35,7 +36,9 @@ export function ProfileToolsSection({
   return (
     <div className="pt-5">
       {detail.tools.length === 0 ? (
-        <p className="type-body text-pretty text-xs">No tools assigned.</p>
+        <p className="type-body text-pretty text-xs">
+          {t("workspace.profiles.tools.none")}
+        </p>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {groups.map(({ label, tool, tools: members, unit }) => {
@@ -64,7 +67,9 @@ export function ProfileToolsSection({
               >
                 {canOpenPlayground && !unit ? (
                   <Link
-                    aria-label={`Open playground for ${tool.name}`}
+                    aria-label={t("workspace.profiles.tools.openPlayground", {
+                      name: tool.name,
+                    })}
                     className={cn(
                       "min-w-0 flex-1 rounded-sm text-left outline-none transition-[text-decoration-color] duration-150 ease-out",
                       "underline decoration-transparent underline-offset-2 hover:decoration-foreground/40",
@@ -89,11 +94,13 @@ export function ProfileToolsSection({
                       type="button"
                       variant="outline"
                     >
-                      Configure
+                      {t("workspace.profiles.tools.configure")}
                     </Button>
                   ) : null}
                   <Button
-                    aria-label={`Delete ${label}`}
+                    aria-label={t("workspace.profiles.deleteNamed", {
+                      name: label,
+                    })}
                     className="relative text-muted-foreground transition-colors duration-150 ease-out after:absolute after:-inset-x-1.5 after:-inset-y-1 hover:text-destructive"
                     disabled={busy}
                     onClick={() =>
@@ -119,7 +126,7 @@ export function ProfileToolsSection({
 
       {detail.tools.length > 0 ? (
         <p className="type-body mt-3 text-xs tabular-nums">
-          {groups.length} assigned
+          {t("workspace.profiles.assignedCount", { count: groups.length })}
         </p>
       ) : null}
 

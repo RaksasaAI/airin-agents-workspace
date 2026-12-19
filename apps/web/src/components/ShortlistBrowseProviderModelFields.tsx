@@ -8,6 +8,7 @@ import {
   SHORTLIST_BROWSE_COPY,
   type ShortlistBrowseProvider,
 } from "@/components/shortlist-browse-providers.shared";
+import { t } from "@/lib/i18n";
 
 interface ShortlistBrowseProviderModelFieldsProps {
   apiKey?: string;
@@ -37,7 +38,7 @@ export function ShortlistBrowseProviderModelFields({
 
   return (
     <BrowsableModelFields
-      browseLabel={copy.browseLabel}
+      browseLabel={t(copy.browseLabel)}
       customModels={customModels}
       density={density}
       disabled={disabled}

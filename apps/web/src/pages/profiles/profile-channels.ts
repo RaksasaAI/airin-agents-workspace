@@ -1,4 +1,5 @@
 import type { SystemStatusResponse } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 type ChannelWorker = {
   configured?: boolean;
@@ -43,22 +44,22 @@ export function buildProfileChannels(
 
     const action =
       unavailable || worker?.configured || worker?.paired
-        ? "Settings"
-        : "Connect";
+        ? t("workspace.profiles.channels.settings")
+        : t("workspace.profiles.channels.connect");
 
     const statusLabel = isPending
-      ? "Checking…"
+      ? t("workspace.profiles.channels.checking")
       : unavailable
-        ? "Status unavailable"
+        ? t("workspace.profiles.channels.statusUnavailable")
         : live
           ? listenerOnly
-            ? "Listening locally"
-            : "Connected"
+            ? t("workspace.profiles.channels.listeningLocally")
+            : t("workspace.profiles.channels.connected")
           : worker?.paired
-            ? "Offline"
+            ? t("workspace.profiles.channels.offline")
             : worker?.configured
-              ? "Setup incomplete"
-              : "Not connected";
+              ? t("workspace.profiles.channels.setupIncomplete")
+              : t("workspace.profiles.channels.notConnected");
 
     return { ...channel, action, connected, statusLabel };
   });

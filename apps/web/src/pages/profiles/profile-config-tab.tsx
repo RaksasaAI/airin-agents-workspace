@@ -45,6 +45,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canAccessIntegrationsPage, profilePath } from "@/lib/navigation";
 import { isProfileOwner } from "@/lib/profiles";
 import { queryKeys } from "@/lib/query-keys";
@@ -83,7 +84,7 @@ function ProfilePromptPanel({
         <div className="flex items-center justify-between gap-3">
           {showFiles ? (
             <h2 className="font-medium text-muted-foreground text-sm">
-              Agent prompt
+              {t("workspace.profiles.cfg.agentPrompt")}
             </h2>
           ) : null}
           <button
@@ -92,7 +93,7 @@ function ProfilePromptPanel({
             onClick={() => setHistoryOpen(true)}
             type="button"
           >
-            Change history
+            {t("workspace.profiles.cfg.changeHistory")}
             <ArrowRight01Icon aria-hidden="true" className="size-3.5" />
           </button>
         </div>
@@ -173,29 +174,51 @@ function buildProfileSections({
     : "";
 
   return [
-    ...(showPrompt ? [{ hint: "", label: "Prompt", value: "prompt" }] : []),
+    ...(showPrompt
+      ? [
+          {
+            hint: "",
+            label: t("workspace.profiles.cfg.prompt"),
+            value: "prompt",
+          },
+        ]
+      : []),
     ...(showChannels
-      ? [{ hint: channelHint, label: "Channels", value: "channels" }]
+      ? [
+          {
+            hint: channelHint,
+            label: t("workspace.profiles.cfg.channels"),
+            value: "channels",
+          },
+        ]
       : []),
     ...(showBehavior
-      ? [{ hint: "", label: "Behavior", value: "behavior" }]
+      ? [
+          {
+            hint: "",
+            label: t("workspace.profiles.cfg.behavior"),
+            value: "behavior",
+          },
+        ]
       : []),
     {
       hint: String(detail.tools.filter((tool) => !tool.pluginId).length),
-      label: "Tools",
+      label: t("workspace.profiles.cfg.tools"),
       value: "tools",
     },
     {
       hint: String(detail.mcpServers.length),
-      label: "Connectors",
+      label: t("workspace.profiles.cfg.connectors"),
       value: "mcp",
     },
     {
       hint: String(detail.skills.filter((skill) => !skill.pluginId).length),
-      label: "Skills",
+      label: t("workspace.profiles.cfg.skills"),
       value: "skills",
     },
-    ...(showTests ? [{ hint: "", label: "Tests", value: "tests" }] : []),
+    ...(showTests
+      ? [{ hint: "", label: t("workspace.profiles.cfg.tests"), value: "tests" }]
+      : []),
   ];
 }
 
@@ -270,7 +293,7 @@ export function ProfileConfigTab({ state }: { state: ProfilesPageState }) {
         value={visibleSection(sections, section)}
       >
         <Tabs.List
-          aria-label="Agent sections"
+          aria-label={t("workspace.profiles.cfg.sections")}
           className="no-scrollbar grid w-full max-w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-1 overflow-x-auto rounded-full bg-muted p-1"
         >
           {sections.map((item) => (
@@ -376,15 +399,17 @@ export function ProfileConnections() {
 
   return (
     <section className="space-y-2" id="profile-connections">
-      <h2 className="font-medium text-sm">Channels</h2>
+      <h2 className="font-medium text-sm">
+        {t("workspace.profiles.cfg.channels")}
+      </h2>
       {isPending ? (
         <p className="text-muted-foreground text-sm" role="status">
-          Loading connections…
+          {t("workspace.profiles.cfg.loadingConnections")}
         </p>
       ) : null}
       {error ? (
         <p className="text-destructive text-sm" role="alert">
-          Connection status is unavailable. Open an app to check its setup.
+          {t("workspace.profiles.cfg.connectionUnavailable")}
         </p>
       ) : null}
       <div className="divide-y divide-border rounded-xl border border-border bg-card">
@@ -451,7 +476,7 @@ export function ProfileChannelSettingsPage() {
       : undefined;
 
   if (isPending) {
-    return <p role="status">Loading settings…</p>;
+    return <p role="status">{t("workspace.profiles.cfg.loadingSettings")}</p>;
   }
 
   if (error) {
@@ -459,7 +484,7 @@ export function ProfileChannelSettingsPage() {
   }
 
   if (!(profile && selected)) {
-    return <p role="alert">Channel settings not found.</p>;
+    return <p role="alert">{t("workspace.profiles.cfg.channelNotFound")}</p>;
   }
 
   const Settings = selected.Component;
@@ -470,12 +495,14 @@ export function ProfileChannelSettingsPage() {
         className="block w-fit text-muted-foreground text-sm hover:text-foreground"
         to={`${profilePath(profile.id)}#profile-connections`}
       >
-        ← Back to agent
+        {t("workspace.profiles.cfg.backToAgent")}
       </Link>
       <header className="space-y-2">
-        <h1 className="font-medium text-xl">{selected.name} settings</h1>
+        <h1 className="font-medium text-xl">
+          {t("workspace.profiles.cfg.channelTitle", { name: selected.name })}
+        </h1>
         <p className="text-muted-foreground text-sm">
-          Manage your {selected.name} connection and who can message this agent.
+          {t("workspace.profiles.cfg.channelBody", { name: selected.name })}
         </p>
       </header>
       <ChannelProfileContext.Provider
@@ -518,13 +545,13 @@ function ProfileFooterActions({
           {
             disabled: busy,
             Icon: CloudDownloadIcon,
-            label: "Import agent",
+            label: t("workspace.profiles.cfg.import"),
             onClick: () => state.setImportOpen(true),
           },
           {
             disabled: busy,
             Icon: CloudUploadIcon,
-            label: "Export agent",
+            label: t("workspace.profiles.cfg.export"),
             onClick: onExport,
           },
         ]
@@ -536,7 +563,7 @@ function ProfileFooterActions({
                 {
                   disabled: busy,
                   Icon: Building06Icon,
-                  label: "Move agent",
+                  label: t("workspace.profiles.cfg.move"),
                   onClick: onMove,
                 },
               ]
@@ -544,7 +571,7 @@ function ProfileFooterActions({
           {
             disabled: busy,
             Icon: Copy01Icon,
-            label: "Duplicate",
+            label: t("workspace.profiles.cfg.duplicate"),
             onClick: () => selectedId && state.openCloneDialog(selectedId),
           },
         ]
@@ -555,7 +582,7 @@ function ProfileFooterActions({
             destructive: true,
             disabled: profileDeleteDisabled(state),
             Icon: Delete02Icon,
-            label: "Delete agent",
+            label: t("workspace.profiles.cfg.delete"),
             onClick: () => selectedId && state.openDeleteDialog(selectedId),
           },
         ]
@@ -622,13 +649,13 @@ function MoveProfileDialog({
   const move = useMutation({
     mutationFn: async () => {
       if (!state.detail || state.detail.sharedAgent) {
-        throw new Error("Shared agent configuration is read-only.");
+        throw new Error(t("workspace.profiles.cfg.sharedReadOnly"));
       }
 
       const profileId = state.detail.id;
 
       if (!(await state.flushSave())) {
-        throw new Error("Save profile changes before changing organization.");
+        throw new Error(t("workspace.profiles.cfg.saveFirst"));
       }
 
       return client.moveProfile(profileId, { organizationId });
@@ -645,7 +672,7 @@ function MoveProfileDialog({
       });
       state.setSelectedId(null);
       onOpenChange(false);
-      toast("Organization changed.");
+      toast(t("workspace.profiles.cfg.orgChanged"));
       await queryClient.invalidateQueries();
     },
   });
@@ -667,7 +694,9 @@ function MoveProfileDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            Select organization for: {state.detail?.name}
+            {t("workspace.profiles.cfg.moveTitle", {
+              name: state.detail?.name ?? "",
+            })}
           </DialogTitle>
         </DialogHeader>
         <Select
@@ -676,10 +705,10 @@ function MoveProfileDialog({
           value={organizationId}
         >
           <SelectTrigger
-            aria-label="Destination organization"
+            aria-label={t("workspace.profiles.cfg.destination")}
             className="w-full"
           >
-            <SelectValue placeholder="Choose organization">
+            <SelectValue placeholder={t("workspace.profiles.cfg.chooseOrg")}>
               {destinations.find((org) => org.id === organizationId)?.name}
             </SelectValue>
           </SelectTrigger>
@@ -699,7 +728,7 @@ function MoveProfileDialog({
         {!(organizations.isPending || organizations.isError) &&
         destinations.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            No other organizations available.
+            {t("workspace.profiles.cfg.noOrgs")}
           </p>
         ) : null}
         <DialogFooter>
@@ -708,7 +737,7 @@ function MoveProfileDialog({
             onClick={() => onOpenChange(false)}
             variant="outline"
           >
-            Cancel
+            {t("workspace.profiles.cfg.cancel")}
           </Button>
           <Button
             disabled={
@@ -717,7 +746,9 @@ function MoveProfileDialog({
             }
             onClick={() => move.mutate()}
           >
-            {move.isPending ? "Changing…" : "Change organization"}
+            {move.isPending
+              ? t("workspace.profiles.cfg.changing")
+              : t("workspace.profiles.cfg.changeOrg")}
           </Button>
         </DialogFooter>
       </DialogContent>

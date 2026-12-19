@@ -33,6 +33,7 @@ import { PromptInputForm } from "@/components/ai-elements/prompt-input-form";
 import { usePromptInputFileState } from "@/components/ai-elements/use-prompt-input-file-state";
 import type { ChatStatus, FileUIPart } from "@/lib/ai-ui-types";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 import {
   countWords,
   createPastedTextFile,
@@ -358,7 +359,7 @@ export const PromptInputTextarea = ({
   onChange,
   onKeyDown,
   className,
-  placeholder = "What would you like to know?",
+  placeholder = t("chat.promptInput.placeholder"),
   longPasteWordThreshold,
   ...props
 }: PromptInputTextareaProps) => {
@@ -574,7 +575,9 @@ export const PromptInputSubmit = ({
 
   return (
     <InputGroupButton
-      aria-label={isGenerating ? "Stop" : "Submit"}
+      aria-label={
+        isGenerating ? t("chat.promptInput.stop") : t("chat.promptInput.submit")
+      }
       className={cn(className)}
       onClick={handleClick}
       size={size}

@@ -21,6 +21,7 @@ import {
   useWebSearchSettings,
 } from "@/hooks/use-app-queries";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const BUILT_IN_VALUE = "__web_search_builtin__";
 
@@ -93,7 +94,7 @@ function useWebSearchSettingsForm() {
           onError: (error) => setFormError(formatError(error)),
           onSuccess: () => {
             setProvider(undefined);
-            setSavedHint("Using built-in web search");
+            setSavedHint(t("admin.webSearch.usingBuiltIn"));
           },
         }
       );
@@ -131,7 +132,7 @@ function useWebSearchSettingsForm() {
       onSuccess: () => {
         setProvider(undefined);
         setApiKey("");
-        setSavedHint("Saved");
+        setSavedHint(t("admin.common.saved"));
       },
     });
   }
@@ -142,7 +143,11 @@ function useWebSearchSettingsForm() {
     try {
       await client.manageSettingSecret("web-search", action);
       await refetch();
-      setSavedHint(action === "clear" ? "Key cleared" : "Saved key selected");
+      setSavedHint(
+        action === "clear"
+          ? t("admin.webSearch.keyCleared")
+          : t("admin.webSearch.savedKeySelected")
+      );
     } catch (error) {
       setFormError(formatError(error));
     }
@@ -194,7 +199,7 @@ function WebSearchApiKeyFields({
         className="block font-medium text-foreground text-xs"
         htmlFor="web-search-api-key"
       >
-        API key
+        {t("admin.webSearch.apiKey")}
       </label>
       <div className="flex items-center gap-2">
         <InputGroup className="h-9 min-w-0 flex-1">
@@ -205,10 +210,10 @@ function WebSearchApiKeyFields({
             onChange={(event) => onApiKeyChange(event.target.value)}
             placeholder={
               managedByEnvironment
-                ? "Managed by environment"
+                ? t("admin.webSearch.managedByEnv")
                 : keyAlreadySaved
-                  ? "Saved"
-                  : "Paste API key"
+                  ? t("admin.common.saved")
+                  : t("admin.apiKeyField.paste")
             }
             type={showApiKey ? "text" : "password"}
             value={apiKey}
@@ -216,7 +221,11 @@ function WebSearchApiKeyFields({
           {managedByEnvironment ? null : (
             <InputGroupAddon align="inline-end">
               <InputGroupButton
-                aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                aria-label={
+                  showApiKey
+                    ? t("admin.apiKeyField.hide")
+                    : t("admin.apiKeyField.show")
+                }
                 onClick={() => setShowApiKey((current) => !current)}
                 size="icon-xs"
                 type="button"
@@ -242,7 +251,7 @@ function WebSearchApiKeyFields({
           size="sm"
           type="button"
         >
-          {pending ? <Spinner className="size-4" /> : "Save"}
+          {pending ? <Spinner className="size-4" /> : t("admin.common.save")}
         </Button>
       </div>
     </div>
@@ -256,7 +265,9 @@ export function WebSearchSettingsCard() {
     <div className="space-y-3 px-4 py-3" id="web-search-settings">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-foreground text-sm">Web search</p>
+          <p className="text-foreground text-sm">
+            {t("admin.webSearch.title")}
+          </p>
           {form.savedHint ? (
             <p
               className="text-emerald-700 text-xs dark:text-emerald-300"
@@ -273,18 +284,20 @@ export function WebSearchSettingsCard() {
             value={form.provider ?? BUILT_IN_VALUE}
           >
             <SelectTrigger
-              aria-label="Web search provider"
+              aria-label={t("admin.webSearch.provider")}
               className="h-8 w-full"
               id="web-search-provider"
             >
               <SelectValue>
                 {PROVIDER_PRESETS.find(
                   (preset) => preset.value === form.provider
-                )?.label ?? "Built-in"}
+                )?.label ?? t("admin.webSearch.builtIn")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value={BUILT_IN_VALUE}>Built-in</SelectItem>
+              <SelectItem value={BUILT_IN_VALUE}>
+                {t("admin.webSearch.builtIn")}
+              </SelectItem>
               {PROVIDER_PRESETS.map((preset) => (
                 <SelectItem key={preset.value} value={preset.value}>
                   {preset.label}
@@ -327,7 +340,9 @@ export function WebSearchSettingsCard() {
               type="button"
               variant="outline"
             >
-              {form.source === "settings" ? "Clear saved key" : "Use saved key"}
+              {form.source === "settings"
+                ? t("admin.webSearch.clearSavedKey")
+                : t("admin.webSearch.useSavedKey")}
             </Button>
           ) : null}
         </>

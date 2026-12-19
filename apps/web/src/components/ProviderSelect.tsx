@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@airin/ui/popover";
 import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon } from "hugeicons-react";
 import { useMemo, useState } from "react";
+import { type MessageKey, t } from "@/lib/i18n";
 import {
   isProviderTypeAlreadyConfigured,
   PROVIDER_OPTIONS,
@@ -46,7 +47,7 @@ export function ProviderSelect({
     const groups = PROVIDER_OPTION_GROUPS.map((group) => {
       const options: typeof PROVIDER_OPTIONS = [];
 
-      return { heading: group.heading, options };
+      return { heading: t(group.heading), options };
     });
 
     const alreadyAdded: typeof PROVIDER_OPTIONS = [];
@@ -65,7 +66,10 @@ export function ProviderSelect({
       groups[index]!.options.push(option);
     }
 
-    groups.push({ heading: "Already added", options: alreadyAdded });
+    groups.push({
+      heading: t("shell2.providerSelect.alreadyAdded"),
+      options: alreadyAdded,
+    });
 
     return groups.filter((group) => group.options.length > 0);
   }, [configured]);
@@ -78,7 +82,7 @@ export function ProviderSelect({
       open={open}
     >
       <PopoverTrigger
-        aria-label="Select provider"
+        aria-label={t("shell2.providerSelect.select")}
         className={cn(
           "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50",
           className
@@ -102,10 +106,10 @@ export function ProviderSelect({
       >
         <Command className="rounded-lg bg-transparent p-0">
           <div className="border-border/60 border-b p-2 [&_[data-slot=command-input-wrapper]]:p-0">
-            <CommandInput placeholder="Search providers…" />
+            <CommandInput placeholder={t("shell2.providerSelect.search")} />
           </div>
           <CommandList className="max-h-72 p-1">
-            <CommandEmpty>No provider found.</CommandEmpty>
+            <CommandEmpty>{t("shell2.providerSelect.empty")}</CommandEmpty>
             {optionGroups.map((group) => (
               <CommandGroup
                 className="p-1"
@@ -150,16 +154,16 @@ const EMPTY_CONFIGURED_TYPES: ReadonlySet<string> = new Set();
 
 // The last group has no ids: it takes every provider the others do not list.
 const PROVIDER_OPTION_GROUPS: Array<{
-  heading: string;
+  heading: MessageKey;
   ids?: ReadonlySet<SelectedProvider>;
 }> = [
   {
-    heading: "Sign in with your plan",
+    heading: "shell2.providerSelect.signInPlan",
     ids: new Set<SelectedProvider>(["chatgpt", "xai_oauth"]),
   },
   {
-    heading: "Local or custom",
+    heading: "shell2.providerSelect.localCustom",
     ids: new Set<SelectedProvider>(["ollama", "openai_compatible"]),
   },
-  { heading: "API key" },
+  { heading: "shell2.providerSelect.apiKey" },
 ];

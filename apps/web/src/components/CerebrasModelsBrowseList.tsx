@@ -11,6 +11,7 @@ import {
   normalizeCerebrasModels,
 } from "@/lib/cerebras-models";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 async function fetchCerebrasModels(): Promise<{
@@ -83,7 +84,7 @@ export function CerebrasModelsBrowseList({
       query={{ error, isLoading }}
       rows={data?.rows ?? EMPTY_ROWS}
       status={({ filteredCount }) =>
-        `${filteredCount} models${data?.usedFallback ? " · using curated fallback catalog" : ""}`
+        `${t("shell.modelBrowse.modelsCount", { count: filteredCount })}${data?.usedFallback ? t("shell.modelBrowse.curatedFallbackSuffix") : ""}`
       }
       toDisplayRow={capabilityBrowseRowToDisplayRow}
     />

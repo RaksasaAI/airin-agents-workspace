@@ -16,7 +16,11 @@ import {
   Tick02Icon,
 } from "hugeicons-react";
 import { type ComponentType, useState } from "react";
-import { GOAL_SUGGESTIONS } from "@/components/user-context-presets";
+import {
+  GOAL_SUGGESTIONS,
+  goalSuggestionLabel,
+} from "@/components/user-context-presets";
+import { type MessageKey, t } from "@/lib/i18n";
 import type { SetupChecklistRow } from "@/pages/chat/chat-page.shared";
 
 function rowIsRequiredGoogleOpen(row: SetupChecklistRow): boolean {
@@ -99,7 +103,7 @@ export function ChatGoalPrompt({
   onSkip,
   saving,
   subtitle,
-  title = "What is your goal?",
+  title = t("workspace.onboarding.goalTitle"),
 }: {
   error: string | null;
   goalOptions?: GoalOption[];
@@ -146,7 +150,7 @@ export function ChatGoalPrompt({
             onSelect={() => setSelected(option.label)}
             selected={selected === option.label}
           >
-            {option.label}
+            {goalSuggestionLabel(option.label)}
           </GoalCard>
         ))}
         <GoalCard
@@ -155,14 +159,14 @@ export function ChatGoalPrompt({
           onSelect={() => setSelected(CUSTOM_GOAL)}
           selected={selected === CUSTOM_GOAL}
         >
-          Something else
+          {t("workspace.onboarding.somethingElse")}
         </GoalCard>
       </div>
 
       {selected === CUSTOM_GOAL ? (
         <div className="flex flex-col gap-2">
           <label className="font-medium text-sm" htmlFor="chat-goal-custom">
-            Your goal
+            {t("workspace.onboarding.yourGoal")}
           </label>
           <Input
             autoFocus
@@ -187,7 +191,7 @@ export function ChatGoalPrompt({
           type="button"
           variant="ghost"
         >
-          Skip for now
+          {t("workspace.businessType.skip")}
         </Button>
         <Button
           className="h-11 rounded-full px-5"
@@ -195,7 +199,7 @@ export function ChatGoalPrompt({
           type="submit"
         >
           {saving ? <Spinner className="mr-1" /> : null}
-          Continue
+          {t("workspace.onboarding.continue")}
         </Button>
       </div>
     </form>
@@ -221,7 +225,7 @@ export function ChatSetupFinding({ goal }: { goal: string | null }) {
           className="type-section-title text-2xl tracking-tight"
           role="status"
         >
-          Finding what to set up…
+          {t("workspace.onboarding.finding")}
         </h2>
       </div>
       <div
@@ -251,16 +255,17 @@ const SETUP_ITEM_ICON: Record<
   write_context: Building03Icon,
 };
 
-const SETUP_ITEM_ACTION: Record<SetupChecklistRow["item"]["kind"], string> = {
-  connect_toolkit: "Connect",
-  enable_skill: "Turn on",
-  write_context: "Write",
-};
+const SETUP_ITEM_ACTION: Record<SetupChecklistRow["item"]["kind"], MessageKey> =
+  {
+    connect_toolkit: "workspace.onboarding.actionConnect",
+    enable_skill: "workspace.onboarding.actionTurnOn",
+    write_context: "workspace.onboarding.actionWrite",
+  };
 
-const SETUP_ITEM_DONE: Record<SetupChecklistRow["item"]["kind"], string> = {
-  connect_toolkit: "Connected",
-  enable_skill: "On",
-  write_context: "Done",
+const SETUP_ITEM_DONE: Record<SetupChecklistRow["item"]["kind"], MessageKey> = {
+  connect_toolkit: "workspace.onboarding.doneConnected",
+  enable_skill: "workspace.onboarding.doneOn",
+  write_context: "workspace.onboarding.doneDone",
 };
 
 function SetupProgressBar({ done, total }: { done: number; total: number }) {
@@ -330,7 +335,7 @@ function SetupChecklistRowItem({
       {row.status === "done" ? (
         <span className="flex items-center gap-1.5 px-1 font-medium text-emerald-700 text-sm dark:text-emerald-400">
           <Tick02Icon className="size-4" />
-          {SETUP_ITEM_DONE[row.item.kind]}
+          {t(SETUP_ITEM_DONE[row.item.kind])}
         </span>
       ) : (
         <Button
@@ -341,7 +346,7 @@ function SetupChecklistRowItem({
           variant="outline"
         >
           {busy ? <Spinner className="mr-1" /> : null}
-          {SETUP_ITEM_ACTION[row.item.kind]}
+          {t(SETUP_ITEM_ACTION[row.item.kind])}
         </Button>
       )}
     </li>
@@ -386,19 +391,18 @@ export function ChatSetupChecklist({
             className="type-section-title text-2xl tracking-tight"
             id="chat-setup-heading"
           >
-            Set up your tools
+            {t("workspace.onboarding.setupTitle")}
           </h2>
         </div>
         <span className="flex items-center gap-2.5 text-muted-foreground text-sm tabular-nums">
           <SetupProgressRing done={done} total={rows.length} />
-          {done} of {rows.length}
+          {t("workspace.onboarding.doneOf", { done, total: rows.length })}
         </span>
       </div>
 
       {googleRequiredOpen ? (
         <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-sm">
-          Connect Gmail, Google Drive, and Google Sheets first. Research and
-          scraped data go into your Google Sheet.
+          {t("workspace.onboarding.googleFirst")}
         </p>
       ) : null}
 
@@ -427,7 +431,7 @@ export function ChatSetupChecklist({
             type="button"
             variant="ghost"
           >
-            Skip the rest for now
+            {t("workspace.onboarding.skipRest")}
           </Button>
         ) : (
           <span />
@@ -438,7 +442,7 @@ export function ChatSetupChecklist({
           onClick={onFinish}
           type="button"
         >
-          Start chatting
+          {t("workspace.onboarding.startChatting")}
         </Button>
       </div>
     </section>
@@ -461,7 +465,7 @@ export function ChatSetupPill({
       onClick={onOpen}
       type="button"
     >
-      Setup · {done} of {total} done
+      {t("workspace.onboarding.setupPill", { done, total })}
       <span className="w-12">
         <SetupProgressBar done={done} total={total} />
       </span>

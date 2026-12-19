@@ -37,6 +37,7 @@ import {
   useUpdateNotificationDestination,
 } from "@/hooks/use-notification-destinations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   buildNotificationWebhookUrl,
   formatNotificationDestinationLabel,
@@ -130,12 +131,16 @@ function LatestSecret({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-foreground text-sm">
-            Latest webhook credentials ready
+            {t("shell2.notifDest.credentialsReady")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            aria-label={revealed ? "Hide API key" : "Reveal API key"}
+            aria-label={
+              revealed
+                ? t("shell2.notifDest.hideApiKey")
+                : t("shell2.notifDest.revealApiKey")
+            }
             className="min-w-[6.75rem] justify-center"
             onClick={() => setRevealed((current) => !current)}
             size="sm"
@@ -147,7 +152,9 @@ function LatestSecret({
             ) : (
               <ViewIcon className="size-3.5" />
             )}
-            {revealed ? "Hide" : "Reveal"}
+            {revealed
+              ? t("shell2.notifDest.hide")
+              : t("shell2.notifDest.reveal")}
           </Button>
           <Button
             className="min-w-[6.75rem] justify-center"
@@ -157,7 +164,9 @@ function LatestSecret({
             variant="outline"
           >
             <CopyButtonIcon copied={copiedCurl} />
-            {copiedCurl ? "Copied" : "Copy curl"}
+            {copiedCurl
+              ? t("shell2.notifDest.copied")
+              : t("shell2.notifDest.copyCurl")}
           </Button>
           <Button
             className="min-w-[7.5rem] justify-center"
@@ -167,30 +176,38 @@ function LatestSecret({
             variant="outline"
           >
             <CopyButtonIcon copied={copiedApiKey} />
-            {copiedApiKey ? "Copied key" : "Copy API key"}
+            {copiedApiKey
+              ? t("shell2.notifDest.copiedKey")
+              : t("shell2.notifDest.copyApiKey")}
           </Button>
         </div>
       </div>
 
       <details className="group mt-3">
         <summary className="cursor-pointer rounded-md px-1 py-1.5 text-muted-foreground text-xs transition-colors hover:text-foreground">
-          Show webhook details
+          {t("shell2.notifDest.showDetails")}
         </summary>
         <div className="mt-3 space-y-3">
           <div>
-            <p className="text-muted-foreground text-xs">Webhook URL</p>
+            <p className="text-muted-foreground text-xs">
+              {t("shell2.notifDest.webhookUrl")}
+            </p>
             <code className="block break-all text-foreground text-xs">
               {webhookUrl}
             </code>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs">API key</p>
+            <p className="text-muted-foreground text-xs">
+              {t("shell2.notifDest.apiKey")}
+            </p>
             <code className="block break-all text-foreground text-xs">
               {displayApiKey}
             </code>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs">Example curl</p>
+            <p className="text-muted-foreground text-xs">
+              {t("shell2.notifDest.exampleCurl")}
+            </p>
             <pre className="mt-1 overflow-x-auto rounded-md border border-border bg-background p-3 text-foreground text-xs">
               <code>{curlExample.replace(apiKey, displayApiKey)}</code>
             </pre>
@@ -227,7 +244,9 @@ function AgentSelect({
   return (
     <Select onValueChange={(next) => onChange(next ?? "")} value={value}>
       <SelectTrigger className="w-full">
-        <SelectValue>{selected?.name ?? "Choose an agent"}</SelectValue>
+        <SelectValue>
+          {selected?.name ?? t("shell2.notifDest.chooseAgent")}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {profiles.map((profile) => (
@@ -336,7 +355,7 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
     setFormError(null);
 
     if (channel === "whatsapp" && !whatsappReady) {
-      setFormError("Pair this agent's WhatsApp connection first.");
+      setFormError(t("shell2.notifDest.pairWhatsAppFirst"));
 
       return;
     }
@@ -387,7 +406,7 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
   return (
     <div className="space-y-8">
       <label className="flex flex-col gap-2 text-sm">
-        Agent
+        {t("owner.agent")}
         <AgentSelect
           onChange={setProfileId}
           profiles={profiles}
@@ -396,11 +415,11 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
       </label>
       <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         <p className="px-4 py-3 font-medium text-foreground text-sm">
-          Notification destinations
+          {t("shell2.notifDest.title")}
         </p>
         <label className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
           <span className="shrink-0 text-foreground text-sm sm:w-36">
-            Channel
+            {t("shell2.notifDest.channel")}
           </span>
           <Select
             onValueChange={(value) => {
@@ -427,7 +446,9 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
           </Select>
         </label>
         <label className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-          <span className="shrink-0 text-foreground text-sm sm:w-36">Name</span>
+          <span className="shrink-0 text-foreground text-sm sm:w-36">
+            {t("shell2.notifDest.name")}
+          </span>
           <Input
             className="min-w-0 flex-1"
             onChange={(event) => setName(event.target.value)}
@@ -453,7 +474,7 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
             size="sm"
           >
             {createMutation.isPending ? <Spinner className="size-4" /> : null}
-            Create destination
+            {t("shell2.notifDest.create")}
           </Button>
         </div>
       </div>
@@ -473,7 +494,7 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
         ) : null}
         {!isLoading && destinations.length === 0 ? (
           <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-muted-foreground text-sm">
-            No notification destinations yet.
+            {t("shell2.notifDest.empty")}
           </div>
         ) : null}
         {!isLoading &&
@@ -493,10 +514,12 @@ function NotificationDestinationsCardForOrg({ orgId }: { orgId: string }) {
       </div>
       {deleteTarget ? (
         <ConfirmDialog
-          description={`Delete "${deleteTarget.name}"? Its webhook will stop accepting notifications.`}
+          description={t("shell2.notifDest.deleteBody", {
+            name: deleteTarget.name,
+          })}
           onClose={() => setDeleteTarget(null)}
           onConfirm={() => handleDelete(deleteTarget.id)}
-          title="Delete notification destination?"
+          title={t("shell2.notifDest.deleteTitle")}
         />
       ) : null}
     </div>
@@ -522,14 +545,13 @@ function NotificationTargetFields({
     return (
       <div className="space-y-1 text-sm">
         <p>
-          Recipient:{" "}
+          {t("shell2.notifDest.recipient")}{" "}
           {whatsapp.isLoading
-            ? "Loading…"
-            : whatsapp.data?.pairedJid || "Not paired"}
+            ? t("shell2.notifDest.loading")
+            : whatsapp.data?.pairedJid || t("shell2.notifDest.notPaired")}
         </p>
         <p className="text-muted-foreground text-xs">
-          Uses this agent's current paired contact. Changing the pairing changes
-          the recipient.
+          {t("shell2.notifDest.recipientHint")}
         </p>
         {whatsapp.error ? (
           <p className="text-destructive">{formatError(whatsapp.error)}</p>
@@ -541,8 +563,10 @@ function NotificationTargetFields({
   const isTopicLink = channel === "telegram" && topicId === undefined;
 
   const labels = {
-    discord: "Discord channel ID",
-    telegram: isTopicLink ? "Telegram topic link" : "Telegram chat ID",
+    discord: t("shell2.notifDest.discordChannelId"),
+    telegram: isTopicLink
+      ? t("shell2.notifDest.telegramTopicLink")
+      : t("shell2.notifDest.telegramChatId"),
   };
 
   return (
@@ -559,10 +583,10 @@ function NotificationTargetFields({
       </label>
       {channel === "telegram" && topicId !== undefined ? (
         <label className="flex flex-col gap-1.5 text-sm">
-          Telegram topic ID
+          {t("shell2.notifDest.telegramTopicId")}
           <Input
             onChange={(event) => onTopicIdChange?.(event.target.value)}
-            placeholder="Leave blank to remove topic"
+            placeholder={t("shell2.notifDest.topicPlaceholder")}
             value={topicId}
           />
         </label>
@@ -659,7 +683,7 @@ function NotificationDestinationItem({
     let request: CreateNotificationDestinationRequest;
 
     if (destination.channel === "whatsapp" && !whatsappReady) {
-      setEditingError("Pair this agent's WhatsApp connection first.");
+      setEditingError(t("shell2.notifDest.pairWhatsAppFirst"));
 
       return;
     }
@@ -704,7 +728,7 @@ function NotificationDestinationItem({
             type="button"
             variant="outline"
           >
-            {draft ? "Cancel" : "Edit"}
+            {draft ? t("shell2.notifDest.cancel") : t("shell2.notifDest.edit")}
           </Button>
           <Button
             className="min-h-10"
@@ -715,7 +739,7 @@ function NotificationDestinationItem({
             variant="outline"
           >
             <RefreshIcon aria-hidden className="size-3.5" />
-            Rotate key
+            {t("shell2.notifDest.rotateKey")}
           </Button>
           <Button
             className="min-h-10"
@@ -726,7 +750,7 @@ function NotificationDestinationItem({
             variant="destructive"
           >
             <Delete02Icon aria-hidden className="size-3.5" />
-            Delete
+            {t("shell2.notifDest.delete")}
           </Button>
         </div>
       </div>
@@ -735,7 +759,7 @@ function NotificationDestinationItem({
         <div className="rounded-lg border border-border bg-muted/20 p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-1 flex-col gap-1.5 text-xs">
-              Name
+              {t("shell2.notifDest.name")}
               <Input
                 onChange={(event) =>
                   setDraft({ ...draft, name: event.target.value })
@@ -744,7 +768,7 @@ function NotificationDestinationItem({
               />
             </label>
             <label className="flex flex-1 flex-col gap-1.5 text-xs">
-              Agent
+              {t("owner.agent")}
               <AgentSelect
                 onChange={(profileId) => setDraft({ ...draft, profileId })}
                 profiles={profiles}
@@ -775,7 +799,7 @@ function NotificationDestinationItem({
                 {updateMutation.isPending ? (
                   <Spinner className="size-3.5" />
                 ) : null}
-                Save
+                {t("shell2.notifDest.save")}
               </Button>
               <Button
                 disabled={updateMutation.isPending}
@@ -784,7 +808,7 @@ function NotificationDestinationItem({
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t("shell2.notifDest.cancel")}
               </Button>
             </div>
           </div>

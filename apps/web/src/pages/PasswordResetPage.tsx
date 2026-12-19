@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTheme } from "@/context/use-theme";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { markLogoSrc } from "@/lib/theme";
 
 export function PasswordResetPage() {
@@ -55,12 +56,12 @@ export function PasswordResetPage() {
     }
   }
 
-  let heading = "Reset password";
+  let heading = t("pages.passwordReset.title");
 
   if (requested) {
-    heading = "Check your email";
+    heading = t("pages.passwordReset.checkEmail");
   } else if (completed) {
-    heading = "Password reset";
+    heading = t("pages.passwordReset.done");
   }
 
   return (
@@ -80,7 +81,7 @@ export function PasswordResetPage() {
             className="block text-center font-medium text-primary text-sm hover:underline"
             to="/login"
           >
-            Return to sign in
+            {t("pages.passwordReset.returnToSignIn")}
           </Link>
         ) : null}
 
@@ -88,7 +89,7 @@ export function PasswordResetPage() {
           <form className="space-y-4" onSubmit={handleRequest}>
             <div>
               <label className="mb-1 block font-medium text-sm" htmlFor="email">
-                Email
+                {t("pages.passwordReset.email")}
               </label>
               <Input
                 autoComplete="email"
@@ -101,7 +102,9 @@ export function PasswordResetPage() {
             </div>
             <PasswordResetError error={error} />
             <Button className="w-full" disabled={isSubmitting} type="submit">
-              {isSubmitting ? "Sending..." : "Send reset link"}
+              {isSubmitting
+                ? t("pages.passwordReset.sending")
+                : t("pages.passwordReset.sendLink")}
             </Button>
             <Button
               className="w-full"
@@ -112,7 +115,7 @@ export function PasswordResetPage() {
               type="button"
               variant="outline"
             >
-              Use reset token
+              {t("pages.passwordReset.useToken")}
             </Button>
           </form>
         )}
@@ -124,7 +127,7 @@ export function PasswordResetPage() {
                 className="mb-1 block font-medium text-sm"
                 htmlFor="reset-token"
               >
-                Reset token
+                {t("pages.passwordReset.token")}
               </label>
               <Input
                 autoCapitalize="none"
@@ -141,7 +144,7 @@ export function PasswordResetPage() {
                 className="mb-1 block font-medium text-sm"
                 htmlFor="new-password"
               >
-                New password
+                {t("pages.passwordReset.newPassword")}
               </label>
               <Input
                 autoComplete="new-password"
@@ -155,7 +158,9 @@ export function PasswordResetPage() {
             </div>
             <PasswordResetError error={error} />
             <Button className="w-full" disabled={isSubmitting} type="submit">
-              {isSubmitting ? "Resetting..." : "Reset password"}
+              {isSubmitting
+                ? t("pages.passwordReset.resetting")
+                : t("pages.passwordReset.title")}
             </Button>
           </form>
         ) : null}

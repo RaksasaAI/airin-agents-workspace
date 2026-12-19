@@ -3,6 +3,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { McpToolList } from "@/components/soul-tools/McpToolList";
 import { useMcpServerDetailQuery } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function McpServerToolsContent({
   detail,
@@ -19,7 +20,7 @@ function McpServerToolsContent({
     return (
       <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        Loading tools…
+        {t("soul.mcp.server.loadingTools")}
       </div>
     );
   }
@@ -36,8 +37,8 @@ function McpServerToolsContent({
     return (
       <p className="text-muted-foreground text-sm">
         {server.status === "connected"
-          ? "Connected, but no tools were discovered. Try Sync tools."
-          : "No cached tools yet. Connect and sync this server."}
+          ? t("soul.mcp.server.connectedNoTools")
+          : t("soul.mcp.server.noCachedTools")}
       </p>
     );
   }
@@ -65,7 +66,9 @@ export function McpServerTools({ server }: { server: McpServerSummary }) {
           {endpoint}
         </p>
       ) : isLoading ? (
-        <p className="text-muted-foreground text-xs">Loading server details…</p>
+        <p className="text-muted-foreground text-xs">
+          {t("soul.mcp.server.loadingDetails")}
+        </p>
       ) : null}
       <McpServerToolsContent
         detail={detail}

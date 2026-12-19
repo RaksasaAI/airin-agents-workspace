@@ -99,6 +99,7 @@ import {
 import { sumChatUsage } from "@/lib/chat-usage";
 import { formatError } from "@/lib/client";
 import { formatElapsedSeconds, useElapsedSeconds } from "@/lib/elapsed-time";
+import { t } from "@/lib/i18n";
 import { canManageAgent } from "@/lib/profiles";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -951,12 +952,12 @@ function describeComposioApp(
   let blockedReason: string | null = null;
 
   if (unknownApp) {
-    blockedReason = `${name} is not in Composio.`;
+    blockedReason = t("chat.messageList.notInComposio", { name });
   } else if (!(access.isOrgAdmin || orgToolkit?.status === "enabled")) {
-    blockedReason = `Ask an org admin to turn on ${name}.`;
+    blockedReason = t("chat.messageList.askAdminTurnOn", { name });
   } else if (!(access.canManage || access.onAgent)) {
     // Only someone who manages the agent can add the app to it.
-    blockedReason = `Ask the agent owner to add ${name}.`;
+    blockedReason = t("chat.messageList.askOwnerAdd", { name });
   }
 
   // A member on a shared agent cannot read it (403); they cannot manage it.
@@ -1104,7 +1105,7 @@ function ComposioConnectCard({
         {connected ? (
           <span className="flex shrink-0 items-center gap-1 text-muted-foreground text-sm">
             <CheckmarkCircle01Icon aria-hidden className="size-4" />
-            Connected
+            {t("chat.messageList.connected")}
           </span>
         ) : (
           <Button
@@ -1117,7 +1118,9 @@ function ComposioConnectCard({
             type="button"
             variant="outline"
           >
-            {pending ? "Connecting…" : "Connect"}
+            {pending
+              ? t("chat.messageList.connecting")
+              : t("chat.messageList.connect")}
           </Button>
         )}
       </div>
@@ -1149,12 +1152,14 @@ function ComposioConnectCardStatus({
   if (error?.customAuth) {
     return isOrgAdmin ? (
       <div className="flex flex-col gap-2" role="status">
-        <p className="text-sm">{name} needs a custom auth config</p>
+        <p className="text-sm">
+          {t("chat.messageList.needsCustomAuth", { name })}
+        </p>
         <ComposioCustomAuthSteps name={name} />
       </div>
     ) : (
       <p className="text-muted-foreground text-xs" role="status">
-        Ask an org admin to add a custom auth config for {name} in Composio.
+        {t("chat.messageList.askAdminCustomAuth", { name })}
       </p>
     );
   }
@@ -1241,7 +1246,7 @@ function ChatMessageRow({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("chat.messageList.cancel")}
             </Button>
             <Button
               className="rounded-full px-4"
@@ -1249,7 +1254,7 @@ function ChatMessageRow({
               onClick={submit}
               type="button"
             >
-              Send
+              {t("chat.messageList.send")}
             </Button>
           </div>
         </div>
@@ -1270,11 +1275,11 @@ function ChatMessageRow({
       ) : null}
       {canEdit ? (
         <button
-          aria-label="Edit message"
+          aria-label={t("chat.messageList.editMessage")}
           className="mr-1 inline-flex size-8 items-center justify-center self-end rounded-lg text-muted-foreground opacity-0 transition-colors transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 group-focus-within:opacity-100 group-hover:opacity-60 group-hover:hover:opacity-100"
           disabled={busy}
           onClick={() => setDraft(message.content)}
-          title="Edit message"
+          title={t("chat.messageList.editMessage")}
           type="button"
         >
           <Edit03Icon aria-hidden className="size-4" />
@@ -1372,14 +1377,22 @@ function CopyResponseButton({ copyContent }: { copyContent: string }) {
 
   return (
     <button
-      aria-label={copied ? "Copied" : "Copy response"}
+      aria-label={
+        copied
+          ? t("chat.messageList.copied")
+          : t("chat.messageList.copyResponse")
+      }
       className={cn(
         "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40",
         copied && "text-emerald-600 dark:text-emerald-400"
       )}
       disabled={!copyContent.trim()}
       onClick={() => void copyMessage()}
-      title={copied ? "Copied" : "Copy response"}
+      title={
+        copied
+          ? t("chat.messageList.copied")
+          : t("chat.messageList.copyResponse")
+      }
       type="button"
     >
       {copied ? (
@@ -1416,11 +1429,11 @@ function AssistantMessageActions({
       <CopyResponseButton copyContent={copyContent} />
       {onRetryMessage ? (
         <button
-          aria-label="Try again"
+          aria-label={t("chat.messageList.tryAgain")}
           className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40"
           disabled={busy || actionsDisabled}
           onClick={() => onRetryMessage(message)}
-          title="Try again"
+          title={t("chat.messageList.tryAgain")}
           type="button"
         >
           <RefreshIcon aria-hidden className="size-4" />
@@ -1469,7 +1482,7 @@ function AssistantMessageMenu({
       <DropdownMenuTrigger
         render={
           <button
-            aria-label="Message actions"
+            aria-label={t("chat.messageList.messageActions")}
             className={cn(
               "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               busy && "pointer-events-none opacity-60"
@@ -1492,7 +1505,7 @@ function AssistantMessageMenu({
               onClick={() => onBranchMessage(message)}
             >
               <GitBranchIcon aria-hidden className="size-4" />
-              <span>Branch in new chat</span>
+              <span>{t("chat.messageList.branch")}</span>
             </DropdownMenuItem>
           </>
         ) : null}
@@ -1503,7 +1516,7 @@ function AssistantMessageMenu({
             onClick={() => onSaveAsCase?.(saveCaseReply)}
           >
             <TestTube01Icon aria-hidden className="size-4" />
-            <span>Save as test case</span>
+            <span>{t("chat.messageList.saveAsCase")}</span>
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -1567,7 +1580,9 @@ function UserMessageAttachments({ message }: { message: ChatListItem }) {
               <div className="space-y-2" key={image.url}>
                 <DocumentAttachmentPreview
                   document={{
-                    filename: `Image ${index + 1}`,
+                    filename: t("chat.messageList.imageName", {
+                      number: index + 1,
+                    }),
                     mediaType: image.mediaType,
                     url: image.url,
                   }}
@@ -1595,7 +1610,9 @@ function UserMessageAttachments({ message }: { message: ChatListItem }) {
                 attachmentId: /^\/v1\/attachments\/([^/]+)\/content$/.exec(
                   image.url
                 )?.[1],
-                filename: `Image ${index + 1}`,
+                filename: t("chat.messageList.imageName", {
+                  number: index + 1,
+                }),
                 mediaType: image.mediaType,
                 url: image.url,
               }}

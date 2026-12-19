@@ -18,6 +18,7 @@ import {
 import { Add01Icon } from "hugeicons-react";
 import { useState } from "react";
 import { groupAssignableTools, isPluginOwned } from "@/hooks/use-plugins";
+import { t } from "@/lib/i18n";
 
 interface ToolAssignDialogProps {
   disabled?: boolean;
@@ -77,7 +78,7 @@ export function ToolAssignDialog({
           variant="outline"
         >
           <Add01Icon aria-hidden className="size-4" data-icon="inline-start" />
-          Add tool
+          {t("shell2.toolAssign.addTool")}
         </Button>
       )}
 
@@ -89,9 +90,9 @@ export function ToolAssignDialog({
       >
         <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
           <DialogHeader className="gap-1 border-border border-b px-6 py-4 text-left">
-            <DialogTitle>Add tool</DialogTitle>
+            <DialogTitle>{t("shell2.toolAssign.addTool")}</DialogTitle>
             <DialogDescription>
-              Choose a tool to allow for this profile.
+              {t("shell2.toolAssign.description")}
             </DialogDescription>
             {error ? (
               <p className="text-destructive text-sm" role="alert">
@@ -102,13 +103,15 @@ export function ToolAssignDialog({
 
           <Command className="rounded-none bg-transparent">
             <div className="border-border/60 border-b px-2 py-2 [&_[data-slot=command-input-wrapper]]:p-0">
-              <CommandInput placeholder="Search tools…" />
+              <CommandInput
+                placeholder={t("shell2.toolAssign.searchPlaceholder")}
+              />
             </div>
             <CommandList className="max-h-72 p-1">
               <CommandEmpty>
                 {tools.length === 0
-                  ? "All tools are already assigned."
-                  : "No tools found."}
+                  ? t("shell2.toolAssign.allAssigned")
+                  : t("shell2.toolAssign.noTools")}
               </CommandEmpty>
               <CommandGroup>
                 {(groupPlugins

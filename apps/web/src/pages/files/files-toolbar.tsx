@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@airin/ui/tooltip";
 import { GridViewIcon, ListViewIcon, Refresh01Icon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import type { FilesViewMode } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 
 function FilesViewModeToggle({
   viewMode,
@@ -14,7 +15,7 @@ function FilesViewModeToggle({
 }) {
   return (
     <div
-      aria-label="View mode"
+      aria-label={t("studio.files.viewMode")}
       className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border border-border/60 p-0.5"
       role="group"
     >
@@ -22,7 +23,7 @@ function FilesViewModeToggle({
         <TooltipTrigger
           render={
             <Button
-              aria-label="List view"
+              aria-label={t("studio.files.listView")}
               aria-pressed={viewMode === "list"}
               onClick={() => onChange("list")}
               size="icon-sm"
@@ -34,14 +35,14 @@ function FilesViewModeToggle({
           }
         />
         <TooltipContent side="bottom" sideOffset={6}>
-          List
+          {t("studio.files.list")}
         </TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
           render={
             <Button
-              aria-label="Grid view"
+              aria-label={t("studio.files.gridView")}
               aria-pressed={viewMode === "grid"}
               onClick={() => onChange("grid")}
               size="icon-sm"
@@ -53,7 +54,7 @@ function FilesViewModeToggle({
           }
         />
         <TooltipContent side="bottom" sideOffset={6}>
-          Grid
+          {t("studio.files.grid")}
         </TooltipContent>
       </Tooltip>
     </div>
@@ -93,7 +94,7 @@ export function FilesToolbar({
           ) : (
             <Refresh01Icon aria-hidden className="size-4" />
           )}
-          Refresh
+          {t("studio.files.refresh")}
         </Button>
       </div>
     </div>

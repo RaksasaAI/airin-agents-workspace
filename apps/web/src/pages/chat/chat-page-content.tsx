@@ -24,6 +24,7 @@ import { useAppNavigation } from "@/hooks/use-app-navigation";
 import { useChatUsageVisible } from "@/hooks/use-chat-usage-visible";
 import { usePostTurnSkillReviewOverlay } from "@/hooks/use-post-turn-skill-review-overlay";
 import { sumChatUsage } from "@/lib/chat-usage";
+import { t } from "@/lib/i18n";
 import { shouldShowCognitoControl } from "@/pages/chat/chat-page.shared";
 import { ChatPageComposerSection } from "@/pages/chat/chat-page-content-composer";
 import { ChatPageEmptyState } from "@/pages/chat/chat-page-content-empty";
@@ -163,7 +164,7 @@ export function ChatPageContent({
   const ownerAgentSettingsButton =
     ownerMode && activeProfile && !isEmptyState ? (
       <Button
-        aria-label="Agent settings"
+        aria-label={t("workspace.content.agentSettings")}
         className="text-muted-foreground"
         onClick={() => setAgentSettingsOpen(true)}
         size="icon-sm"
@@ -289,13 +290,13 @@ export function ChatPageContent({
       <Dialog onOpenChange={setProviderDialogOpen} open={providerDialogOpen}>
         <DialogContent className="w-[min(96vw,56rem)] grid-cols-1 sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>Connect provider</DialogTitle>
+            <DialogTitle>{t("workspace.content.connectProvider")}</DialogTitle>
           </DialogHeader>
           <Suspense fallback={<Spinner className="size-6" />}>
             <ProviderSetupForm
               onSuccess={() => setProviderDialogOpen(false)}
               showHeading={false}
-              submitLabel="Connect provider"
+              submitLabel={t("workspace.content.connectProvider")}
             />
           </Suspense>
         </DialogContent>

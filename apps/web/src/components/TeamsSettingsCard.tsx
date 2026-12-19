@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 interface TeamsForm {
   allowedUserIds: string;
@@ -57,8 +58,7 @@ function MessagingEndpoint({ endpoint }: { endpoint: string | null }) {
         className="text-pretty text-amber-700 text-xs dark:text-amber-400"
         role="alert"
       >
-        Teams can only reach this server over HTTPS. Set AIRIN_WEB_PUBLIC_URL to
-        the server's public https address, then reload this page.
+        {t("shell2.teams.httpsRequired")}
       </p>
     );
   }
@@ -117,12 +117,12 @@ function TeamsPairingRow({
   }
 
   return (
-    <SettingsRow label="Pairing" layout="stacked">
+    <SettingsRow label={t("shell2.teams.pairing")} layout="stacked">
       <div className="flex flex-wrap items-center gap-2">
         {activeCode ? (
           <>
             <code
-              aria-label="Pairing code"
+              aria-label={t("shell2.teams.pairingCode")}
               className="break-all rounded-md bg-muted px-2 py-1.5 text-xs"
             >
               {activeCode}
@@ -133,7 +133,9 @@ function TeamsPairingRow({
               type="button"
               variant="outline"
             >
-              {copiedCode === activeCode ? "Copied" : "Copy"}
+              {copiedCode === activeCode
+                ? t("shell2.teams.copied")
+                : t("shell2.teams.copy")}
             </Button>
           </>
         ) : null}
@@ -148,13 +150,15 @@ function TeamsPairingRow({
           variant="outline"
         >
           {generate.isPending
-            ? "Generating…"
+            ? t("shell2.teams.generating")
             : activeCode
-              ? "New code"
-              : "Generate code"}
+              ? t("shell2.teams.newCode")
+              : t("shell2.teams.generateCode")}
         </Button>
         <span className="text-muted-foreground text-xs" role="status">
-          {settings?.pairedUserIds.length ?? 0} linked
+          {t("shell2.teams.linkedCount", {
+            count: settings?.pairedUserIds.length ?? 0,
+          })}
         </span>
       </div>
       {generate.error ? (
@@ -164,7 +168,7 @@ function TeamsPairingRow({
       ) : null}
       {copyError ? (
         <p className="text-destructive text-sm" role="alert">
-          Could not copy the code. Select it and copy it manually.
+          {t("shell2.teams.copyFailed")}
         </p>
       ) : null}
     </SettingsRow>
@@ -218,47 +222,50 @@ export function TeamsSettingsCard() {
   return (
     <div className="divide-y divide-border rounded-xl border border-border bg-card">
       <SettingsRow
-        description="The Directory (tenant) ID of the Microsoft Entra tenant the bot belongs to."
-        label="Tenant ID"
+        description={t("shell2.teams.tenantIdDesc")}
+        label={t("shell2.teams.tenantId")}
         layout="stacked"
       >
-        <Input aria-label="Tenant ID" {...field("tenantId")} />
+        <Input aria-label={t("shell2.teams.tenantId")} {...field("tenantId")} />
       </SettingsRow>
 
       <SettingsRow
-        description="The bot's Application (client) ID."
-        label="Client ID"
+        description={t("shell2.teams.clientIdDesc")}
+        label={t("shell2.teams.clientId")}
         layout="stacked"
       >
-        <Input aria-label="Client ID" {...field("clientId")} />
+        <Input aria-label={t("shell2.teams.clientId")} {...field("clientId")} />
       </SettingsRow>
 
       <SettingsRow
         description={
           settings?.clientSecretConfigured
-            ? "A secret is saved. Leave this blank to keep it."
-            : "A client secret for the bot's app registration."
+            ? t("shell2.teams.secretSaved")
+            : t("shell2.teams.secretDesc")
         }
-        label="Client secret"
+        label={t("shell2.teams.clientSecret")}
         layout="stacked"
       >
         <Input
-          aria-label="Client secret"
+          aria-label={t("shell2.teams.clientSecret")}
           autoComplete="off"
           type="password"
           {...field("clientSecret")}
         />
       </SettingsRow>
 
-      <SettingsRow label="Allowed users" layout="stacked">
-        <Input aria-label="Allowed users" {...field("allowedUserIds")} />
+      <SettingsRow label={t("shell2.teams.allowedUsers")} layout="stacked">
+        <Input
+          aria-label={t("shell2.teams.allowedUsers")}
+          {...field("allowedUserIds")}
+        />
       </SettingsRow>
 
       {user?.isPlatformAdmin || activeOrg?.role === "admin" ? (
         <TeamsPairingRow savePending={save.isPending} settings={settings} />
       ) : null}
 
-      <SettingsRow label="Messaging endpoint" layout="stacked">
+      <SettingsRow label={t("shell2.teams.messagingEndpoint")} layout="stacked">
         <MessagingEndpoint endpoint={settings?.messagingEndpoint ?? null} />
       </SettingsRow>
 
@@ -273,7 +280,7 @@ export function TeamsSettingsCard() {
           size="sm"
           type="button"
         >
-          Save
+          {t("shell2.teams.save")}
         </Button>
         {save.error ? (
           <p className="text-destructive text-sm" role="alert">
@@ -284,11 +291,9 @@ export function TeamsSettingsCard() {
 
       <SettingsRow
         description={
-          running
-            ? "Listening on this server. Teams reaches it only through the messaging endpoint above."
-            : "Stopped"
+          running ? t("shell2.teams.listening") : t("shell2.teams.stopped")
         }
-        label="Bridge worker"
+        label={t("shell2.teams.bridgeWorker")}
       >
         <WorkerActionBar
           pm2Managed={Boolean(worker?.process?.managed)}

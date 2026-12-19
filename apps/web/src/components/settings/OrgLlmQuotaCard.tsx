@@ -3,6 +3,7 @@ import { Card, CardContent } from "@airin/ui/card";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const compactNumber = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 1,
@@ -62,8 +63,10 @@ export function OrgLlmQuotaCard() {
   if (quota && !quota.tokenLimit && !quota.turnLimit) {
     return (
       <p className="px-4 text-muted-foreground text-sm tabular-nums">
-        This month: {quota.turns.toLocaleString()} turns ·{" "}
-        {compactNumber.format(quota.tokens)} tokens · no limit
+        {t("admin.llmQuota.noLimitSummary", {
+          tokens: compactNumber.format(quota.tokens),
+          turns: quota.turns.toLocaleString(),
+        })}
       </p>
     );
   }
@@ -71,7 +74,7 @@ export function OrgLlmQuotaCard() {
   return (
     <section className="space-y-3">
       <h2 className="font-medium text-muted-foreground text-sm">
-        LLM monthly quota
+        {t("admin.llmQuota.title")}
       </h2>
       <Card className="w-full overflow-hidden shadow-none">
         <CardContent className="divide-y divide-border p-0 text-sm">
@@ -83,7 +86,9 @@ export function OrgLlmQuotaCard() {
           {quota ? (
             <QuotaRows quota={quota} />
           ) : error ? null : (
-            <p className="px-4 py-3 text-muted-foreground">Loading usage…</p>
+            <p className="px-4 py-3 text-muted-foreground">
+              {t("admin.llmQuota.loadingUsage")}
+            </p>
           )}
         </CardContent>
       </Card>
@@ -95,14 +100,14 @@ function QuotaRows({ quota }: { quota: OrgLlmQuotaStatusResponse }) {
   return (
     <>
       {[
-        { label: "Month", value: quota.month },
-        { label: "Status", value: quota.status },
+        { label: t("admin.llmQuota.month"), value: quota.month },
+        { label: t("admin.llmQuota.status"), value: quota.status },
         {
-          label: "Turns",
+          label: t("admin.llmQuota.turns"),
           value: `${quota.turns.toLocaleString()} / ${quota.turnLimit ? quota.turnLimit.toLocaleString() : "∞"}`,
         },
         {
-          label: "Tokens",
+          label: t("admin.llmQuota.tokens"),
           value: `${quota.tokens.toLocaleString()} / ${quota.tokenLimit ? quota.tokenLimit.toLocaleString() : "∞"}`,
         },
       ].map(({ label, value }) => (
@@ -115,7 +120,7 @@ function QuotaRows({ quota }: { quota: OrgLlmQuotaStatusResponse }) {
         </div>
       ))}
       <p className="px-4 py-3 text-muted-foreground text-xs">
-        Warning at {quota.warningPercent}% · month resets at 00:00 UTC
+        {t("admin.llmQuota.warningNote", { percent: quota.warningPercent })}
       </p>
     </>
   );

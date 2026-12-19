@@ -8,6 +8,7 @@ import {
   VirtualModelBrowseList,
 } from "@/components/ModelBrowseShell";
 import { filterRowsBySearch } from "@/components/model-browse-utils";
+import { t } from "@/lib/i18n";
 
 interface CatalogModelsBrowseQuery {
   canFetch?: boolean;
@@ -74,10 +75,12 @@ function resolveCatalogStatus<T extends { id: string; name: string }>(
   }
 
   if (canFetch) {
-    return `${filtered.length} model${filtered.length === 1 ? "" : "s"}`;
+    return filtered.length === 1
+      ? t("shell.modelBrowse.modelsCountOne")
+      : t("shell.modelBrowse.modelsCount", { count: filtered.length });
   }
 
-  return idleMessage ?? "Enter credentials to browse models.";
+  return idleMessage ?? t("shell.modelBrowse.enterCredentials");
 }
 
 function resolveCatalogEmptyMessage(
@@ -90,10 +93,10 @@ function resolveCatalogEmptyMessage(
   }
 
   if (canFetch) {
-    return "No models found.";
+    return t("shell.modelBrowse.noModels");
   }
 
-  return idleMessage ?? "Enter credentials to browse models.";
+  return idleMessage ?? t("shell.modelBrowse.enterCredentials");
 }
 
 function CatalogBrowseToolbar({
@@ -141,20 +144,20 @@ function CatalogBrowseToolbar({
             }
           }
         }}
-        placeholder="Search model name or ID..."
+        placeholder={t("shell.modelBrowse.searchPlaceholder")}
         value={search}
       />
       {toolbarTrailing}
       {showDeprecatedFilter ? (
         <span className="flex h-8 items-center gap-2 text-foreground text-sm">
           <Switch
-            aria-label="Hide deprecated"
+            aria-label={t("shell.modelBrowse.hideDeprecated")}
             checked={hideDeprecated}
             disabled={toolbarDisabled}
             onCheckedChange={onHideDeprecatedChange}
             size="sm"
           />
-          Hide deprecated
+          {t("shell.modelBrowse.hideDeprecated")}
         </span>
       ) : null}
     </>
@@ -187,7 +190,7 @@ function CatalogBrowseStatus({
         onClick={onRefresh}
         type="button"
       >
-        Refresh
+        {t("shell.modelBrowse.refresh")}
       </button>
     </div>
   );
@@ -290,7 +293,8 @@ export function CatalogModelsBrowseList<
             (status == null || status instanceof Function) &&
             addedIds?.size ? (
               <>
-                {resolvedStatus} · {addedIds.size} in your list
+                {resolvedStatus} ·{" "}
+                {t("shell.modelBrowse.inYourList", { count: addedIds.size })}
               </>
             ) : (
               resolvedStatus

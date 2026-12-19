@@ -3,6 +3,7 @@ import type { ChatUsage } from "@airin/core/contract";
 import type { ReactNode } from "react";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { formatSessionChannelLabel } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import { extractModelId } from "@/lib/models";
 import type { ChatPageState } from "@/pages/chat/use-chat-page";
 
@@ -105,8 +106,9 @@ export function ChatPageComposerSection({
 
   const readOnlyBanner = readOnlySession ? (
     <p className="mb-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-sm">
-      View-only {formatSessionChannelLabel(sessionChannel)} conversation. Reply
-      from {formatSessionChannelLabel(sessionChannel)}.
+      {t("workspace.composer.readOnly", {
+        channel: formatSessionChannelLabel(sessionChannel),
+      })}
     </p>
   ) : null;
 
@@ -132,7 +134,9 @@ export function ChatPageComposerSection({
     },
     placeholder: isEmptyState
       ? ownerMode
-        ? `Message ${activeProfile?.name ?? "agent"}`
+        ? t("workspace.composer.messageAgent", {
+            name: activeProfile?.name ?? t("workspace.composer.agentFallback"),
+          })
         : composerEntry.placeholder
       : undefined,
     promptHistoryRef,

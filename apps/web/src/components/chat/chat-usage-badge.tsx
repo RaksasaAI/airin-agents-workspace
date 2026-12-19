@@ -12,6 +12,7 @@ import {
   formatCompactTokens,
   formatUsd,
 } from "@/lib/chat-usage";
+import { t } from "@/lib/i18n";
 
 /**
  * Two linked coins with a token at the centre. `evenodd` is what hollows the
@@ -75,22 +76,25 @@ export function ChatUsageBadge({
         side="top"
         sideOffset={8}
       >
-        <PopoverHeader title="Usage" />
+        <PopoverHeader title={t("chat.usage.title")} />
         <ul className="flex flex-col gap-2 text-sm">
           <UsageDetailRow
-            label="In"
+            label={t("chat.usage.in")}
             value={formatCompactTokens(usage.inputTokens)}
           />
           <UsageDetailRow
-            label="Out"
+            label={t("chat.usage.out")}
             value={formatCompactTokens(usage.outputTokens)}
           />
           <UsageDetailRow
-            label="Total"
+            label={t("chat.usage.total")}
             value={usage.totalTokens.toLocaleString()}
           />
           {usage.costUsd == null ? null : (
-            <UsageDetailRow label="Cost" value={formatUsd(usage.costUsd)} />
+            <UsageDetailRow
+              label={t("chat.usage.cost")}
+              value={formatUsd(usage.costUsd)}
+            />
           )}
         </ul>
       </PopoverContent>

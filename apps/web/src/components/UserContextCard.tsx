@@ -20,10 +20,11 @@ import {
   useUserContextEditor,
 } from "@/hooks/use-user-context-editor";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function formatUserContextError(error: Error): string {
   if (error instanceof AirinApiError && error.status === 404) {
-    return "This feature needs a newer Airin server. Restart the server and try again.";
+    return t("shell2.userContext.needsNewerServer");
   }
 
   return formatError(error);
@@ -105,7 +106,7 @@ function UserContextDialogSession({
       await writeMutation.mutateAsync(content);
       setSavedContent(content);
       clearUserContextDraft(orgId);
-      setHint("Saved. Start a new chat to apply.");
+      setHint(t("shell2.userContext.savedHint"));
       onSaved?.();
       onOpenChange(false);
       await refetch();
@@ -122,7 +123,7 @@ function UserContextDialogSession({
     <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="flex max-h-[min(90dvh,44rem)] w-[calc(100%-1.5rem)] flex-col sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>About you</DialogTitle>
+          <DialogTitle>{t("shell2.userContext.title")}</DialogTitle>
         </DialogHeader>
 
         {isLoading ? (
@@ -168,7 +169,7 @@ function UserContextDialogSession({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell2.userContext.cancel")}
           </Button>
           <Button
             disabled={busy || !isDirty || !!loadError}
@@ -178,10 +179,10 @@ function UserContextDialogSession({
             {writeMutation.isPending ? (
               <>
                 <Spinner className="mr-2" />
-                Saving…
+                {t("shell2.userContext.saving")}
               </>
             ) : (
-              "Save"
+              t("shell2.userContext.save")
             )}
           </Button>
         </DialogFooter>
@@ -207,7 +208,9 @@ function UserContextStatusCopy({
 
   return (
     <p className="text-muted-foreground text-xs">
-      {isActive ? "Set for this org" : "Not set up"}
+      {isActive
+        ? t("shell2.userContext.setForOrg")
+        : t("shell2.userContext.notSetUp")}
     </p>
   );
 }
@@ -232,7 +235,9 @@ export function UserContextSettings() {
     <>
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-foreground text-sm">Personalisation</p>
+          <p className="text-foreground text-sm">
+            {t("shell2.userContext.personalisation")}
+          </p>
           {isLoading ? null : (
             <UserContextStatusCopy isActive={isActive} loadError={loadError} />
           )}
@@ -246,7 +251,9 @@ export function UserContextSettings() {
             type="button"
             variant="outline"
           >
-            {isActive ? "Edit" : "Set up"}
+            {isActive
+              ? t("shell2.userContext.edit")
+              : t("shell2.userContext.setUp")}
           </Button>
         )}
       </div>

@@ -16,19 +16,20 @@ import { MoreHorizontalIcon } from "hugeicons-react";
 import { ComposioProfileAssignPicker } from "@/components/ComposioProfileAssignPicker";
 import { ComposioToolkitLogo } from "@/components/ComposioToolkitLogo";
 import type { ToolkitRowModel } from "@/lib/composio-toolkit-rows";
+import { t } from "@/lib/i18n";
 
 function userConnectionLabel(
   status: ComposioUserConnectionStatus | undefined
 ): string {
   switch (status) {
     case "connected":
-      return "Connected";
+      return t("shell.common.connected");
     case "oauth_in_progress":
-      return "Connecting…";
+      return t("shell.common.connecting");
     case "error":
-      return "Error";
+      return t("shell.common.error");
     default:
-      return "Not connected";
+      return t("shell.common.notConnected");
   }
 }
 
@@ -102,7 +103,9 @@ function ComposioToolkitRowStatus({
           aria-hidden
           className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[tone])}
         />
-        {orgEnabled ? userConnectionLabel(userStatus) : "Not enabled"}
+        {orgEnabled
+          ? userConnectionLabel(userStatus)
+          : t("shell.composioRows.notEnabled")}
       </p>
       {lastError ? (
         <p className="mt-1 truncate text-destructive text-xs">{lastError}</p>
@@ -157,7 +160,7 @@ function ComposioToolkitRowActions({
           size="sm"
           type="button"
         >
-          Enable
+          {t("shell.common.enable")}
         </Button>
       ) : null}
 
@@ -166,7 +169,7 @@ function ComposioToolkitRowActions({
           <DropdownMenuTrigger
             render={
               <Button
-                aria-label="Toolkit actions"
+                aria-label={t("shell.composioRows.actions")}
                 disabled={busy}
                 size="icon-sm"
                 type="button"
@@ -178,14 +181,14 @@ function ComposioToolkitRowActions({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onSync(catalogSlug)}>
-              Sync tools
+              {t("shell.composioRows.syncTools")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onDisconnect(catalogSlug)}>
-              Disconnect
+              {t("shell.common.disconnect")}
             </DropdownMenuItem>
             {isOrgAdmin ? (
               <DropdownMenuItem onClick={() => onDisable(catalogSlug)}>
-                Disable for org
+                {t("shell.composioRows.disableForOrg")}
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuContent>
@@ -211,7 +214,9 @@ function ComposioToolkitRowActions({
           size="sm"
           type="button"
         >
-          {userStatus === "oauth_in_progress" ? "Finish connecting" : "Connect"}
+          {userStatus === "oauth_in_progress"
+            ? t("shell.composioRows.finishConnecting")
+            : t("shell.common.connect")}
         </Button>
       ) : null}
 
@@ -223,7 +228,7 @@ function ComposioToolkitRowActions({
           type="button"
           variant="outline"
         >
-          Disable
+          {t("shell.common.disable")}
         </Button>
       ) : null}
     </div>
@@ -369,7 +374,7 @@ export function ComposioToolkitTile({
         type="button"
         variant="outline"
       >
-        Enable
+        {t("shell.common.enable")}
       </Button>
     </div>
   );

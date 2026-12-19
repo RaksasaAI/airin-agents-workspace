@@ -28,6 +28,7 @@ import {
 } from "@/hooks/use-agent-browser-settings";
 import { isPluginOwned } from "@/hooks/use-plugins";
 import { client, formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 const bundledNames = new Set<string>(BUNDLED_SKILL_NAMES);
@@ -260,7 +261,9 @@ function OrganizationSkills({
       });
 
       if (!status.ready) {
-        setError(status.statusMessage ?? "agent-browser is not ready.");
+        setError(
+          status.statusMessage ?? t("shell2.skillInstall.browserNotReady")
+        );
       }
     } catch (cause) {
       setError(formatError(cause));
@@ -275,10 +278,11 @@ function OrganizationSkills({
       {pendingDelete ? (
         <div className="space-y-4">
           <DialogHeader>
-            <DialogTitle>Delete skill?</DialogTitle>
+            <DialogTitle>{t("shell2.skillRemove.title")}</DialogTitle>
             <DialogDescription>
-              Delete "{pendingDelete.name}" from the library? This removes it
-              from every profile.
+              {t("shell2.skillInstall.deleteBody", {
+                name: pendingDelete.name,
+              })}
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -292,24 +296,24 @@ function OrganizationSkills({
               onClick={() => setPendingDelete(null)}
               variant="outline"
             >
-              Cancel
+              {t("shell2.skill.cancel")}
             </Button>
             <Button
               disabled={busy}
               onClick={() => void confirmDelete()}
               variant="destructive"
             >
-              Delete
+              {t("shell2.skill.delete")}
             </Button>
           </DialogFooter>
         </div>
       ) : (
         <>
           <Input
-            aria-label="Search skills"
+            aria-label={t("shell2.skillInstall.searchLabel")}
             disabled={busy}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search skills..."
+            placeholder={t("shell2.skillInstall.searchPlaceholder")}
             value={search}
           />
           <OrganizationSkillList
@@ -346,7 +350,7 @@ function OrganizationSkills({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("shell2.skill.cancel")}
             </Button>
             <Button
               disabled={busy || !profileId || selected.length === 0}
@@ -356,7 +360,12 @@ function OrganizationSkills({
               {busy && selected.length > 0 ? (
                 <Spinner className="size-4" />
               ) : (
-                `Add ${selected.length} skill${selected.length === 1 ? "" : "s"}`
+                t(
+                  selected.length === 1
+                    ? "shell2.skillInstall.addSelectedOne"
+                    : "shell2.skillInstall.addSelectedOther",
+                  { count: selected.length }
+                )
               )}
             </Button>
           </DialogFooter>
@@ -402,22 +411,26 @@ function OrganizationSkillList({
   return (
     <div className="max-h-72 overflow-y-auto rounded-md border border-border">
       {skillsLoading ? (
-        <p className="p-4 text-muted-foreground text-sm">Loading skills...</p>
+        <p className="p-4 text-muted-foreground text-sm">
+          {t("shell2.skillInstall.loading")}
+        </p>
       ) : null}
       {!skillsLoading && skillsError ? (
         <p className="p-4 text-destructive text-sm" role="alert">
-          Could not load skills. Try again.
+          {t("shell2.skillInstall.loadError")}
         </p>
       ) : null}
       {!(skillsLoading || skillsError) && visibleSkillCount === 0 ? (
         <p className="p-4 text-muted-foreground text-sm">
-          No organization skills yet. Use Install new.
+          {t("shell2.skillInstall.noOrgSkills")}
         </p>
       ) : null}
       {!(skillsLoading || skillsError) &&
       visibleSkillCount > 0 &&
       results.length === 0 ? (
-        <p className="p-4 text-muted-foreground text-sm">No skills found.</p>
+        <p className="p-4 text-muted-foreground text-sm">
+          {t("shell2.skillInstall.noSkillsFound")}
+        </p>
       ) : null}
       {skillsLoading || skillsError
         ? null
@@ -478,7 +491,7 @@ function OrganizationSkillRow({
     <div className="flex items-center gap-3 border-border border-b px-3 py-3 last:border-b-0">
       <label className="flex min-w-0 flex-1 items-start gap-3">
         <input
-          aria-label={`Add ${skill.name}`}
+          aria-label={t("shell2.skillInstall.addNamed", { name: skill.name })}
           checked={selected || isAdded}
           className="mt-1"
           disabled={busy || isAdded || needsBash || needsInstall}
@@ -496,7 +509,9 @@ function OrganizationSkillRow({
         </span>
       </label>
       {isAdded ? (
-        <span className="text-muted-foreground text-xs">Added</span>
+        <span className="text-muted-foreground text-xs">
+          {t("shell2.skillInstall.added")}
+        </span>
       ) : null}
       <OrganizationSkillActions
         busy={busy}
@@ -554,7 +569,7 @@ function OrganizationSkillActions({
           type="button"
           variant="outline"
         >
-          Add bash
+          {t("shell2.skillInstall.addBash")}
         </Button>
       ) : null}
       {!needsBash && needsInstall && canInstallBrowser ? (
@@ -565,20 +580,18 @@ function OrganizationSkillActions({
           type="button"
           variant="outline"
         >
-          Install
+          {t("shell2.skillInstall.install")}
         </Button>
       ) : null}
       {onDelete ? (
         <Button
-          aria-label={`Delete ${skill.name} from library`}
+          aria-label={t("shell2.skillInstall.deleteFromLibrary", {
+            name: skill.name,
+          })}
           disabled={busy || !canDelete || isAdded}
           onClick={() => onRequestDelete(skill)}
           size="icon-sm"
-          title={
-            isAdded
-              ? "Remove this skill from the profile before deleting it"
-              : undefined
-          }
+          title={isAdded ? t("shell2.skillInstall.removeFirst") : undefined}
           type="button"
           variant="ghost"
         >
@@ -615,9 +628,13 @@ function AddSkillDialogContent({
   return (
     <DialogContent className="gap-5 p-6 sm:max-w-xl" showCloseButton={!locked}>
       <DialogHeader>
-        <DialogTitle>Add skill</DialogTitle>
+        <DialogTitle>{t("shell2.skillInstall.title")}</DialogTitle>
       </DialogHeader>
-      <div aria-label="Add skill source" className="flex gap-2" role="tablist">
+      <div
+        aria-label={t("shell2.skillInstall.sourceLabel")}
+        className="flex gap-2"
+        role="tablist"
+      >
         <Button
           aria-selected={tab === "organization"}
           disabled={locked}
@@ -626,7 +643,7 @@ function AddSkillDialogContent({
           type="button"
           variant={tab === "organization" ? "default" : "outline"}
         >
-          From organization
+          {t("shell2.skillInstall.fromOrganization")}
         </Button>
         <Button
           aria-selected={tab === "install"}
@@ -636,7 +653,7 @@ function AddSkillDialogContent({
           type="button"
           variant={tab === "install" ? "default" : "outline"}
         >
-          Install new
+          {t("shell2.skillInstall.installNew")}
         </Button>
       </div>
       {tab === "organization" ? (
@@ -756,8 +773,8 @@ function InstallSkillForm({
           [
             ["marketplace", "skills.sh"],
             ["github", "GitHub URL"],
-            ["command", "npx command"],
-            ["upload", "Upload ZIP"],
+            ["command", t("shell2.skillInstall.methodCommand")],
+            ["upload", t("shell2.skillInstall.methodUpload")],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -807,7 +824,7 @@ function InstallSkillForm({
             className="block font-medium text-foreground text-sm"
             htmlFor="skill-install-command"
           >
-            npx skills add command
+            {t("shell2.skillInstall.npxLabel")}
           </label>
           <Input
             autoFocus
@@ -826,7 +843,7 @@ function InstallSkillForm({
             className="block font-medium text-foreground text-sm"
             htmlFor="skill-install-zip"
           >
-            ZIP file
+            {t("shell2.skillInstall.zipFile")}
           </label>
           <Input
             accept=".zip,application/zip"
@@ -855,10 +872,14 @@ function InstallSkillForm({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("shell2.skill.cancel")}
         </Button>
         <Button disabled={busy || !canSubmit || !profileId} type="submit">
-          {busy ? <Spinner className="size-4" /> : "Install skill"}
+          {busy ? (
+            <Spinner className="size-4" />
+          ) : (
+            t("shell2.skillInstall.installSkill")
+          )}
         </Button>
       </DialogFooter>
     </form>
@@ -904,7 +925,7 @@ function SkillsMarketplace({
         className="block font-medium text-foreground text-sm"
         htmlFor="skill-marketplace-search"
       >
-        Search skills.sh
+        {t("shell2.skillInstall.searchMarketplace")}
       </label>
       <Input
         autoFocus
@@ -918,7 +939,9 @@ function SkillsMarketplace({
       <QueryStatus error={results.error} loading={results.isFetching} />
 
       {skills?.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No skills found.</p>
+        <p className="text-muted-foreground text-sm">
+          {t("shell2.skillInstall.noSkillsFound")}
+        </p>
       ) : null}
 
       {skills?.length ? (
@@ -944,7 +967,9 @@ function SkillsMarketplace({
                   </span>
                 </span>
                 <span className="shrink-0 text-muted-foreground text-xs">
-                  {skill.installs.toLocaleString()} installs
+                  {t("shell2.skillInstall.installs", {
+                    count: skill.installs.toLocaleString(intlLocale()),
+                  })}
                 </span>
               </button>
             </li>
@@ -1010,15 +1035,19 @@ function SkillsMarketplacePreview({
       </div>
       <p className="line-clamp-3 text-muted-foreground">{description}</p>
       <p className="text-muted-foreground text-xs">
-        About {estimatedTokens.toLocaleString()} tokens, {files.length}{" "}
-        supporting files
+        {t("shell2.skillInstall.previewSize", {
+          files: files.length,
+          tokens: estimatedTokens.toLocaleString(intlLocale()),
+        })}
       </p>
       <ul className="max-h-32 overflow-y-auto font-mono text-xs">
         {files.map((file) => (
           <li key={file.path}>
             {file.path}
             {file.executable ? (
-              <span className="ml-2 text-amber-600">script</span>
+              <span className="ml-2 text-amber-600">
+                {t("shell2.skillInstall.script")}
+              </span>
             ) : null}
           </li>
         ))}
@@ -1028,8 +1057,7 @@ function SkillsMarketplacePreview({
           className="rounded-md bg-amber-500/10 px-3 py-2 text-amber-700 dark:text-amber-400"
           role="alert"
         >
-          This profile has bash, so the agent can run these scripts on the
-          server.
+          {t("shell2.skillInstall.bashWarning")}
         </p>
       ) : null}
     </div>

@@ -15,6 +15,7 @@ import {
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 interface DiscordSettingsCardProps {
   embedded?: boolean;
@@ -37,10 +38,12 @@ function hydrateAllowedUsers(
 
 function formatAllowedUserSummary(count: number): string {
   if (count === 0) {
-    return "No manual users";
+    return t("shell.discord.noManualUsers");
   }
 
-  return `${count} user${count === 1 ? "" : "s"}`;
+  return count === 1
+    ? t("shell.discord.userOne")
+    : t("shell.discord.userOther", { count });
 }
 
 function settingsStatusLine(
@@ -70,18 +73,18 @@ function discordStatusBadge(input: {
   connected: boolean;
 }): string {
   if (!input.configured) {
-    return "Not set up";
+    return t("shell.composioSettings.notSetUp");
   }
 
   if (input.hasLinkedUsers && input.running && input.connected) {
-    return "Connected";
+    return t("shell.common.connected");
   }
 
   if (input.hasLinkedUsers) {
-    return "Offline";
+    return t("shell.discord.offline");
   }
 
-  return "Awaiting link";
+  return t("shell.discord.awaitingLink");
 }
 
 function channelSaveHint(saved: {
@@ -93,14 +96,14 @@ function channelSaveHint(saved: {
     saved.pairedUserIds.length > 0 || saved.allowedUserIds.length > 0;
 
   if (saved.handshakeCode && !savedHasLinkedUsers) {
-    return "Saved. Send the pairing code to your bot.";
+    return t("shell.discord.savedSendCode");
   }
 
   if (savedHasLinkedUsers) {
-    return "Saved.";
+    return t("shell.discord.saved");
   }
 
-  return "Saved. Get a pairing code if you still need to link.";
+  return t("shell.discord.savedGetCode");
 }
 
 function buildDiscordSaveRequest(
@@ -211,7 +214,7 @@ function useDiscordSettingsCard(onSaveSuccess?: () => void) {
         copyTimeoutRef.current = null;
       }, 2000);
     } catch {
-      setHint("Copy the code manually.");
+      setHint(t("shell.discord.copyManually"));
     }
   }
 
@@ -253,7 +256,7 @@ function useDiscordSettingsCard(onSaveSuccess?: () => void) {
         setFormError(formatError(err));
       },
       onSuccess: () => {
-        setHint("New code ready — send it to your bot in Discord.");
+        setHint(t("shell.discord.newCodeReady"));
       },
     });
   }
@@ -358,7 +361,7 @@ function DiscordSettingsCardLoaded({
       onError={card.setFormError}
       onOpenChange={card.setAllowedUsersOpen}
       onSaved={() => {
-        card.setHint("Allowed users saved.");
+        card.setHint(t("shell.discord.allowedSaved"));
         card.setFormError(null);
       }}
       open={card.allowedUsersOpen}
@@ -376,7 +379,7 @@ function DiscordSettingsCardLoaded({
 
 export function DiscordSettingsCard({
   embedded = false,
-  submitLabel = "Save changes",
+  submitLabel = t("shell.common.saveChanges"),
   onSaveSuccess,
 }: DiscordSettingsCardProps) {
   const card = useDiscordSettingsCard(onSaveSuccess);
@@ -389,7 +392,9 @@ export function DiscordSettingsCard({
     <DiscordSettingsCardLoaded
       card={card}
       embedded={embedded}
-      submitLabel={card.configured ? submitLabel : "Connect Discord"}
+      submitLabel={
+        card.configured ? submitLabel : t("shell.discord.connectDiscord")
+      }
     />
   );
 }

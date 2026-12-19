@@ -34,6 +34,7 @@ import {
   useDeleteSessionMutation,
   useUpdateSessionMutation,
 } from "@/hooks/use-resource-mutations";
+import { t } from "@/lib/i18n";
 import { navHrefForPage } from "@/lib/navigation";
 import { welcomeAnimationKey } from "@/pages/chat/chat-page.shared";
 
@@ -335,9 +336,14 @@ export function ChatPageColumn({
 
 function greeting(): string {
   const hour = new Date().getHours();
-  const partOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 
-  return `Hi, good ${partOfDay}!`;
+  if (hour < 12) {
+    return t("workspace.welcome.morning");
+  }
+
+  return hour < 18
+    ? t("workspace.welcome.afternoon")
+    : t("workspace.welcome.evening");
 }
 
 /**
@@ -348,12 +354,10 @@ function CognitoWelcome() {
   return (
     <>
       <h2 className="type-section-title text-2xl tracking-tight">
-        Cognito chat
+        {t("workspace.welcome.cognitoTitle")}
       </h2>
       <p className="type-body text-muted-foreground text-sm">
-        Not saved, never in History, never written to memory. Reloading the page
-        ends it. It still uses memory, plugins, skills and this agent's
-        instructions.
+        {t("workspace.welcome.cognitoBody")}
       </p>
     </>
   );
@@ -395,10 +399,10 @@ export function ChatWelcome({
         ) : null}
         <div className="flex flex-col gap-1">
           <h2 className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
-            {profile?.name ?? "Your agent"}
+            {profile?.name ?? t("workspace.welcome.yourAgent")}
           </h2>
           <p className="max-w-md text-base text-muted-foreground leading-relaxed">
-            Ask anything. Your agent handles the rest.
+            {t("workspace.welcome.ownerHint")}
           </p>
         </div>
       </div>
@@ -425,7 +429,7 @@ export function ChatWelcome({
       </div>
       <div className="flex items-center gap-2 self-start">
         <span className="type-body text-muted-foreground text-sm">
-          Select agent
+          {t("workspace.welcome.selectAgent")}
         </span>
         <ChatProfileSwitcher
           activeProfile={profile}
@@ -466,7 +470,7 @@ export function ChatSessionBar({
   const deleteSession = useDeleteSessionMutation();
   const [renameTarget, setRenameTarget] = useState<SessionTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SessionTarget | null>(null);
-  const title = summary?.title?.trim() || "New chat";
+  const title = summary?.title?.trim() || t("owner.newChat");
   const pinned = Boolean(summary?.pinned);
 
   return (
@@ -485,7 +489,9 @@ export function ChatSessionBar({
           </OwnerSidebarAvatarTrigger>
         ) : null}
         {cognito ? (
-          <h1 className="truncate px-2.5 font-medium text-sm">Cognito chat</h1>
+          <h1 className="truncate px-2.5 font-medium text-sm">
+            {t("workspace.welcome.cognitoTitle")}
+          </h1>
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -510,7 +516,7 @@ export function ChatSessionBar({
                 onClick={() => setRenameTarget({ id: sessionId, title })}
               >
                 <PencilEdit02Icon aria-hidden="true" className="size-4" />
-                Rename
+                {t("workspace.session.rename")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
@@ -526,7 +532,9 @@ export function ChatSessionBar({
                 ) : (
                   <PinIcon aria-hidden="true" className="size-4" />
                 )}
-                {pinned ? "Unpin" : "Pin"}
+                {pinned
+                  ? t("workspace.session.unpin")
+                  : t("workspace.session.pin")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -534,7 +542,7 @@ export function ChatSessionBar({
                 onClick={() => setDeleteTarget({ id: sessionId, title })}
               >
                 <Delete02Icon aria-hidden="true" className="size-4" />
-                Delete
+                {t("owner.deleteChat")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

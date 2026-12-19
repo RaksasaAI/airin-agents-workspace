@@ -8,6 +8,7 @@ import {
   type McpHeaderRow,
 } from "@/components/soul-tools/mcp-tab/shared";
 import { createClientId, syncRowKeys } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 
 export function McpFormField({
   label,
@@ -132,7 +133,7 @@ export function McpArgsEditor({
         >
           <span className="truncate">{arg}</span>
           <button
-            aria-label={`Remove argument ${arg}`}
+            aria-label={t("soul.mcp.form.removeArg", { arg })}
             className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
             disabled={disabled}
             onClick={() => removeArg(index)}
@@ -143,14 +144,14 @@ export function McpArgsEditor({
         </span>
       ))}
       <input
-        aria-label="Add argument"
+        aria-label={t("soul.mcp.form.addArg")}
         className="min-w-[4rem] flex-1 border-0 bg-transparent p-0 font-mono text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         disabled={disabled}
         id={inputId}
         onBlur={() => addArg(draft)}
         onChange={(event) => handleDraftChange(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={args.length === 0 ? "-y" : "Add argument"}
+        placeholder={args.length === 0 ? "-y" : t("soul.mcp.form.addArg")}
         type="text"
         value={draft}
       />
@@ -162,8 +163,8 @@ export function McpHeadersEditor({
   headers,
   isEdit = false,
   disabled,
-  keyLabel = "Header",
-  valueLabel = "Value",
+  keyLabel,
+  valueLabel,
   valuePlaceholder,
   onChange,
 }: {
@@ -177,6 +178,9 @@ export function McpHeadersEditor({
 }) {
   const rowKeysRef = useRef<string[]>([]);
   syncRowKeys(rowKeysRef.current, headers.length);
+  const isHeader = keyLabel === undefined;
+  const keyText = keyLabel ?? t("soul.mcp.form.header");
+  const valueText = valueLabel ?? t("soul.mcp.form.value");
 
   function updateRow(index: number, field: keyof McpHeaderRow, value: string) {
     onChange(
@@ -201,19 +205,20 @@ export function McpHeadersEditor({
           >
             <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
               <Input
-                aria-label={`${keyLabel} name ${index + 1}`}
+                aria-label={t("soul.mcp.form.keyName", {
+                  index: index + 1,
+                  label: keyText,
+                })}
                 className="font-mono text-sm"
                 disabled={disabled}
                 onChange={(event) =>
                   updateRow(index, "key", event.target.value)
                 }
-                placeholder={
-                  keyLabel === "Header" ? "Authorization" : "API_KEY"
-                }
+                placeholder={isHeader ? "Authorization" : "API_KEY"}
                 value={row.key}
               />
               <Input
-                aria-label={`${valueLabel} ${index + 1}`}
+                aria-label={`${valueText} ${index + 1}`}
                 className="font-mono text-sm"
                 disabled={disabled}
                 onChange={(event) =>
@@ -221,13 +226,15 @@ export function McpHeadersEditor({
                 }
                 placeholder={
                   valuePlaceholder ??
-                  (isEdit ? "Leave blank to keep" : "Bearer token")
+                  (isEdit
+                    ? t("soul.mcp.form.leaveBlank")
+                    : t("soul.mcp.form.bearerToken"))
                 }
                 value={row.value}
               />
             </div>
             <Button
-              aria-label={`Remove header ${index + 1}`}
+              aria-label={t("soul.mcp.form.removeHeader", { index: index + 1 })}
               className="mt-0.5 shrink-0"
               disabled={disabled || headers.length <= 1}
               onClick={() => removeRow(index)}
@@ -252,7 +259,7 @@ export function McpHeadersEditor({
         variant="outline"
       >
         <Add01Icon aria-hidden className="size-4" />
-        Add header
+        {t("soul.mcp.form.addHeader")}
       </Button>
     </div>
   );

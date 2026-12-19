@@ -7,6 +7,7 @@ import {
   filterCapabilityBrowseRows,
 } from "@/components/model-browse-utils";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 interface CloudflareModelsBrowseListProps {
@@ -83,13 +84,15 @@ export function CloudflareModelsBrowseList({
       filterRows={(rows, search, hideDeprecated) =>
         filterCapabilityBrowseRows(rows, { hideDeprecated, search })
       }
-      idleMessage="Enter an API key and account ID to browse Cloudflare models."
+      idleMessage={t("shell.modelBrowse.cloudflareIdle")}
       multiSelect={multiSelect}
       onAddMany={onAddMany}
       onSelect={onSelect}
       query={{ canFetch, error, isLoading }}
       rows={data ?? []}
-      status={({ filteredCount }) => `${filteredCount} models`}
+      status={({ filteredCount }) =>
+        t("shell.modelBrowse.modelsCount", { count: filteredCount })
+      }
       toDisplayRow={capabilityBrowseRowToDisplayRow}
     />
   );

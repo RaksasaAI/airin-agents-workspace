@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { WebPushToggle } from "@/components/notifications/web-push-toggle";
 import { useNotifications } from "@/hooks/use-notifications";
+import { t } from "@/lib/i18n";
 import { PAGE_PATHS } from "@/lib/navigation";
 
 /** Dock at the bottom of the sidebar; shows only while something waits. */
@@ -18,7 +19,10 @@ export function SidebarNotifications({ collapsed }: { collapsed: boolean }) {
   }
 
   const countLabel = totalCount > 99 ? "99+" : String(totalCount);
-  const label = `${totalCount} need you`;
+
+  const label = t("shell2.sidebarNotifications.needYouCount", {
+    count: totalCount,
+  });
 
   const trigger = collapsed ? (
     <button
@@ -81,14 +85,14 @@ export function SidebarNotifications({ collapsed }: { collapsed: boolean }) {
         >
           <div className="flex h-7 items-center justify-between px-1.5">
             <p className="font-semibold text-2xs text-muted-foreground uppercase tracking-wide">
-              Needs you
+              {t("shell2.sidebarNotifications.needsYou")}
             </p>
             <Link
               className="font-medium text-primary text-xs hover:underline"
               onClick={() => setOpen(false)}
               to={PAGE_PATHS.notifications}
             >
-              View all
+              {t("shell2.sidebarNotifications.viewAll")}
             </Link>
           </div>
           <div className="max-h-72 overflow-y-auto">

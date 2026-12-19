@@ -10,6 +10,7 @@ import {
 } from "@/lib/chat-stream";
 import { client } from "@/lib/client";
 import { formatElapsedSeconds } from "@/lib/elapsed-time";
+import { t } from "@/lib/i18n";
 import {
   useDictationRecorder,
   useDictationWaveform,
@@ -60,14 +61,14 @@ export function ChatDictationButton({
     return (
       <span className="flex h-8 items-center gap-2 px-1 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        Transcribing…
+        {t("chat.dictation.transcribing")}
       </span>
     );
   }
 
   return (
     <Button
-      aria-label="Dictate with microphone"
+      aria-label={t("chat.dictation.dictate")}
       className={cn(
         composerIconButtonClass,
         "size-8 bg-transparent text-foreground hover:bg-muted"
@@ -76,7 +77,7 @@ export function ChatDictationButton({
       onClick={() => void recorder.startRecording()}
       ref={recorder.buttonRef}
       size="icon-sm"
-      title="Dictate with microphone"
+      title={t("chat.dictation.dictate")}
       type="button"
       variant="ghost"
     >
@@ -100,14 +101,14 @@ function DictationRecordingBar({
   return (
     <div className="flex items-center gap-2 sm:gap-3">
       <Button
-        aria-label="Discard recording"
+        aria-label={t("chat.dictation.discard")}
         className={cn(
           composerIconButtonClass,
           "size-8 bg-transparent text-muted-foreground hover:bg-muted hover:text-destructive"
         )}
         onClick={onDiscard}
         size="icon-sm"
-        title="Discard recording"
+        title={t("chat.dictation.discard")}
         type="button"
         variant="ghost"
       >
@@ -124,14 +125,14 @@ function DictationRecordingBar({
       <canvas className="h-8 w-24 text-primary sm:w-44" ref={canvasRef} />
 
       <Button
-        aria-label="Send voice"
+        aria-label={t("chat.dictation.sendVoice")}
         className={cn(
           composerHitTargetClass,
           "size-8 shrink-0 rounded-full bg-primary text-primary-foreground shadow-none transition-[color,background-color,transform,opacity] hover:bg-primary/90 active:scale-[0.96]"
         )}
         onClick={onSend}
         size="icon-sm"
-        title="Send voice"
+        title={t("chat.dictation.sendVoice")}
         type="button"
       >
         <ArrowUp02Icon className="size-4" />

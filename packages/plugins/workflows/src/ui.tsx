@@ -11,6 +11,7 @@ import type {
 import type * as UI from "@airin/ui";
 import type * as ReactType from "react";
 import css from "../ui/style.css" with { type: "text" };
+import { intlLocale, text as t, textFor } from "./i18n";
 import {
   parseWorkflowValue,
   type WorkflowRecord,
@@ -98,10 +99,7 @@ type Context = {
 export const inject = ["slots", "host", "styles", "ui"];
 
 /** A wrong path or value makes a check fail, so these two fields say what they take. */
-const checkFieldHints = new Map([
-  ["path", "Where to look, like input.ok or steps.fetch_data.count"],
-  ["expected", 'The value it must equal, like true, 3 or "done"'],
-]);
+const checkFieldHints = new Set(["path", "expected"]);
 
 const stepFields = {
   agent: ["prompt", "fields"],
@@ -169,14 +167,17 @@ function serializeSteps(steps: StepDraft[]) {
   }));
 }
 
-const kindLabels = new Map([
-  ["agent", "Let the bot decide"],
-  ["assert", "Check a rule"],
-  ["compare", "Compare"],
-  ["summarize", "Ask the bot"],
-  ["template", "Write a message"],
-  ["tool", "Use an app"],
-]);
+/** Shown label and hint of a built-in step kind, in the dashboard's language. */
+function builtInText(
+  kind: string
+): { hint: string; label: string } | undefined {
+  return textFor(t().builtIn, kind);
+}
+
+/** Label for a step kind, in the dashboard's language. */
+function kindLabel(kind: string): string | undefined {
+  return textFor<string>(t().kinds, kind);
+}
 
 const newStepFields = new Map<string, Record<string, string>>([
   ["agent", { fields: '{\n  "decision": "act | ignore"\n}', prompt: "" }],
@@ -225,16 +226,16 @@ function stepIcon(kind: string, fields: Record<string, string>): StepIcon {
 
 function stepApp(kind: string, fields: Record<string, string>) {
   if (kind !== "tool") {
-    return kindLabels.get(kind) ?? titleCase(kind);
+    return kindLabel(kind) ?? titleCase(kind);
   }
 
   if (fields.tool === "sqlite") {
-    return "Table";
+    return t().table;
   }
 
   const { action, app } = toolParts(fields.tool ?? "");
 
-  return app || action || "Choose an app";
+  return app || action || t().chooseApp;
 }
 
 type SavedRow = Record<string, WorkflowValue>;
@@ -367,24 +368,13 @@ function parseInputRecord(text: string): WorkflowRecord | null {
   }
 }
 
+/** `label` stays English: new step ids come from it. The shown text is `t().builtIn`. */
 const builtInActions = [
-  {
-    hint: "Keep rows you can read later",
-    kind: "database",
-    label: "Save to a table",
-  },
-  {
-    hint: "Fill a template with earlier results",
-    kind: "template",
-    label: "Write a message",
-  },
-  { hint: "Stop if a value is wrong", kind: "assert", label: "Check a rule" },
-  { hint: "Compare two values", kind: "compare", label: "Compare" },
-  {
-    hint: "Get named answers for later steps",
-    kind: "agent",
-    label: "Let the bot decide",
-  },
+  { kind: "database", label: "Save to a table" },
+  { kind: "template", label: "Write a message" },
+  { kind: "assert", label: "Check a rule" },
+  { kind: "compare", label: "Compare" },
+  { kind: "agent", label: "Let the bot decide" },
 ];
 
 function formatDuration(ms: number) {
@@ -400,7 +390,7 @@ function formatDuration(ms: number) {
 function formatRunTime(iso: string) {
   const date = new Date(iso);
 
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(intlLocale(), {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
@@ -419,7 +409,7 @@ function readableError(message: string) {
 
 function relativeTime(iso: string) {
   const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const format = new Intl.RelativeTimeFormat(intlLocale(), { numeric: "auto" });
 
   if (Math.abs(minutes) < 60) {
     return format.format(minutes, "minute");
@@ -464,10 +454,10 @@ function errorHelp(
     return {
       fix: {
         href: `/profiles?profile=${encodeURIComponent(agent.id)}&section=tools`,
-        label: "Turn on tool",
+        label: t().turnOnTool,
       },
       missingTool: true,
-      text: `${agent.name} does not have the ${parts.app || parts.action} tool.`,
+      text: t().missingTool(agent.name, parts.app || parts.action),
     };
   }
 
@@ -475,9 +465,9 @@ function errorHelp(
 
   if (server) {
     return {
-      fix: { href: "/system?tab=mcp", label: "Open MCP settings" },
+      fix: { href: "/system?tab=mcp", label: t().openMcpSettings },
       missingTool: false,
-      text: `${server} isn’t connected.`,
+      text: t().serverNotConnected(server),
     };
   }
 
@@ -507,15 +497,19 @@ function checkFailure(step: Pick<WorkflowRunStepRecord, "input" | "output">) {
 
   const actual = isWorkflowRecord(output) ? output.actual : undefined;
 
-  return `${path} should be ${JSON.stringify(input.expected)}, but it was ${
-    actual === undefined || actual === null ? "missing" : JSON.stringify(actual)
-  }.`;
+  return t().checkFailed(
+    path,
+    JSON.stringify(input.expected),
+    actual === undefined || actual === null
+      ? t().missing
+      : JSON.stringify(actual)
+  );
 }
 
 /** A value as short readable text: strings in quotes, long values cut. */
 function shortValue(value: WorkflowValue | undefined) {
   const text =
-    value === undefined || value === null ? "nothing" : JSON.stringify(value);
+    value === undefined || value === null ? t().nothing : JSON.stringify(value);
 
   return text.length > 80 ? `${text.slice(0, 80)}…` : text;
 }
@@ -540,18 +534,18 @@ function compareFailure(step: Pick<WorkflowRunStepRecord, "input" | "output">) {
   const op = readWorkflowString(input.op);
 
   if (reason === "non-numeric") {
-    return `${left} and ${right} must both be numbers to compare.`;
+    return t().compareNonNumeric(left, right);
   }
 
   if (op === "contains") {
-    return `${left} does not contain ${right}.`;
+    return t().compareNotContain(left, right);
   }
 
   if (op === "near") {
-    return `${left} is not close enough to ${right}.`;
+    return t().compareNotNear(left, right);
   }
 
-  return op === "eq" ? `${left} should equal ${right}.` : "";
+  return op === "eq" ? t().compareShouldEqual(left, right) : "";
 }
 
 /** Why a filter step skipped the run, in plain words. */
@@ -599,7 +593,9 @@ function runStarted(iso: string) {
 
   return group === "Earlier"
     ? formatRunTime(iso)
-    : `${group}, ${new Date(iso).toLocaleTimeString(undefined, {
+    : `${group === "Today" ? t().today : t().yesterday}, ${new Date(
+        iso
+      ).toLocaleTimeString(intlLocale(), {
         hour: "numeric",
         minute: "2-digit",
       })}`;
@@ -613,11 +609,11 @@ function readableEntries(value: WorkflowValue): Array<[string, string]> {
     }
 
     if (Array.isArray(entry)) {
-      return `${entry.length} items`;
+      return t().itemCount(entry.length);
     }
 
     if (isWorkflowRecord(entry)) {
-      return `${Object.keys(entry).length} fields`;
+      return t().fieldCount(Object.keys(entry).length);
     }
 
     const text = String(entry);
@@ -633,7 +629,7 @@ function readableEntries(value: WorkflowValue): Array<[string, string]> {
     return Object.entries(value).map(([key, entry]) => [key, short(entry)]);
   }
 
-  return [["Value", short(value)]];
+  return [[t().value, short(value)]];
 }
 
 type StepTiming = {
@@ -674,13 +670,10 @@ function runTimeline(run: WorkflowRunRecord | undefined) {
   return timings;
 }
 
-const stepStatusLabels = new Map([
-  ["completed", "Worked"],
-  ["failed", "Stopped"],
-  ["pending", "Waiting"],
-  ["running", "Running"],
-  ["skipped", "Skipped"],
-]);
+/** Label for a step or run status, in the dashboard's language. */
+function stepStatusLabel(status: string): string | undefined {
+  return textFor<string>(t().stepStatus, status);
+}
 
 export function apply(ctx: Context) {
   const React = ctx.React;
@@ -780,7 +773,7 @@ export function apply(ctx: Context) {
 
     for (const tool of tools) {
       if (tool.name !== "sqlite") {
-        const app = toolParts(tool.name).app || "Other";
+        const app = toolParts(tool.name).app || t().other;
         groups.set(app, [...(groups.get(app) ?? []), tool]);
       }
     }
@@ -788,14 +781,14 @@ export function apply(ctx: Context) {
     return (
       <Command className="workflow-action-picker">
         <CommandInput
-          aria-label="Search actions"
-          placeholder="Search apps and actions"
+          aria-label={t().searchActions}
+          placeholder={t().searchAppsActions}
         />
         <CommandList>
-          <CommandEmpty>No actions found.</CommandEmpty>
+          <CommandEmpty>{t().noActions}</CommandEmpty>
           {[...groups]
             .toSorted(
-              ([a], [b]) => Number(a === "Other") - Number(b === "Other")
+              ([a], [b]) => Number(a === t().other) - Number(b === t().other)
             )
             .map(([app, entries]) => (
               <CommandGroup
@@ -831,16 +824,18 @@ export function apply(ctx: Context) {
                 })}
               </CommandGroup>
             ))}
-          <CommandGroup heading="Built in">
+          <CommandGroup heading={t().builtInHeading}>
             {builtInActions.map((choice) => (
               <CommandItem
                 key={choice.kind}
                 onSelect={() => onPick(choice)}
-                value={`built in ${choice.label}`}
+                value={`built in ${builtInText(choice.kind)?.label ?? choice.label}`}
               >
                 <span className="workflow-picker-item">
-                  <span>{choice.label}</span>
-                  <span className="workflow-empty">{choice.hint}</span>
+                  <span>{builtInText(choice.kind)?.label ?? choice.label}</span>
+                  <span className="workflow-empty">
+                    {builtInText(choice.kind)?.hint}
+                  </span>
                 </span>
               </CommandItem>
             ))}
@@ -881,7 +876,7 @@ export function apply(ctx: Context) {
           <span className="workflow-value-chip">
             <span>{refLabel}</span>
             <button
-              aria-label={`Clear ${label}`}
+              aria-label={t().clearValue(label)}
               onClick={() => onChange("")}
               type="button"
             >
@@ -899,15 +894,16 @@ export function apply(ctx: Context) {
           <PopoverTrigger
             render={<Button size="sm" type="button" variant="ghost" />}
           >
-            Use a value
+            {t().useValue}
           </PopoverTrigger>
           <PopoverContent align="end" className="overflow-hidden p-0 shadow-sm">
             <Command>
-              <CommandInput aria-label="Search values" placeholder="Search" />
+              <CommandInput
+                aria-label={t().searchValues}
+                placeholder={t().search}
+              />
               <CommandList>
-                <CommandEmpty>
-                  Run the workflow once to see values.
-                </CommandEmpty>
+                <CommandEmpty>{t().runOnceForValues}</CommandEmpty>
                 {sources.map((group) =>
                   group.options.length ? (
                     <CommandGroup heading={group.label} key={group.label}>
@@ -989,9 +985,7 @@ export function apply(ctx: Context) {
 
     return (
       <>
-        {record === null && (
-          <p role="alert">The details below must be a JSON object.</p>
-        )}
+        {record === null && <p role="alert">{t().detailsMustBeObject}</p>}
         {record !== null &&
           simple.map(({ key, property, type }) => {
             const label = property.title ?? titleCase(key);
@@ -1002,7 +996,10 @@ export function apply(ctx: Context) {
                 <span className="workflow-field-label">
                   {label}
                   {required.includes(key) && (
-                    <span aria-label="required" className="workflow-required">
+                    <span
+                      aria-label={t().required}
+                      className="workflow-required"
+                    >
                       *
                     </span>
                   )}
@@ -1061,9 +1058,9 @@ export function apply(ctx: Context) {
             record === null || fields.length !== simple.length || !fields.length
           }
         >
-          <summary>Edit as JSON</summary>
+          <summary>{t().editAsJson}</summary>
           <Textarea
-            aria-label="Details as JSON"
+            aria-label={t().detailsAsJson}
             disabled={disabled}
             onChange={(event) => onChange(event.target.value)}
             rows={8}
@@ -1242,22 +1239,22 @@ export function apply(ctx: Context) {
 
     const label =
       run?.status === "failed" || record?.error
-        ? "Failed"
+        ? t().failed
         : run?.status === "skipped"
-          ? "Skipped"
+          ? t().skipped
           : status === "running"
-            ? "Running"
+            ? t().running
             : run?.status === "completed"
-              ? "Done"
-              : "Finished";
+              ? t().done
+              : t().finished;
 
     return (
-      <section aria-label="Workflow run" className="workflow-chat-card">
+      <section aria-label={t().workflowRun} className="workflow-chat-card">
         <header>
-          <h3>{workflow?.name ?? record?.name ?? "Workflow"}</h3>
+          <h3>{workflow?.name ?? record?.name ?? t().workflow}</h3>
           <span>
             {label}
-            {steps.length ? ` · ${complete} of ${steps.length}` : ""}
+            {steps.length ? t().progress(complete, steps.length) : ""}
           </span>
         </header>
         {run?.error || record?.error ? (
@@ -1296,10 +1293,12 @@ export function apply(ctx: Context) {
               (content === null
                 ? stepStatus === "completed"
                   ? step.kind === "summarize"
-                    ? "Written"
-                    : "Done"
-                  : (stepStatusLabels.get(stepStatus) ?? stepStatus)
-                : `${content.trim().split(/\s+/).filter(Boolean).length} words`);
+                    ? t().written
+                    : t().done
+                  : (stepStatusLabel(stepStatus) ?? stepStatus)
+                : t().wordCount(
+                    content.trim().split(/\s+/).filter(Boolean).length
+                  ));
 
             return (
               <li data-status={stepStatus} key={step.id}>
@@ -1410,7 +1409,7 @@ export function apply(ctx: Context) {
               variant="outline"
             >
               <Icon kind="add" />
-              New workflow
+              {t().newWorkflow}
             </Button>
           )}
         {error && <p role="alert">{error}</p>}
@@ -1420,7 +1419,7 @@ export function apply(ctx: Context) {
             data-empty={data.workflows.length === 0}
           >
             {data.workflows.length > 0 && (
-              <aside aria-label="Workflows" className="workflow-sidebar">
+              <aside aria-label={t().workflows} className="workflow-sidebar">
                 <ul>
                   {data.workflows.map((workflow) => (
                     <li className="workflow-list-row" key={workflow.id}>
@@ -1437,7 +1436,7 @@ export function apply(ctx: Context) {
                           {workflow.name}
                         </span>
                         <span className="workflow-list-meta">
-                          {workflow.steps.length} steps ·{" "}
+                          {t().stepCount(workflow.steps.length)} ·{" "}
                           {data.profiles.find(
                             (profile) => profile.id === workflow.profileId
                           )?.name ?? workflow.profileId}
@@ -1447,14 +1446,14 @@ export function apply(ctx: Context) {
                             className="workflow-status-dot"
                             data-enabled={workflow.enabled}
                           />
-                          {workflow.enabled ? "On" : "Off"}
+                          {workflow.enabled ? t().on : t().off}
                           {workflow.lastRunAt
-                            ? ` · Ran ${relativeTime(workflow.lastRunAt)}`
-                            : " · Never run"}
+                            ? t().ranAgo(relativeTime(workflow.lastRunAt))
+                            : t().neverRun}
                         </span>
                       </Button>
                       <Button
-                        aria-label={`Delete ${workflow.name}`}
+                        aria-label={t().deleteNamed(workflow.name)}
                         className="workflow-list-delete"
                         onClick={() => setDeleteTarget(workflow)}
                         size="icon-sm"
@@ -1482,18 +1481,18 @@ export function apply(ctx: Context) {
                 </div>
                 <h2>
                   {data.workflows.length
-                    ? "Select a workflow"
-                    : "Create your first workflow"}
+                    ? t().selectWorkflow
+                    : t().createFirstWorkflow}
                 </h2>
                 <Button onClick={() => setSelectedId("")} type="button">
                   <Icon kind="add" />
-                  Create workflow
+                  {t().createWorkflow}
                 </Button>
               </section>
             )}
           </div>
         ) : (
-          <p role="status">{error ? "Unavailable" : "Loading…"}</p>
+          <p role="status">{error ? t().unavailable : t().loading}</p>
         )}
         <Dialog
           onOpenChange={(open) => {
@@ -1505,10 +1504,8 @@ export function apply(ctx: Context) {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete workflow?</DialogTitle>
-              <DialogDescription>
-                This removes the workflow and its run history permanently.
-              </DialogDescription>
+              <DialogTitle>{t().deleteWorkflowTitle}</DialogTitle>
+              <DialogDescription>{t().deleteWorkflowBody}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button
@@ -1517,7 +1514,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t().cancel}
               </Button>
               <Button
                 disabled={deleting}
@@ -1525,7 +1522,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant="destructive"
               >
-                Delete
+                {t().delete}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1717,9 +1714,7 @@ export function apply(ctx: Context) {
       void perform(async () => {
         if (!(name.trim() && agentId && summary.trim())) {
           setSelection(summary.trim() ? "" : "summary");
-          throw new Error(
-            "Enter a workflow name, choose an agent, and add summary instructions."
-          );
+          throw new Error(t().missingRequired);
         }
 
         const result = await action(
@@ -1839,7 +1834,7 @@ export function apply(ctx: Context) {
           : parseWorkflowValue(JSON.parse(runInput || "{}"));
 
         if (!isWorkflowRecord(input)) {
-          throw new Error("Run input must be a JSON object.");
+          throw new Error(t().runInputNotObject);
         }
 
         const result = await action("run_workflow", {
@@ -1886,11 +1881,11 @@ export function apply(ctx: Context) {
     // Why "Run again" is off, so a disabled button never looks broken.
     const runBlocked = workflow
       ? dirty
-        ? "Save your changes to run again."
+        ? t().saveToRunAgain
         : enabled
           ? ""
-          : "Turn the workflow on to run again."
-      : "Save the workflow to run it.";
+          : t().turnOnToRunAgain
+      : t().saveToRun;
 
     /** Opens the step a run stopped at, when it is still in the workflow. */
     const editStep = (stepId: string) => {
@@ -1917,7 +1912,7 @@ export function apply(ctx: Context) {
 
     const drawerApp = selectedStep
       ? stepApp(selectedStep.kind, selectedStep.fields)
-      : (agent?.name ?? "Bot");
+      : (agent?.name ?? t().bot);
 
     const drawerIcon = selectedStep
       ? stepIcon(selectedStep.kind, selectedStep.fields)
@@ -1925,7 +1920,7 @@ export function apply(ctx: Context) {
 
     const valueSources: ValueSource[] = [
       {
-        label: "Run input",
+        label: t().runInput,
         options: readableEntries(parseInputRecord(runInput) ?? {}).map(
           ([key, sample]) => ({
             label: titleCase(key),
@@ -1957,7 +1952,7 @@ export function apply(ctx: Context) {
             ]);
 
         return {
-          label: `Step ${index + 1} · ${titleCase(step.id)}`,
+          label: t().stepSource(index + 1, titleCase(step.id)),
           options: [
             ...fieldsOut.map(([key, sample]) => ({
               label: titleCase(key),
@@ -1965,7 +1960,7 @@ export function apply(ctx: Context) {
               sample,
             })),
             {
-              label: "Whole result",
+              label: t().wholeResult,
               ref: `{{steps.${step.id}}}`,
               sample: fieldsOut.length
                 ? ""
@@ -1993,7 +1988,7 @@ export function apply(ctx: Context) {
         kind: step.kind,
       })),
       {
-        app: agent?.name ?? "Bot",
+        app: agent?.name ?? t().bot,
         icon: "bot" as const,
         id: summaryStep?.id ?? "summary",
         key: "summary",
@@ -2022,33 +2017,33 @@ export function apply(ctx: Context) {
             <header className="editor-toolbar">
               <div className="workflow-title-row">
                 <Input
-                  aria-label="Workflow name"
+                  aria-label={t().workflowName}
                   className="workflow-name"
                   maxLength={200}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Untitled workflow"
+                  placeholder={t().untitledWorkflow}
                   required
                   value={name}
                 />
                 <label className="workflow-enabled">
                   <Switch
-                    aria-label="On"
+                    aria-label={t().on}
                     checked={enabled}
                     disabled={busy}
                     onCheckedChange={setEnabled}
                   />
-                  On
+                  {t().on}
                 </label>
               </div>
               <div className="workflow-actions">
                 {(dirty || !workflow) && (
                   <Button disabled={busy} size="sm" type="submit">
-                    {busy ? "Saving…" : "Save"}
+                    {busy ? t().saving : t().save}
                   </Button>
                 )}
                 <Choice
                   disabled={busy}
-                  label="Agent"
+                  label={t().agent}
                   onChange={setAgentId}
                   options={profiles.map((profile) => ({
                     label: profile.name,
@@ -2061,7 +2056,7 @@ export function apply(ctx: Context) {
                     disabled={busy}
                     render={
                       <Button
-                        aria-label="More actions"
+                        aria-label={t().moreActions}
                         size="icon-sm"
                         type="button"
                         variant="outline"
@@ -2072,14 +2067,14 @@ export function apply(ctx: Context) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setSelection("input")}>
-                      Run input
+                      {t().runInput}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       disabled={!workflow}
                       onClick={() => setConfirmDelete(true)}
                       variant="destructive"
                     >
-                      Delete workflow
+                      {t().deleteWorkflow}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -2090,15 +2085,15 @@ export function apply(ctx: Context) {
                   type="button"
                 >
                   <Icon kind="play" />
-                  {busy ? "Running…" : "Try it"}
+                  {busy ? t().runningEllipsis : t().tryIt}
                 </Button>
               </div>
             </header>
-            <nav aria-label="Workflow views" className="workflow-view-nav">
+            <nav aria-label={t().workflowViews} className="workflow-view-nav">
               {[
-                ["workflow", "Steps"],
-                ["runs", "History"],
-                ["data", "Saved data"],
+                ["workflow", t().steps],
+                ["runs", t().history],
+                ["data", t().savedData],
               ].map(([tab, label]) => (
                 <Button
                   aria-pressed={view === tab}
@@ -2113,7 +2108,7 @@ export function apply(ctx: Context) {
                   {label}
                   {tab === "runs" && needsLook > 0 && (
                     <span
-                      aria-label={`${needsLook} failed`}
+                      aria-label={t().failedCount(needsLook)}
                       className="workflow-tab-badge"
                     >
                       {needsLook}
@@ -2133,13 +2128,13 @@ export function apply(ctx: Context) {
                 </span>
                 <p>
                   <span>
-                    <strong>Last run failed</strong>
+                    <strong>{t().lastRunFailed}</strong>
                     <span className="workflow-empty">
                       {` · ${runStarted(failedRun.startedAt)}`}
-                      {stoppedAt && ` · stopped at ${stoppedAt}`}
+                      {stoppedAt && t().stoppedAtSuffix(stoppedAt)}
                     </span>
                   </span>
-                  <span>{failedHelp?.text ?? "Stopped"}</span>
+                  <span>{failedHelp?.text ?? t().stepStatus.failed}</span>
                 </p>
                 <div className="workflow-run-buttons">
                   {failedHelp?.fix ? (
@@ -2154,7 +2149,7 @@ export function apply(ctx: Context) {
                       type="button"
                       variant="ghost"
                     >
-                      Edit step
+                      {t().editStep}
                     </Button>
                   ) : (
                     <Button
@@ -2167,7 +2162,7 @@ export function apply(ctx: Context) {
                       type="button"
                       variant="ghost"
                     >
-                      View run
+                      {t().viewRun}
                     </Button>
                   )}
                   <Button
@@ -2179,10 +2174,10 @@ export function apply(ctx: Context) {
                     variant="outline"
                   >
                     <Icon kind="retry" />
-                    Run again
+                    {t().runAgain}
                   </Button>
                   <Button
-                    aria-label="Dismiss"
+                    aria-label={t().dismiss}
                     onClick={() => {
                       dismissedRuns.add(failedRun.id);
                       saveDismissed(dismissedRuns);
@@ -2212,7 +2207,7 @@ export function apply(ctx: Context) {
             )}
             {view === "data" && (
               <section
-                aria-label="Workflow data"
+                aria-label={t().workflowData}
                 className="workflow-data-page"
               >
                 <DatabasePanel
@@ -2228,10 +2223,10 @@ export function apply(ctx: Context) {
             >
               <div className="workflow-content">
                 <Textarea
-                  aria-label="Workflow description"
+                  aria-label={t().workflowDescription}
                   className="workflow-description"
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Description"
+                  placeholder={t().description}
                   rows={1}
                   value={description}
                 />
@@ -2245,7 +2240,7 @@ export function apply(ctx: Context) {
                       failureInCard && bannerStep?.stepId === step.id;
 
                     const status = timing
-                      ? `${stepStatusLabels.get(timing.status) ?? timing.status}${
+                      ? `${stepStatusLabel(timing.status) ?? timing.status}${
                           timing.duration === null
                             ? ""
                             : ` · ${formatDuration(timing.duration)}`
@@ -2272,11 +2267,11 @@ export function apply(ctx: Context) {
                               </span>
                               <span className="workflow-step-text">
                                 <span className="workflow-step-name">
-                                  {title(step.id) || "Untitled step"}
+                                  {title(step.id) || t().untitledStep}
                                 </span>
                                 <span className="workflow-step-kind">
                                   {step.app}
-                                  {notReached && " · not reached"}
+                                  {notReached && t().notReachedSuffix}
                                 </span>
                               </span>
                               {timing && (
@@ -2304,7 +2299,7 @@ export function apply(ctx: Context) {
                                 disabled={busy}
                                 render={
                                   <Button
-                                    aria-label={`Options for ${title(step.id)}`}
+                                    aria-label={t().optionsFor(title(step.id))}
                                     size="icon-sm"
                                     type="button"
                                     variant="ghost"
@@ -2317,7 +2312,7 @@ export function apply(ctx: Context) {
                                 <DropdownMenuItem
                                   onClick={() => setSelection(step.key)}
                                 >
-                                  Configure
+                                  {t().configure}
                                 </DropdownMenuItem>
                                 {step.key !== "summary" && (
                                   <>
@@ -2325,13 +2320,13 @@ export function apply(ctx: Context) {
                                       disabled={index === 0}
                                       onClick={() => moveStep(step.key, -1)}
                                     >
-                                      Move earlier
+                                      {t().moveEarlier}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       disabled={index === steps.length - 1}
                                       onClick={() => moveStep(step.key, 1)}
                                     >
-                                      Move later
+                                      {t().moveLater}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       onClick={() =>
@@ -2343,7 +2338,7 @@ export function apply(ctx: Context) {
                                       }
                                       variant="destructive"
                                     >
-                                      Delete step
+                                      {t().deleteStep}
                                     </DropdownMenuItem>
                                   </>
                                 )}
@@ -2352,7 +2347,7 @@ export function apply(ctx: Context) {
                           </div>
                           {failedHere && lastFailed && (
                             <div className="workflow-step-failure">
-                              <p>{failedHelp?.text ?? "Stopped"}</p>
+                              <p>{failedHelp?.text ?? t().stepStatus.failed}</p>
                               <div className="workflow-run-buttons">
                                 {failedHelp?.fix ? (
                                   <Button
@@ -2367,7 +2362,7 @@ export function apply(ctx: Context) {
                                     size="sm"
                                     type="button"
                                   >
-                                    Edit step
+                                    {t().editStep}
                                   </Button>
                                 )}
                                 <Button
@@ -2379,7 +2374,7 @@ export function apply(ctx: Context) {
                                   variant="outline"
                                 >
                                   <Icon kind="retry" />
-                                  Run again
+                                  {t().runAgain}
                                 </Button>
                               </div>
                             </div>
@@ -2411,7 +2406,7 @@ export function apply(ctx: Context) {
                     variant="outline"
                   >
                     <Icon kind="add" />
-                    Add step
+                    {t().addStep}
                   </Button>
                 </div>
               </div>
@@ -2420,7 +2415,7 @@ export function apply(ctx: Context) {
         </form>
         {(selectedStep || selection === "summary" || selection === "pick") && (
           <aside
-            aria-label="Workflow step"
+            aria-label={t().workflowStep}
             className="workflow-step-drawer"
             data-expanded={expanded}
             ref={panelRef}
@@ -2430,9 +2425,11 @@ export function apply(ctx: Context) {
               {showPicker ? (
                 <div className="workflow-drawer-title">
                   <p>
-                    Step {selectedStep ? selectedIndex + 1 : steps.length + 1}
+                    {t().stepNumber(
+                      selectedStep ? selectedIndex + 1 : steps.length + 1
+                    )}
                   </p>
-                  <h2>What should this step do?</h2>
+                  <h2>{t().whatShouldStepDo}</h2>
                 </div>
               ) : (
                 <>
@@ -2441,8 +2438,10 @@ export function apply(ctx: Context) {
                   </span>
                   <div className="workflow-drawer-title">
                     <p>
-                      {selectedStep ? `Step ${selectedIndex + 1}` : "Summary"} ·{" "}
-                      {drawerApp}
+                      {selectedStep
+                        ? t().stepNumber(selectedIndex + 1)
+                        : t().summary}{" "}
+                      · {drawerApp}
                     </p>
                     <h2>
                       {title(selectedStep?.id ?? summaryStep?.id ?? "summary")}
@@ -2451,7 +2450,7 @@ export function apply(ctx: Context) {
                 </>
               )}
               <Button
-                aria-label={expanded ? "Collapse step" : "Expand step"}
+                aria-label={expanded ? t().collapseStep : t().expandStep}
                 onClick={() => setExpanded((value) => !value)}
                 size="icon-sm"
                 type="button"
@@ -2460,7 +2459,7 @@ export function apply(ctx: Context) {
                 <Icon kind={expanded ? "collapse" : "expand"} />
               </Button>
               <Button
-                aria-label="Close step"
+                aria-label={t().closeStep}
                 onClick={() => setSelection("")}
                 size="icon-sm"
                 type="button"
@@ -2475,7 +2474,10 @@ export function apply(ctx: Context) {
               </div>
             ) : (
               <>
-                <div aria-label="Step views" className="workflow-drawer-tabs">
+                <div
+                  aria-label={t().stepViews}
+                  className="workflow-drawer-tabs"
+                >
                   {[
                     "configure",
                     ...(selectedStep?.fields.tool === "sqlite"
@@ -2491,9 +2493,9 @@ export function apply(ctx: Context) {
                       variant="ghost"
                     >
                       {{
-                        configure: "Settings",
-                        database: "Data",
-                        test: "Last run",
+                        configure: t().settings,
+                        database: t().data,
+                        test: t().lastRun,
                       }[tab] ?? title(tab)}
                     </Button>
                   ))}
@@ -2505,7 +2507,7 @@ export function apply(ctx: Context) {
                       {selectedStep && (
                         <>
                           <label>
-                            Step name
+                            {t().stepName}
                             <Input
                               disabled={busy}
                               onChange={(event) =>
@@ -2520,7 +2522,7 @@ export function apply(ctx: Context) {
                             field === "tool" ? (
                               <div className="workflow-field" key={field}>
                                 <span className="workflow-field-label">
-                                  Action
+                                  {t().action}
                                 </span>
                                 <Button
                                   className="workflow-action-button"
@@ -2532,12 +2534,14 @@ export function apply(ctx: Context) {
                                   <AppBadge app={drawerApp} />
                                   <span>
                                     {selectedStep.fields.tool === "sqlite"
-                                      ? "Save to a table"
+                                      ? t().saveToTable
                                       : toolParts(
                                           selectedStep.fields.tool ?? ""
                                         ).action}
                                   </span>
-                                  <span className="workflow-empty">Change</span>
+                                  <span className="workflow-empty">
+                                    {t().change}
+                                  </span>
                                 </Button>
                               </div>
                             ) : field === "input" &&
@@ -2565,7 +2569,7 @@ export function apply(ctx: Context) {
                             ) : field === "onFail" ? (
                               <label className="workflow-enabled" key={field}>
                                 <Switch
-                                  aria-label="Skip the run when false"
+                                  aria-label={t().skipWhenFalse}
                                   checked={
                                     selectedStep.fields.onFail === "skip"
                                   }
@@ -2587,13 +2591,13 @@ export function apply(ctx: Context) {
                                     })
                                   }
                                 />
-                                Skip the run when false
+                                {t().skipWhenFalse}
                               </label>
                             ) : field === "op" ? (
                               <Choice
                                 disabled={busy}
                                 key={field}
-                                label="Operator"
+                                label={t().operator}
                                 onChange={(value) =>
                                   updateStep(selectedStep.key, {
                                     fields: {
@@ -2613,9 +2617,9 @@ export function apply(ctx: Context) {
                             ) : (
                               <label key={field}>
                                 {field === "input"
-                                  ? "Details"
+                                  ? t().details
                                   : field === "fields"
-                                    ? "Answer fields"
+                                    ? t().answerFields
                                     : title(field)}
                                 <Textarea
                                   aria-describedby={
@@ -2649,7 +2653,7 @@ export function apply(ctx: Context) {
                                     className="workflow-field-hint"
                                     id={`check-hint-${field}`}
                                   >
-                                    {checkFieldHints.get(field)}
+                                    {textFor<string>(t().checkHints, field)}
                                   </span>
                                 )}
                               </label>
@@ -2659,7 +2663,7 @@ export function apply(ctx: Context) {
                       )}
                       {selection === "summary" && (
                         <label>
-                          What should the bot write?
+                          {t().whatShouldBotWrite}
                           <Textarea
                             disabled={busy}
                             onChange={(event) => setSummary(event.target.value)}
@@ -2709,7 +2713,7 @@ export function apply(ctx: Context) {
                                 variant="outline"
                               >
                                 <Icon kind="play" />
-                                {busy ? "Trying…" : "Try this step"}
+                                {busy ? t().trying : t().tryThisStep}
                               </Button>
                               {attempt && (
                                 <>
@@ -2724,11 +2728,13 @@ export function apply(ctx: Context) {
                                     }
                                   >
                                     {skips
-                                      ? "Skipped"
+                                      ? t().stepStatus.skipped
                                       : attempt.error
-                                        ? "Stopped"
-                                        : "Worked"}{" "}
-                                    in {formatDuration(attempt.durationMs)}
+                                        ? t().stepStatus.failed
+                                        : t().stepStatus.completed}{" "}
+                                    {t().inDuration(
+                                      formatDuration(attempt.durationMs)
+                                    )}
                                     {skips &&
                                       selectedStep &&
                                       `. ${skipReason({
@@ -2753,14 +2759,15 @@ export function apply(ctx: Context) {
                           )}
                           {receipt ? (
                             <section>
-                              <h3 className="workflow-try-heading">Last run</h3>
+                              <h3 className="workflow-try-heading">
+                                {t().lastRun}
+                              </h3>
                               <StepReceipt receipt={receipt} />
                             </section>
                           ) : (
                             !attempt && (
                               <p className="workflow-empty">
-                                No results yet. Try this step or run the
-                                workflow.
+                                {t().noResultsYet}
                               </p>
                             )
                           )}
@@ -2782,7 +2789,7 @@ export function apply(ctx: Context) {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Run input</DialogTitle>
+              <DialogTitle>{t().runInput}</DialogTitle>
             </DialogHeader>
             <div
               className="workflow-step-fields"
@@ -2795,7 +2802,7 @@ export function apply(ctx: Context) {
             >
               {selection === "input" && (
                 <label>
-                  Run input (JSON)
+                  {t().runInputJson}
                   <Textarea
                     disabled={busy}
                     onChange={(event) => setRunInput(event.target.value)}
@@ -2813,7 +2820,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant="outline"
               >
-                Done
+                {t().done}
               </Button>
               <Button
                 disabled={!canRun}
@@ -2825,7 +2832,7 @@ export function apply(ctx: Context) {
                 type="button"
               >
                 <Icon kind="play" />
-                Run
+                {t().run}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2840,10 +2847,8 @@ export function apply(ctx: Context) {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete workflow?</DialogTitle>
-              <DialogDescription>
-                This removes the workflow and its run history permanently.
-              </DialogDescription>
+              <DialogTitle>{t().deleteWorkflowTitle}</DialogTitle>
+              <DialogDescription>{t().deleteWorkflowBody}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button
@@ -2852,7 +2857,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t().cancel}
               </Button>
               <Button
                 disabled={busy}
@@ -2870,7 +2875,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant="destructive"
               >
-                Delete
+                {t().delete}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2887,8 +2892,8 @@ export function apply(ctx: Context) {
     showError?: boolean;
   }) {
     const sections = [
-      ["What went in", receipt.input],
-      ["What came out", receipt.output],
+      [t().whatWentIn, receipt.input],
+      [t().whatCameOut, receipt.output],
     ].map(([label, value]) => ({
       entries: readableEntries(
         value == null ? undefined : parseWorkflowValue(value)
@@ -2918,16 +2923,16 @@ export function apply(ctx: Context) {
                     ))}
                   </dl>
                 ) : (
-                  <p className="workflow-empty">Nothing</p>
+                  <p className="workflow-empty">{t().nothingShown}</p>
                 )}
               </section>
             ))}
           </div>
         ) : (
-          <p className="workflow-empty">No data was saved for this step.</p>
+          <p className="workflow-empty">{t().noDataSaved}</p>
         )}
         <details className="workflow-technical">
-          <summary>Technical details</summary>
+          <summary>{t().technicalDetails}</summary>
           <pre>
             {JSON.stringify(
               {
@@ -2970,8 +2975,8 @@ export function apply(ctx: Context) {
 
     if (!runs[0]) {
       return (
-        <section aria-label="History" className="workflow-scroll">
-          <p className="workflow-empty">No runs yet.</p>
+        <section aria-label={t().history} className="workflow-scroll">
+          <p className="workflow-empty">{t().noRuns}</p>
         </section>
       );
     }
@@ -2990,7 +2995,7 @@ export function apply(ctx: Context) {
       : runs;
 
     return (
-      <section aria-label="History" className="workflow-scroll">
+      <section aria-label={t().history} className="workflow-scroll">
         <div className="workflow-runs-box">
           {runs.length >= 5 && failedCount > 0 && failedCount < runs.length && (
             <div className="workflow-runs-filter">
@@ -3001,7 +3006,7 @@ export function apply(ctx: Context) {
                 type="button"
                 variant={onlyFailed ? "ghost" : "secondary"}
               >
-                All {runs.length}
+                {t().allRuns(runs.length)}
               </Button>
               <Button
                 aria-pressed={onlyFailed}
@@ -3010,19 +3015,19 @@ export function apply(ctx: Context) {
                 type="button"
                 variant={onlyFailed ? "secondary" : "ghost"}
               >
-                Failed {failedCount}
+                {t().failedRuns(failedCount)}
               </Button>
             </div>
           )}
           <table className="workflow-runs">
-            {runs.length >= 20 && <caption>Last 20 runs</caption>}
+            {runs.length >= 20 && <caption>{t().last20Runs}</caption>}
             <thead>
               <tr>
-                <th scope="col">Result</th>
-                <th scope="col">Started</th>
-                <th scope="col">Steps</th>
-                <th scope="col">Time</th>
-                <th aria-label="Details" scope="col" />
+                <th scope="col">{t().result}</th>
+                <th scope="col">{t().started}</th>
+                <th scope="col">{t().steps}</th>
+                <th scope="col">{t().time}</th>
+                <th aria-label={t().details} scope="col" />
               </tr>
             </thead>
             <tbody>
@@ -3104,7 +3109,7 @@ export function apply(ctx: Context) {
         const status = timeline.get(id)?.status;
 
         return `${titleCase(id)}: ${
-          status ? (stepStatusLabels.get(status) ?? status) : "not reached"
+          status ? (stepStatusLabel(status) ?? status) : t().notReached
         }`;
       })
       .join(", ");
@@ -3117,10 +3122,10 @@ export function apply(ctx: Context) {
               {run.status === "failed" && <Icon kind="close" />}
               {run.status === "completed" && <Icon kind="check" />}
               {run.status === "failed"
-                ? "Failed"
+                ? t().failed
                 : run.status === "running"
-                  ? "Running…"
-                  : (stepStatusLabels.get(run.status) ?? run.status)}
+                  ? t().runningEllipsis
+                  : (stepStatusLabel(run.status) ?? run.status)}
             </span>
           </td>
           <th scope="row">{started}</th>
@@ -3139,15 +3144,17 @@ export function apply(ctx: Context) {
                 ))}
               </span>
               <span aria-hidden="true">
-                {reached} of {ids.length}
+                {t().reachedOf(reached, ids.length)}
               </span>
               {run.status === "failed" && !expanded && (
                 <span className="workflow-empty">
-                  {stoppedAt ? `Stopped at ${stoppedAt}` : "Stopped"}
+                  {stoppedAt ? t().stoppedAt(stoppedAt) : t().stepStatus.failed}
                 </span>
               )}
               {skippedAt && (
-                <span className="workflow-empty">{`Skipped at ${skippedAt}`}</span>
+                <span className="workflow-empty">
+                  {t().skippedAt(skippedAt)}
+                </span>
               )}
             </span>
           </td>
@@ -3161,7 +3168,9 @@ export function apply(ctx: Context) {
             <Button
               aria-controls={expanded ? detailId : undefined}
               aria-expanded={expanded}
-              aria-label={`${expanded ? "Hide" : "Open"} run from ${started}`}
+              aria-label={
+                expanded ? t().hideRun(started) : t().openRun(started)
+              }
               onClick={onToggle}
               size="icon-lg"
               type="button"
@@ -3181,7 +3190,9 @@ export function apply(ctx: Context) {
                       <Icon kind="warning" />
                       <p data-error data-missing-tool={help.missingTool}>
                         <strong>
-                          {stoppedAt ? `${stoppedAt} failed` : "Run failed"}
+                          {stoppedAt
+                            ? t().stepFailed(stoppedAt)
+                            : t().runFailed}
                         </strong>
                         <span>{help.text}</span>
                       </p>
@@ -3189,7 +3200,7 @@ export function apply(ctx: Context) {
                   ) : (
                     <p className="workflow-empty">
                       {skippedWhy
-                        ? `Skipped at ${skippedAt}: ${skippedWhy}`
+                        ? t().skippedAtWhy(skippedAt, skippedWhy)
                         : formatRunTime(run.startedAt)}
                     </p>
                   )}
@@ -3205,7 +3216,7 @@ export function apply(ctx: Context) {
                         size="sm"
                         type="button"
                       >
-                        Edit step
+                        {t().editStep}
                       </Button>
                     )}
                     <Button
@@ -3217,13 +3228,13 @@ export function apply(ctx: Context) {
                       variant="outline"
                     >
                       <Icon kind="retry" />
-                      Run again
+                      {t().runAgain}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={
                           <Button
-                            aria-label="More run actions"
+                            aria-label={t().moreRunActions}
                             size="icon-sm"
                             type="button"
                             variant="ghost"
@@ -3236,7 +3247,7 @@ export function apply(ctx: Context) {
                         <DropdownMenuItem
                           onClick={() => onEditInput(run.input)}
                         >
-                          Change input
+                          {t().changeInput}
                         </DropdownMenuItem>
                         {failed?.kind === "assert" && (
                           <DropdownMenuItem
@@ -3248,7 +3259,7 @@ export function apply(ctx: Context) {
                               )
                             }
                           >
-                            How checks work
+                            {t().howChecksWork}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -3270,7 +3281,7 @@ export function apply(ctx: Context) {
                             />
                             <span>{titleCase(receipt.stepId)}</span>
                             <span className="workflow-empty">
-                              {stepStatusLabels.get(receipt.status) ??
+                              {stepStatusLabel(receipt.status) ??
                                 receipt.status}
                               {duration != null &&
                                 duration >= 1000 &&
@@ -3288,13 +3299,13 @@ export function apply(ctx: Context) {
                       <li data-status="pending" key={id}>
                         <span className="workflow-run-mark" />
                         <span>{titleCase(id)}</span>
-                        <span>Not reached</span>
+                        <span>{t().notReachedLabel}</span>
                       </li>
                     ))}
                 </ol>
                 {run.status === "completed" && run.output && (
                   <section className="workflow-history-result">
-                    <h4>Result</h4>
+                    <h4>{t().result}</h4>
                     <p>{run.output}</p>
                   </section>
                 )}
@@ -3395,7 +3406,7 @@ export function apply(ctx: Context) {
             type="button"
             variant="outline"
           >
-            Retry
+            {t().retry}
           </Button>
         </div>
       );
@@ -3404,7 +3415,7 @@ export function apply(ctx: Context) {
     if (!data && loading) {
       return (
         <p className="workflow-data-message workflow-empty" role="status">
-          Loading data…
+          {t().loadingData}
         </p>
       );
     }
@@ -3412,8 +3423,8 @@ export function apply(ctx: Context) {
     if (!data?.tables.length) {
       return (
         <div className="workflow-data-message workflow-empty">
-          <p>No tables yet.</p>
-          <p>Add a database step and run it to store data here.</p>
+          <p>{t().noTables}</p>
+          <p>{t().addDatabaseStep}</p>
         </div>
       );
     }
@@ -3423,7 +3434,7 @@ export function apply(ctx: Context) {
         <div className="workflow-data-main">
           <div className="workflow-data-toolbar">
             <div
-              aria-label="Tables"
+              aria-label={t().tables}
               className="workflow-data-tables"
               role="tablist"
             >
@@ -3445,23 +3456,23 @@ export function apply(ctx: Context) {
               ))}
             </div>
             <Input
-              aria-label="Search rows"
+              aria-label={t().searchRows}
               disabled={view !== "rows" || !rows.length}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search"
+              placeholder={t().search}
               type="search"
               value={query}
             />
             <div
-              aria-label="Table view"
+              aria-label={t().tableView}
               className="workflow-data-views"
               role="tablist"
             >
               {(
                 [
-                  ["rows", "Rows"],
-                  ["schema", "Schema"],
-                  ["json", "JSON"],
+                  ["rows", t().rows],
+                  ["schema", t().schema],
+                  ["json", t().json],
                 ] as const
               ).map(([id, label]) => (
                 <Button
@@ -3480,11 +3491,11 @@ export function apply(ctx: Context) {
               ))}
             </div>
             <Button
-              aria-label="Export CSV"
+              aria-label={t().exportCsv}
               disabled={!rows.length}
               onClick={() => downloadCsv(table, columns, rows)}
               size="icon-sm"
-              title="Export CSV"
+              title={t().exportCsv}
               type="button"
               variant="outline"
             >
@@ -3492,9 +3503,9 @@ export function apply(ctx: Context) {
             </Button>
           </div>
           <p className="workflow-data-meta">
-            {total} {total === 1 ? "row" : "rows"} · {columns.length} columns
-            {rows.length < total ? ` · showing first ${rows.length}` : ""}
-            {writer ? ` · written by ${writer.name}` : ""}
+            {t().tableMeta(total, columns.length)}
+            {rows.length < total ? t().showingFirst(rows.length) : ""}
+            {writer ? t().writtenBySuffix(writer.name) : ""}
           </p>
 
           {view === "rows" && (
@@ -3544,28 +3555,31 @@ export function apply(ctx: Context) {
                 {!(rows.length || loading) && (
                   <div className="workflow-data-empty">
                     <Icon kind="table" />
-                    <h3>No rows yet</h3>
+                    <h3>{t().noRowsYet}</h3>
                     <p>
                       {writer
-                        ? `${writer.name} writes to this table. Run the workflow to fill it.`
-                        : "Run the workflow to fill this table."}
+                        ? t().writerFillsTable(writer.name)
+                        : t().runToFillTable}
                     </p>
                     <Button disabled={!canRun} onClick={onRun} type="button">
                       <Icon kind="play" />
-                      Try it now
+                      {t().tryItNow}
                     </Button>
                   </div>
                 )}
                 {Boolean(rows.length) && !shown.length && (
                   <p className="workflow-data-empty workflow-empty">
-                    No rows match your search.
+                    {t().noRowsMatch}
                   </p>
                 )}
               </div>
               {selected && (
-                <aside aria-label="Row details" className="workflow-data-row">
+                <aside
+                  aria-label={t().rowDetails}
+                  className="workflow-data-row"
+                >
                   <header>
-                    <h3>Row</h3>
+                    <h3>{t().row}</h3>
                     {keyColumn && (
                       <span>
                         {keyColumn} = {cellText(selected[keyColumn])}
@@ -3581,10 +3595,10 @@ export function apply(ctx: Context) {
                       type="button"
                       variant="outline"
                     >
-                      Copy JSON
+                      {t().copyJson}
                     </Button>
                     <Button
-                      aria-label="Close row details"
+                      aria-label={t().closeRowDetails}
                       onClick={() => setPicked(null)}
                       size="icon-sm"
                       type="button"
@@ -3622,7 +3636,7 @@ export function apply(ctx: Context) {
                   </dl>
                   {writer && (
                     <p className="workflow-data-writer">
-                      Written by {writer.name}
+                      {t().writtenBy(writer.name)}
                     </p>
                   )}
                 </aside>
@@ -3636,10 +3650,10 @@ export function apply(ctx: Context) {
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Column</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Written by</th>
-                      <th scope="col">Last value</th>
+                      <th scope="col">{t().column}</th>
+                      <th scope="col">{t().type}</th>
+                      <th scope="col">{t().writtenByColumn}</th>
+                      <th scope="col">{t().lastValue}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3648,7 +3662,7 @@ export function apply(ctx: Context) {
                         <td data-type="key">{column}</td>
                         <td>
                           <span className="workflow-data-type">
-                            {types[column] || "unknown"}
+                            {types[column] || t().unknownType}
                           </span>
                         </td>
                         <td>{writer?.name ?? "—"}</td>

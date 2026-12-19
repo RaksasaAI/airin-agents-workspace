@@ -10,17 +10,17 @@ import {
 } from "@airin/ui/dialog";
 import { Input } from "@airin/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@airin/ui/popover";
-import { Spinner } from "@airin/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { Copy01Icon, Search01Icon, Tick02Icon } from "hugeicons-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { OrgMemberRoleCards } from "@/components/settings/org-member-role-select";
 import { emailSettingsQueryOptions } from "@/hooks/use-app-queries";
+import { type MessageKey, t } from "@/lib/i18n";
 
-const ROLE_NAMES: Record<OrgMemberSummary["role"], string> = {
-  admin: "Org admin",
-  member: "Member",
+const ROLE_NAMES: Record<OrgMemberSummary["role"], MessageKey> = {
+  admin: "admin.members.role.orgAdmin",
+  member: "admin.members.role.member",
 };
 
 function memberInitials(member: OrgMemberSummary) {
@@ -63,18 +63,18 @@ export function OrgMemberPicker({
       <div className="flex items-center gap-2 border-border border-b bg-muted/50 px-3">
         <Search01Icon aria-hidden className="size-4 text-muted-foreground" />
         <input
-          aria-label="Search members"
+          aria-label={t("admin.members.dialog.search")}
           className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:opacity-50"
           disabled={disabled}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search members"
+          placeholder={t("admin.members.dialog.search")}
           value={query}
         />
       </div>
       <div className="max-h-56 divide-y divide-border overflow-y-auto">
         {isLoading && (
           <p className="px-4 py-3 text-muted-foreground text-sm">
-            Loading members…
+            {t("admin.members.table.loading")}
           </p>
         )}
         {visible.map((member) => {
@@ -111,7 +111,7 @@ export function OrgMemberPicker({
                   {member.name?.trim() || member.email}
                 </span>
                 <span className="block truncate text-muted-foreground text-xs">
-                  {member.email} · {ROLE_NAMES[member.role]}
+                  {member.email} · {t(ROLE_NAMES[member.role])}
                 </span>
               </span>
               {selected && (
@@ -160,13 +160,12 @@ export function OrgMemberInviteForm({
       <div className="space-y-4 p-4">
         {emailSettingsLoading || emailConfigured ? null : (
           <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-sm">
-            Email is not configured. You can still create an invite and share
-            its token manually.{" "}
+            {t("admin.members.dialog.emailNotConfigured")}{" "}
             <Link
               className="font-medium text-foreground underline-offset-4 hover:underline"
               to="/settings/tools"
             >
-              Configure in Customize → Tools
+              {t("admin.members.dialog.configureEmail")}
             </Link>
           </p>
         )}
@@ -175,7 +174,7 @@ export function OrgMemberInviteForm({
             className="mb-1.5 block font-medium text-sm"
             htmlFor="invite-email"
           >
-            Email
+            {t("admin.members.dialog.email")}
           </label>
           <Input
             className="h-10 rounded-xl"
@@ -188,7 +187,9 @@ export function OrgMemberInviteForm({
           />
         </div>
         <div>
-          <p className="mb-1.5 font-medium text-sm">Role</p>
+          <p className="mb-1.5 font-medium text-sm">
+            {t("admin.members.dialog.role")}
+          </p>
           <OrgMemberRoleCards
             onChange={onInviteRoleChange}
             value={inviteRole}
@@ -200,10 +201,12 @@ export function OrgMemberInviteForm({
       </div>
       <div className="flex justify-end gap-2 border-t bg-muted/50 p-4">
         <Button onClick={onCancel} type="button" variant="outline">
-          Cancel
+          {t("admin.common.cancel")}
         </Button>
         <Button disabled={pending} type="submit">
-          {pending ? "Sending…" : "Send invite"}
+          {pending
+            ? t("admin.members.dialog.sending")
+            : t("admin.members.dialog.sendInvite")}
         </Button>
       </div>
     </form>
@@ -236,12 +239,12 @@ export function OrgMemberInvitePopover({
       <PopoverTrigger
         render={
           <Button
-            aria-label="Invite by email"
+            aria-label={t("admin.members.dialog.inviteByEmail")}
             size="sm"
             type="button"
             variant="outline"
           >
-            Invite by email
+            {t("admin.members.dialog.inviteByEmail")}
           </Button>
         }
       />
@@ -251,10 +254,11 @@ export function OrgMemberInvitePopover({
         sideOffset={4}
       >
         <div className="space-y-1 border-border border-b px-4 py-3">
-          <p className="font-medium text-foreground text-sm">Invite member</p>
+          <p className="font-medium text-foreground text-sm">
+            {t("admin.members.dialog.inviteMember")}
+          </p>
           <p className="text-muted-foreground text-xs">
-            Send an invite by email. The recipient gets a link to join this
-            organization.
+            {t("admin.members.dialog.inviteHint")}
           </p>
         </div>
         <OrgMemberInviteForm
@@ -289,7 +293,9 @@ function CredentialRow({
           {value}
         </code>
         <Button
-          aria-label={`Copy ${label.toLowerCase()}`}
+          aria-label={t("admin.members.dialog.copyLabel", {
+            label: label.toLowerCase(),
+          })}
           onClick={onCopy}
           size="icon-sm"
           type="button"
@@ -343,20 +349,19 @@ export function OrgMemberAddDialog({
         {credentials ? (
           <>
             <DialogHeader>
-              <DialogTitle>Member added</DialogTitle>
+              <DialogTitle>{t("admin.members.dialog.memberAdded")}</DialogTitle>
               <DialogDescription>
-                Share these login credentials once. They will not be shown
-                again.
+                {t("admin.members.dialog.credentialsHint")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <CredentialRow
-                label="Email"
+                label={t("admin.members.dialog.email")}
                 onCopy={() => onCopyCredential(credentials.email)}
                 value={credentials.email}
               />
               <CredentialRow
-                label="Temporary password"
+                label={t("admin.members.dialog.temporaryPassword")}
                 onCopy={() => onCopyCredential(credentials.temporaryPassword)}
                 value={credentials.temporaryPassword}
               />
@@ -368,14 +373,14 @@ export function OrgMemberAddDialog({
             </div>
             <DialogFooter>
               <Button onClick={() => onOpenChange(false)} type="button">
-                Done
+                {t("admin.members.dialog.done")}
               </Button>
             </DialogFooter>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Add member</DialogTitle>
+              <DialogTitle>{t("admin.members.addMember")}</DialogTitle>
             </DialogHeader>
             <form className="space-y-4" onSubmit={onSubmit}>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -384,7 +389,7 @@ export function OrgMemberAddDialog({
                     className="mb-1.5 block font-medium text-sm"
                     htmlFor="add-name"
                   >
-                    Name
+                    {t("admin.members.dialog.name")}
                   </label>
                   <Input
                     className="h-10 rounded-xl"
@@ -400,9 +405,9 @@ export function OrgMemberAddDialog({
                     className="mb-1.5 block font-medium text-sm"
                     htmlFor="add-phone"
                   >
-                    Phone{" "}
+                    {t("admin.members.dialog.phone")}{" "}
                     <span className="font-normal text-muted-foreground">
-                      (optional)
+                      {t("admin.members.dialog.optional")}
                     </span>
                   </label>
                   <Input
@@ -419,7 +424,7 @@ export function OrgMemberAddDialog({
                   className="mb-1.5 block font-medium text-sm"
                   htmlFor="add-email"
                 >
-                  Email
+                  {t("admin.members.dialog.email")}
                 </label>
                 <Input
                   className="h-10 rounded-xl"
@@ -432,7 +437,9 @@ export function OrgMemberAddDialog({
                 />
               </div>
               <div>
-                <p className="mb-1.5 font-medium text-sm">Role</p>
+                <p className="mb-1.5 font-medium text-sm">
+                  {t("admin.members.dialog.role")}
+                </p>
                 <OrgMemberRoleCards
                   onChange={onAddRoleChange}
                   value={addRole}
@@ -447,10 +454,12 @@ export function OrgMemberAddDialog({
                   type="button"
                   variant="outline"
                 >
-                  Cancel
+                  {t("admin.common.cancel")}
                 </Button>
                 <Button disabled={pending} type="submit">
-                  {pending ? "Adding…" : "Add member"}
+                  {pending
+                    ? t("admin.members.dialog.adding")
+                    : t("admin.members.addMember")}
                 </Button>
               </DialogFooter>
             </form>
@@ -492,7 +501,7 @@ export function OrgMemberEditDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit member</DialogTitle>
+          <DialogTitle>{t("admin.members.dialog.editMember")}</DialogTitle>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -501,7 +510,7 @@ export function OrgMemberEditDialog({
                 className="mb-1.5 block font-medium text-sm"
                 htmlFor="edit-name"
               >
-                Name
+                {t("admin.members.dialog.name")}
               </label>
               <Input
                 className="h-10 rounded-xl"
@@ -516,9 +525,9 @@ export function OrgMemberEditDialog({
                 className="mb-1.5 block font-medium text-sm"
                 htmlFor="edit-phone"
               >
-                Phone{" "}
+                {t("admin.members.dialog.phone")}{" "}
                 <span className="font-normal text-muted-foreground">
-                  (optional)
+                  {t("admin.members.dialog.optional")}
                 </span>
               </label>
               <Input
@@ -535,7 +544,7 @@ export function OrgMemberEditDialog({
               className="mb-1.5 block font-medium text-sm"
               htmlFor="edit-email"
             >
-              Email
+              {t("admin.members.dialog.email")}
             </label>
             <Input
               className="h-10 rounded-xl"
@@ -547,7 +556,9 @@ export function OrgMemberEditDialog({
             />
           </div>
           <div>
-            <p className="mb-1.5 font-medium text-sm">Role</p>
+            <p className="mb-1.5 font-medium text-sm">
+              {t("admin.members.dialog.role")}
+            </p>
             <OrgMemberRoleCards onChange={onEditRoleChange} value={editRole} />
           </div>
           {formError ? (
@@ -559,80 +570,15 @@ export function OrgMemberEditDialog({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
             <Button disabled={pending} type="submit">
-              {pending ? "Saving…" : "Save changes"}
+              {pending
+                ? t("admin.common.saving")
+                : t("admin.members.dialog.saveChanges")}
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function OrgMemberRemoveDialog({
-  member,
-  orgName,
-  pending,
-  formError,
-  onOpenChange,
-  onConfirm,
-}: {
-  member: OrgMemberSummary | null;
-  orgName: string;
-  pending: boolean;
-  formError?: string | null;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
-}) {
-  const displayName = member?.name?.trim() || member?.email || "this member";
-
-  return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!(open || pending)) {
-          onOpenChange(false);
-        }
-      }}
-      open={member !== null}
-    >
-      <DialogContent className="gap-6 p-6 sm:max-w-md">
-        <DialogHeader className="gap-3">
-          <DialogTitle>Remove member?</DialogTitle>
-          <DialogDescription>
-            Remove {displayName} from {orgName}? They will lose access to this
-            organization.
-          </DialogDescription>
-          {member?.name ? (
-            <p className="text-muted-foreground text-sm">{member.email}</p>
-          ) : null}
-        </DialogHeader>
-
-        {formError ? (
-          <p className="text-destructive text-sm" role="alert">
-            {formError}
-          </p>
-        ) : null}
-
-        <DialogFooter className="mx-0 mb-0 gap-2 border-0 bg-transparent p-0 sm:flex-row sm:justify-end">
-          <Button
-            disabled={pending}
-            onClick={() => onOpenChange(false)}
-            type="button"
-            variant="outline"
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={pending}
-            onClick={onConfirm}
-            type="button"
-            variant="destructive"
-          >
-            {pending ? <Spinner className="size-4" /> : "Remove"}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

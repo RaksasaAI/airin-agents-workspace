@@ -16,6 +16,7 @@ import {
   useUpdateGroupSession,
 } from "@/hooks/use-agent-groups";
 import { useLocalStorageFlag } from "@/hooks/use-sidebar-collapsed";
+import { t } from "@/lib/i18n";
 import { groupPath } from "@/lib/navigation";
 import { SIDEBAR_RECENTS_COLLAPSED_KEY } from "@/lib/sidebar";
 
@@ -95,12 +96,14 @@ export function GroupRecents({ groupId }: { groupId: string }) {
               className="px-3 py-2 text-muted-foreground text-xs"
               role="status"
             >
-              Couldn’t load recent chats.
+              {t("soul.groups.recents.loadError")}
             </p>
           )}
           {!(isLoading || error) && recent.length === 0 && (
             <p className="px-3 py-2 text-muted-foreground text-xs">
-              {query ? "No chats match" : "No recent chats"}
+              {query
+                ? t("soul.groups.recents.noMatch")
+                : t("soul.groups.recents.empty")}
             </p>
           )}
           {recent.map(renderSession)}

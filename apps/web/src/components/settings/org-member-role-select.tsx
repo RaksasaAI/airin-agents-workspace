@@ -1,15 +1,16 @@
 import type { OrgRole } from "@airin/core/contract";
+import { type MessageKey, t } from "@/lib/i18n";
 
-const ROLE_LABELS: Record<OrgRole, string> = {
-  admin: "Admin",
-  member: "Member",
+const ROLE_LABELS: Record<OrgRole, MessageKey> = {
+  admin: "admin.members.role.admin",
+  member: "admin.members.role.member",
 };
 
 const ROLES: OrgRole[] = ["admin", "member"];
 
-const ROLE_HINTS: Record<OrgRole, string> = {
-  admin: "Manages members and settings",
-  member: "Chats and uses agents",
+const ROLE_HINTS: Record<OrgRole, MessageKey> = {
+  admin: "admin.members.role.adminHint",
+  member: "admin.members.role.memberHint",
 };
 
 export function OrgMemberRoleCards({
@@ -40,10 +41,10 @@ export function OrgMemberRoleCards({
           />
           <span>
             <span className="block font-medium text-sm">
-              {ROLE_LABELS[role]}
+              {t(ROLE_LABELS[role])}
             </span>
             <span className="block text-muted-foreground text-xs">
-              {ROLE_HINTS[role]}
+              {t(ROLE_HINTS[role])}
             </span>
           </span>
         </label>

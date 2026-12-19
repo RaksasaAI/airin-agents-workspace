@@ -13,6 +13,7 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useAuth } from "@/context/use-auth";
 import { useUpdateProfileMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { isProfileOwner } from "@/lib/profiles";
 
 type OverrideField = keyof Pick<
@@ -111,7 +112,7 @@ function BooleanOverrideSwitch({
             type="button"
             variant="ghost"
           >
-            Use org default
+            {t("soul.profiles.override.useOrgDefault")}
           </Button>
         ) : null}
         {busy ? <Spinner /> : null}

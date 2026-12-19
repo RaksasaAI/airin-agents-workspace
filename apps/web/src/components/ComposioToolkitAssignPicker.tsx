@@ -18,6 +18,7 @@ import {
 import { cn } from "@airin/ui/utils";
 import { Add01Icon } from "hugeicons-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 interface ComposioToolkitAssignPickerProps {
   buttonLabel?: string;
@@ -28,13 +29,15 @@ interface ComposioToolkitAssignPickerProps {
 }
 
 function toolkitStatusLabel(status: ComposioToolkitSummary["status"]): string {
-  return status === "enabled" ? "Enabled for org" : "Disabled";
+  return status === "enabled"
+    ? t("shell.composioPicker.enabledForOrg")
+    : t("shell.common.disabled");
 }
 
 export function ComposioToolkitAssignPicker({
   toolkits,
   disabled = false,
-  buttonLabel = "Assign toolkit",
+  buttonLabel = t("shell.composioPicker.assignToolkit"),
   onAssign,
   className,
 }: ComposioToolkitAssignPickerProps) {
@@ -66,18 +69,22 @@ export function ComposioToolkitAssignPicker({
       >
         <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
           <DialogHeader className="gap-1 border-border border-b px-6 py-4 text-left">
-            <DialogTitle>Assign Composio toolkit</DialogTitle>
+            <DialogTitle>{t("shell.composioPicker.assignTitle")}</DialogTitle>
             <DialogDescription>
-              Choose an org-enabled toolkit to allow for this profile.
+              {t("shell.composioPicker.assignHint")}
             </DialogDescription>
           </DialogHeader>
 
           <Command className="rounded-none bg-transparent">
             <div className="border-border/60 border-b px-2 py-2 [&_[data-slot=command-input-wrapper]]:p-0">
-              <CommandInput placeholder="Search toolkits…" />
+              <CommandInput
+                placeholder={t("shell.composioPicker.searchToolkits")}
+              />
             </div>
             <CommandList className="max-h-72 p-1">
-              <CommandEmpty>No toolkits found.</CommandEmpty>
+              <CommandEmpty>
+                {t("shell.composioPicker.noToolkits")}
+              </CommandEmpty>
               <CommandGroup>
                 {toolkits.map((toolkit) => (
                   <CommandItem
@@ -95,7 +102,13 @@ export function ComposioToolkitAssignPicker({
                       <p className="mt-0.5 text-muted-foreground text-xs leading-snug">
                         {toolkitStatusLabel(toolkit.status)}
                         {toolkit.cachedTools.length > 0
-                          ? ` · ${toolkit.cachedTools.length} tool${toolkit.cachedTools.length === 1 ? "" : "s"}`
+                          ? ` · ${
+                              toolkit.cachedTools.length === 1
+                                ? t("shell.composioPicker.toolOne")
+                                : t("shell.composioPicker.toolOther", {
+                                    count: toolkit.cachedTools.length,
+                                  })
+                            }`
                           : ""}
                       </p>
                     </div>

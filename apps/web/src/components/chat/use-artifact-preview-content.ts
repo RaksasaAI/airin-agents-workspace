@@ -11,6 +11,7 @@ import {
   resolveArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function useAuthenticatedImagePreview(
   profileId: string | null | undefined,
@@ -51,9 +52,7 @@ export function useAuthenticatedImagePreview(
 
         if (!isImageArtifactMimeType(contentType)) {
           setBlob(null);
-          setError(
-            "Preview is not available for this file type. Download instead."
-          );
+          setError(t("chat.artifactPanel.unavailableShort"));
 
           return;
         }
@@ -142,9 +141,7 @@ export function useArtifactPreviewContent({
     }
 
     if (!isWordDocument && artifact.sizeBytes > FILE_PREVIEW_MAX_BYTES) {
-      setError(
-        "This file exceeds the 8 MB preview limit. Download it instead."
-      );
+      setError(t("chat.attachmentPanel.tooLarge"));
       setLoading(false);
 
       return;
@@ -178,9 +175,7 @@ export function useArtifactPreviewContent({
 
         if (isPdf) {
           if (contentType !== "application/pdf") {
-            setError(
-              "Preview is not available for this file type. Download instead."
-            );
+            setError(t("chat.artifactPanel.unavailableShort"));
 
             return;
           }
@@ -192,9 +187,7 @@ export function useArtifactPreviewContent({
 
         if (isImage) {
           if (!servedAsImage) {
-            setError(
-              "Preview is not available for this file type. Download instead."
-            );
+            setError(t("chat.artifactPanel.unavailableShort"));
 
             return;
           }
@@ -206,9 +199,7 @@ export function useArtifactPreviewContent({
 
         if (isVideo) {
           if (!servedAsVideo) {
-            setError(
-              "Preview is not available for this file type. Download instead."
-            );
+            setError(t("chat.artifactPanel.unavailableShort"));
 
             return;
           }
@@ -219,9 +210,7 @@ export function useArtifactPreviewContent({
         }
 
         if (isHtml ? !servedAsHtml : servedAsHtml) {
-          setError(
-            "Preview is not available for this file type. Download instead."
-          );
+          setError(t("chat.artifactPanel.unavailableShort"));
 
           return;
         }
@@ -233,9 +222,7 @@ export function useArtifactPreviewContent({
             looksLikeUtf8Text(new Uint8Array(result.data))
           )
         ) {
-          setError(
-            "Preview is not available for this file type. Download instead."
-          );
+          setError(t("chat.artifactPanel.unavailableShort"));
 
           return;
         }

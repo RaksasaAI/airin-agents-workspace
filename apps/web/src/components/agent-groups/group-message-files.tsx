@@ -17,6 +17,7 @@ import {
   inferArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Memory lines are saved as markdown list items; the notice shows the text. */
@@ -30,9 +31,9 @@ function memoryChangeSummary(changes: AgentGroupMemoryChange[]) {
   const changed = changes.length - added - removed;
 
   return [
-    added ? `${added} added` : null,
-    changed ? `${changed} changed` : null,
-    removed ? `${removed} removed` : null,
+    added ? t("soul.groups.memory.addedCount", { count: added }) : null,
+    changed ? t("soul.groups.memory.changedCount", { count: changed }) : null,
+    removed ? t("soul.groups.memory.removedCount", { count: removed }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -88,26 +89,26 @@ export function GroupMessageMemoryChanges({
                   }
                 );
               }}
-              title="Open in Memory"
+              title={t("soul.groups.memory.openIn")}
               type="button"
             >
               {change.oldEntry === null ? (
                 <span
-                  aria-label="Added"
+                  aria-label={t("soul.groups.memory.added")}
                   className="w-2.5 shrink-0 font-semibold text-primary"
                 >
                   +
                 </span>
               ) : change.newEntry === null ? (
                 <span
-                  aria-label="Removed"
+                  aria-label={t("soul.groups.memory.removed")}
                   className="w-2.5 shrink-0 font-semibold text-destructive"
                 >
                   −
                 </span>
               ) : (
                 <span
-                  aria-label="Changed"
+                  aria-label={t("soul.groups.memory.changed")}
                   className="w-2.5 shrink-0 font-semibold text-foreground/70"
                 >
                   ~
@@ -139,7 +140,9 @@ export function GroupMessageMemoryChanges({
           type="button"
         >
           <span className="min-w-0 truncate">
-            <span className="font-semibold">Group memory</span>
+            <span className="font-semibold">
+              {t("soul.groups.memory.label")}
+            </span>
             <span className="text-foreground/70"> · {summary}</span>
           </span>
           <ArrowDown01Icon
@@ -152,7 +155,7 @@ export function GroupMessageMemoryChanges({
         </button>
       ) : (
         <div className="truncate border-border border-t bg-muted px-3.5 py-1.5 text-xs">
-          <span className="font-semibold">Group memory</span>
+          <span className="font-semibold">{t("soul.groups.memory.label")}</span>
           <span className="text-foreground/70"> · {summary}</span>
         </div>
       )}

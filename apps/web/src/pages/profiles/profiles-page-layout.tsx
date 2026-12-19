@@ -4,6 +4,7 @@ import { SquareLock02Icon } from "hugeicons-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/use-auth";
 import { useAppNavigation } from "@/hooks/use-app-navigation";
+import { t } from "@/lib/i18n";
 import { PAGE_PATHS, teamDetailPath } from "@/lib/navigation";
 import { resolveSuperAirinChatProfileId } from "@/lib/profiles";
 import { ProfileConfigTab } from "@/pages/profiles/profile-config-tab";
@@ -54,7 +55,7 @@ function ProfilesPageError({
             onClick={onRetry}
             type="button"
           >
-            Retry
+            {t("workspace.profiles.layout.retry")}
           </button>
         </>
       ) : null}
@@ -68,7 +69,11 @@ function isForbiddenError(error: Error | null): boolean {
 
 function ProfileForbiddenState() {
   const { activeOrg } = useAuth();
-  const role = activeOrg?.role === "admin" ? "Admin" : "Member";
+
+  const role =
+    activeOrg?.role === "admin"
+      ? t("workspace.profiles.layout.roleAdmin")
+      : t("workspace.profiles.layout.roleMember");
 
   return (
     <div
@@ -88,14 +93,14 @@ function ProfileForbiddenState() {
           className="type-section-title font-medium text-foreground"
           id="profile-forbidden-title"
         >
-          You can't open this agent
+          {t("workspace.profiles.layout.forbiddenTitle")}
         </p>
         <p className="type-body text-muted-foreground text-sm">
-          Your role in{" "}
+          {t("workspace.profiles.layout.forbiddenRoleIn")}{" "}
           <span className="font-medium text-foreground">
-            {activeOrg?.name ?? "this team"}
+            {activeOrg?.name ?? t("workspace.profiles.layout.thisTeam")}
           </span>{" "}
-          is {role}. This agent is private, admin-only, or does not exist.
+          {t("workspace.profiles.layout.forbiddenRoleIs", { role })}
         </p>
       </div>
 
@@ -105,7 +110,7 @@ function ProfileForbiddenState() {
           render={<Link to={PAGE_PATHS.chat} />}
           type="button"
         >
-          Back to chat
+          {t("workspace.profiles.layout.backToChat")}
         </Button>
         {activeOrg ? (
           <Button
@@ -114,7 +119,7 @@ function ProfileForbiddenState() {
             type="button"
             variant="outline"
           >
-            See admins
+            {t("workspace.profiles.layout.seeAdmins")}
           </Button>
         ) : null}
       </div>
@@ -166,7 +171,10 @@ function ProfilesMainSection({
   if (detailLoading && !detail) {
     return (
       <div className="p-4 sm:p-5">
-        <PageState embedded message="Loading profile…" />
+        <PageState
+          embedded
+          message={t("workspace.profiles.layout.loadingProfile")}
+        />
       </div>
     );
   }
@@ -182,8 +190,8 @@ function ProfilesMainSection({
   return (
     <div className="flex min-h-48 items-center justify-center p-4 text-center text-muted-foreground text-sm sm:p-5">
       {canCreateProfile
-        ? "Select a profile to edit."
-        : "Select a profile in the sidebar to export it, or use Import above to add one."}
+        ? t("workspace.profiles.layout.selectToEdit")
+        : t("workspace.profiles.layout.selectToExport")}
     </div>
   );
 }
@@ -202,7 +210,9 @@ export function ProfilesPageLayout(state: ProfilesPageState) {
     useProfilesPageLayoutMeta(state);
 
   if (profilesLoading && profiles.length === 0) {
-    return <PageState message="Loading profiles…" />;
+    return (
+      <PageState message={t("workspace.profiles.layout.loadingProfiles")} />
+    );
   }
 
   return (

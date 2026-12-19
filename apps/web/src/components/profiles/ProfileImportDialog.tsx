@@ -18,6 +18,7 @@ import {
   usePreviewProfilePackImportMutation,
 } from "@/hooks/use-profile-pack";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 interface ProfileImportDialogProps {
   onImported: (profileId: string) => void;
@@ -80,7 +81,9 @@ async function confirmProfilePackImport(
       file: selectedFile,
     });
 
-    toast(`Imported "${response.manifest.meta.name}".`);
+    toast(
+      t("soul.profiles.import.imported", { name: response.manifest.meta.name })
+    );
     onOpenChange(false);
     onImported(response.profileId);
   } catch (err) {
@@ -104,7 +107,7 @@ function ProfileImportDropzone({
   return (
     <>
       <button
-        aria-label="Choose a profile pack file"
+        aria-label={t("soul.profiles.import.chooseFile")}
         className={cn(
           "flex min-h-40 w-full shrink-0 flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center outline-none transition-[background-color,border-color,color] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -130,15 +133,15 @@ function ProfileImportDropzone({
           strokeWidth={1.5}
         />
         <span className="font-medium text-foreground">
-          Drag and drop your .zip file here
+          {t("soul.profiles.import.dropHere")}
         </span>
         <span className="mt-1 text-muted-foreground text-sm">
-          or click to browse
+          {t("soul.profiles.import.orBrowse")}
         </span>
       </button>
       <input
         accept=".zip,application/zip"
-        aria-label="Choose a profile pack file"
+        aria-label={t("soul.profiles.import.chooseFile")}
         className="sr-only"
         disabled={busy}
         onChange={(event) => onFileSelected(event.target.files?.[0] ?? null)}
@@ -160,14 +163,16 @@ function ProfileImportPreviewDetails({
         <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-700 text-xs dark:text-amber-400">
           <Alert02Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span className="text-pretty">
-            Includes executable custom tool code. Import only packs you trust.
+            {t("soul.profiles.import.customToolsWarning")}
           </span>
         </div>
       ) : null}
 
       {preview.topLevelPaths.length > 0 ? (
         <div className="space-y-1.5">
-          <p className="font-medium text-muted-foreground text-xs">Included</p>
+          <p className="font-medium text-muted-foreground text-xs">
+            {t("soul.profiles.import.included")}
+          </p>
           <ul className="flex flex-wrap gap-1.5">
             {preview.topLevelPaths.map((path) => (
               <li
@@ -184,7 +189,7 @@ function ProfileImportPreviewDetails({
       {preview.skippedAssignments.length > 0 ? (
         <div className="space-y-1.5">
           <p className="font-medium text-muted-foreground text-xs">
-            Skipped — not found in this org
+            {t("soul.profiles.import.skipped")}
           </p>
           <ul className="space-y-1">
             {preview.skippedAssignments.map((item) => (
@@ -228,10 +233,12 @@ function ProfileImportFileCard({
             {selectedFile.name}
           </p>
           {previewPending ? (
-            <p className="text-muted-foreground text-xs">Checking file…</p>
+            <p className="text-muted-foreground text-xs">
+              {t("soul.profiles.import.checking")}
+            </p>
           ) : preview ? (
             <p className="text-pretty text-muted-foreground text-xs">
-              Will create{" "}
+              {t("soul.profiles.import.willCreate")}{" "}
               <span className="font-medium text-foreground">
                 {preview.plannedName}
               </span>
@@ -286,9 +293,11 @@ function ProfileImportDialogContent({
   return (
     <DialogContent className="flex max-h-[min(90dvh,42rem)] flex-col gap-6 overflow-hidden p-6 sm:max-w-lg">
       <DialogHeader className="gap-2 pr-8 text-left">
-        <DialogTitle className="text-balance">Import profile</DialogTitle>
+        <DialogTitle className="text-balance">
+          {t("soul.profiles.import.title")}
+        </DialogTitle>
         <DialogDescription className="text-pretty">
-          Upload a profile pack (.zip) exported from Airin.
+          {t("soul.profiles.import.description")}
         </DialogDescription>
       </DialogHeader>
 
@@ -326,7 +335,7 @@ function ProfileImportDialogContent({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("soul.profiles.cancel")}
         </Button>
         <Button
           disabled={!confirmEnabled}
@@ -344,7 +353,7 @@ function ProfileImportDialogContent({
           {importMutation.isPending ? (
             <Spinner className="size-4" />
           ) : (
-            "Confirm"
+            t("soul.profiles.import.confirm")
           )}
         </Button>
       </DialogFooter>

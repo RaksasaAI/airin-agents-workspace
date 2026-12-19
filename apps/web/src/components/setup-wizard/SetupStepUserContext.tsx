@@ -15,6 +15,7 @@ import {
   writeUserContextDraft,
 } from "@/hooks/use-user-context-editor";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { getBrowserTimezone } from "@/lib/timezones";
 
 interface SetupStepUserContextProps {
@@ -109,14 +110,16 @@ function SetupUserContextSession({
     >
       <div className="rounded-md border border-border bg-card px-4 py-4">
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="font-semibold text-base text-foreground">About you</h2>
+          <h2 className="font-semibold text-base text-foreground">
+            {t("admin.setup.userContext.title")}
+          </h2>
           <button
             className="shrink-0 text-muted-foreground text-sm underline underline-offset-4 transition-colors hover:text-foreground"
             disabled={busy}
             onClick={handleSkip}
             type="button"
           >
-            Set up later
+            {t("admin.setup.provider.later")}
           </button>
         </div>
 
@@ -146,11 +149,11 @@ function SetupUserContextSession({
             className="font-medium text-foreground text-sm"
             htmlFor="setup-timezone"
           >
-            Timezone
+            {t("settings.timezone")}
           </label>
           <TimezoneSelect
             disabled={saveTimezoneMutation.isPending}
-            emptyLabel="Select timezone"
+            emptyLabel={t("admin.setup.userContext.selectTimezone")}
             id="setup-timezone"
             onValueChange={(nextTimezone) => {
               if (nextTimezone) {
@@ -176,7 +179,7 @@ function SetupUserContextSession({
           type="button"
           variant="outline"
         >
-          Back
+          {t("admin.common.back")}
         </Button>
 
         <div className="flex items-center gap-3">
@@ -184,10 +187,10 @@ function SetupUserContextSession({
             {busy ? (
               <>
                 <Spinner className="mr-2" />
-                Saving…
+                {t("admin.common.saving")}
               </>
             ) : (
-              "Finish"
+              t("admin.setup.userContext.finish")
             )}
           </Button>
         </div>

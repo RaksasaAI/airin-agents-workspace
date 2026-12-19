@@ -3,6 +3,7 @@
 /** @jsxFrag React.Fragment */
 
 import type { ReactNode } from "react";
+import { text } from "./i18n";
 import { createCollection } from "./ui-collection";
 import {
   asJsonRecord,
@@ -62,7 +63,7 @@ export function createBrowser(ctx: Context) {
         .catch((reason) => {
           if (active) {
             setError(
-              errorText(reason instanceof Error ? reason : "Request failed")
+              errorText(reason instanceof Error ? reason : text().requestFailed)
             );
           }
         });
@@ -78,13 +79,13 @@ export function createBrowser(ctx: Context) {
           <Button
             render={
               <a
-                aria-label="Back to Knowledge"
+                aria-label={text().backToKnowledge}
                 href={`/plugins/supermemory?agent=${encodeURIComponent(agentId)}&tab=knowledge`}
               />
             }
             variant="ghost"
           >
-            ← Back to Knowledge
+            ← {text().backToKnowledge}
           </Button>
         </div>
         {error ? (
@@ -108,11 +109,11 @@ export function createBrowser(ctx: Context) {
                 whiteSpace: "pre-wrap",
               }}
             >
-              {document.content ?? "Content is not available yet."}
+              {document.content ?? text().contentUnavailable}
             </div>
           </>
         ) : (
-          <p role="status">Loading…</p>
+          <p role="status">{text().loading}</p>
         )}
       </article>
     );
@@ -157,8 +158,8 @@ export function createBrowser(ctx: Context) {
         onValueChange={(value) => setAgentId(value ?? "")}
         value={agentId}
       >
-        <SelectTrigger aria-label="Agent">
-          <SelectValue placeholder="Choose agent">
+        <SelectTrigger aria-label={text().agent}>
+          <SelectValue placeholder={text().chooseAgent}>
             {profiles.find((profile) => profile.id === agentId)?.name}
           </SelectValue>
         </SelectTrigger>
@@ -173,14 +174,14 @@ export function createBrowser(ctx: Context) {
     );
 
     const tabs = (
-      <div aria-label="Collection" className="sm-tabs" role="group">
+      <div aria-label={text().collection} className="sm-tabs" role="group">
         <Button
           aria-pressed={kind === "memory"}
           className="sm-tab"
           onClick={() => setKind("memory")}
           variant="ghost"
         >
-          Memory
+          {text().memory}
         </Button>
         <Button
           aria-pressed={kind === "knowledge"}
@@ -188,7 +189,7 @@ export function createBrowser(ctx: Context) {
           onClick={() => setKind("knowledge")}
           variant="ghost"
         >
-          Knowledge
+          {text().knowledge}
         </Button>
       </div>
     );
@@ -214,7 +215,7 @@ export function createBrowser(ctx: Context) {
               {selector}
               {controls}
             </div>
-            <p className="sm-empty">No agents available</p>
+            <p className="sm-empty">{text().noAgents}</p>
           </>
         )}
       </>

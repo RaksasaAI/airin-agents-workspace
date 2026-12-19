@@ -57,6 +57,7 @@ import {
   useInstallSkillMutation,
 } from "@/hooks/use-resource-mutations";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { pluginIcon, toolPlaygroundPath } from "@/lib/navigation";
 import { invalidateQueries } from "@/lib/query-client";
 import { PLUGIN_DESCRIPTIONS } from "@/pages/plugins/use-plugin-management";
@@ -195,7 +196,10 @@ function ToolSetupCard({
   }
 
   const approved = plan.status === "approved";
-  const buttonLabel = approved ? "Continue build" : "Create & connect";
+
+  const buttonLabel = approved
+    ? t("chat.toolSetup.continueBuild")
+    : t("chat.toolSetup.createConnect");
 
   return (
     <form
@@ -249,7 +253,7 @@ function ToolSetupCard({
         </p>
       ) : null}
       <Button disabled={locked || !onContinue} type="submit">
-        {saving ? "Building…" : buttonLabel}
+        {saving ? t("chat.toolSetup.building") : buttonLabel}
       </Button>
       <Button
         disabled={locked || saving}
@@ -272,7 +276,7 @@ function ToolSetupCard({
         type="button"
         variant="outline"
       >
-        Cancel setup
+        {t("chat.toolSetup.cancelSetup")}
       </Button>
     </form>
   );
@@ -294,7 +298,7 @@ function ToolSetupStatus({
   if (!canManage) {
     return (
       <p className="text-muted-foreground text-sm">
-        Ask an admin to create and connect this tool.
+        {t("chat.toolSetup.askAdmin")}
       </p>
     );
   }
@@ -302,7 +306,9 @@ function ToolSetupStatus({
   if (!plan) {
     return (
       <p className="text-muted-foreground text-sm" role="status">
-        {setupError ? "Could not load tool setup." : "Loading tool setup…"}
+        {setupError
+          ? t("chat.toolSetup.loadFailed")
+          : t("chat.toolSetup.loading")}
       </p>
     );
   }
@@ -310,7 +316,7 @@ function ToolSetupStatus({
   if (plan.sessionId !== sessionId) {
     return (
       <p className="text-muted-foreground text-sm">
-        Open the original chat to complete this tool setup.
+        {t("chat.toolSetup.openOriginal")}
       </p>
     );
   }
@@ -320,19 +326,25 @@ function ToolSetupStatus({
       <div className="w-full max-w-sm rounded-xl border bg-card p-4">
         <p className="font-medium text-sm">{plan.name}</p>
         <p className="text-sm" role="status">
-          Ready
+          {t("chat.toolSetup.ready")}
         </p>
       </div>
     );
   }
 
   if (plan.status === "rejected") {
-    return <p className="text-muted-foreground text-sm">Tool setup closed.</p>;
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("chat.toolSetup.closed")}
+      </p>
+    );
   }
 
   return (
     <p className="text-muted-foreground text-sm" role="status">
-      {profilesError ? "Could not load agents." : "Loading agents…"}
+      {profilesError
+        ? t("chat.toolSetup.agentsFailed")
+        : t("chat.toolSetup.loadingAgents")}
     </p>
   );
 }
@@ -356,7 +368,7 @@ function ToolSetupFields({
     <>
       <div className="space-y-2">
         <label className="text-sm" htmlFor={`${fieldId}-profile`}>
-          Agent
+          {t("owner.agent")}
         </label>
         <select
           className="h-9 w-full rounded-md border bg-background px-3 text-sm"
@@ -365,7 +377,7 @@ function ToolSetupFields({
           id={`${fieldId}-profile`}
           name="profileId"
         >
-          <option value="">Assign later</option>
+          <option value="">{t("chat.toolSetup.assignLater")}</option>
           {profiles.map((profile) => (
             <option key={profile.id} value={profile.id}>
               {profile.name}
@@ -423,8 +435,8 @@ function ToolCredentialForm(props: ToolCredentialFormProps) {
         <p className="truncate font-medium text-sm">{toolName}</p>
         <p className="text-muted-foreground text-xs" role="status">
           {envFields.every((field) => field.configured)
-            ? "Settings saved"
-            : "Connect settings"}
+            ? t("chat.toolKey.settingsSaved")
+            : t("chat.toolKey.connectSettings")}
         </p>
       </div>
       <Button
@@ -432,7 +444,7 @@ function ToolCredentialForm(props: ToolCredentialFormProps) {
         size="sm"
         variant="outline"
       >
-        Configure
+        {t("chat.toolKey.configure")}
       </Button>
     </div>
   );
@@ -469,7 +481,7 @@ function ToolApiKeyForm({
       queryClient.setQueryData(queryKey, next);
       setOpen(false);
     } catch {
-      setError("Could not change the API key.");
+      setError(t("chat.toolKey.changeFailed"));
     } finally {
       setSaving(false);
     }
@@ -496,7 +508,7 @@ function ToolApiKeyForm({
       queryClient.setQueryData(queryKey, saved);
       setOpen(false);
     } catch {
-      setError("Could not save the API key. Enter it again to retry.");
+      setError(t("chat.toolKey.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -509,11 +521,11 @@ function ToolApiKeyForm({
         <p className="text-muted-foreground text-xs" role="status">
           {canManage
             ? status.data?.source === "environment"
-              ? `Managed by ${status.data.envName}`
+              ? t("chat.toolKey.managedBy", { name: status.data.envName })
               : status.data?.configured
-                ? "API key saved"
-                : "Connect API key"
-            : "Ask an admin to connect the API key"}
+                ? t("chat.toolKey.saved")
+                : t("chat.toolKey.connect")
+            : t("chat.toolKey.askAdmin")}
         </p>
       </div>
       {canManage ? (
@@ -528,10 +540,10 @@ function ToolApiKeyForm({
         >
           <DialogTrigger render={<Button size="sm" variant="outline" />}>
             {status.data?.source === "environment"
-              ? "View key source"
+              ? t("chat.toolKey.viewSource")
               : status.data?.configured
-                ? "Replace key"
-                : "Configure"}
+                ? t("chat.toolKey.replace")
+                : t("chat.toolKey.configure")}
           </DialogTrigger>
           {open ? (
             <ToolCredentialDialogContent
@@ -582,11 +594,13 @@ function ToolCredentialDialogContent({
       className="gap-5 p-6 sm:max-w-sm [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4"
     >
       <DialogHeader>
-        <DialogTitle>Connect {displayName}</DialogTitle>
+        <DialogTitle>
+          {t("chat.toolKey.connectName", { name: displayName })}
+        </DialogTitle>
       </DialogHeader>
       {status?.source === "environment" ? (
         <p className="text-sm">
-          Managed by {status.envName}. Restart Airin after you change it.
+          {t("chat.toolKey.managedRestart", { name: status.envName })}
         </p>
       ) : null}
       <form className="space-y-5" onSubmit={onSave}>
@@ -607,7 +621,9 @@ function ToolCredentialDialogContent({
             />
             <InputGroupAddon align="inline-end">
               <InputGroupButton
-                aria-label={showKey ? "Hide key" : "Show key"}
+                aria-label={
+                  showKey ? t("chat.toolKey.hide") : t("chat.toolKey.show")
+                }
                 disabled={locked}
                 onClick={() => setShowKey((value) => !value)}
                 size="icon-sm"
@@ -632,10 +648,10 @@ function ToolCredentialDialogContent({
             disabled={saving}
             render={<Button type="button" variant="outline" />}
           >
-            Cancel
+            {t("chat.common.cancel")}
           </DialogClose>
           <Button disabled={locked} type="submit">
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("chat.common.saving") : t("chat.common.save")}
           </Button>
         </div>
       </form>
@@ -646,7 +662,7 @@ function ToolCredentialDialogContent({
           type="button"
           variant="outline"
         >
-          Use saved key
+          {t("chat.toolKey.useSaved")}
         </Button>
       ) : null}
       {status?.source === "settings" ? (
@@ -656,7 +672,7 @@ function ToolCredentialDialogContent({
           type="button"
           variant="outline"
         >
-          Clear saved key
+          {t("chat.toolKey.clearSaved")}
         </Button>
       ) : null}
     </DialogContent>
@@ -923,7 +939,7 @@ function ChatPluginDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Plugins</DialogTitle>
+          <DialogTitle>{t("chat.skillPicker.plugins")}</DialogTitle>
         </DialogHeader>
         <div className="relative">
           <Search01Icon
@@ -931,10 +947,10 @@ function ChatPluginDialog({
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label="Search plugins"
+            aria-label={t("chat.pluginDialog.search")}
             className="pl-9"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search plugins"
+            placeholder={t("chat.pluginDialog.search")}
             type="search"
             value={query}
           />
@@ -945,7 +961,9 @@ function ChatPluginDialog({
           </p>
         ) : null}
         {loading ? (
-          <p className="text-muted-foreground text-sm">Loading plugins…</p>
+          <p className="text-muted-foreground text-sm">
+            {t("chat.pluginDialog.loading")}
+          </p>
         ) : (
           <ul className="max-h-80 divide-y divide-border overflow-auto rounded-xl border border-border">
             {enabled.map((plugin) => {
@@ -984,11 +1002,13 @@ function ChatPluginDialog({
                   {assigned?.full ? (
                     <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 font-medium text-emerald-700 text-sm dark:text-emerald-400">
                       <Tick02Icon aria-hidden="true" className="size-4" />
-                      Added
+                      {t("chat.pluginDialog.added")}
                     </span>
                   ) : (
                     <Button
-                      aria-label={`Add ${plugin.name}`}
+                      aria-label={t("chat.pluginDialog.addName", {
+                        name: plugin.name,
+                      })}
                       className="shrink-0 rounded-full"
                       disabled={
                         !assigned || assigned.total === 0 || save.isPending
@@ -1003,7 +1023,7 @@ function ChatPluginDialog({
                       variant="outline"
                     >
                       <Add01Icon aria-hidden="true" className="size-4" />
-                      Add
+                      {t("chat.pluginDialog.add")}
                     </Button>
                   )}
                 </li>
@@ -1013,7 +1033,9 @@ function ChatPluginDialog({
         )}
         {!loading && enabled.length === 0 ? (
           <p className="text-center text-muted-foreground text-sm">
-            {needle ? "No plugins match." : "No plugins available."}
+            {needle
+              ? t("chat.pluginDialog.noMatch")
+              : t("chat.pluginDialog.none")}
           </p>
         ) : null}
       </DialogContent>

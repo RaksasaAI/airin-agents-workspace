@@ -11,6 +11,7 @@ import { CodingAgentsSettingsCard } from "@/components/CodingAgentsSettingsCard"
 import { ErrorTrackingSettingsCard } from "@/components/ErrorTrackingSettingsCard";
 import { NotificationDestinationsCard } from "@/components/NotificationDestinationsCard";
 import { useAuth } from "@/context/use-auth";
+import { t } from "@/lib/i18n";
 import {
   type IntegrationSectionId,
   integrationSectionPath,
@@ -115,7 +116,7 @@ export function IntegrationsPage() {
         className="block w-fit text-muted-foreground text-sm hover:text-foreground"
         to="/settings"
       >
-        ← Back to Settings
+        {t("pages.integrations.backToSettings")}
       </Link>
       <h1 className="font-medium text-xl">{selected.label}</h1>
       <IntegrationSectionPanel

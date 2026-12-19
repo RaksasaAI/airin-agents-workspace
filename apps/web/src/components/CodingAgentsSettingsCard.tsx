@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { CodingAgentLogo } from "@/components/coding-agent-logos";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function CopyCommandButton({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
@@ -40,7 +41,11 @@ function CopyCommandButton({ command }: { command: string }) {
 
   return (
     <Button
-      aria-label={copied ? `Copied ${command}` : `Copy ${command}`}
+      aria-label={
+        copied
+          ? t("shell.codingAgents.copied", { command })
+          : t("shell.codingAgents.copy", { command })
+      }
       className="relative size-8 text-muted-foreground after:absolute after:top-1/2 after:left-1/2 after:size-10 after:-translate-x-1/2 after:-translate-y-1/2 hover:text-foreground"
       onClick={() => void handleCopy()}
       size="icon"
@@ -96,7 +101,9 @@ function AgentRow({
         </>
       ) : (
         <span className="min-w-0 flex-1 text-right text-muted-foreground text-xs">
-          {method === "airin" ? "Airin keys" : "Always host login"}
+          {method === "airin"
+            ? t("shell.codingAgents.airinKeys")
+            : t("shell.codingAgents.alwaysHostLogin")}
         </span>
       )}
     </li>
@@ -164,18 +171,21 @@ export function CodingAgentsSettingsCard() {
 
   return (
     <div className="space-y-5">
-      <h2 className="text-muted-foreground text-sm">Coding agents</h2>
+      <h2 className="text-muted-foreground text-sm">
+        {t("shell.codingAgents.title")}
+      </h2>
 
       <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-card-foreground">
         <div className="min-w-0 space-y-0.5">
-          <p className="font-medium text-foreground text-sm">Use Airin keys</p>
+          <p className="font-medium text-foreground text-sm">
+            {t("shell.codingAgents.useAirinKeys")}
+          </p>
           <p className="text-pretty text-muted-foreground text-xs leading-relaxed">
-            Give Codex, Claude Code, OpenCode, and pi the keys already set up
-            here. Cursor always uses the host login.
+            {t("shell.codingAgents.useAirinKeysHint")}
           </p>
         </div>
         <Switch
-          aria-label="Use Airin keys"
+          aria-label={t("shell.codingAgents.useAirinKeys")}
           checked={passthrough}
           className="relative after:absolute after:top-1/2 after:left-1/2 after:size-10 after:-translate-x-1/2 after:-translate-y-1/2"
           disabled={!canManageSettings || saving || !settings}
@@ -188,7 +198,9 @@ export function CodingAgentsSettingsCard() {
 
       <section className="space-y-3">
         <h3 className="text-muted-foreground text-sm">
-          {passthrough ? "What each agent uses" : "Log in on this host"}
+          {passthrough
+            ? t("shell.codingAgents.whatEachUses")
+            : t("shell.codingAgents.logInOnHost")}
         </h3>
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
           {loginCommands.map((item) => (

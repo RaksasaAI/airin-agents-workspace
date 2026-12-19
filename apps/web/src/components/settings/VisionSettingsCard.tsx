@@ -8,6 +8,7 @@ import {
   useVisionSettings,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   encodeModelSelection,
   filterVisionCapableProviderGroups,
@@ -85,10 +86,10 @@ export function VisionSettingsCard() {
           </>
         ) : undefined
       }
-      title="Image parsing model"
+      title={t("admin.vision.title")}
     >
       <SettingsModelSelect
-        ariaLabel="Image parsing model"
+        ariaLabel={t("admin.vision.title")}
         disabled={saveVisionMutation.isPending || visionUnavailable}
         onValueChange={(value) => {
           if (!value) {
@@ -102,7 +103,7 @@ export function VisionSettingsCard() {
             model &&
             resolveModelVisionSupport(model, providerModelGroups) !== true
           ) {
-            setFormError("Choose a vision-capable model.");
+            setFormError(t("admin.vision.chooseCapable"));
 
             return;
           }
@@ -123,8 +124,8 @@ export function VisionSettingsCard() {
               setSelection(saved.model ?? "");
 
               if (previous !== (saved.model ?? null)) {
-                toast("Image parsing model changed.", 8000, {
-                  label: "Undo",
+                toast(t("admin.vision.changed"), 8000, {
+                  label: t("admin.modelCards.undo"),
                   onClick: () =>
                     saveVisionMutation.mutate(previous, {
                       onSuccess: (restored) =>
@@ -135,14 +136,16 @@ export function VisionSettingsCard() {
 
               setSavedHint(
                 saved.model
-                  ? `Saved · ${profileModelLabel(saved.model, visionModelGroups)}`
-                  : "Cleared"
+                  ? t("admin.modelCards.savedHint", {
+                      label: profileModelLabel(saved.model, visionModelGroups),
+                    })
+                  : t("admin.modelCards.cleared")
               );
             },
           });
         }}
         options={[
-          { label: "None", value: CLEAR_VISION_MODEL_VALUE },
+          { label: t("admin.common.none"), value: CLEAR_VISION_MODEL_VALUE },
           ...visionModelGroups.flatMap((group) =>
             group.models.map((model) => ({
               label: `${model.name} · ${group.providerLabel}`,
@@ -163,8 +166,11 @@ export function VisionSettingsCard() {
               )
               .map((model) => ({
                 disabled: true,
-                label: `${model.name} · ${group.providerLabel} · cannot read images`,
-                name: `${model.name} · cannot read images`,
+                label: t("admin.vision.cannotReadWithProvider", {
+                  model: model.name,
+                  provider: group.providerLabel,
+                }),
+                name: t("admin.vision.cannotRead", { model: model.name }),
                 provider: { id: group.providerId, label: group.providerLabel },
                 value: `no-vision:${encodeModelSelection(group.providerId, model.id)}`,
               }))
@@ -176,8 +182,8 @@ export function VisionSettingsCard() {
                 withProvider: true,
               })
             : visionUnavailable
-              ? "No vision providers"
-              : "None"
+              ? t("admin.vision.noProviders")
+              : t("admin.common.none")
         }
         value={selectionValue}
       />

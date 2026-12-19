@@ -9,6 +9,7 @@ import {
   type ComposerStackEdge,
   composerShelfPanelClass,
 } from "@/lib/chat-stream";
+import { t } from "@/lib/i18n";
 
 interface AgentTodoPanelProps {
   embedded?: boolean;
@@ -72,8 +73,9 @@ export function AgentTodoPanel({
     todos.find((todo) => todo.status === "pending");
 
   const headerLabel = expanded
-    ? `Tasks ${completedCount}/${todos.length}`
-    : (runningTodo?.content ?? `Tasks ${completedCount}/${todos.length}`);
+    ? t("chat.todo.tasks", { done: completedCount, total: todos.length })
+    : (runningTodo?.content ??
+      t("chat.todo.tasks", { done: completedCount, total: todos.length }));
 
   const list = (
     <ul className={cn("space-y-1.5", stack ? "pr-3 pb-2.5 pl-7" : "mt-1")}>
@@ -128,7 +130,7 @@ export function AgentTodoPanel({
     return (
       <div className="px-3">
         <aside
-          aria-label="Agent task plan"
+          aria-label={t("chat.todo.ariaLabel")}
           className={composerShelfPanelClass(stackEdge)}
         >
           {header}
@@ -140,7 +142,7 @@ export function AgentTodoPanel({
 
   return (
     <aside
-      aria-label="Agent task plan"
+      aria-label={t("chat.todo.ariaLabel")}
       className={cn(
         embedded
           ? "border-border/80 border-b px-1 pt-0.5 pb-3"
@@ -182,7 +184,7 @@ function TodoStatusIcon({ status }: { status: AgentTodo["status"] }) {
       return (
         <Matrix
           {...todoMatrixStaticProps}
-          ariaLabel="In progress"
+          ariaLabel={t("chat.todo.inProgress")}
           fps={4}
           frames={snake3x2}
         />
@@ -191,7 +193,7 @@ function TodoStatusIcon({ status }: { status: AgentTodo["status"] }) {
       return (
         <Matrix
           {...todoMatrixStaticProps}
-          ariaLabel="Completed"
+          ariaLabel={t("chat.todo.completed")}
           palette={{
             off: "hsl(142 76% 10%)",
             on: "hsl(142 76% 36%)",
@@ -203,7 +205,7 @@ function TodoStatusIcon({ status }: { status: AgentTodo["status"] }) {
       return (
         <Matrix
           {...todoMatrixStaticProps}
-          ariaLabel="Cancelled"
+          ariaLabel={t("chat.todo.cancelled")}
           palette={{
             off: "var(--muted-foreground)",
             on: "var(--muted-foreground)",
@@ -215,7 +217,7 @@ function TodoStatusIcon({ status }: { status: AgentTodo["status"] }) {
       return (
         <Matrix
           {...todoMatrixStaticProps}
-          ariaLabel="Pending"
+          ariaLabel={t("chat.todo.pending")}
           brightness={0.55}
           palette={{
             off: "var(--muted-foreground)",

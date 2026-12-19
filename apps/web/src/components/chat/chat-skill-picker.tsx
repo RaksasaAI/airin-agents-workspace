@@ -2,6 +2,7 @@ import type { SkillSummary } from "@airin/core/contract";
 import { cn } from "@airin/ui/utils";
 import { useEffect, useRef } from "react";
 import type { ComposerSuggestion } from "@/lib/chat-composer-skills";
+import { type MessageKey, t } from "@/lib/i18n";
 
 interface ChatSkillPickerProps {
   activeIndex: number;
@@ -65,11 +66,11 @@ function suggestionToken(suggestion: ComposerSuggestion): string | null {
   return suggestion.kind === "command" ? `/${suggestion.command.name}` : null;
 }
 
-const SECTION_LABELS: Record<ComposerSuggestion["kind"], string> = {
-  command: "Commands",
-  mention: "Tools",
-  plugin: "Plugins",
-  skill: "Skills",
+const SECTION_LABELS: Record<ComposerSuggestion["kind"], MessageKey> = {
+  command: "chat.skillPicker.commands",
+  mention: "chat.skillPicker.tools",
+  plugin: "chat.skillPicker.plugins",
+  skill: "chat.skillPicker.skills",
 };
 
 function suggestionDescription(suggestion: ComposerSuggestion): string | null {
@@ -102,13 +103,13 @@ export function ChatSkillPicker({
   return (
     <div className="absolute bottom-full left-0 z-30 mb-2 w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md">
       <div
-        aria-label="Available commands, skills and tools"
+        aria-label={t("chat.skillPicker.listLabel")}
         className="max-h-[min(20rem,40dvh)] overflow-y-auto overscroll-contain p-1"
         role="listbox"
       >
         {suggestions.length === 0 ? (
           <div className="px-3 py-2 text-muted-foreground text-sm">
-            No matching skills
+            {t("chat.skillPicker.empty")}
           </div>
         ) : (
           suggestions.map((suggestion, index) => {
@@ -128,7 +129,7 @@ export function ChatSkillPicker({
                       index > 0 && "mt-1 border-border border-t"
                     )}
                   >
-                    {SECTION_LABELS[suggestion.kind]}
+                    {t(SECTION_LABELS[suggestion.kind])}
                   </div>
                 ) : null}
                 <button
@@ -163,9 +164,9 @@ export function ChatSkillPicker({
         )}
       </div>
       <div className="flex gap-4 border-border border-t bg-muted/40 px-3 py-1.5 text-muted-foreground text-xs">
-        <span>↑↓ Navigate</span>
-        <span>↵ Select</span>
-        <span>Tab Complete</span>
+        <span>{t("chat.skillPicker.navigate")}</span>
+        <span>{t("chat.skillPicker.select")}</span>
+        <span>{t("chat.skillPicker.complete")}</span>
       </div>
     </div>
   );

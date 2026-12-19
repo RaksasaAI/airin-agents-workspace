@@ -15,15 +15,11 @@ import {
   InputGroupInput,
 } from "@airin/ui/input-group";
 import { Spinner } from "@airin/ui/spinner";
-import { LinkSquare02Icon, ViewIcon, ViewOffIcon } from "hugeicons-react";
+import { ViewIcon, ViewOffIcon } from "hugeicons-react";
 import { type ReactNode, useRef, useState } from "react";
-import {
-  DeviceSignInCode,
-  useDeviceSignIn,
-} from "@/components/ChatgptSignInPanel";
 import { CustomProviderFields } from "@/components/CustomProviderFields";
 import type { ModelListRow } from "@/components/ModelListEditor";
-import type { DeviceSignIn } from "@/components/subscription-sign-in.shared";
+import { t } from "@/lib/i18n";
 import { apiKeyPlaceholder, type SelectedProvider } from "@/lib/models";
 
 function SavedKeyActions({
@@ -46,7 +42,7 @@ function SavedKeyActions({
         type="button"
         variant="ghost"
       >
-        Clear saved key
+        {t("admin.provider.clearSavedKey")}
       </Button>
     );
   }
@@ -59,7 +55,7 @@ function SavedKeyActions({
         type="button"
         variant="outline"
       >
-        Use saved key
+        {t("admin.provider.useSavedKey")}
       </Button>
     );
   }
@@ -83,9 +79,9 @@ function ClearKeyConfirm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Clear saved key?</DialogTitle>
+        <DialogTitle>{t("admin.provider.clearKeyTitle")}</DialogTitle>
         <DialogDescription>
-          Chat with {label} stops until you add a key again.
+          {t("admin.provider.clearKeyBody", { label })}
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
@@ -95,7 +91,7 @@ function ClearKeyConfirm({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("admin.common.cancel")}
         </Button>
         <Button
           disabled={busy}
@@ -104,7 +100,7 @@ function ClearKeyConfirm({
           variant="destructive"
         >
           {busy ? <Spinner className="mr-2" /> : null}
-          Clear key
+          {t("admin.provider.clearKey")}
         </Button>
       </DialogFooter>
     </>
@@ -226,19 +222,24 @@ function ReplaceKeyForm({
     >
       <DialogHeader>
         <DialogTitle>
-          {instance.hasApiKey ? "Update API key" : "Add API key"} for{" "}
-          {instance.label}
+          {instance.hasApiKey
+            ? t("admin.provider.updateKeyFor", { label: instance.label })
+            : t("admin.provider.addKeyFor", { label: instance.label })}
         </DialogTitle>
       </DialogHeader>
       <div className="flex items-center justify-between gap-2">
         <label className="font-medium text-sm" htmlFor="replace-api-key">
-          {instance.hasApiKey ? "New API key" : "API key"}
+          {instance.hasApiKey
+            ? t("admin.provider.newApiKey")
+            : t("admin.provider.apiKey")}
         </label>
         {instance.secretSource === "settings" ? (
           <span className="text-muted-foreground text-xs">
             {instance.apiKeyEnding
-              ? `Saved key ends in …${instance.apiKeyEnding}`
-              : "A key is already saved"}
+              ? t("admin.provider.savedKeyEnds", {
+                  ending: instance.apiKeyEnding,
+                })
+              : t("admin.provider.keyAlreadySaved")}
           </span>
         ) : null}
       </div>
@@ -255,7 +256,11 @@ function ReplaceKeyForm({
         />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            aria-label={showApiKey ? "Hide API key" : "Show API key"}
+            aria-label={
+              showApiKey
+                ? t("admin.provider.hideApiKey")
+                : t("admin.provider.showApiKey")
+            }
             onClick={onToggleShowApiKey}
             size="icon-sm"
           >
@@ -265,8 +270,9 @@ function ReplaceKeyForm({
       </InputGroup>
       {instance.secretSource === "environment" ? (
         <p className="text-sm">
-          Managed by {instance.secretEnvName}. Restart Airin after you change
-          it.
+          {t("admin.provider.managedByEnv", {
+            env: instance.secretEnvName ?? "",
+          })}
         </p>
       ) : null}
       {dialogError ? (
@@ -287,111 +293,17 @@ function ReplaceKeyForm({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("admin.common.cancel")}
         </Button>
         <Button
           disabled={busy || instance.secretSource === "environment"}
           type="submit"
         >
           {busy ? <Spinner className="mr-2" /> : null}
-          Save
+          {t("admin.common.save")}
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-export function ProviderReconnectDialog<T>({
-  open,
-  instance,
-  signIn,
-  busy,
-  dialogError,
-  onOpenChange,
-  onConnected,
-}: {
-  open: boolean;
-  instance: ProviderInstanceSummary;
-  signIn: DeviceSignIn<T>;
-  busy: boolean;
-  dialogError: string | null;
-  onOpenChange: (open: boolean) => void;
-  onConnected: (oauth: T) => void;
-}) {
-  const device = useDeviceSignIn(signIn, {
-    onOAuthChange: (oauth) => {
-      if (oauth) {
-        onConnected(oauth);
-      }
-    },
-  });
-
-  const waiting = device.flow === "waiting";
-  const error = device.error ?? dialogError;
-  const verb = instance.hasApiKey ? "Reconnect" : "Connect";
-
-  return (
-    <Dialog
-      onOpenChange={(nextOpen) => {
-        if (!(nextOpen || busy)) {
-          device.cancel();
-          onOpenChange(false);
-        }
-      }}
-      open={open}
-    >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {verb} {signIn.label}?
-          </DialogTitle>
-          {instance.hasApiKey ? (
-            <DialogDescription>
-              You sign in again. The new account replaces the current one.
-            </DialogDescription>
-          ) : null}
-        </DialogHeader>
-        {waiting ? (
-          <div className="space-y-3 rounded-md border p-3">
-            <DeviceSignInCode
-              loginUrl={device.loginUrl}
-              userCode={device.userCode}
-              verificationUri={device.verificationUri}
-            />
-          </div>
-        ) : null}
-        {error ? (
-          <p className="text-destructive text-sm" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <DialogFooter>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              device.cancel();
-              onOpenChange(false);
-            }}
-            type="button"
-            variant="outline"
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={busy || waiting}
-            onClick={() => void device.start()}
-            type="button"
-          >
-            {busy || waiting ? (
-              <Spinner className="mr-2" />
-            ) : (
-              <LinkSquare02Icon className="mr-2 size-4" />
-            )}
-            {waiting ? "Waiting for sign-in…" : verb}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -407,12 +319,14 @@ export function DiscardChangesConfirm({
       className="flex w-full flex-wrap items-center justify-end gap-2"
       role="alert"
     >
-      <p className="mr-auto font-medium text-sm">Discard your changes?</p>
+      <p className="mr-auto font-medium text-sm">
+        {t("admin.provider.discardQuestion")}
+      </p>
       <Button autoFocus onClick={onKeep} type="button" variant="outline">
-        Keep editing
+        {t("admin.provider.keepEditing")}
       </Button>
       <Button onClick={onDiscard} type="button" variant="destructive">
-        Discard
+        {t("admin.provider.discard")}
       </Button>
     </div>
   );
@@ -506,10 +420,10 @@ function ProviderModelsDialogShell({
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t("admin.common.cancel")}
               </Button>
               <Button disabled={busy} onClick={onSave} type="button">
-                Save
+                {t("admin.common.save")}
               </Button>
             </>
           )}
@@ -639,19 +553,20 @@ export function ProviderRemoveDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Remove provider?</DialogTitle>
+          <DialogTitle>{t("admin.provider.removeTitle")}</DialogTitle>
           <DialogDescription>
-            {isSole ? "This is your only LLM provider. " : null}
+            {isSole ? t("admin.provider.removeOnly") : null}
             {isDefault && !isSole
-              ? `This is your default provider. ${nextDefaultLabel ?? "Another provider"} becomes the default. `
+              ? t("admin.provider.removeDefault", {
+                  next: nextDefaultLabel ?? t("admin.provider.anotherProvider"),
+                })
               : null}
-            Chats, agents and automations that use a {label} model will stop
-            working. This cannot be undone.
+            {t("admin.provider.removeBody", { label })}
           </DialogDescription>
         </DialogHeader>
         {usedBy.length > 0 ? (
           <div className="space-y-1 text-sm">
-            <p className="font-medium">These settings will have no model:</p>
+            <p className="font-medium">{t("admin.provider.removeUsedBy")}</p>
             <ul className="list-disc pl-5 text-muted-foreground">
               {usedBy.map((name) => (
                 <li key={name}>{name}</li>
@@ -666,7 +581,7 @@ export function ProviderRemoveDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("admin.common.cancel")}
           </Button>
           <Button
             disabled={busy}
@@ -674,7 +589,7 @@ export function ProviderRemoveDialog({
             type="button"
             variant="destructive"
           >
-            {busy ? <Spinner className="size-4" /> : "Remove"}
+            {busy ? <Spinner className="size-4" /> : t("admin.common.remove")}
           </Button>
         </DialogFooter>
       </DialogContent>

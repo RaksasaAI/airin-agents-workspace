@@ -8,6 +8,7 @@ import {
   useTranscriptionSettings,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   encodeModelSelection,
   groupModelsByProvider,
@@ -104,10 +105,10 @@ export function TranscriptionSettingsCard({
           </>
         ) : undefined
       }
-      title="Audio transcription model"
+      title={t("admin.transcription.title")}
     >
       <SettingsModelSelect
-        ariaLabel="Audio transcription model"
+        ariaLabel={t("admin.transcription.title")}
         disabled={
           saveTranscriptionMutation.isPending ||
           (transcriptionUnavailable && !onAddProvider)
@@ -142,8 +143,8 @@ export function TranscriptionSettingsCard({
               setSelection(saved.model ?? "");
 
               if (previous !== (saved.model ?? null)) {
-                toast("Audio transcription model changed.", 8000, {
-                  label: "Undo",
+                toast(t("admin.transcription.changed"), 8000, {
+                  label: t("admin.modelCards.undo"),
                   onClick: () =>
                     saveTranscriptionMutation.mutate(previous, {
                       onSuccess: (restored) =>
@@ -154,16 +155,29 @@ export function TranscriptionSettingsCard({
 
               setSavedHint(
                 saved.model
-                  ? `Saved · ${profileModelLabel(saved.model, transcriptionModelGroups)}`
-                  : "Cleared"
+                  ? t("admin.modelCards.savedHint", {
+                      label: profileModelLabel(
+                        saved.model,
+                        transcriptionModelGroups
+                      ),
+                    })
+                  : t("admin.modelCards.cleared")
               );
             },
           });
         }}
         options={[
-          { label: "None", value: CLEAR_TRANSCRIPTION_MODEL_VALUE },
+          {
+            label: t("admin.common.none"),
+            value: CLEAR_TRANSCRIPTION_MODEL_VALUE,
+          },
           ...(transcriptionUnavailable && onAddProvider
-            ? [{ label: "Add OpenAI provider…", value: ADD_OPENAI_VALUE }]
+            ? [
+                {
+                  label: t("admin.transcription.addOpenai"),
+                  value: ADD_OPENAI_VALUE,
+                },
+              ]
             : []),
           ...transcriptionModelGroups.flatMap((group) =>
             group.models.map((model) => ({
@@ -179,7 +193,7 @@ export function TranscriptionSettingsCard({
             ? profileModelLabel(selection, transcriptionModelGroups, {
                 withProvider: true,
               })
-            : "None"
+            : t("admin.common.none")
         }
         value={selectionValue}
       />

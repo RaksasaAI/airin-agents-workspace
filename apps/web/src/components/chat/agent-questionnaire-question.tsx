@@ -6,6 +6,7 @@ import {
   type DraftAnswerState,
   isCustomChoice,
 } from "@/components/chat/agent-questionnaire.shared";
+import { t } from "@/lib/i18n";
 
 const customInputRowClass =
   "flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-input bg-background px-3 shadow-xs transition-colors hover:border-ring/60 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20";
@@ -144,7 +145,7 @@ export function AgentQuestionnaireQuestion({
                   {choice.label}
                   {choice.recommended ? (
                     <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
-                      Recommended
+                      {t("chat.questionnaire.recommended")}
                     </span>
                   ) : null}
                 </span>
@@ -162,7 +163,7 @@ export function AgentQuestionnaireQuestion({
       {showCustomInput && !customChoice ? (
         <CustomAnswerInput
           disabled={disabled}
-          label="Other answer"
+          label={t("chat.questionnaire.otherAnswer")}
           onChange={(customAnswer) =>
             onStateChange({
               customAnswer,
@@ -170,7 +171,9 @@ export function AgentQuestionnaireQuestion({
               selectedChoiceLabel: null,
             })
           }
-          placeholder={question.placeholder || "Write another answer…"}
+          placeholder={
+            question.placeholder || t("chat.questionnaire.otherPlaceholder")
+          }
           value={state.customAnswer}
         />
       ) : null}

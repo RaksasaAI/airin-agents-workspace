@@ -6,6 +6,7 @@ import {
   ModelCostFilterSelect,
 } from "@/components/ModelBrowseShell";
 import { formatBrowseCapabilities } from "@/components/model-browse-utils";
+import { t } from "@/lib/i18n";
 import {
   type OpenRouterModelRow,
   openRouterModelsQueryOptions,
@@ -57,13 +58,28 @@ export function OpenRouterModelsBrowseList({
       status={({ filteredCount, filteredRows }) => {
         const freeCount = filteredRows.filter((row) => row.isFree).length;
 
-        return `${filteredCount} models · ${freeCount} free`;
+        return t("shell2.openRouter.status", {
+          count: filteredCount,
+          free: freeCount,
+        });
       }}
       toDisplayRow={(row) => ({
         badges: [
-          ...(row.isFree ? [{ label: "FREE", tone: "emerald" as const }] : []),
+          ...(row.isFree
+            ? [
+                {
+                  label: t("shell2.openRouter.freeBadge"),
+                  tone: "emerald" as const,
+                },
+              ]
+            : []),
           ...(row.deprecated
-            ? [{ label: "deprecated", tone: "amber" as const }]
+            ? [
+                {
+                  label: t("shell2.openRouter.deprecatedBadge"),
+                  tone: "amber" as const,
+                },
+              ]
             : []),
         ],
         capabilities: formatBrowseCapabilities(row),

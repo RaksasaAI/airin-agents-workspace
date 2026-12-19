@@ -3,6 +3,7 @@ import { parseUserContext } from "@airin/core/user-context";
 import type { AgentActivity } from "@/components/moodstone";
 import type { ChatListItem, FailedChatTurn } from "@/lib/chat-history";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 
 /**
  * Keys the welcome copy so React remounts it when cognito is toggled, which is
@@ -339,7 +340,9 @@ export function markStreamingTurnFailed(
       return {
         ...message,
         artifactStreaming: false,
-        content: `${message.tool} stopped`,
+        content: t("workspace.stream.toolStopped", {
+          tool: String(message.tool),
+        }),
         toolStatus: "done" as const,
       };
     }

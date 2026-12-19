@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@airin/ui/popover";
 import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon } from "hugeicons-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type MessageKey, t } from "@/lib/i18n";
 import {
   getStoredOwnerChatEffort,
   OWNER_CHAT_EFFORT_LABELS,
@@ -13,10 +14,10 @@ import {
   thinkingEffortForOwnerChat,
 } from "@/lib/owner-chat-effort";
 
-const EFFORT_HINTS: Record<OwnerChatEffort, string> = {
-  low: "Fast replies",
-  medium: "Balanced",
-  ultra: "Best quality",
+const EFFORT_HINTS: Record<OwnerChatEffort, MessageKey> = {
+  low: "chat.effort.fast",
+  medium: "chat.effort.balanced",
+  ultra: "chat.effort.best",
 };
 
 const CLOSE_DELAY_MS = 1000;
@@ -146,7 +147,7 @@ export function OwnerEffortPicker({
         open={open}
       >
         <PopoverTrigger
-          aria-label="Select effort"
+          aria-label={t("chat.effort.select")}
           className="flex h-7 max-w-full items-center gap-1 overflow-hidden rounded-lg bg-muted px-2.5 font-medium text-foreground text-xs transition-[background-color,opacity] hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-expanded:bg-accent"
           disabled={
             disabled || groups.every((group) => group.models.length === 0)
@@ -185,7 +186,7 @@ export function OwnerEffortPicker({
               {label}
             </p>
             <p className="text-muted-foreground text-xs">
-              {resolved ? EFFORT_HINTS[effort] : "No model available"}
+              {resolved ? t(EFFORT_HINTS[effort]) : t("chat.effort.noModel")}
             </p>
           </div>
 
@@ -204,7 +205,7 @@ export function OwnerEffortPicker({
               </div>
             ) : null}
             <label className="sr-only" htmlFor="owner-effort-slider">
-              Effort
+              {t("chat.effort.label")}
             </label>
             <input
               className={cn(

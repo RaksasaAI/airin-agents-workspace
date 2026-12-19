@@ -20,6 +20,7 @@ import {
   writeBusinessVertical,
 } from "@/lib/business-vertical";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { pathForPage } from "@/lib/navigation";
 import {
   orgMemoryHasFacts,
@@ -278,9 +279,7 @@ export function useOnboarding({
         if (laundryOrg && laundryOrg.id !== activeOrg?.id) {
           await switchOrg(laundryOrg.id);
         } else if (!laundryOrg) {
-          setBusinessTypeError(
-            "No Laundry demo workspace on this install yet. You can still chat with your current agents."
-          );
+          setBusinessTypeError(t("workspace.businessType.noLaundryOrg"));
         }
       }
 

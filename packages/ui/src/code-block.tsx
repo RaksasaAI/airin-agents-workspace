@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { uiText } from "./lib/ui-text";
 import { cn } from "./utils";
 
 function CodeBlockChevronIcon({ className }: { className?: string }) {
@@ -108,11 +109,11 @@ export function CodeBlock({
               onClick={onEdit}
               type="button"
             >
-              Edit
+              {uiText().edit}
             </button>
           ) : null}
           <button
-            aria-label={copied ? "Copied" : "Copy code"}
+            aria-label={copied ? uiText().copied : uiText().copyCode}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => void copy()}
             type="button"
@@ -125,7 +126,7 @@ export function CodeBlock({
             ) : (
               <Copy01Icon aria-hidden className="size-3.5" />
             )}
-            <span>{copied ? "Copied" : "Copy"}</span>
+            <span>{copied ? uiText().copied : uiText().copy}</span>
           </button>
         </div>
       </div>

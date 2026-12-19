@@ -21,12 +21,13 @@ import { Delete02Icon, PencilEdit02Icon, Search01Icon } from "hugeicons-react";
 import { useState } from "react";
 import { useSaveWhatsAppSettings } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 
 type SortOrder = "recent" | "name";
 
-const SORT_LABELS: Record<SortOrder, string> = {
-  name: "Name A–Z",
-  recent: "Recently added",
+const SORT_LABELS: Record<SortOrder, MessageKey> = {
+  name: "shell2.waPhones.sortName",
+  recent: "shell2.waPhones.sortRecent",
 };
 
 const ROW_GRID =
@@ -155,7 +156,9 @@ function AllowedPhoneRows({
           >
             {editingPhone === phone ? (
               <Input
-                aria-label={`Name for ${formatAllowedPhone(phone)}`}
+                aria-label={t("shell2.waPhones.nameFor", {
+                  phone: formatAllowedPhone(phone),
+                })}
                 autoFocus
                 className="h-8"
                 maxLength={80}
@@ -178,11 +181,11 @@ function AllowedPhoneRows({
                 <span
                   className={`truncate text-sm ${name ? "font-medium" : "text-muted-foreground"}`}
                 >
-                  {name || "No name"}
+                  {name || t("shell2.waPhones.noName")}
                 </span>
                 {justAdded.has(phone) ? (
                   <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-[11px] text-emerald-700 dark:text-emerald-300">
-                    Just added
+                    {t("shell2.waPhones.justAdded")}
                   </span>
                 ) : null}
               </span>
@@ -195,7 +198,9 @@ function AllowedPhoneRows({
             </span>
             <span className="flex justify-end gap-1">
               <Button
-                aria-label={`Edit name for ${formatAllowedPhone(phone)}`}
+                aria-label={t("shell2.waPhones.editNameFor", {
+                  phone: formatAllowedPhone(phone),
+                })}
                 disabled={savePending}
                 onClick={() => onEditStart(phone)}
                 size="icon-sm"
@@ -205,7 +210,9 @@ function AllowedPhoneRows({
                 <PencilEdit02Icon aria-hidden="true" className="size-4" />
               </Button>
               <Button
-                aria-label={`Remove ${formatAllowedPhone(phone)}`}
+                aria-label={t("shell2.tgWa.removeName", {
+                  name: formatAllowedPhone(phone),
+                })}
                 disabled={savePending}
                 onClick={() => onRemove(phone)}
                 size="icon-sm"
@@ -221,8 +228,8 @@ function AllowedPhoneRows({
       {visiblePhones.length === 0 ? (
         <p className="px-3 py-6 text-center text-muted-foreground text-xs">
           {allowedPhones.length === 0
-            ? "No numbers added."
-            : `No name or number matches “${query.trim()}”.`}
+            ? t("shell2.waPhones.noNumbers")
+            : t("shell2.waPhones.noMatch", { query: query.trim() })}
         </p>
       ) : null}
     </div>
@@ -359,7 +366,7 @@ export function WhatsAppAllowedPhonesDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="p-6 sm:max-w-2xl">
         <DialogHeader className="gap-2">
-          <DialogTitle>Allowed numbers</DialogTitle>
+          <DialogTitle>{t("shell2.waPhones.title")}</DialogTitle>
         </DialogHeader>
 
         <form
@@ -371,18 +378,18 @@ export function WhatsAppAllowedPhonesDialog({
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             <Input
-              aria-label="Name"
+              aria-label={t("shell2.waPhones.name")}
               disabled={saveMutation.isPending}
               maxLength={80}
               onChange={(event) => {
                 setNewNameInput(event.target.value);
                 clearFormError();
               }}
-              placeholder="Name"
+              placeholder={t("shell2.waPhones.name")}
               value={newNameInput}
             />
             <Input
-              aria-label="Number"
+              aria-label={t("shell2.waPhones.number")}
               className="font-mono"
               disabled={saveMutation.isPending}
               onChange={(event) => {
@@ -396,7 +403,7 @@ export function WhatsAppAllowedPhonesDialog({
               disabled={saveMutation.isPending || !newPhoneInput.trim()}
               type="submit"
             >
-              Add number
+              {t("shell2.waPhones.addNumber")}
             </Button>
           </div>
           {formError ? (
@@ -416,10 +423,10 @@ export function WhatsAppAllowedPhonesDialog({
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Search numbers"
+              aria-label={t("shell2.waPhones.search")}
               className="pl-9"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name or number"
+              placeholder={t("shell2.waPhones.searchPlaceholder")}
               value={query}
             />
           </div>
@@ -429,12 +436,15 @@ export function WhatsAppAllowedPhonesDialog({
             }
             value={sortOrder}
           >
-            <SelectTrigger aria-label="Sort" className="w-40">
-              <SelectValue>{SORT_LABELS[sortOrder]}</SelectValue>
+            <SelectTrigger
+              aria-label={t("shell2.waPhones.sort")}
+              className="w-40"
+            >
+              <SelectValue>{t(SORT_LABELS[sortOrder])}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="recent">{SORT_LABELS.recent}</SelectItem>
-              <SelectItem value="name">{SORT_LABELS.name}</SelectItem>
+              <SelectItem value="recent">{t(SORT_LABELS.recent)}</SelectItem>
+              <SelectItem value="name">{t(SORT_LABELS.name)}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -443,9 +453,11 @@ export function WhatsAppAllowedPhonesDialog({
           <div
             className={`${ROW_GRID} border-b bg-muted/40 px-3 py-2 font-medium text-muted-foreground text-xs`}
           >
-            <span>Name</span>
-            <span>Number</span>
-            <span className="hidden sm:block">Added</span>
+            <span>{t("shell2.waPhones.name")}</span>
+            <span>{t("shell2.waPhones.number")}</span>
+            <span className="hidden sm:block">
+              {t("shell2.waPhones.added")}
+            </span>
             <span />
           </div>
           <AllowedPhoneRows
@@ -465,7 +477,10 @@ export function WhatsAppAllowedPhonesDialog({
           />
           {query.trim() && allowedPhones.length > 0 ? (
             <p className="border-t px-3 py-2 text-muted-foreground text-xs">
-              {visiblePhones.length} of {allowedPhones.length}
+              {t("shell2.waPhones.count", {
+                total: allowedPhones.length,
+                visible: visiblePhones.length,
+              })}
             </p>
           ) : null}
         </div>
@@ -476,13 +491,17 @@ export function WhatsAppAllowedPhonesDialog({
             type="button"
             variant="outline"
           >
-            Close
+            {t("shell2.waPhones.close")}
           </Button>
         </DialogFooter>
         {removeTarget === null ? null : (
           <ConfirmDialog
-            confirmLabel="Remove"
-            description={`Remove ${allowedPhoneDetails[removeTarget]?.name || formatAllowedPhone(removeTarget)} from allowed numbers?`}
+            confirmLabel={t("shell2.tgWa.remove")}
+            description={t("shell2.waPhones.removeBody", {
+              name:
+                allowedPhoneDetails[removeTarget]?.name ||
+                formatAllowedPhone(removeTarget),
+            })}
             onClose={() => setRemoveTarget(null)}
             onConfirm={async () => {
               const nextPhones = allowedPhones.filter(
@@ -496,7 +515,7 @@ export function WhatsAppAllowedPhonesDialog({
               onAllowedPhonesChange(nextPhones);
               onSaved?.();
             }}
-            title="Remove WhatsApp number?"
+            title={t("shell2.waPhones.removeTitle")}
           />
         )}
       </DialogContent>

@@ -29,6 +29,7 @@ import type {
   DesignPrompt,
   DesignTab,
 } from "@/lib/design/types";
+import { t } from "@/lib/i18n";
 import {
   appendDesignLocalSources,
   clearDesignLocalSources,
@@ -86,7 +87,9 @@ export function useDesignPageController() {
   const recommended = filterDesignPrompts("").slice(0, 8);
 
   const selectedModelLabel =
-    modelId === defaultModelId(kind) ? "Auto" : (model?.name ?? "Auto");
+    modelId === defaultModelId(kind)
+      ? t("studio.design.auto")
+      : (model?.name ?? t("studio.design.auto"));
 
   const statusQuery = useQuery({
     queryFn: () => getDesignStatus(),
@@ -205,7 +208,7 @@ export function useDesignPageController() {
     setEstimateNote(null);
 
     if (!prompt.trim()) {
-      setError("Enter a prompt before estimating cost.");
+      setError(t("studio.design.enterPromptEstimate"));
 
       return;
     }
@@ -235,7 +238,7 @@ export function useDesignPageController() {
     const trimmedPrompt = prompt.trim();
 
     if (!trimmedPrompt) {
-      setError("Enter a prompt before generating.");
+      setError(t("studio.design.enterPromptGenerate"));
 
       return;
     }
@@ -255,7 +258,7 @@ export function useDesignPageController() {
       const request = await buildRequest();
       const result = await generateDesign(request);
       setResults(addDesignResult(result));
-      setStatusNote("Saved to Results.");
+      setStatusNote(t("studio.design.savedToResults"));
     } catch (failure) {
       setError(formatError(failure));
       setTab("studio");

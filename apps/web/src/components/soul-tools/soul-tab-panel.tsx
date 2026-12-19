@@ -17,6 +17,7 @@ import { ArrowRight01Icon, RefreshIcon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { SOUL_FILES } from "@/components/soul-tools/soul-files";
+import { t } from "@/lib/i18n";
 
 const sectionClass = "rounded-md border border-border bg-card";
 
@@ -37,13 +38,17 @@ export function SoulTabPanel({
         <div className="mb-5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="type-section-title">
-              {selectedProfile?.name ?? "Profile prompt"}
+              {selectedProfile?.name ?? t("soul.soulTab.profilePrompt")}
             </h2>
             {selectedProfile?.soulActive ? (
-              <span className="scope-badge scope-badge-active">active</span>
+              <span className="scope-badge scope-badge-active">
+                {t("soul.soulTab.active")}
+              </span>
             ) : null}
           </div>
-          <p className="font-medium text-foreground/80 text-sm">Agent prompt</p>
+          <p className="font-medium text-foreground/80 text-sm">
+            {t("soul.soulTab.agentPrompt")}
+          </p>
           {status ? (
             <p
               className="type-code mt-2 truncate text-muted-foreground"
@@ -57,7 +62,7 @@ export function SoulTabPanel({
 
       {embedded ? null : (
         <p className="mb-4 text-muted-foreground text-xs lg:hidden">
-          Tap a file to view or edit
+          {t("soul.soulTab.tapFile")}
         </p>
       )}
 
@@ -81,11 +86,10 @@ export function SoulTabPanel({
 
       {embedded ? null : (
         <div className="type-body mt-5 rounded-md border border-border bg-muted/40 p-3 text-xs lg:hidden dark:bg-muted/30">
-          <p className="font-medium text-foreground">How it works</p>
-          <p className="mt-2">
-            Prompt files shape the agent&apos;s identity and voice. Start a new
-            chat session after editing so changes take effect.
+          <p className="font-medium text-foreground">
+            {t("soul.soulTab.howItWorks")}
           </p>
+          <p className="mt-2">{t("soul.soulTab.howItWorksBody")}</p>
         </div>
       )}
     </div>
@@ -121,8 +125,13 @@ export function SoulTabShell({
           }}
           value={profileId ?? undefined}
         >
-          <SelectTrigger aria-label="Profile" className="min-w-0 flex-1">
-            <SelectValue placeholder="Select profile">
+          <SelectTrigger
+            aria-label={t("soul.soulTab.profile")}
+            className="min-w-0 flex-1"
+          >
+            <SelectValue
+              placeholder={t("soul.soulTab.selectProfilePlaceholder")}
+            >
               {profiles.find((profile) => profile.id === profileId)?.name}
             </SelectValue>
           </SelectTrigger>
@@ -140,7 +149,7 @@ export function SoulTabShell({
 
         <div className="flex shrink-0 items-center gap-1">
           <Button
-            aria-label="Refresh soul stack"
+            aria-label={t("soul.soulTab.refresh")}
             disabled={busy || refreshing}
             onClick={onRefresh}
             size="icon-sm"
@@ -159,9 +168,9 @@ export function SoulTabShell({
       <div className="grid gap-0 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="hidden border-border border-b p-4 lg:block lg:border-r lg:border-b-0">
           <div className="mb-4">
-            <h2 className="type-section-title">Profiles</h2>
+            <h2 className="type-section-title">{t("soul.soulTab.profiles")}</h2>
             <p className="type-body mt-1 text-xs">
-              Each profile has its own soul stack under ~/.airin/profiles/.
+              {t("soul.soulTab.profilesHint")}
             </p>
           </div>
 
@@ -169,11 +178,17 @@ export function SoulTabShell({
             {profiles.map((profile) => (
               <ScopeButton
                 active={profile.id === profileId}
-                activeLabel={profile.soulActive ? "active" : undefined}
+                activeLabel={
+                  profile.soulActive ? t("soul.soulTab.active") : undefined
+                }
                 key={profile.id}
                 leading={<ProfileAvatar profile={profile} size="sm" />}
                 onClick={() => onProfileSelect(profile.id)}
-                subtitle={profile.soulActive ? "soul active" : "soul inactive"}
+                subtitle={
+                  profile.soulActive
+                    ? t("soul.soulTab.soulActive")
+                    : t("soul.soulTab.soulInactive")
+                }
                 title={profile.name}
               />
             ))}
@@ -267,7 +282,7 @@ function FileStatusListItem({
 
         {!present && (
           <span className="inline-flex shrink-0 items-center rounded-full bg-background px-2.5 py-0.5 font-medium text-muted-foreground text-xs">
-            Missing
+            {t("soul.soulTab.missing")}
           </span>
         )}
 

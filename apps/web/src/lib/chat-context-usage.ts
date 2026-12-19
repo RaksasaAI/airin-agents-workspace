@@ -1,4 +1,5 @@
 import type { ChatContextUsage } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 export type { ChatContextUsage };
 
@@ -52,17 +53,23 @@ const SEGMENT_META = [
   {
     colorClass: "bg-zinc-400 dark:bg-zinc-500",
     id: "systemPrompt",
-    label: "System prompt",
+    get label() {
+      return t("data.context.systemPrompt");
+    },
   },
   {
     colorClass: "bg-violet-500",
     id: "toolDefinitions",
-    label: "Tool definitions",
+    get label() {
+      return t("data.context.toolDefinitions");
+    },
   },
   {
     colorClass: "bg-rose-900",
     id: "conversation",
-    label: "Conversation",
+    get label() {
+      return t("data.context.conversation");
+    },
   },
 ] as const;
 
@@ -78,7 +85,7 @@ export function contextUsageSegments(
           {
             colorClass: "bg-rose-900",
             id: "used",
-            label: "Used",
+            label: t("data.context.used"),
             tokens: used,
           },
         ]
@@ -97,7 +104,7 @@ export function contextUsageSegments(
     parts.push({
       colorClass: "bg-sky-600",
       id: "other",
-      label: "Other",
+      label: t("data.context.other"),
       tokens: used - estimated,
     });
   }
@@ -107,7 +114,14 @@ export function contextUsageSegments(
 
 export function formatContextUsageLabel(usage: ChatContextUsage): string {
   const percent = Math.round(contextUsageRatio(usage) * 100);
-  const sourceNote = usage.source === "estimate" ? " · estimated" : "";
 
-  return `Context ${percent}% · ~${formatTokenCount(usage.usedTokens)} / ${formatTokenCount(usage.usableContextTokens)}${sourceNote}`;
+  const sourceNote =
+    usage.source === "estimate" ? ` · ${t("data.context.estimated")}` : "";
+
+  return t("data.context.label", {
+    note: sourceNote,
+    percent,
+    total: formatTokenCount(usage.usableContextTokens),
+    used: formatTokenCount(usage.usedTokens),
+  });
 }

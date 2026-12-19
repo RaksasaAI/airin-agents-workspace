@@ -1,6 +1,8 @@
 /** @jsxRuntime classic */
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
+
+import { text } from "./i18n";
 import type { Context } from "./ui-context";
 import type { CollectionModel } from "./use-collection";
 
@@ -29,7 +31,7 @@ export function createEditor(ctx: Context) {
         {!memory && (
           <>
             <label>
-              Title
+              {text().title}
               <Input
                 disabled={busy}
                 maxLength={200}
@@ -39,7 +41,7 @@ export function createEditor(ctx: Context) {
               />
             </label>
             <label>
-              Text file
+              {text().textFile}
               <Input
                 accept=".txt,.md,text/plain,text/markdown"
                 disabled={busy}
@@ -52,7 +54,7 @@ export function createEditor(ctx: Context) {
           </>
         )}
         <label>
-          {memory ? "Fact to remember" : "Content"}
+          {memory ? text().factToRemember : text().content}
           <Textarea
             disabled={busy}
             maxLength={memory ? 10_000 : 262_144}
@@ -63,7 +65,7 @@ export function createEditor(ctx: Context) {
           />
         </label>
         <label>
-          Source (optional)
+          {text().sourceOptional}
           <Input
             disabled={busy}
             maxLength={2048}
@@ -73,7 +75,7 @@ export function createEditor(ctx: Context) {
         </label>
         <div className="sm-row">
           <Button disabled={busy || readingFile} type="submit">
-            {busy ? "Saving…" : "Save"}
+            {busy ? text().saving : text().save}
           </Button>
           <Button
             disabled={busy}
@@ -81,7 +83,7 @@ export function createEditor(ctx: Context) {
             type="button"
             variant="ghost"
           >
-            Close
+            {text().close}
           </Button>
         </div>
       </form>

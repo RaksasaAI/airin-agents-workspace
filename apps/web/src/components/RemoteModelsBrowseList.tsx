@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { CatalogModelsBrowseList } from "@/components/CatalogModelsBrowseList";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { validateBaseUrlInput } from "@/lib/models";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -55,20 +56,25 @@ function browseStatus(
   label: string
 ): string {
   if (!state.canFetch) {
-    return `Browse models from ${label}`;
+    return t("shell2.remoteModels.browseFrom", { label });
   }
 
   if (state.loading) {
-    return `Loading models from ${label}…`;
+    return t("shell2.remoteModels.loadingFrom", { label });
   }
 
   // The error itself shows below; the header keeps naming the source.
   if (state.error) {
-    return `Models from ${label}`;
+    return t("shell2.remoteModels.modelsFrom", { label });
   }
 
   // The shared list adds "· N in your list".
-  return `Connected · ${count} model${count === 1 ? "" : "s"} from ${label}`;
+  return t(
+    count === 1
+      ? "shell2.remoteModels.connectedOne"
+      : "shell2.remoteModels.connectedOther",
+    { count, label }
+  );
 }
 
 export function RemoteModelsBrowseList({
@@ -81,7 +87,7 @@ export function RemoteModelsBrowseList({
   apiKey = "",
   provider,
   hostMode,
-  browseLabel = "this endpoint",
+  browseLabel = t("shell2.remoteModels.thisEndpoint"),
   multiSelect,
   onAddMany,
 }: RemoteModelsBrowseListProps) {
@@ -167,15 +173,15 @@ export function RemoteModelsBrowseList({
     error &&
     !(providerId?.trim() || apiKey.trim()) &&
     /rejected this API key/i.test(error.message)
-      ? new Error("This endpoint needs an API key. Enter it above.")
+      ? new Error(t("shell2.remoteModels.needsKey"))
       : error;
 
   return (
     <CatalogModelsBrowseList<RemoteModelRow>
       addedIds={addedIds}
       className={className}
-      emptyMessage={`No models found on ${browseLabel}.`}
-      idleMessage="Enter a base URL before browsing models."
+      emptyMessage={t("shell2.remoteModels.noneOn", { label: browseLabel })}
+      idleMessage={t("shell2.remoteModels.enterBaseUrl")}
       multiSelect={multiSelect}
       onAddMany={onAddMany}
       onSelect={onSelect}

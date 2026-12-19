@@ -9,6 +9,7 @@ import {
   modelListRowVisionEnabled,
 } from "@/components/model-list-editor.shared";
 import { createClientId, syncRowKeys } from "@/lib/client-id";
+import { type MessageKey, t } from "@/lib/i18n";
 
 export interface ModelListRow extends CustomModelEntry {}
 
@@ -24,9 +25,18 @@ interface ModelListEditorProps {
 }
 
 const PRICE_FIELDS = [
-  { field: "inputPerMillionUsd", label: "Input $/1M tokens" },
-  { field: "cachedInputPerMillionUsd", label: "Cached input $/1M tokens" },
-  { field: "outputPerMillionUsd", label: "Output $/1M tokens" },
+  {
+    field: "inputPerMillionUsd",
+    label: "shell2.modelList.inputPrice" satisfies MessageKey,
+  },
+  {
+    field: "cachedInputPerMillionUsd",
+    label: "shell2.modelList.cachedInputPrice" satisfies MessageKey,
+  },
+  {
+    field: "outputPerMillionUsd",
+    label: "shell2.modelList.outputPrice" satisfies MessageKey,
+  },
 ] as const;
 
 function emptyRow(): ModelListRow {
@@ -117,9 +127,9 @@ export function ModelListEditor({
       {models.length > 10 ? (
         <InputGroup>
           <InputGroupInput
-            aria-label="Search saved models"
+            aria-label={t("shell2.modelList.searchSaved")}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search saved models…"
+            placeholder={t("shell2.modelList.searchSavedPlaceholder")}
             value={query}
           />
         </InputGroup>
@@ -131,7 +141,7 @@ export function ModelListEditor({
             const id = row.id.trim();
             const duplicate = id !== "" && seenIds.has(id);
             seenIds.add(id);
-            const label = id || "new model";
+            const label = id || t("shell2.modelList.newModel");
             const detailsOpen = openDetails.has(rowKey);
             const detailsId = `model-details-${rowKey}`;
 
@@ -157,20 +167,27 @@ export function ModelListEditor({
                     >
                       <span className="font-mono">{row.id}</span>
                       {usedBy?.length ? (
-                        <span> · Used by {usedBy.join(", ")}</span>
+                        <span>
+                          {" · "}
+                          {t("shell2.modelList.usedBy", {
+                            names: usedBy.join(", "),
+                          })}
+                        </span>
                       ) : null}
                     </p>
                   ) : (
                     <InputGroup className="min-w-0 basis-full">
                       <InputGroupInput
                         aria-invalid={duplicate}
-                        aria-label={`Model ID ${index + 1}`}
+                        aria-label={t("shell2.modelList.modelIdN", {
+                          n: index + 1,
+                        })}
                         className="font-mono text-xs"
                         disabled={disabled}
                         onChange={(event) =>
                           updateRow(index, { id: event.target.value })
                         }
-                        placeholder="Model ID"
+                        placeholder={t("shell2.modelList.modelId")}
                         title={row.id}
                         value={row.id}
                       />
@@ -178,12 +195,14 @@ export function ModelListEditor({
                   )}
                   <InputGroup className="min-w-0 flex-[1_1_12rem]">
                     <InputGroupInput
-                      aria-label={`Display name for ${label}`}
+                      aria-label={t("shell2.modelList.displayNameFor", {
+                        label,
+                      })}
                       disabled={disabled}
                       onChange={(event) =>
                         updateRow(index, { name: event.target.value })
                       }
-                      placeholder="Display name"
+                      placeholder={t("shell2.modelList.displayName")}
                       value={row.name ?? ""}
                     />
                   </InputGroup>
@@ -234,7 +253,7 @@ export function ModelListEditor({
           variant="outline"
         >
           <Add01Icon className="mr-1 size-4" />
-          Add model by ID
+          {t("shell2.modelList.addById")}
         </Button>
 
         {browse ? (
@@ -299,12 +318,12 @@ function ModelRowControls({
           onChange={onDefault}
           type="radio"
         />
-        Default
+        {t("shell2.modelList.default")}
       </label>
       {showThinking ? (
         <span className="flex items-center gap-1.5 text-xs">
           <Switch
-            aria-label={`Reasoning for ${label}`}
+            aria-label={t("shell2.modelList.reasoningFor", { label })}
             checked={row.supportsThinking === true}
             disabled={disabled}
             onCheckedChange={(checked) =>
@@ -312,38 +331,45 @@ function ModelRowControls({
             }
             size="sm"
           />
-          Reasoning
+          {t("shell2.modelList.reasoning")}
         </span>
       ) : null}
       {showVision ? (
         <span className="flex items-center gap-1.5 text-xs">
           <Switch
-            aria-label={`Vision for ${label}`}
+            aria-label={t("shell2.modelList.visionFor", { label })}
             checked={modelListRowVisionEnabled(row, visionDefaultOn)}
             disabled={disabled}
             onCheckedChange={(checked) => onChange({ supportsVision: checked })}
             size="sm"
           />
-          Vision
+          {t("shell2.modelList.vision")}
         </span>
       ) : null}
       <Button
         aria-controls={detailsId}
         aria-expanded={detailsOpen}
-        aria-label={`${showPricing ? "Price and context" : "Context"} for ${label}`}
+        aria-label={t("shell2.modelList.detailsFor", {
+          label,
+          what: showPricing
+            ? t("shell2.modelList.priceAndContext")
+            : t("shell2.modelList.context"),
+        })}
         disabled={disabled}
         onClick={onToggleDetails}
         size="sm"
         type="button"
         variant="outline"
       >
-        <span className="sm:hidden">More</span>
+        <span className="sm:hidden">{t("shell2.modelList.more")}</span>
         <span className="hidden sm:inline">
-          {showPricing ? "Price and context" : "Context"}
+          {showPricing
+            ? t("shell2.modelList.priceAndContext")
+            : t("shell2.modelList.context")}
         </span>
       </Button>
       <Button
-        aria-label={`Remove ${label}`}
+        aria-label={t("shell2.modelList.removeLabel", { label })}
         disabled={disabled}
         onClick={onRemove}
         size="icon-sm"
@@ -377,7 +403,7 @@ function ModelRowDetails({
       {showPricing
         ? PRICE_FIELDS.map(({ field, label: fieldLabel }) => (
             <label className="space-y-1 text-xs" key={field}>
-              <span className="text-muted-foreground">{fieldLabel}</span>
+              <span className="text-muted-foreground">{t(fieldLabel)}</span>
               <InputGroup>
                 <InputGroupInput
                   disabled={disabled}
@@ -387,7 +413,7 @@ function ModelRowDetails({
                       [field]: parseOptionalNumber(event.target.value),
                     })
                   }
-                  placeholder="Unknown"
+                  placeholder={t("shell2.modelList.unknown")}
                   step="any"
                   type="number"
                   value={row[field] ?? ""}
@@ -397,7 +423,9 @@ function ModelRowDetails({
           ))
         : null}
       <label className="space-y-1 text-xs">
-        <span className="text-muted-foreground">Context window (tokens)</span>
+        <span className="text-muted-foreground">
+          {t("shell2.modelList.contextWindow")}
+        </span>
         <InputGroup>
           <InputGroupInput
             disabled={disabled}
@@ -407,7 +435,7 @@ function ModelRowDetails({
                 contextWindow: parseOptionalNumber(event.target.value),
               })
             }
-            placeholder="Auto"
+            placeholder={t("shell2.modelList.auto")}
             step={1}
             type="number"
             value={row.contextWindow ?? ""}

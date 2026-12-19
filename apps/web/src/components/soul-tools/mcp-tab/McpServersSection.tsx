@@ -15,6 +15,7 @@ import {
 } from "hugeicons-react";
 import { useId } from "react";
 import { McpServerTools } from "@/components/soul-tools/mcp-tab/McpServerTools";
+import { t } from "@/lib/i18n";
 import { mcpServerDeleteBlockReason } from "./shared";
 
 /** User-facing label — keep Tapinall as an install-only backend name. */
@@ -69,7 +70,9 @@ function McpServerActions({
       {server.status === "connected" ? null : (
         <Button disabled={busy} onClick={onConnect} size="sm" type="button">
           <Plug01Icon aria-hidden />
-          {server.status === "needs_auth" ? "Sign in" : "Connect"}
+          {server.status === "needs_auth"
+            ? t("soul.mcp.common.signIn")
+            : t("soul.mcp.common.connect")}
         </Button>
       )}
       <Button
@@ -80,7 +83,7 @@ function McpServerActions({
         variant="ghost"
       >
         <Plug01Icon aria-hidden />
-        Test connection
+        {t("soul.mcp.server.testConnection")}
       </Button>
       <Button
         disabled={busy}
@@ -90,7 +93,7 @@ function McpServerActions({
         variant="ghost"
       >
         <PencilIcon aria-hidden />
-        Edit
+        {t("soul.mcp.common.edit")}
       </Button>
       <Button
         aria-busy={syncing}
@@ -105,7 +108,7 @@ function McpServerActions({
         ) : (
           <RefreshIcon aria-hidden />
         )}
-        {syncing ? "Syncing…" : "Sync tools"}
+        {syncing ? t("soul.mcp.server.syncing") : t("soul.mcp.server.sync")}
       </Button>
       {deleteBlockReason ? (
         <Tooltip>
@@ -123,7 +126,7 @@ function McpServerActions({
             }
           >
             <Delete02Icon aria-hidden />
-            Delete
+            {t("soul.mcp.common.delete")}
           </TooltipTrigger>
           <TooltipContent id={deleteReasonId} role="tooltip">
             {deleteBlockReason}
@@ -139,7 +142,7 @@ function McpServerActions({
           variant="ghost"
         >
           <Delete02Icon aria-hidden />
-          Delete
+          {t("soul.mcp.common.delete")}
         </Button>
       )}
     </div>
@@ -189,15 +192,15 @@ export function McpServersSection({
         <div className="min-w-0 flex-1">
           <p className="type-body text-muted-foreground text-xs">
             {servers.length === 0
-              ? "No custom connectors yet"
-              : `${servers.length} registered`}
+              ? t("soul.mcp.list.empty")
+              : t("soul.mcp.list.registered", { count: servers.length })}
           </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
           <Button onClick={onAddServer} type="button">
             <Add01Icon aria-hidden className="size-4" />
-            Add connector
+            {t("soul.mcp.list.add")}
           </Button>
         </div>
       </div>
@@ -206,8 +209,7 @@ export function McpServersSection({
         <CardContent className="p-0">
           {servers.length === 0 ? (
             <div className="p-6 text-muted-foreground text-sm">
-              Add a custom connector here, then assign it to agents on the
-              Profiles page.
+              {t("soul.mcp.list.emptyHint")}
             </div>
           ) : (
             <ul className="divide-y divide-border">
@@ -241,22 +243,30 @@ export function McpServersSection({
                           </span>
                           {assignedProfileCount > 0 ? (
                             <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-muted-foreground text-xs">
-                              {assignedProfileCount} profile
-                              {assignedProfileCount === 1 ? "" : "s"}
+                              {t(
+                                assignedProfileCount === 1
+                                  ? "soul.mcp.list.profileOne"
+                                  : "soul.mcp.list.profileOther",
+                                { count: assignedProfileCount }
+                              )}
                             </span>
                           ) : null}
                           {server.status === "needs_auth" ? (
                             <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 text-xs dark:text-amber-300">
-                              Sign-in required
+                              {t("soul.mcp.list.signInRequired")}
                             </span>
                           ) : null}
                         </span>
                         <span className="block text-muted-foreground text-xs">
-                          {server.toolCount} tool
-                          {server.toolCount === 1 ? "" : "s"}
+                          {t(
+                            server.toolCount === 1
+                              ? "soul.mcp.common.toolOne"
+                              : "soul.mcp.common.toolOther",
+                            { count: server.toolCount }
+                          )}
                           {server.status === "needs_auth"
                             ? ""
-                            : ` · ${server.status === "connected" ? "Connected" : server.status === "error" ? "Error" : "Disconnected"}`}
+                            : ` · ${server.status === "connected" ? t("soul.mcp.status.connected") : server.status === "error" ? t("soul.mcp.status.error") : t("soul.mcp.status.disconnected")}`}
                         </span>
                         {server.lastError ? (
                           <span className="block break-words text-destructive text-xs">

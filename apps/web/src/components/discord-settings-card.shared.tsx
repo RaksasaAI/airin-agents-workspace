@@ -1,6 +1,7 @@
 import { buttonVariants } from "@airin/ui/button-variants";
 import { cn } from "@airin/ui/utils";
 import { PairingStepTile } from "@/components/integration-settings.shared";
+import { t } from "@/lib/i18n";
 
 const DISCORD_SETUP_GUIDE_URL = "/guide/12-channel";
 
@@ -17,7 +18,9 @@ export function DiscordPairingGuide({
   return (
     <div className={cn("space-y-3", !compact && "px-4 py-3")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-foreground text-xs">Link in Discord</p>
+        <p className="font-medium text-foreground text-xs">
+          {t("shell.discordGuide.linkInDiscord")}
+        </p>
         {inviteUrl ? (
           <a
             className={cn(
@@ -28,7 +31,7 @@ export function DiscordPairingGuide({
             rel="noreferrer"
             target="_blank"
           >
-            Invite bot to server
+            {t("shell.discordGuide.inviteBot")}
           </a>
         ) : null}
       </div>
@@ -38,20 +41,20 @@ export function DiscordPairingGuide({
           description={
             inviteUrl ? (
               <>
-                Click{" "}
+                {t("shell.discordGuide.click")}{" "}
                 <a
                   className="font-medium text-primary underline-offset-2 hover:underline"
                   href={inviteUrl}
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Invite bot to server
+                  {t("shell.discordGuide.inviteBot")}
                 </a>{" "}
-                above, pick a server, and approve the permissions.
+                {t("shell.discordGuide.clickAfter")}
               </>
             ) : (
               <>
-                Create an invite link in the{" "}
+                {t("shell.discordGuide.createInvite")}{" "}
                 <a
                   className="font-medium text-primary underline-offset-2 hover:underline"
                   href={DISCORD_DEVELOPER_PORTAL_URL}
@@ -60,72 +63,72 @@ export function DiscordPairingGuide({
                 >
                   Developer Portal
                 </a>{" "}
-                and add the bot to a server. See the{" "}
+                {t("shell.discordGuide.addToServer")}{" "}
                 <a
                   className="font-medium text-primary underline-offset-2 hover:underline"
                   href={DISCORD_SETUP_GUIDE_URL}
                   rel="noreferrer"
                   target="_blank"
                 >
-                  setup guide
+                  {t("shell.discordGuide.setupGuide")}
                 </a>
-                .
+                {t("shell.discordGuide.setupGuideAfter")}
               </>
             )
           }
           step={1}
-          title="Invite the bot"
+          title={t("shell.discordGuide.inviteTitle")}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2">
           <PairingStepTile
             className="border-border border-b sm:border-r sm:border-b-0"
             description={
               <>
-                In that server, right-click the bot in the member list and
-                choose{" "}
-                <span className="font-medium text-foreground">Message</span>.
+                {t("shell.discordGuide.openDmBody")}{" "}
+                <span className="font-medium text-foreground">Message</span>
+                {t("shell.discordGuide.openDmAfter")}
               </>
             }
             step={2}
-            title="Open a DM"
+            title={t("shell.discordGuide.openDmTitle")}
           />
           <PairingStepTile
-            description="Paste the pairing code from above into that DM and send it."
+            description={t("shell.discordGuide.sendCodeBody")}
             step={3}
-            title="Send the code"
+            title={t("shell.discordGuide.sendCodeTitle")}
           />
         </div>
       </div>
 
       <details className="group">
         <summary className="cursor-pointer text-muted-foreground text-xs transition-colors hover:text-foreground">
-          Using the bot in a server?
+          {t("shell.discordGuide.usingInServer")}
         </summary>
         <div className="mt-3 overflow-hidden rounded-md border border-border">
           <PairingStepTile
             className="border-border border-b"
-            description="Server channels only work after you have linked your account in a private DM."
+            description={t("shell.discordGuide.dmFirstBody")}
             step={1}
-            title="Finish DM pairing first"
+            title={t("shell.discordGuide.dmFirstTitle")}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2">
             <PairingStepTile
               className="border-border border-b sm:border-r sm:border-b-0"
-              description="Turn it on under Bot → Privileged Gateway Intents in the Developer Portal."
+              description={t("shell.discordGuide.intentBody")}
               step={2}
-              title="Enable Message Content Intent"
+              title={t("shell.discordGuide.intentTitle")}
             />
             <PairingStepTile
               className="border-border border-b"
-              description="Discord only applies intent changes after you add the bot again with a fresh invite link."
+              description={t("shell.discordGuide.reinviteBody")}
               step={3}
-              title="Re-invite the bot"
+              title={t("shell.discordGuide.reinviteTitle")}
             />
           </div>
           <PairingStepTile
-            description="In a server channel, @mention the bot, reply to one of its messages, or use a slash command."
+            description={t("shell.discordGuide.triggerBody")}
             step={4}
-            title="Trigger in channels"
+            title={t("shell.discordGuide.triggerTitle")}
           />
         </div>
       </details>

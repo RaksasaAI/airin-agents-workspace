@@ -31,6 +31,7 @@ import { useOrgPlugins } from "@/hooks/use-plugins";
 import { useChatSessionSummary } from "@/hooks/use-resource-mutations";
 import { useOwnerSidebarHidden } from "@/hooks/use-sidebar-collapsed";
 import { useOrgFromNotification, usePushPresence } from "@/hooks/use-web-push";
+import { t } from "@/lib/i18n";
 import {
   enabledPluginNavEntries,
   findNavItem,
@@ -68,7 +69,7 @@ export function Layout() {
           onClick={() => document.getElementById("main-content")?.focus()}
           type="button"
         >
-          Skip to content
+          {t("shell.layout.skipToContent")}
         </button>
         <DesktopTitleBar ownerMode={ownerMode} />
         <div className="flex min-h-0 flex-1 overflow-hidden pl-[env(safe-area-inset-left)]">
@@ -149,21 +150,21 @@ function DesktopTitleBar({ ownerMode }: { ownerMode: boolean }) {
   return (
     <div className="desktop-title-bar">
       <Button
-        aria-label="Back"
+        aria-label={t("shell.layout.back")}
         className="text-muted-foreground hover:text-foreground"
         onClick={() => navigate(-1)}
         size="icon-sm"
-        title="Back"
+        title={t("shell.layout.back")}
         variant="ghost"
       >
         <ArrowLeft01Icon aria-hidden="true" className="size-4" />
       </Button>
       <Button
-        aria-label="Forward"
+        aria-label={t("shell.layout.forward")}
         className="text-muted-foreground hover:text-foreground"
         onClick={() => navigate(1)}
         size="icon-sm"
-        title="Forward"
+        title={t("shell.layout.forward")}
         variant="ghost"
       >
         <ArrowRight01Icon aria-hidden="true" className="size-4" />
@@ -180,7 +181,7 @@ function DesktopTitleBar({ ownerMode }: { ownerMode: boolean }) {
           type="button"
         >
           <Search01Icon aria-hidden="true" className="size-3.5" />
-          <span className="flex-1 text-left">Search</span>
+          <span className="flex-1 text-left">{t("shell.layout.search")}</span>
           <kbd className="font-sans text-2xs">{shortcut}</kbd>
         </button>
       )}
@@ -280,9 +281,9 @@ function AppShellHeader({
   // SAFETY: PageId is a string union; the lookup falls back when the key is absent.
   const backLabel =
     {
-      customize: "Back to Chat",
-      plugins: "Back to Plugins",
-    }[page as string] ?? "Back to Settings";
+      customize: t("shell.layout.backToChat"),
+      plugins: t("shell.layout.backToPlugins"),
+    }[page as string] ?? t("shell.layout.backToSettings");
 
   // SAFETY: PageId is a string union; the lookup falls back when the key is absent.
   const backPath =

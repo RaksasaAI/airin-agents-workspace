@@ -3,6 +3,7 @@ import { Button } from "@airin/ui/button";
 import { CheckmarkCircle01Icon, Copy01Icon } from "hugeicons-react";
 import { useState } from "react";
 import { OrgMemberInvitePopover } from "@/components/settings/org-member-dialogs";
+import { t } from "@/lib/i18n";
 
 export function OrgIdRow({
   orgId,
@@ -26,7 +27,9 @@ export function OrgIdRow({
   return (
     <div className="space-y-2 px-4 pt-2 pb-4">
       <span className="block font-medium text-foreground text-sm">
-        {isTeam ? "Team ID" : "Organization ID"}
+        {isTeam
+          ? t("admin.members.header.teamId")
+          : t("admin.members.header.orgId")}
       </span>
       <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 py-2 pr-2 pl-4">
         <code className="min-w-0 truncate font-mono text-foreground text-sm">
@@ -36,11 +39,11 @@ export function OrgIdRow({
           aria-label={
             isTeam
               ? copiedOrgId
-                ? "Copied team ID"
-                : "Copy team ID"
+                ? t("admin.members.header.copiedTeamId")
+                : t("admin.members.header.copyTeamId")
               : copiedOrgId
-                ? "Copied org ID"
-                : "Copy org ID"
+                ? t("admin.members.header.copiedOrgId")
+                : t("admin.members.header.copyOrgId")
           }
           className="shrink-0"
           onClick={() => void handleCopyOrgId()}
@@ -55,7 +58,7 @@ export function OrgIdRow({
           ) : (
             <Copy01Icon aria-hidden className="size-4" />
           )}
-          {copiedOrgId ? "Copied" : "Copy"}
+          {copiedOrgId ? t("admin.common.copied") : t("admin.common.copy")}
         </Button>
       </div>
     </div>
@@ -99,13 +102,13 @@ export function OrgMembersActions({
         pending={invitePending}
       />
       <Button
-        aria-label="Add member"
+        aria-label={t("admin.members.addMember")}
         onClick={onAddMember}
         size="sm"
         type="button"
         variant="outline"
       >
-        Add member
+        {t("admin.members.addMember")}
       </Button>
     </div>
   );
@@ -132,7 +135,7 @@ export function OrgMembersSecretBanner({
           {secretValue}
         </code>
         <Button
-          aria-label="Copy"
+          aria-label={t("admin.common.copy")}
           onClick={onCopy}
           size="icon-sm"
           type="button"

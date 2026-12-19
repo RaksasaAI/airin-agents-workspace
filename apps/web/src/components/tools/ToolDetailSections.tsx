@@ -1,4 +1,5 @@
 import type { ToolDetail } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 function formatTimestamp(value: string): string {
   return new Date(value).toLocaleString();
@@ -34,20 +35,28 @@ export function ToolDetailSections({
           <dt className="text-muted-foreground">ID</dt>
           <dd className="type-code break-all text-foreground">{tool.id}</dd>
 
-          <dt className="text-muted-foreground">Type</dt>
+          <dt className="text-muted-foreground">
+            {t("admin.tools.detail.type")}
+          </dt>
           <dd className="text-foreground">{tool.handlerType}</dd>
 
           {tool.description ? (
             <>
-              <dt className="text-muted-foreground">Description</dt>
+              <dt className="text-muted-foreground">
+                {t("admin.tools.detail.description")}
+              </dt>
               <dd className="text-foreground">{tool.description}</dd>
             </>
           ) : null}
 
-          <dt className="text-muted-foreground">Created</dt>
+          <dt className="text-muted-foreground">
+            {t("admin.tools.detail.created")}
+          </dt>
           <dd className="text-foreground">{formatTimestamp(tool.createdAt)}</dd>
 
-          <dt className="text-muted-foreground">Updated</dt>
+          <dt className="text-muted-foreground">
+            {t("admin.tools.detail.updated")}
+          </dt>
           <dd className="text-foreground">{formatTimestamp(tool.updatedAt)}</dd>
         </dl>
       )}

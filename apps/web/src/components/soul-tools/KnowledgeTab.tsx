@@ -32,6 +32,7 @@ import {
   useUploadKnowledgeBaseDocumentMutation,
 } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   fileToDocumentAttachment,
   fileToZipBase64,
@@ -123,7 +124,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
 
   async function handleZipUpload(file: File, currentProfileId: string) {
     if (file.size > MAX_KNOWLEDGE_ZIP_BYTES) {
-      setError(`${file.name} exceeds the 20 MB ZIP limit.`);
+      setError(t("soul.knowledge.zipTooLarge", { name: file.name }));
 
       return false;
     }
@@ -148,7 +149,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
 
   async function handleDocumentUpload(file: File, currentProfileId: string) {
     if (!isKnowledgeBaseFile(file)) {
-      setError(`Unsupported file type: ${file.name}.`);
+      setError(t("soul.knowledge.unsupportedType", { name: file.name }));
 
       return true;
     }
@@ -156,7 +157,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
     const document = await fileToDocumentAttachment(file);
 
     if (!document) {
-      setError(`Failed to read file: ${file.name}`);
+      setError(t("soul.knowledge.readFailed", { name: file.name }));
 
       return true;
     }
@@ -206,7 +207,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
 
     try {
       if (Array.from(files).filter(isKnowledgeBaseZipFile).length > 1) {
-        setError("Select one ZIP at a time.");
+        setError(t("soul.knowledge.oneZip"));
 
         return;
       }
@@ -272,7 +273,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
   if (!profileId) {
     return (
       <p className="text-muted-foreground text-sm">
-        Select a profile to manage knowledge base documents.
+        {t("soul.knowledge.selectProfile")}
       </p>
     );
   }
@@ -281,7 +282,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
     return (
       <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-muted-foreground text-sm">
         <Spinner className="size-5" />
-        Loading knowledge base…
+        {t("soul.knowledge.loading")}
       </div>
     );
   }
@@ -322,7 +323,7 @@ export function KnowledgeTab({ profileId }: { profileId: string | null }) {
         busy={deleteMutation.isPending || detachSharedMutation.isPending}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleDelete()}
-        profileName={selectedProfile?.name ?? "this profile"}
+        profileName={selectedProfile?.name ?? t("soul.knowledge.thisProfile")}
         target={deleteTarget}
       />
 
@@ -352,9 +353,11 @@ function DuplicateKnowledgeDocumentDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Duplicate document</DialogTitle>
+          <DialogTitle>{t("soul.knowledge.duplicateTitle")}</DialogTitle>
           <DialogDescription>
-            {prompt?.filename} is already in this knowledge base.
+            {t("soul.knowledge.duplicateBody", {
+              name: prompt?.filename ?? "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -363,10 +366,10 @@ function DuplicateKnowledgeDocumentDialog({
             type="button"
             variant="outline"
           >
-            Skip
+            {t("soul.knowledge.skip")}
           </Button>
           <Button onClick={() => onDecision("replace")} type="button">
-            Replace
+            {t("soul.knowledge.replace")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -393,18 +396,24 @@ function DeleteKnowledgeDocumentDialog({
         <DialogHeader>
           <DialogTitle>
             {target?.scope === "organization"
-              ? "Detach shared document"
-              : "Delete document"}
+              ? t("soul.knowledge.detachTitle")
+              : t("soul.knowledge.deleteTitle")}
           </DialogTitle>
           <DialogDescription>
             {target?.scope === "organization"
-              ? `Detach ${target.filename} from ${profileName}? The organization document will remain available to other profiles.`
-              : `Remove ${target?.filename} from ${profileName}?`}
+              ? t("soul.knowledge.detachBody", {
+                  name: target.filename,
+                  profile: profileName,
+                })
+              : t("soul.knowledge.deleteBody", {
+                  name: String(target?.filename),
+                  profile: profileName,
+                })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button onClick={() => onClose()} type="button" variant="outline">
-            Cancel
+            {t("soul.knowledge.cancel")}
           </Button>
           <Button
             disabled={busy}
@@ -413,7 +422,9 @@ function DeleteKnowledgeDocumentDialog({
             variant="destructive"
           >
             {busy ? <Spinner className="size-4" /> : null}
-            {target?.scope === "organization" ? "Detach" : "Delete"}
+            {target?.scope === "organization"
+              ? t("soul.knowledge.detach")
+              : t("soul.knowledge.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

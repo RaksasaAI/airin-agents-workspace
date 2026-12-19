@@ -25,6 +25,7 @@ import { useProfilesQuery } from "@/hooks/use-app-queries";
 import { useUploadProfileAvatarMutation } from "@/hooks/use-resource-mutations";
 import { characterIdToImageAttachment } from "@/lib/agent-character-avatar";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { PAGE_PATHS, profilePath } from "@/lib/navigation";
 
 function characterSrc(characterId: string, marketplaceId: string): string {
@@ -138,13 +139,13 @@ export function MarketplacePage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <nav
-          aria-label="Agents"
+          aria-label={t("pages.marketplace.navLabel")}
           className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-muted/40 p-1"
         >
           {(
             [
-              { id: "mine", label: "My agents" },
-              { id: "market", label: "Marketplace" },
+              { id: "mine", label: "pages.marketplace.tabMine" },
+              { id: "market", label: "pages.marketplace.tabMarket" },
             ] as const
           ).map((item) => (
             <button
@@ -159,7 +160,7 @@ export function MarketplacePage() {
               onClick={() => setTab(item.id)}
               type="button"
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </nav>
@@ -169,11 +170,17 @@ export function MarketplacePage() {
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label={tab === "mine" ? "Search agents" : "Search marketplace"}
+            aria-label={
+              tab === "mine"
+                ? t("pages.marketplace.searchAgents")
+                : t("pages.marketplace.searchMarketplace")
+            }
             className="pl-9"
             onChange={(event) => setSearch(event.target.value)}
             placeholder={
-              tab === "mine" ? "Search agents" : "Search marketplace"
+              tab === "mine"
+                ? t("pages.marketplace.searchAgents")
+                : t("pages.marketplace.searchMarketplace")
             }
             value={search}
           />
@@ -189,10 +196,14 @@ export function MarketplacePage() {
       {tab === "mine" ? (
         <>
           {profiles.isLoading ? (
-            <p className="text-muted-foreground text-sm">Loading agents…</p>
+            <p className="text-muted-foreground text-sm">
+              {t("pages.marketplace.loading")}
+            </p>
           ) : null}
           {myAgents.length === 0 && !profiles.isLoading ? (
-            <p className="text-muted-foreground text-sm">No agents yet.</p>
+            <p className="text-muted-foreground text-sm">
+              {t("pages.marketplace.empty")}
+            </p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {myAgents.map((profile) => (
@@ -211,7 +222,7 @@ export function MarketplacePage() {
                         {profile.name}
                       </h2>
                       <p className="line-clamp-2 text-muted-foreground text-sm">
-                        {profile.model ?? "Your agent"}
+                        {profile.model ?? t("pages.marketplace.yourAgent")}
                       </p>
                     </div>
                   </div>
@@ -222,7 +233,7 @@ export function MarketplacePage() {
                     size="sm"
                     variant="outline"
                   >
-                    Open
+                    {t("pages.marketplace.open")}
                   </Button>
                 </li>
               ))}
@@ -232,7 +243,9 @@ export function MarketplacePage() {
       ) : (
         <>
           {catalog.isLoading ? (
-            <p className="text-muted-foreground text-sm">Loading agents…</p>
+            <p className="text-muted-foreground text-sm">
+              {t("pages.marketplace.loading")}
+            </p>
           ) : null}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {marketAgents.map((agent) => (
@@ -268,7 +281,7 @@ export function MarketplacePage() {
                       size="sm"
                       variant="outline"
                     >
-                      Open chat
+                      {t("pages.marketplace.openChat")}
                     </Button>
                   ) : (
                     <Button
@@ -287,12 +300,12 @@ export function MarketplacePage() {
                       size="sm"
                       type="button"
                     >
-                      Install
+                      {t("pages.marketplace.install")}
                     </Button>
                   )}
                   {canInstall || agent.installed ? null : (
                     <span className="text-muted-foreground text-xs">
-                      Ask an admin to install
+                      {t("pages.marketplace.askAdmin")}
                     </span>
                   )}
                 </div>
@@ -313,10 +326,14 @@ export function MarketplacePage() {
       >
         <DialogContent className="max-w-md gap-4">
           <DialogHeader>
-            <DialogTitle>Add {installingAgent?.name}</DialogTitle>
+            <DialogTitle>
+              {t("pages.marketplace.addTitle", {
+                name: installingAgent?.name ?? "",
+              })}
+            </DialogTitle>
           </DialogHeader>
           <p className="text-muted-foreground text-sm">
-            Pick a photo for this agent, then install.
+            {t("pages.marketplace.pickPhoto")}
           </p>
           <AgentCharacterPicker
             busy={install.isPending}
@@ -333,7 +350,7 @@ export function MarketplacePage() {
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("pages.marketplace.cancel")}
             </Button>
             <Button
               disabled={
@@ -353,7 +370,9 @@ export function MarketplacePage() {
               }}
               type="button"
             >
-              {install.isPending ? "Installing…" : "Install"}
+              {install.isPending
+                ? t("pages.marketplace.installing")
+                : t("pages.marketplace.install")}
             </Button>
           </DialogFooter>
         </DialogContent>

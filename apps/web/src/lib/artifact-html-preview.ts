@@ -2,6 +2,7 @@ import {
   assertHtmlArtifactSize,
   MAX_HTML_ARTIFACT_BYTES,
 } from "@airin/core/artifact-mime";
+import { t } from "@/lib/i18n";
 
 const HIDDEN_SCROLLBAR_STYLE =
   "<style data-airin-html-preview>html,body{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}</style>";
@@ -76,7 +77,7 @@ export function htmlForArtifactPreview(
   theme?: "dark" | "light"
 ): string {
   if (new TextEncoder().encode(html).byteLength > MAX_HTML_ARTIFACT_BYTES) {
-    return `<p role="alert">HTML artifacts cannot exceed ${MAX_HTML_ARTIFACT_BYTES} bytes.</p>`;
+    return `<p role="alert">${t("data.htmlPreview.tooLarge", { bytes: MAX_HTML_ARTIFACT_BYTES })}</p>`;
   }
 
   const themed = theme ? applyArtifactPreviewTheme(html, theme) : html;

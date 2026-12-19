@@ -2,11 +2,12 @@ import { cn } from "@airin/ui/utils";
 import { AlertCircleIcon, BulbIcon } from "hugeicons-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { type MessageKey, t } from "@/lib/i18n";
 
-const TIPS = [
-  "Use the Airin profile to create your own agents and tools.",
-  "Type / to use a skill — a quick shortcut for common tasks.",
-  "Switch profiles from the composer to give the agent a different personality and tools.",
+const TIPS: readonly MessageKey[] = [
+  "chat.tips.airinProfile",
+  "chat.tips.slashSkill",
+  "chat.tips.switchProfiles",
 ];
 
 const TIP_INTERVAL_MS = 10_000;
@@ -36,7 +37,14 @@ export function ChatComposerNotice({
 }
 
 export function ChatComposerError({ message }: { message: string }) {
-  const [before, after] = message.split("Settings");
+  // Server errors are English ("…in Settings"); errors written here follow
+  // the app language. Link whichever word the message holds.
+  const settingsLabel =
+    [t("owner.settings"), "Settings"].find((label) =>
+      message.includes(label)
+    ) ?? "Settings";
+
+  const [before, after] = message.split(settingsLabel);
 
   return (
     <ChatComposerNotice role="alert">
@@ -56,7 +64,7 @@ export function ChatComposerError({ message }: { message: string }) {
                   className="font-medium underline underline-offset-2 hover:text-destructive"
                   to="/settings/preferences"
                 >
-                  Settings
+                  {settingsLabel}
                 </Link>
                 {after}
               </>
@@ -89,7 +97,7 @@ export function ChatTips({ className }: { className?: string }) {
             className="chat-tip-slide-up block truncate"
             key={index}
           >
-            {TIPS[index]}
+            {t(TIPS[index] ?? "chat.tips.airinProfile")}
           </span>
         </div>
       </div>

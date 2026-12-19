@@ -11,9 +11,10 @@ import {
   ARTIFACT_TYPE_FILTER_LABELS,
   type ArtifactTypeFilter,
 } from "@/components/soul-tools/artifacts-tab-filters";
+import { t } from "@/lib/i18n";
 
 export function FilesSearchRow({
-  searchLabel = "Search files",
+  searchLabel = t("studio.files.searchFiles"),
   searchQuery,
   onSearchQueryChange,
   typeOptions,
@@ -38,7 +39,7 @@ export function FilesSearchRow({
           aria-label={searchLabel}
           className="h-9 border-border bg-card pl-8 text-sm shadow-none focus-visible:border-foreground/20 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10 dark:bg-muted/15 dark:focus-visible:bg-background/60"
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Search files…"
+          placeholder={t("studio.files.searchFilesPlaceholder")}
           value={searchQuery}
         />
       </div>
@@ -57,7 +58,7 @@ export function FilesSearchRow({
         value={typeFilter}
       >
         <SelectTrigger
-          aria-label="Filter by file type"
+          aria-label={t("studio.files.filterByType")}
           className="h-9 w-full shrink-0 border-border bg-card shadow-none sm:w-40 dark:bg-muted/15"
         >
           <SelectValue>{ARTIFACT_TYPE_FILTER_LABELS[typeFilter]}</SelectValue>

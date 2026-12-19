@@ -26,6 +26,7 @@ import {
   resolveFilesProfileId,
   setStoredFilesViewMode,
 } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 import { canAccessOrganizationPage } from "@/lib/navigation";
 import { ArtifactFolderBreadcrumb } from "@/pages/files/files-artifact-folder-breadcrumb";
 import {
@@ -106,7 +107,7 @@ export function FilesPage() {
             {canViewFiles ? (
               <div className="mx-auto max-w-3xl space-y-4">
                 <nav
-                  aria-label="File locations"
+                  aria-label={t("pages.files.locations")}
                   className="flex gap-6 border-border border-b"
                 >
                   {(["workspace", "artifacts", "knowledge"] as const).map(
@@ -119,10 +120,10 @@ export function FilesPage() {
                         type="button"
                       >
                         {location === "workspace"
-                          ? "All files"
+                          ? t("pages.files.allFiles")
                           : location === "artifacts"
-                            ? "Artifacts"
-                            : "Knowledge"}
+                            ? t("pages.files.artifacts")
+                            : t("pages.files.knowledge")}
                       </button>
                     )
                   )}
@@ -185,8 +186,11 @@ function PinnedFilesSection({
         </p>
       ) : null}
       {entries.length > 0 ? (
-        <section aria-label="Pinned files" className="space-y-3">
-          <h2 className="font-medium text-sm">Pinned</h2>
+        <section
+          aria-label={t("pages.files.pinnedFiles")}
+          className="space-y-3"
+        >
+          <h2 className="font-medium text-sm">{t("pages.files.pinned")}</h2>
           <FileEntriesLayout viewMode="grid">
             {entries.map((entry) => (
               <FileEntry
@@ -313,7 +317,7 @@ function FilesArtifactsPage({ profileId }: { profileId: string | null }) {
     return (
       <div className="p-4 sm:p-6">
         <div className="rounded-md border border-border bg-card px-4 py-10 text-center text-muted-foreground text-sm">
-          No profiles available.
+          {t("pages.files.noProfiles")}
         </div>
       </div>
     );
@@ -348,13 +352,15 @@ function FilesArtifactsPage({ profileId }: { profileId: string | null }) {
 
     if (parts.length === 0) {
       if (folderPrefix && !isSearching) {
-        return "This folder is empty.";
+        return t("pages.files.folderEmpty");
       }
 
-      return "No artifacts match.";
+      return t("pages.files.noArtifactsMatch");
     }
 
-    return `No artifacts match ${parts.join(" · ")}.`;
+    return t("pages.files.noArtifactsMatchFilter", {
+      filter: parts.join(" · "),
+    });
   })();
 
   return (
@@ -458,7 +464,9 @@ function WorkspaceFilesPage({
 
   if (!profileId) {
     return (
-      <p className="text-muted-foreground text-sm">No profiles available.</p>
+      <p className="text-muted-foreground text-sm">
+        {t("pages.files.noProfiles")}
+      </p>
     );
   }
 
@@ -477,7 +485,7 @@ function WorkspaceFilesPage({
         <FilesSearchRow
           onSearchQueryChange={setSearch}
           onTypeFilterChange={setTypeFilter}
-          searchLabel="Search current folder"
+          searchLabel={t("pages.files.searchFolder")}
           searchQuery={search}
           typeFilter={typeFilter}
           typeOptions={typeOptions}
@@ -485,12 +493,14 @@ function WorkspaceFilesPage({
       </FilesToolbar>
       <ArtifactFolderBreadcrumb onNavigate={openFolder} prefix={folder} />
       {isLoading ? (
-        <p className="text-muted-foreground text-sm">Loading files…</p>
+        <p className="text-muted-foreground text-sm">
+          {t("pages.files.loading")}
+        </p>
       ) : error ? (
         <p className="text-destructive text-sm">{formatError(error)}</p>
       ) : entries.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          {search ? "No matching files." : "This folder is empty."}
+          {search ? t("pages.files.noMatching") : t("pages.files.folderEmpty")}
         </p>
       ) : (
         <FileEntriesLayout viewMode={viewMode}>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ProviderSetupForm } from "@/components/ProviderSetupForm";
 import { useUpdateProfileMutation } from "@/hooks/use-resource-mutations";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { encodeModelSelection } from "@/lib/models";
 
 interface SetupStepProviderProps {
@@ -35,9 +36,7 @@ export function SetupStepProvider({ onNext, onSkip }: SetupStepProviderProps) {
           starterProfiles.some((profile) => profile.isSuper)
         )
       ) {
-        throw new Error(
-          "Your starter profiles are not ready. Please try again."
-        );
+        throw new Error(t("admin.setup.provider.profilesNotReady"));
       }
 
       const model = encodeModelSelection(
@@ -82,7 +81,9 @@ export function SetupStepProvider({ onNext, onSkip }: SetupStepProviderProps) {
             onClick={() => void finishSetup(provider)}
             type="button"
           >
-            {busy ? "Setting up your assistants…" : "Try again"}
+            {busy
+              ? t("admin.setup.provider.settingUp")
+              : t("admin.setup.provider.tryAgain")}
           </Button>
         </div>
       ) : (
@@ -92,7 +93,7 @@ export function SetupStepProvider({ onNext, onSkip }: SetupStepProviderProps) {
             onSuccess={(result) => void finishSetup(result)}
             showHeading={false}
             showModelPicker={false}
-            submitLabel="Continue"
+            submitLabel={t("admin.setup.continue")}
           />
           <div className="flex justify-end border-border border-t pt-4">
             <button
@@ -100,7 +101,7 @@ export function SetupStepProvider({ onNext, onSkip }: SetupStepProviderProps) {
               onClick={onSkip}
               type="button"
             >
-              Set up later
+              {t("admin.setup.provider.later")}
             </button>
           </div>
         </div>

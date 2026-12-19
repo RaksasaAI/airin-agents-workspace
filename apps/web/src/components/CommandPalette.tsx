@@ -22,6 +22,7 @@ import { useOrgPlugins } from "@/hooks/use-plugins";
 import { useSelectProfile } from "@/hooks/use-select-profile";
 import { buildNewChatPath } from "@/lib/chat-history";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   enabledPluginNavEntries,
   groupPath,
@@ -135,7 +136,7 @@ function NavigationResults({
         </CommandGroup>
       ))}
       {plugins.length > 0 ? (
-        <CommandGroup heading="Plugins">
+        <CommandGroup heading={t("shell.palette.plugins")}>
           {plugins.map((entry) => (
             <CommandItem
               className="[&>svg:last-child]:hidden"
@@ -152,7 +153,7 @@ function NavigationResults({
         </CommandGroup>
       ) : null}
       {standalone.length > 0 ? (
-        <CommandGroup heading="More">
+        <CommandGroup heading={t("shell.palette.more")}>
           {standalone.map((item) => (
             <CommandItem
               className="[&>svg:last-child]:hidden"
@@ -189,7 +190,7 @@ function AgentResults({
   return (
     <>
       {items.length > 0 ? (
-        <CommandGroup heading="Agents">
+        <CommandGroup heading={t("shell.palette.agents")}>
           {items.map((item) => (
             <CommandItem
               className="[&>svg:last-child]:hidden"
@@ -212,7 +213,7 @@ function AgentResults({
         </CommandGroup>
       ) : null}
       {selectionError ? (
-        <CommandGroup heading="Agents">
+        <CommandGroup heading={t("shell.palette.agents")}>
           <CommandItem disabled>{selectionError}</CommandItem>
         </CommandGroup>
       ) : null}
@@ -230,7 +231,7 @@ function GroupResults({
   profiles: ProfileSummary[];
 }) {
   return groups.length > 0 ? (
-    <CommandGroup heading="Groups">
+    <CommandGroup heading={t("owner.groups")}>
       {groups.map((group) => (
         <CommandItem
           className="[&>svg:last-child]:hidden"
@@ -241,7 +242,7 @@ function GroupResults({
           <GroupAvatar className="size-5" group={group} profiles={profiles} />
           <span className="truncate">{group.name}</span>
           <span className="ml-auto min-w-0 flex-1 truncate text-right text-muted-foreground text-xs">
-            {group.memberIds.length} agents
+            {t("owner.agentsCount", { count: group.memberIds.length })}
           </span>
         </CommandItem>
       ))}
@@ -431,7 +432,7 @@ export function CommandPalette() {
         setSelectionError(
           error instanceof Error
             ? error.message
-            : "Could not switch organization."
+            : t("shell.palette.switchOrgFailed")
         );
         switchingRef.current = false;
 
@@ -448,7 +449,7 @@ export function CommandPalette() {
   return (
     <CommandDialog
       className="sm:max-w-2xl"
-      description="Jump to a page, agent or group"
+      description={t("shell.palette.description")}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
 
@@ -457,20 +458,20 @@ export function CommandPalette() {
         }
       }}
       open={open}
-      title="Command palette"
+      title={t("shell.palette.title")}
     >
       {/* CommandDialog drops children straight into DialogContent, so the cmdk
           root has to come from here or none of the parts get their context. */}
       <Command shouldFilter={false}>
         <CommandInput
           onValueChange={setQuery}
-          placeholder="Jump to a page, agent or group..."
+          placeholder={t("shell.palette.placeholder")}
         />
         <CommandList>
           <CommandEmpty>
             {isPlatformAdmin && open && search.isPending
-              ? "Loading agents..."
-              : "No matching page, agent or group."}
+              ? t("shell.palette.loadingAgents")
+              : t("shell.palette.noMatch")}
           </CommandEmpty>
           <NavigationResults
             groups={filteredGroups}
@@ -480,7 +481,7 @@ export function CommandPalette() {
           />
           {isPlatformAdmin &&
           (platformOrgsError || search.data?.error || search.isError) ? (
-            <CommandGroup heading="Agents">
+            <CommandGroup heading={t("shell.palette.agents")}>
               <CommandItem
                 onSelect={() => {
                   if (platformOrgsError) {
@@ -490,7 +491,7 @@ export function CommandPalette() {
                   }
                 }}
               >
-                Could not load all agents. Retry
+                {t("shell.palette.loadAgentsFailed")}
               </CommandItem>
             </CommandGroup>
           ) : null}

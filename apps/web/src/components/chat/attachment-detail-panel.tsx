@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { clampAttachmentPanelWidth } from "@/components/chat/attachment-panel-width";
+import { t } from "@/lib/i18n";
 
 interface AttachmentDetailPanelProps {
   bodyClassName?: string;
@@ -135,7 +136,7 @@ export function AttachmentDetailPanel({
     >
       {resizable && !fullscreen ? (
         <div
-          aria-label="Resize panel"
+          aria-label={t("chat.attachmentPanel.resize")}
           aria-orientation="vertical"
           className="absolute inset-y-0 left-0 z-10 w-1.5 -translate-x-1/2 cursor-col-resize touch-none before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-transparent hover:before:bg-border active:before:bg-border max-md:hidden"
           onPointerCancel={handleResizePointerUp}
@@ -172,7 +173,7 @@ export function AttachmentDetailPanel({
           <div className="flex shrink-0 items-center justify-end gap-1">
             {headerActions}
             <Button
-              aria-label="Close attachment panel"
+              aria-label={t("chat.attachmentPanel.close")}
               onClick={onClose}
               size="icon-sm"
               type="button"

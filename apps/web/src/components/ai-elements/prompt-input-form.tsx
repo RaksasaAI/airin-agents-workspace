@@ -5,6 +5,7 @@ import {
   ComposerRimGlow,
   useComposerRimHost,
 } from "@/components/chat/composer-rim-glow";
+import { t } from "@/lib/i18n";
 
 export type PromptInputFormProps = Omit<
   HTMLAttributes<HTMLFormElement>,
@@ -41,12 +42,12 @@ export function PromptInputForm({
     <>
       <input
         accept={accept}
-        aria-label="Upload files"
+        aria-label={t("chat.promptInput.uploadFiles")}
         className="hidden"
         multiple={multiple}
         onChange={onFileChange}
         ref={inputRef}
-        title="Upload files"
+        title={t("chat.promptInput.uploadFiles")}
         type="file"
       />
       <form

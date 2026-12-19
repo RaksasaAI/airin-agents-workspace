@@ -1,6 +1,8 @@
 /** @jsxRuntime classic */
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
+
+import { text } from "./i18n";
 import type { Context, Item } from "./ui-context";
 import type { CollectionModel } from "./use-collection";
 
@@ -40,10 +42,10 @@ export function createItems(ctx: Context) {
           variant="ghost"
         >
           {item.state === "deleting"
-            ? "Retry removal"
+            ? text().retryRemoval
             : memory
-              ? "Forget"
-              : "Delete"}
+              ? text().forget
+              : text().delete}
         </Button>
         {["unknown", "pending", "submitting"].includes(item.state) && (
           <Button
@@ -52,7 +54,7 @@ export function createItems(ctx: Context) {
               void act(item, false);
             }}
           >
-            Check status
+            {text().checkStatus}
           </Button>
         )}
       </>
@@ -71,16 +73,15 @@ export function createItems(ctx: Context) {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {memory ? "Forget memory?" : "Delete document?"}
+                {memory ? text().forgetMemory : text().deleteDocument}
               </DialogTitle>
               <DialogDescription>
-                {item.title} will be removed from this agent’s{" "}
-                {memory ? "memory" : "knowledge"}.
+                {text().removeFromAgent(item.title, memory)}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button onClick={() => setDialog(null)} variant="outline">
-                Cancel
+                {text().cancel}
               </Button>
               <Button
                 disabled={busy}
@@ -90,7 +91,7 @@ export function createItems(ctx: Context) {
                 }}
                 variant="destructive"
               >
-                {memory ? "Forget" : "Delete"}
+                {memory ? text().forget : text().delete}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -99,13 +100,13 @@ export function createItems(ctx: Context) {
           <Button
             render={
               <a
-                aria-label={`View ${item.title}`}
+                aria-label={text().viewItem(item.title)}
                 href={`/plugins/supermemory?agent=${encodeURIComponent(model.agentId)}&document=${encodeURIComponent(item.id)}`}
               />
             }
             variant="outline"
           >
-            View
+            {text().view}
           </Button>
         )}
         {controls}
@@ -116,14 +117,14 @@ export function createItems(ctx: Context) {
   function DocumentTable({ model }: { model: CollectionModel }) {
     return (
       <div className="sm-table-wrap">
-        <table aria-label="Knowledge documents" className="sm-table">
+        <table aria-label={text().knowledgeDocuments} className="sm-table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Source</th>
-              <th scope="col">Status</th>
+              <th scope="col">{text().name}</th>
+              <th scope="col">{text().source}</th>
+              <th scope="col">{text().status}</th>
               <th scope="col">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{text().actions}</span>
               </th>
             </tr>
           </thead>
@@ -142,7 +143,9 @@ export function createItems(ctx: Context) {
                 <td className="sm-source">{item.source || "—"}</td>
                 <td>
                   <span className="sm-document-status" data-state={item.state}>
-                    {item.state === "deleting" ? "Removal pending" : item.state}
+                    {item.state === "deleting"
+                      ? text().removalPending
+                      : text().state(item.state)}
                   </span>
                 </td>
                 <td>
@@ -160,14 +163,14 @@ export function createItems(ctx: Context) {
     const { loading, items, activeQuery, memory } = model;
 
     return loading ? (
-      <p role="status">Loading…</p>
+      <p role="status">{text().loading}</p>
     ) : items.length === 0 ? (
       <p className="sm-empty">
         {activeQuery
-          ? "No matching results"
+          ? text().noMatches
           : memory
-            ? "No memories yet"
-            : "No documents yet"}
+            ? text().noMemories
+            : text().noDocuments}
       </p>
     ) : memory ? (
       <ul className="sm-list">
@@ -176,7 +179,9 @@ export function createItems(ctx: Context) {
             <div className="sm-row">
               <strong className="sm-title">{item.title}</strong>
               <span>
-                {item.state === "deleting" ? "Removal pending" : item.state}
+                {item.state === "deleting"
+                  ? text().removalPending
+                  : text().state(item.state)}
               </span>
             </div>
             {item.excerpt && <p className="sm-excerpt">{item.excerpt}</p>}

@@ -14,6 +14,7 @@ import {
   parseDocumentDataUrl,
 } from "@airin/core/message-content";
 import type { FileUIPart } from "@/lib/ai-ui-types";
+import { t } from "@/lib/i18n";
 import {
   type DisplayDocument,
   documentDisplayFromContentPart,
@@ -84,19 +85,24 @@ export function selectFolderFiles(picked: File[]): FolderSelection {
   }
 
   if (files.length === 0) {
-    return { error: "No supported files in this folder.", ok: false };
+    return { error: t("data.images.noSupportedFiles"), ok: false };
   }
 
   if (files.length > MAX_FOLDER_FILES) {
     return {
-      error: `Folder has ${files.length} files. The limit is ${MAX_FOLDER_FILES}.`,
+      error: t("data.images.folderTooManyFiles", {
+        count: files.length,
+        max: MAX_FOLDER_FILES,
+      }),
       ok: false,
     };
   }
 
   if (totalBytes > MAX_FOLDER_BYTES) {
     return {
-      error: `Folder is over ${MAX_FOLDER_BYTES / (1024 * 1024)} MB.`,
+      error: t("data.images.folderTooLarge", {
+        size: MAX_FOLDER_BYTES / (1024 * 1024),
+      }),
       ok: false,
     };
   }

@@ -3,6 +3,7 @@
  * Production use requires a valid AIcss license per https://www.aicss.dev/pricing
  */
 import { cn } from "@airin/ui/utils";
+import { t } from "@/lib/i18n";
 import styles from "./file-diff.module.css";
 import type { FileDiffRow } from "./file-diff.shared";
 
@@ -29,7 +30,7 @@ export function FileDiff({
       )}
     >
       {rows.length === 0 ? (
-        <p className={styles.diffEmpty}>No line changes.</p>
+        <p className={styles.diffEmpty}>{t("shell.fileDiff.noChanges")}</p>
       ) : (
         <div className={styles.diffLines}>
           {rows.map((row) => (

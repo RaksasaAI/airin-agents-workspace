@@ -18,8 +18,7 @@ export function WebPushToggle({
   if (!webPushSupported) {
     return (
       <p className="px-1.5 py-1.5 text-2xs text-muted-foreground leading-snug">
-        This browser cannot show notifications. On iPhone, add Airin to the Home
-        Screen first.
+        {t("shell2.webPush.unsupported")}
       </p>
     );
   }
@@ -29,9 +28,7 @@ export function WebPushToggle({
 
     try {
       if ((await Notification.requestPermission()) !== "granted") {
-        toast(
-          "Notifications are blocked for this site. Allow them in the browser settings."
-        );
+        toast(t("shell2.webPush.blocked"));
 
         return;
       }

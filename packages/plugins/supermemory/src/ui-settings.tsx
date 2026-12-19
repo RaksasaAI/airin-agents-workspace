@@ -2,6 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 import type * as ReactType from "react";
+import { text } from "./i18n";
 import {
   asJsonRecord,
   type Context,
@@ -44,7 +45,7 @@ export function createSettings(ctx: Context) {
         .catch((error) => {
           if (alive) {
             setMessage(
-              errorText(error instanceof Error ? error : "Request failed")
+              errorText(error instanceof Error ? error : text().requestFailed)
             );
           }
         });
@@ -68,7 +69,7 @@ export function createSettings(ctx: Context) {
         saved();
       } catch (error) {
         setMessage(
-          errorText(error instanceof Error ? error : "Request failed")
+          errorText(error instanceof Error ? error : text().requestFailed)
         );
       } finally {
         setBusy(false);
@@ -81,10 +82,10 @@ export function createSettings(ctx: Context) {
 
       try {
         await ctx.host.call("check_connection");
-        setMessage("Connected to saved server");
+        setMessage(text().connected);
       } catch (error) {
         setMessage(
-          errorText(error instanceof Error ? error : "Request failed")
+          errorText(error instanceof Error ? error : text().requestFailed)
         );
       } finally {
         setBusy(false);
@@ -102,18 +103,16 @@ export function createSettings(ctx: Context) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Supermemory settings</DialogTitle>
+            <DialogTitle>{text().settingsTitle}</DialogTitle>
           </DialogHeader>
           {loaded ? (
             <form className="sm-stack" onSubmit={save}>
               {managed ? (
-                <p>
-                  Supermemory automatically uses your saved OpenAI provider.
-                </p>
+                <p>{text().managedProvider}</p>
               ) : (
                 <>
                   <label>
-                    Server URL
+                    {text().serverUrl}
                     <Input
                       onChange={(event) => setUrl(event.target.value)}
                       required
@@ -121,7 +120,7 @@ export function createSettings(ctx: Context) {
                     />
                   </label>
                   <label>
-                    API token
+                    {text().apiToken}
                     <Input
                       autoComplete="new-password"
                       onChange={(event) => setToken(event.target.value)}
@@ -129,13 +128,13 @@ export function createSettings(ctx: Context) {
                       value={token}
                     />
                   </label>
-                  <p>Leave the token blank to keep it for the same server.</p>
+                  <p>{text().leaveTokenBlank}</p>
                 </>
               )}
               {message && <p role="status">{message}</p>}
               <div className="sm-row">
                 <Button disabled={busy || !loaded || managed} type="submit">
-                  Save
+                  {text().save}
                 </Button>
                 {!managed && (
                   <Button
@@ -144,13 +143,13 @@ export function createSettings(ctx: Context) {
                     type="button"
                     variant="outline"
                   >
-                    Check saved connection
+                    {text().checkSavedConnection}
                   </Button>
                 )}
               </div>
             </form>
           ) : (
-            <p role="status">{message || "Loading…"}</p>
+            <p role="status">{message || text().loading}</p>
           )}
         </DialogContent>
       </Dialog>

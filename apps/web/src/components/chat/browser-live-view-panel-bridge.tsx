@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useChatAttachmentPanel } from "@/context/use-chat-attachment-panel";
 import type { ChatListItem } from "@/lib/chat-history";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const PANEL_ID = "session-browser";
 
@@ -74,7 +75,7 @@ export function BrowserLiveViewPanelBridge({
               // oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- The live view is Kernel's own origin and stays dark without same-origin; cross-origin, it cannot reach this page.
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
               src={liveViewUrl}
-              title="Browser"
+              title={t("chat.browserPanel.title")}
             />
           ),
           defaultWidth: 768,
@@ -89,7 +90,7 @@ export function BrowserLiveViewPanelBridge({
               type="button"
               variant="outline"
             >
-              Stop browser
+              {t("chat.browserPanel.stop")}
             </Button>
           ),
           id: PANEL_ID,
@@ -97,7 +98,7 @@ export function BrowserLiveViewPanelBridge({
             dismissedUrlRef.current = liveViewUrl;
           },
           resizable: true,
-          title: "Browser",
+          title: t("chat.browserPanel.title"),
         });
       })
       .catch(() => null);

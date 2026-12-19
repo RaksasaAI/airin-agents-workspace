@@ -1,4 +1,5 @@
 import { cn } from "@airin/ui/utils";
+import { t } from "@/lib/i18n";
 import styles from "./ThinkingState.module.css";
 
 interface ThinkingStateProps {
@@ -8,7 +9,7 @@ interface ThinkingStateProps {
 
 export function ThinkingState({
   className,
-  label = "Thinking",
+  label = t("chat.thinking.label"),
 }: ThinkingStateProps) {
   return (
     <span

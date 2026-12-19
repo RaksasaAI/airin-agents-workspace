@@ -33,17 +33,18 @@ import {
   useVaultNotes,
 } from "@/hooks/use-org-vault";
 import { formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { canAccessOrganizationPage } from "@/lib/navigation";
 
 const VIEW_TABS: {
   icon: typeof ViewIcon;
   id: VaultViewMode;
-  label: string;
+  label: MessageKey;
 }[] = [
-  { icon: LayoutGridIcon, id: "split", label: "Split" },
-  { icon: ViewIcon, id: "preview", label: "Read" },
-  { icon: PencilEdit01Icon, id: "edit", label: "Write" },
-  { icon: GitBranchIcon, id: "graph", label: "Graph" },
+  { icon: LayoutGridIcon, id: "split", label: "soul.vault.view.split" },
+  { icon: ViewIcon, id: "preview", label: "soul.vault.view.read" },
+  { icon: PencilEdit01Icon, id: "edit", label: "soul.vault.view.write" },
+  { icon: GitBranchIcon, id: "graph", label: "soul.vault.view.graph" },
 ];
 
 // oxlint-disable-next-line react-doctor/no-high-complexity-react-function, react-doctor/no-giant-component -- Note list, editor, preview, and graph share one vault shell.
@@ -130,7 +131,7 @@ export function VaultApp() {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      toast("Title is required");
+      toast(t("soul.vault.titleRequired"));
 
       return;
     }
@@ -143,7 +144,7 @@ export function VaultApp() {
         });
 
         setActiveId(note.id);
-        toast("Saved");
+        toast(t("soul.vault.saved"));
       } else {
         const { note } = await createNote.mutateAsync({
           content,
@@ -152,7 +153,7 @@ export function VaultApp() {
         });
 
         setActiveId(note.id);
-        toast("Created");
+        toast(t("soul.vault.created"));
       }
     } catch (error) {
       toast(formatError(error));
@@ -167,7 +168,7 @@ export function VaultApp() {
     try {
       await deleteNote.mutateAsync(activeId);
       handleNew();
-      toast("Deleted");
+      toast(t("soul.vault.deleted"));
     } catch (error) {
       toast(formatError(error));
     }
@@ -185,10 +186,10 @@ export function VaultApp() {
             <div className="flex items-center gap-2">
               <Search01Icon className="size-3.5 text-muted-foreground" />
               <input
-                aria-label="Search notes"
+                aria-label={t("soul.vault.searchNotes")}
                 className="flex-1 bg-transparent text-xs outline-none"
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search notes…"
+                placeholder={t("soul.vault.searchNotesPlaceholder")}
                 value={query}
               />
             </div>
@@ -201,14 +202,14 @@ export function VaultApp() {
                 variant="secondary"
               >
                 <PlusSignIcon className="size-3.5" />
-                New note
+                {t("soul.vault.newNote")}
               </Button>
             ) : null}
           </div>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
             {isLoading ? (
               <p className="px-2 py-1 text-muted-foreground text-xs">
-                Loading…
+                {t("soul.vault.loading")}
               </p>
             ) : null}
             {(notes ?? []).map((n) => (
@@ -229,7 +230,7 @@ export function VaultApp() {
             ))}
             {!isLoading && (notes ?? []).length === 0 ? (
               <p className="px-2 py-1 text-muted-foreground text-xs">
-                No notes yet
+                {t("soul.vault.noNotes")}
               </p>
             ) : null}
           </div>
@@ -239,17 +240,17 @@ export function VaultApp() {
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-border border-b bg-background px-4 py-3">
             <BookOpen01Icon className="size-4 text-primary" />
             <input
-              aria-label="Note title"
+              aria-label={t("soul.vault.noteTitle")}
               className="min-w-[200px] flex-1 bg-transparent font-semibold text-sm outline-none disabled:opacity-60"
               disabled={viewMode === "graph" || !canWrite}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Note title"
+              placeholder={t("soul.vault.noteTitle")}
               value={title}
             />
             {viewMode !== "graph" && canWrite ? (
               <>
                 <select
-                  aria-label="Note type"
+                  aria-label={t("soul.vault.noteType")}
                   className="rounded-lg border border-border bg-secondary px-2 py-1.5 text-xs"
                   onChange={(e) => {
                     // SAFETY: The select options are limited to VaultNoteTypeContract values.
@@ -257,9 +258,9 @@ export function VaultApp() {
                   }}
                   value={noteType}
                 >
-                  {NOTE_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
+                  {NOTE_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {t(type.label)}
                     </option>
                   ))}
                 </select>
@@ -269,11 +270,11 @@ export function VaultApp() {
                   size="sm"
                   type="button"
                 >
-                  {saving ? "…" : "Save"}
+                  {saving ? "…" : t("soul.vault.save")}
                 </Button>
                 {activeId && canDelete ? (
                   <Button
-                    aria-label="Delete note"
+                    aria-label={t("soul.vault.deleteNote")}
                     onClick={() => void handleDelete()}
                     size="icon-sm"
                     type="button"
@@ -299,7 +300,7 @@ export function VaultApp() {
                   type="button"
                 >
                   <Icon className="size-3.5" />
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
@@ -325,14 +326,14 @@ export function VaultApp() {
                   )}
                 >
                   <div className="shrink-0 bg-secondary px-3 py-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
-                    Markdown
+                    {t("soul.vault.markdown")}
                   </div>
                   <textarea
-                    aria-label="Note content"
+                    aria-label={t("soul.vault.noteContent")}
                     className="min-h-0 flex-1 resize-none bg-background p-4 font-mono text-sm leading-relaxed outline-none disabled:opacity-60"
                     disabled={!canWrite}
                     onChange={(e) => setContent(e.target.value)}
-                    placeholder="Write notes, SOPs, MOM… Use [[Note Title]] for links."
+                    placeholder={t("soul.vault.contentPlaceholder")}
                     value={content}
                   />
                 </div>
@@ -346,7 +347,7 @@ export function VaultApp() {
                   )}
                 >
                   <div className="shrink-0 bg-secondary px-3 py-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
-                    Preview
+                    {t("soul.vault.preview")}
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto">
                     {content.trim() ? (
@@ -357,7 +358,7 @@ export function VaultApp() {
                       />
                     ) : (
                       <p className="p-6 text-muted-foreground text-sm">
-                        Preview appears here.
+                        {t("soul.vault.previewEmpty")}
                       </p>
                     )}
                   </div>
@@ -368,7 +369,7 @@ export function VaultApp() {
                 <div className="min-h-0 w-52 shrink-0 overflow-y-auto border-border border-l bg-background p-3 text-xs">
                   <div className="mb-2 flex items-center gap-1 font-semibold text-primary">
                     <LayoutGridIcon className="size-3" />
-                    Backlinks
+                    {t("soul.vault.backlinks")}
                   </div>
                   {detail.inboundLinks?.length ? (
                     detail.inboundLinks.map((l) => {
@@ -394,10 +395,10 @@ export function VaultApp() {
                       );
                     })
                   ) : (
-                    <p className="opacity-50">No backlinks</p>
+                    <p className="opacity-50">{t("soul.vault.noBacklinks")}</p>
                   )}
                   <div className="mt-4 mb-2 font-semibold text-primary">
-                    Outgoing
+                    {t("soul.vault.outgoing")}
                   </div>
                   {detail.outboundLinks?.length ? (
                     detail.outboundLinks.map((l) => (
@@ -413,11 +414,11 @@ export function VaultApp() {
                         type="button"
                       >
                         → [[{l.targetSlug}]]
-                        {l.targetId ? "" : " (broken)"}
+                        {l.targetId ? "" : t("soul.vault.broken")}
                       </button>
                     ))
                   ) : (
-                    <p className="opacity-50">No wikilinks</p>
+                    <p className="opacity-50">{t("soul.vault.noWikilinks")}</p>
                   )}
                 </div>
               ) : null}

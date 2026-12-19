@@ -14,6 +14,7 @@ import { cn } from "@airin/ui/utils";
 import { CheckmarkCircle01Icon, Copy01Icon } from "hugeicons-react";
 import { useState } from "react";
 import type { PublishIntent } from "@/components/chat/use-artifact-share-controls";
+import { t } from "@/lib/i18n";
 
 type ArtifactSharePublishDialogProps = {
   open: boolean;
@@ -121,26 +122,24 @@ function ArtifactShareSuccessView({
       <DialogHeader>
         <DialogTitle>
           {publishIntent === "view"
-            ? "Shared artifact link"
+            ? t("chat.share.linkTitle")
             : publishIntent === "refresh"
-              ? "Snapshot updated"
-              : "Artifact published"}
+              ? t("chat.share.snapshotUpdated")
+              : t("chat.share.published")}
         </DialogTitle>
-        <DialogDescription>
-          Anyone with this link can view the shared snapshot without logging in.
-        </DialogDescription>
+        <DialogDescription>{t("chat.share.anyoneCanView")}</DialogDescription>
       </DialogHeader>
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Input
-            aria-label="Published artifact share link"
+            aria-label={t("chat.share.linkInput")}
             className="font-mono text-xs"
             onFocus={(event) => event.currentTarget.select()}
             readOnly
             value={publishedUrl ?? ""}
           />
           <Button
-            aria-label="Copy share link"
+            aria-label={t("chat.share.copyLink")}
             onClick={() => publishedUrl && void onCopyLink(publishedUrl)}
             size="icon-sm"
             type="button"
@@ -165,7 +164,7 @@ function ArtifactShareSuccessView({
               type="button"
               variant="outline"
             >
-              Update snapshot
+              {t("chat.share.updateSnapshot")}
             </Button>
             <Button
               disabled={revokePending}
@@ -174,21 +173,21 @@ function ArtifactShareSuccessView({
               variant="destructive"
             >
               {revokePending ? <Spinner className="size-4" /> : null}
-              Revoke
+              {t("chat.share.revoke")}
             </Button>
           </div>
         ) : null}
         <Button onClick={onClose} type="button">
-          Done
+          {t("chat.share.done")}
         </Button>
       </DialogFooter>
       {revokeOpen ? (
         <ConfirmDialog
-          confirmLabel="Revoke"
-          description="Anyone with this link will lose access to the shared snapshot."
+          confirmLabel={t("chat.share.revoke")}
+          description={t("chat.share.revokeDescription")}
           onClose={() => setRevokeOpen(false)}
           onConfirm={onRevoke}
-          title="Revoke share link?"
+          title={t("chat.share.revokeTitle")}
         />
       ) : null}
     </>
@@ -209,17 +208,12 @@ function ArtifactShareRecoverView({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Share link not saved here</DialogTitle>
-        <DialogDescription>
-          This artifact is published, but this browser does not have the link.
-          Airin only shows the full URL once at publish time and stores a hash
-          on the server, so it cannot be looked up again later. Rotate the link
-          to mint a new URL — the previous link will stop working.
-        </DialogDescription>
+        <DialogTitle>{t("chat.share.notSavedTitle")}</DialogTitle>
+        <DialogDescription>{t("chat.share.notSavedBody")}</DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button onClick={onClose} type="button" variant="outline">
-          Cancel
+          {t("chat.share.cancel")}
         </Button>
         <Button
           disabled={publishPending || revokePending}
@@ -229,7 +223,7 @@ function ArtifactShareRecoverView({
           {publishPending || revokePending ? (
             <Spinner className="size-4" />
           ) : null}
-          Rotate link
+          {t("chat.share.rotateLink")}
         </Button>
       </DialogFooter>
     </>
@@ -254,33 +248,32 @@ function ArtifactShareConfirmView({
       <DialogHeader>
         <DialogTitle>
           {publishIntent === "refresh"
-            ? "Update shared snapshot?"
-            : "Publish artifact link?"}
+            ? t("chat.share.confirmUpdateTitle")
+            : t("chat.share.confirmPublishTitle")}
         </DialogTitle>
         <DialogDescription className="min-w-0 max-w-full break-words">
           {publishIntent === "refresh" ? (
             <>
-              Replace the published snapshot with the current contents of{" "}
+              {t("chat.share.refreshBefore")}{" "}
               <span className="break-all font-medium text-foreground">
                 {artifactPath}
               </span>
-              . The share link stays the same.
+              {t("chat.share.refreshAfter")}
             </>
           ) : (
             <>
-              Create a public snapshot of{" "}
+              {t("chat.share.publishBefore")}{" "}
               <span className="break-all font-medium text-foreground">
                 {artifactPath}
               </span>{" "}
-              that anyone can open without logging in. Later edits to the live
-              file will not change what is shared.
+              {t("chat.share.publishAfter")}
             </>
           )}
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button onClick={onClose} type="button" variant="outline">
-          Cancel
+          {t("chat.share.cancel")}
         </Button>
         <Button
           disabled={publishPending}
@@ -288,7 +281,9 @@ function ArtifactShareConfirmView({
           type="button"
         >
           {publishPending ? <Spinner className="size-4" /> : null}
-          {publishIntent === "refresh" ? "Update snapshot" : "Publish"}
+          {publishIntent === "refresh"
+            ? t("chat.share.updateSnapshot")
+            : t("chat.share.publish")}
         </Button>
       </DialogFooter>
     </>

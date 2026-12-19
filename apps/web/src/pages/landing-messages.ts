@@ -305,7 +305,7 @@ const landingMessages = {
     pricingEnterpriseCta: "Chat WhatsApp",
     pricingEnterpriseFeatures: [
       "Kursi, token, dan SLA sesuai kebutuhan",
-      "Dedicated support",
+      "Dukungan khusus",
       "Setup dan rollout bersama tim kami",
       "Hubungi kami lewat WhatsApp",
     ],
@@ -336,7 +336,7 @@ const landingMessages = {
       "Agen tanpa batas · tanpa kunci fitur",
       "Kuota token ≈ $150 / bulan (×3 Plus)",
       "10 jam setup + konsultasi 1:1 (mulai 3 bulan)",
-      "Dedicated support",
+      "Dukungan khusus",
     ],
     pricingTitleEm: "Naik saat siap.",
     pricingTitleLead: "Harga jelas.",

@@ -4,6 +4,7 @@ import { matchPath } from "react-router-dom";
 import { AttachmentDetailPanel } from "@/components/chat/attachment-detail-panel";
 import { useBtwChatStore } from "@/context/btw-chat-store";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { ChatPageContent } from "@/pages/chat/chat-page-content";
 import {
   type ChatHost,
@@ -169,7 +170,7 @@ export function BtwChatPanel() {
       headerClassName="px-3"
       onClose={close}
       onWidthChange={setWidth}
-      title="Side chat"
+      title={t("chat.btw.title")}
       width={width}
     >
       <BtwChatSlot />

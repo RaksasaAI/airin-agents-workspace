@@ -51,6 +51,7 @@ import {
 } from "@/lib/acp-settings";
 import { resolveProfilesPageProfileId } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   extractModelId,
   groupModelsByProvider,
@@ -87,7 +88,8 @@ function svgToPngAttachment(svg: string): Promise<ImageAttachment> {
       resolve({ data: canvas.toDataURL("image/png"), mediaType: "image/png" });
     };
 
-    image.onerror = () => reject(new Error("Could not render the avatar."));
+    image.onerror = () =>
+      reject(new Error(t("workspace.profiles.page.avatarRender")));
 
     image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   });
@@ -1065,11 +1067,11 @@ export function useProfilesPage() {
 
   async function handleAssignSkill(skillId: string) {
     if (!selectedId) {
-      throw new Error("Select a profile first.");
+      throw new Error(t("workspace.profiles.page.selectFirst"));
     }
 
     if (!canManageProfile) {
-      throw new Error("Profile assignments are read-only.");
+      throw new Error(t("workspace.profiles.page.readOnly"));
     }
 
     setError(null);
@@ -1084,11 +1086,11 @@ export function useProfilesPage() {
 
   async function handleAssignBash() {
     if (!selectedId) {
-      throw new Error("Select a profile first.");
+      throw new Error(t("workspace.profiles.page.selectFirst"));
     }
 
     if (!canManageProfile) {
-      throw new Error("Profile assignments are read-only.");
+      throw new Error(t("workspace.profiles.page.readOnly"));
     }
 
     await assignMutation.mutateAsync({
@@ -1245,7 +1247,7 @@ export function useProfilesPage() {
       const attachment = await fileToImageAttachment(file);
 
       if (!attachment) {
-        setError("Could not read the selected image.");
+        setError(t("workspace.profiles.page.imageRead"));
 
         return;
       }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTheme } from "@/context/use-theme";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { markLogoSrc } from "@/lib/theme";
 
 /**
@@ -38,20 +39,22 @@ export function ConfirmEmailPage() {
       onClick={handleConfirm}
       type="button"
     >
-      {isSubmitting ? "Confirming..." : "Confirm new email address"}
+      {isSubmitting
+        ? t("pages.confirmEmail.confirming")
+        : t("pages.confirmEmail.confirm")}
     </Button>
   );
 
   if (!token) {
     body = (
       <p className="text-center text-muted-foreground text-sm">
-        This link has no confirmation code. Open the link from the email again.
+        {t("pages.confirmEmail.noToken")}
       </p>
     );
   } else if (completed) {
     body = (
       <p className="text-center text-muted-foreground text-sm">
-        Your email address is changed. Sign in again with the new address.
+        {t("pages.confirmEmail.changedBody")}
       </p>
     );
   }
@@ -66,7 +69,9 @@ export function ConfirmEmailPage() {
             src={markLogoSrc(resolvedTheme)}
           />
           <h1 className="font-semibold text-xl tracking-tight">
-            {completed ? "Email changed" : "Confirm email address"}
+            {completed
+              ? t("pages.confirmEmail.changed")
+              : t("pages.confirmEmail.title")}
           </h1>
         </div>
         {body}
@@ -82,7 +87,7 @@ export function ConfirmEmailPage() {
           className="block text-center font-medium text-primary text-sm hover:underline"
           to="/login"
         >
-          Go to sign in
+          {t("pages.confirmEmail.goToSignIn")}
         </Link>
       </div>
     </div>

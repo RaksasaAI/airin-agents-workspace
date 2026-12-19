@@ -15,6 +15,7 @@ import {
   useSaveComposioSettings,
 } from "@/hooks/use-composio";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 
 const COMPOSIO_KEY_INPUT_ID = "composio-api-key";
 
@@ -26,24 +27,24 @@ type ComposioStatus = "connected" | "missing" | "unreachable";
 
 const STATUS_BADGES: Record<
   ComposioStatus,
-  { className: string; dot: string; label: string }
+  { className: string; dot: string; label: MessageKey }
 > = {
   connected: {
     className:
       "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200",
     dot: "bg-emerald-500",
-    label: "Connected",
+    label: "shell.common.connected",
   },
   missing: {
     className: "border-border bg-background text-muted-foreground",
     dot: "bg-muted-foreground/60",
-    label: "Not set up",
+    label: "shell.composioSettings.notSetUp",
   },
   unreachable: {
     className:
       "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200",
     dot: "bg-amber-500",
-    label: "Can't connect",
+    label: "shell.composioSettings.cantConnect",
   },
 };
 
@@ -55,7 +56,7 @@ function ComposioStatusBadge({ status }: { status: ComposioStatus }) {
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium text-xs ${badge.className}`}
     >
       <span aria-hidden className={`size-1.5 rounded-full ${badge.dot}`} />
-      {badge.label}
+      {t(badge.label)}
     </span>
   );
 }
@@ -158,7 +159,9 @@ function ComposioKeyEditor({
         className="block font-medium text-foreground text-sm"
         htmlFor={COMPOSIO_KEY_INPUT_ID}
       >
-        {canCancel ? "New project API key" : "Project API key"}
+        {canCancel
+          ? t("shell.composioSettings.newProjectKey")
+          : t("shell.composioSettings.projectKey")}
       </label>
       <form
         className="flex flex-wrap items-center gap-2"
@@ -174,14 +177,16 @@ function ComposioKeyEditor({
             autoFocus={canCancel}
             id={COMPOSIO_KEY_INPUT_ID}
             onChange={(event) => form.setApiKey(event.target.value)}
-            placeholder="Paste a project API key"
+            placeholder={t("shell.composioSettings.pasteKey")}
             readOnly={form.savePending}
             type={showKey ? "text" : "password"}
             value={form.apiKey}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
-              aria-label={showKey ? "Hide key" : "Show key"}
+              aria-label={
+                showKey ? t("shell.common.hideKey") : t("shell.common.showKey")
+              }
               className="relative before:absolute before:-inset-2 before:content-['']"
               onClick={() => setShowKey((current) => !current)}
               size="icon-xs"
@@ -202,7 +207,7 @@ function ComposioKeyEditor({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell.common.cancel")}
           </Button>
         ) : null}
         <Button
@@ -210,19 +215,23 @@ function ComposioKeyEditor({
           size="sm"
           type="submit"
         >
-          {form.savePending ? <Spinner className="size-4" /> : "Save key"}
+          {form.savePending ? (
+            <Spinner className="size-4" />
+          ) : (
+            t("shell.composioSettings.saveKey")
+          )}
         </Button>
       </form>
       <p className="text-muted-foreground text-xs">
-        Use the project key, not the MCP consumer key.
-        {canCancel ? " The current key keeps working until you save." : ""}{" "}
+        {t("shell.composioSettings.useProjectKey")}
+        {canCancel ? t("shell.composioSettings.currentKeyWorks") : ""}{" "}
         <a
           className="font-medium text-primary underline-offset-2 hover:underline"
           href={COMPOSIO_DASHBOARD_URL}
           rel="noreferrer"
           target="_blank"
         >
-          Get a key
+          {t("shell.composioSettings.getKey")}
         </a>
       </p>
       {form.settings?.source === "missing" && form.settings.savedAvailable ? (
@@ -232,7 +241,7 @@ function ComposioKeyEditor({
           type="button"
           variant="outline"
         >
-          Use saved key
+          {t("shell.composioSettings.useSavedKey")}
         </Button>
       ) : null}
     </div>
@@ -251,13 +260,16 @@ function ComposioKeyRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0 flex-[1_1_20rem] space-y-0.5">
-        <p className="font-medium text-foreground text-sm">Project API key</p>
+        <p className="font-medium text-foreground text-sm">
+          {t("shell.composioSettings.projectKey")}
+        </p>
         {reachable ? (
-          <p className="text-muted-foreground text-xs">Saved in settings</p>
+          <p className="text-muted-foreground text-xs">
+            {t("shell.composioSettings.savedInSettings")}
+          </p>
         ) : (
           <p className="text-amber-800 text-xs dark:text-amber-200">
-            Composio rejected the saved key. Check that it is a project key, not
-            the MCP consumer key.
+            {t("shell.composioSettings.rejected")}
           </p>
         )}
       </div>
@@ -270,7 +282,11 @@ function ComposioKeyRow({
             type="button"
             variant="outline"
           >
-            {form.isFetching ? <Spinner className="size-4" /> : "Try again"}
+            {form.isFetching ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("shell.common.tryAgain")
+            )}
           </Button>
         )}
         <Button
@@ -280,7 +296,7 @@ function ComposioKeyRow({
           type="button"
           variant="outline"
         >
-          Replace
+          {t("shell.common.replace")}
         </Button>
         <Button
           onClick={() => setConfirmRemove(true)}
@@ -288,16 +304,16 @@ function ComposioKeyRow({
           type="button"
           variant="outline"
         >
-          Remove
+          {t("shell.common.remove")}
         </Button>
       </div>
       {confirmRemove ? (
         <ConfirmDialog
-          confirmLabel="Remove key"
-          description="Composio tools stop working in every organization until a new key is saved."
+          confirmLabel={t("shell.composioSettings.removeKey")}
+          description={t("shell.composioSettings.removeBody")}
           onClose={() => setConfirmRemove(false)}
           onConfirm={() => form.manageKey("clear")}
-          title="Remove the Composio key?"
+          title={t("shell.composioSettings.removeTitle")}
         />
       ) : null}
     </div>
@@ -308,10 +324,13 @@ function ComposioEnvironmentRow() {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0 space-y-0.5">
-        <p className="font-medium text-foreground text-sm">Project API key</p>
+        <p className="font-medium text-foreground text-sm">
+          {t("shell.composioSettings.projectKey")}
+        </p>
         <p className="text-muted-foreground text-xs">
-          Set on the server with{" "}
-          <code className="font-mono">COMPOSIO_API_KEY</code>. Change it there.
+          {t("shell.composioSettings.setOnServer")}{" "}
+          <code className="font-mono">COMPOSIO_API_KEY</code>
+          {t("shell.composioSettings.changeThere")}
         </p>
       </div>
       <LockIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -350,7 +369,7 @@ export function ComposioSettingsCard() {
 
   if (form.isLoading) {
     return (
-      <IntegrationCardShell busyLabel="Loading Composio settings">
+      <IntegrationCardShell busyLabel={t("shell.composioSettings.loading")}>
         <div className="flex items-center justify-between gap-4 border-border border-b px-4 py-3">
           <div className="skeleton-shimmer h-4 w-24 rounded" />
           <div className="skeleton-shimmer h-6 w-24 shrink-0 rounded-full" />

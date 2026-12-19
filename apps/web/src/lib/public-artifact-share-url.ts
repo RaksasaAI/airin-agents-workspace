@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 function isLocalHostname(hostname: string): boolean {
@@ -26,17 +28,17 @@ function resolvePublicArtifactShareOrigin(
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new Error("This share link is unavailable.");
+    throw new Error(t("data.share.unavailable"));
   }
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("This share link is unavailable.");
+    throw new Error(t("data.share.unavailable"));
   }
 
   const isProd = options?.isProd ?? import.meta.env.PROD;
 
   if (isProd && isLocalHostname(parsed.hostname)) {
-    throw new Error("This share link is unavailable.");
+    throw new Error(t("data.share.unavailable"));
   }
 
   return trimmed;

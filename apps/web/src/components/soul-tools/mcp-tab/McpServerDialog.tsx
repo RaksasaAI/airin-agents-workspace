@@ -33,6 +33,7 @@ import { useAuth } from "@/context/use-auth";
 import { useMcpServersQuery, useProfileQuery } from "@/hooks/use-app-queries";
 import { connectComposioApp, useComposioToolkits } from "@/hooks/use-composio";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canManageAgent } from "@/lib/profiles";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -45,10 +46,10 @@ function mcpServerDialogDescription({
   transport: string;
 }): string {
   if (transport === "stdio") {
-    return "Update the command, args, or environment. Leave values blank to keep the current ones.";
+    return t("soul.mcp.dialog.editStdio");
   }
 
-  return "Update the server URL or headers. Leave values blank to keep the current ones.";
+  return t("soul.mcp.dialog.editHttp");
 }
 
 function McpServerDialogCreateForm({
@@ -132,7 +133,11 @@ function McpServerDialogCreateForm({
             type="button"
             variant="outline"
           >
-            {state.testing ? <Spinner className="size-4" /> : "Test connection"}
+            {state.testing ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("soul.mcp.server.testConnection")
+            )}
           </Button>
           {onImport ? (
             <Button
@@ -142,7 +147,7 @@ function McpServerDialogCreateForm({
               type="button"
               variant="link"
             >
-              Import JSON
+              {t("soul.mcp.dialog.importJson")}
             </Button>
           ) : null}
         </div>
@@ -152,7 +157,7 @@ function McpServerDialogCreateForm({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("soul.mcp.common.cancel")}
         </Button>
         <Button disabled={state.formDisabled || !state.canSubmit} type="submit">
           {busy ? (
@@ -160,7 +165,7 @@ function McpServerDialogCreateForm({
           ) : (state.kind === "signin" ||
               state.testResult?.requiresAuthorization) &&
             !state.isEdit ? (
-            "Add and sign in"
+            t("soul.mcp.dialog.addAndSignIn")
           ) : (
             submitLabel
           )}
@@ -280,7 +285,7 @@ function McpCreateBody({
         queryKeys.composio.profileToolkits(profileId ?? "none"),
         queryKeys.profiles.all
       );
-      toast(`${item.name} is ready`);
+      toast(t("soul.mcp.dialog.appReady", { name: item.name }));
       onOpenChange(false);
     } catch (error) {
       toast(formatError(error));
@@ -341,7 +346,7 @@ function McpCreateBody({
           onOpenChange={onOpenChange}
           showKindPicker={false}
           state={state}
-          submitLabel="Connect"
+          submitLabel={t("soul.mcp.common.connect")}
         />
       </McpCustomConnection>
     );
@@ -403,7 +408,7 @@ export function McpServerDialog({
         {state.isEdit ? (
           <DialogContent className="gap-6 p-6 sm:max-w-lg">
             <DialogHeader className="gap-2">
-              <DialogTitle>Edit MCP server</DialogTitle>
+              <DialogTitle>{t("soul.mcp.dialog.editTitle")}</DialogTitle>
               <DialogDescription>
                 {mcpServerDialogDescription({ transport: state.transport })}
               </DialogDescription>
@@ -417,13 +422,13 @@ export function McpServerDialog({
               busy={busy}
               onOpenChange={onOpenChange}
               state={state}
-              submitLabel="Save changes"
+              submitLabel={t("soul.mcp.dialog.saveChanges")}
             />
           </DialogContent>
         ) : (
           <DialogContent className="top-4 flex -translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:top-[8dvh] sm:max-h-[84dvh] sm:min-h-[26rem] sm:max-w-2xl">
             <DialogDescription className="sr-only">
-              Pick an app to connect to this agent.
+              {t("soul.mcp.dialog.pickApp")}
             </DialogDescription>
             {error ? (
               <p

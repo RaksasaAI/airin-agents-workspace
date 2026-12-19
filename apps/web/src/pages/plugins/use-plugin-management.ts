@@ -27,11 +27,21 @@ import {
   useUpdateOrgPlugin,
 } from "@/hooks/use-plugins";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 
-export const PLUGIN_DESCRIPTIONS = new Map([
-  ["supermemory", "Save and search agent memories."],
-  ["workflows", "Automate tasks with your agents."],
+const PLUGIN_DESCRIPTION_KEYS = new Map<string, MessageKey>([
+  ["supermemory", "studio.plugins.descSupermemory"],
+  ["workflows", "studio.plugins.descWorkflows"],
 ]);
+
+/** Short descriptions shown in place of the manifest text, in the current language. */
+export const PLUGIN_DESCRIPTIONS = {
+  get(pluginId: string): string | undefined {
+    const key = PLUGIN_DESCRIPTION_KEYS.get(pluginId);
+
+    return key ? t(key) : undefined;
+  },
+};
 
 export type PluginDialog =
   | { type: "package-entry" }
@@ -335,19 +345,19 @@ export function groupPluginIds(
   const groups = [
     {
       ids: pluginIds.filter((id) => builtIn.has(id)),
-      title: "Built-in",
+      title: t("studio.plugins.groupBuiltIn"),
     },
     {
       ids: pluginIds.filter(
         (id) => !builtIn.has(id) && createdBySuperAirin.has(id)
       ),
-      title: "Created by you",
+      title: t("studio.plugins.groupCreatedByYou"),
     },
     {
       ids: pluginIds.filter(
         (id) => !(builtIn.has(id) || createdBySuperAirin.has(id))
       ),
-      title: "From other sources",
+      title: t("studio.plugins.groupOtherSources"),
     },
   ];
 
@@ -397,59 +407,59 @@ export function useRemovalBlockers(dialog: PluginDialog | null) {
 
 export function dialogTitle(dialog: PluginDialog | null): string {
   if (!dialog) {
-    return "Plugin";
+    return t("studio.plugins.titlePlugin");
   }
 
   if (dialog.type === "package-entry") {
-    return "Install from npm package";
+    return t("studio.plugins.titleNpm");
   }
 
   if (dialog.type === "official-install") {
-    return `Add ${dialog.name}?`;
+    return t("studio.plugins.titleAddName", { name: dialog.name });
   }
 
   if (dialog.type === "package") {
-    return "Install this plugin?";
+    return t("studio.plugins.titlePackage");
   }
 
   if (dialog.type === "install") {
-    return "Add to your organization?";
+    return t("studio.plugins.titleInstall");
   }
 
   if (dialog.type === "enable") {
-    return "Turn on this plugin?";
+    return t("studio.plugins.titleEnable");
   }
 
   if (dialog.type === "disable") {
-    return "Turn off this plugin?";
+    return t("studio.plugins.titleDisable");
   }
 
   if (dialog.type === "update") {
-    return "Update this plugin?";
+    return t("studio.plugins.titleUpdate");
   }
 
   if (dialog.type === "uninstall") {
-    return "Remove this plugin?";
+    return t("studio.plugins.titleUninstall");
   }
 
   if (dialog.type === "purge") {
-    return "Delete saved data?";
+    return t("studio.plugins.titlePurge");
   }
 
   if (dialog.type === "force-delete") {
-    return "Force delete this plugin?";
+    return t("studio.plugins.titleForceDelete");
   }
 
   if (dialog.type === "remove-plugin") {
-    return "Delete this plugin?";
+    return t("studio.plugins.titleRemovePlugin");
   }
 
-  return "Remove this version?";
+  return t("studio.plugins.titleRemoveRelease");
 }
 
 export function confirmLabel(dialog: PluginDialog | null): string {
   if (!dialog) {
-    return "Confirm";
+    return t("studio.plugins.confirm");
   }
 
   if (
@@ -457,36 +467,38 @@ export function confirmLabel(dialog: PluginDialog | null): string {
     dialog.type === "install" ||
     dialog.type === "official-install"
   ) {
-    return dialog.type === "package" ? "Install" : "Add";
+    return dialog.type === "package"
+      ? t("studio.plugins.install")
+      : t("studio.plugins.add");
   }
 
   if (dialog.type === "enable") {
-    return "Turn on";
+    return t("studio.plugins.turnOn");
   }
 
   if (dialog.type === "disable") {
-    return "Turn off";
+    return t("studio.plugins.turnOff");
   }
 
   if (dialog.type === "update") {
-    return "Update";
+    return t("studio.plugins.update");
   }
 
   if (dialog.type === "uninstall") {
-    return "Remove";
+    return t("studio.plugins.remove");
   }
 
   if (dialog.type === "purge") {
-    return "Delete saved data";
+    return t("studio.plugins.deleteSavedData");
   }
 
   if (dialog.type === "force-delete") {
-    return "Force delete";
+    return t("studio.plugins.forceDelete");
   }
 
   if (dialog.type === "remove-plugin") {
-    return "Delete";
+    return t("studio.plugins.delete");
   }
 
-  return "Remove";
+  return t("studio.plugins.remove");
 }

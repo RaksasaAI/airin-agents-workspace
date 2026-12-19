@@ -10,6 +10,7 @@ import { OwnerTeamSidebar } from "@/components/OwnerTeamSidebar";
 import { ProfileRail } from "@/components/ProfileRail";
 import { useUiMode } from "@/context/use-ui-mode";
 import { useOwnerSidebarHidden } from "@/hooks/use-sidebar-collapsed";
+import { t } from "@/lib/i18n";
 
 /**
  * Phone-sized navigation. The rail and sidebar cost a fixed 296px, which is
@@ -55,7 +56,7 @@ export function MobileNavDrawer({ className }: { className?: string }) {
       <DialogPrimitive.Trigger
         render={
           <Button
-            aria-label="Open navigation"
+            aria-label={t("shell2.mobileNav.open")}
             className={cn("shrink-0 text-muted-foreground", className)}
             size="icon-sm"
             type="button"
@@ -72,7 +73,9 @@ export function MobileNavDrawer({ className }: { className?: string }) {
           className="data-open:slide-in-from-left data-closed:slide-out-to-left fixed inset-y-0 left-0 z-50 flex w-[18.5rem] max-w-[85vw] bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] outline-none transition-transform duration-150 data-closed:animate-out data-open:animate-in"
           data-slot="mobile-nav-drawer"
         >
-          <DialogTitle className="sr-only">Navigation</DialogTitle>
+          <DialogTitle className="sr-only">
+            {t("shell2.mobileNav.title")}
+          </DialogTitle>
           {ownerMode ? (
             <OwnerTeamSidebar
               onHide={() => {

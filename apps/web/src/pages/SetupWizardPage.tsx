@@ -5,6 +5,7 @@ import { SetupLayout } from "@/components/SetupLayout";
 import { SetupWizard } from "@/components/setup-wizard/SetupWizard";
 import { useAppContext } from "@/context/use-app-context";
 import { useAuth } from "@/context/use-auth";
+import { t } from "@/lib/i18n";
 import { pathForPage, SETUP_PATH } from "@/lib/navigation";
 
 export function SetupWizardPage() {
@@ -65,11 +66,10 @@ export function SetupWizardPage() {
       <SetupLayout>
         <div className="space-y-2 py-8 text-center">
           <p className="font-medium text-foreground text-sm">
-            Setup is not finished yet
+            {t("pages.setupWizard.notFinished")}
           </p>
           <p className="text-muted-foreground text-sm">
-            An admin needs to connect a model provider before you can start
-            chatting.
+            {t("pages.setupWizard.needsAdmin")}
           </p>
         </div>
       </SetupLayout>

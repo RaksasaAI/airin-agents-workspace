@@ -15,6 +15,7 @@ import {
   SettingsRow,
 } from "@/components/integration-settings.shared";
 import { WorkerActionBar } from "@/components/WorkerActionBar";
+import { t } from "@/lib/i18n";
 
 const DISCORD_SETUP_GUIDE_URL = "/guide/12-channel";
 
@@ -41,10 +42,14 @@ function DiscordBotTokenFields({
   showBotToken: boolean;
 }) {
   return (
-    <SettingsRow className="px-4 py-3" label="Bot token" layout="stacked">
+    <SettingsRow
+      className="px-4 py-3"
+      label={t("shell.discordToken.botToken")}
+      layout="stacked"
+    >
       <details className="mb-3 text-sm">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground focus-visible:outline-ring">
-          How to get your bot token
+          {t("shell.discordToken.howTo")}
         </summary>
         <div className="space-y-3 pt-3 text-muted-foreground">
           <ol className="list-decimal space-y-2 pl-5">
@@ -55,38 +60,38 @@ function DiscordBotTokenFields({
                 rel="noreferrer"
                 target="_blank"
               >
-                Open Discord Developer Portal ↗
-                <span className="sr-only"> (opens in a new tab)</span>
+                {t("shell.discordToken.openPortal")}
+                <span className="sr-only">{t("shell.common.opensNewTab")}</span>
               </a>
-              .
+              {t("shell.discordToken.openPortalAfter")}
             </li>
             <li>
-              Choose your application, or click <strong>New Application</strong>
-              .
+              {t("shell.discordToken.chooseApp")}{" "}
+              <strong>New Application</strong>
+              {t("shell.discordToken.chooseAppAfter")}
             </li>
             <li>
-              Open <strong>Bot → Reset Token</strong>, then copy the token.
+              {t("shell.discordToken.openReset")}{" "}
+              <strong>Bot → Reset Token</strong>
+              {t("shell.discordToken.openResetAfter")}
             </li>
-            <li>Return here and paste it below.</li>
+            <li>{t("shell.discordToken.returnPaste")}</li>
           </ol>
-          <p className="text-xs">
-            Resetting a token replaces the old one. Update any other apps using
-            this bot.
-          </p>
+          <p className="text-xs">{t("shell.discordToken.resetWarning")}</p>
           <a
             className="text-primary text-xs underline-offset-2 hover:underline"
             href={DISCORD_SETUP_GUIDE_URL}
             rel="noreferrer"
             target="_blank"
           >
-            Full setup guide
-            <span className="sr-only"> (opens in a new tab)</span>
+            {t("shell.common.fullSetupGuide")}
+            <span className="sr-only">{t("shell.common.opensNewTab")}</span>
           </a>
         </div>
       </details>
       <InputGroup className="w-full">
         <InputGroupInput
-          aria-label="Bot token"
+          aria-label={t("shell.discordToken.botToken")}
           autoComplete="off"
           disabled={savePending}
           id="discord-bot-token"
@@ -105,15 +110,21 @@ function DiscordBotTokenFields({
           }}
           placeholder={
             configured && settings?.botTokenMasked
-              ? `Saved (${settings.botTokenMasked})`
-              : "Paste token"
+              ? t("shell.common.savedMasked", {
+                  masked: settings.botTokenMasked,
+                })
+              : t("shell.discordToken.pasteToken")
           }
           type={showBotToken ? "text" : "password"}
           value={botToken}
         />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            aria-label={showBotToken ? "Hide token" : "Show token"}
+            aria-label={
+              showBotToken
+                ? t("shell.common.hideToken")
+                : t("shell.common.showToken")
+            }
             onClick={onToggleShowBotToken}
             size="icon-xs"
             type="button"
@@ -278,15 +289,19 @@ export function DiscordSettingsCardContent({
       savePending={savePending}
       showSave={canSave || savePending || !configured}
       statusLine={statusLine}
-      submitLabel={configured ? submitLabel : "Continue"}
+      submitLabel={configured ? submitLabel : t("shell.common.continue")}
     />
   );
 
   const checklist = (
     <ChannelSetupChecklist
-      label="Discord setup progress"
+      label={t("shell.discord.setupProgress")}
       step={step}
-      steps={["Add bot", "Start connection", "Link account"]}
+      steps={[
+        t("shell.discord.stepAddBot"),
+        t("shell.integration.startConnection"),
+        t("shell.discord.stepLinkAccount"),
+      ]}
     >
       {step === 0 ? tokenEditor : null}
       {step === 1 ? (

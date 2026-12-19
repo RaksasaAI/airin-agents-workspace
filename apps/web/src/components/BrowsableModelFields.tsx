@@ -7,6 +7,7 @@ import {
   ModelListEditor,
   type ModelListRow,
 } from "@/components/ModelListEditor";
+import { t } from "@/lib/i18n";
 
 interface BrowsableModelFieldsProps<T> {
   browseLabel: string;
@@ -143,7 +144,7 @@ export function BrowsableModelFields<T>({
         variant="outline"
       >
         <Add01Icon className="mr-1 size-4" />
-        Add model by ID
+        {t("shell.modelFields.addById")}
       </Button>
       {customModels.length > 0 ? (
         <Button
@@ -153,7 +154,7 @@ export function BrowsableModelFields<T>({
           type="button"
           variant="outline"
         >
-          Back to list
+          {t("shell.modelFields.backToList")}
         </Button>
       ) : null}
     </div>
@@ -169,12 +170,12 @@ export function BrowsableModelFields<T>({
           </p>
         ) : keptModel && !showBrowse ? (
           <p className="text-muted-foreground text-sm" role="status">
-            Kept {keptModel}: you changed it. Remove it with its bin icon.
+            {t("shell.modelFields.keptModel", { name: keptModel })}
           </p>
         ) : undefined
       }
       id={fieldId}
-      label="Models"
+      label={t("shell.modelFields.models")}
     >
       {showBrowse ? (
         <div className="flex flex-col gap-2">

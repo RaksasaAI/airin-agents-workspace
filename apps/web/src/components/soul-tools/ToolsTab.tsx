@@ -26,6 +26,7 @@ import { useProfilesQuery, useToolsQuery } from "@/hooks/use-app-queries";
 import { isPluginOwned } from "@/hooks/use-plugins";
 import { useDeleteToolMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   canUseToolPlayground,
   pluginIcon,
@@ -74,7 +75,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
 
   function goToCreateTool() {
     if (!superAirinProfile) {
-      setActionError("No super airin profile exists in this organization.");
+      setActionError(t("soul.tools.noSuperAirin"));
 
       return;
     }
@@ -106,7 +107,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   if (loading) {
-    return <PageState embedded={embedded} message="Loading tools…" />;
+    return <PageState embedded={embedded} message={t("soul.tools.loading")} />;
   }
 
   const content = (
@@ -115,27 +116,31 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="min-w-0">
           <p className="type-body text-pretty text-muted-foreground text-xs tabular-nums">
             {tools.length === 0
-              ? "No tools registered yet"
-              : `${tools.length} registered · ${customTools.length} custom · ${builtinTools.length} built-in`}
+              ? t("soul.tools.noneRegistered")
+              : t("soul.tools.summary", {
+                  builtin: builtinTools.length,
+                  custom: customTools.length,
+                  total: tools.length,
+                })}
           </p>
         </div>
 
         <Button onClick={goToCreateTool} type="button">
           <Add01Icon aria-hidden className="size-4" data-icon="inline-start" />
-          Create tool
+          {t("soul.tools.create")}
         </Button>
       </div>
 
       {tools.length === 0 ? (
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center text-muted-foreground text-sm">
-          <p>No tools yet. Ask Airin to create one.</p>
+          <p>{t("soul.tools.empty")}</p>
           <Button onClick={goToCreateTool} type="button">
             <Add01Icon
               aria-hidden
               className="size-4"
               data-icon="inline-start"
             />
-            Create tool
+            {t("soul.tools.create")}
           </Button>
         </div>
       ) : (
@@ -147,7 +152,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
             onConfigureEmail={() => setEmailConfigOpen(true)}
             onCreateTool={goToCreateTool}
             onDelete={requestDeleteTool}
-            title="Custom tools"
+            title={t("soul.tools.customTitle")}
             tools={customTools}
           />
 
@@ -157,7 +162,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
             canUsePlayground={canUsePlayground}
             onConfigureEmail={() => setEmailConfigOpen(true)}
             onDelete={requestDeleteTool}
-            title="Built-in tools"
+            title={t("soul.tools.builtinTitle")}
             tools={builtinTools}
           />
         </div>
@@ -196,11 +201,11 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
       >
         <DialogContent className="gap-6 p-6 sm:max-w-md">
           <DialogHeader className="gap-3">
-            <DialogTitle>Delete tool?</DialogTitle>
+            <DialogTitle>{t("soul.tools.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              Remove{" "}
-              {deleteTarget?.name ? `"${deleteTarget.name}"` : "this tool"} from
-              every profile it is assigned to.
+              {deleteTarget?.name
+                ? t("soul.tools.deleteBodyNamed", { name: deleteTarget.name })
+                : t("soul.tools.deleteBodyThis")}
             </DialogDescription>
           </DialogHeader>
 
@@ -211,7 +216,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("soul.tools.cancel")}
             </Button>
             <Button
               disabled={busy}
@@ -219,7 +224,7 @@ export function ToolsTab({ embedded = false }: { embedded?: boolean } = {}) {
               type="button"
               variant="destructive"
             >
-              {busy ? <Spinner className="size-4" /> : "Delete"}
+              {busy ? <Spinner className="size-4" /> : t("soul.tools.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -295,7 +300,7 @@ function ToolListSection({
       {tools.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-border border-dashed px-4 py-6 text-center">
           <p className="text-pretty text-muted-foreground text-xs">
-            None registered.
+            {t("soul.tools.noneRegisteredSection")}
           </p>
           {onCreateTool ? (
             <Button
@@ -309,7 +314,7 @@ function ToolListSection({
                 className="size-4"
                 data-icon="inline-start"
               />
-              Create custom tool
+              {t("soul.tools.createCustom")}
             </Button>
           ) : null}
         </div>
@@ -322,10 +327,12 @@ function ToolListSection({
                 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
               />
               <Input
-                aria-label={`Search ${title.toLowerCase()}`}
+                aria-label={t("soul.tools.searchLabel", {
+                  title: title.toLowerCase(),
+                })}
                 className="h-8 border-border/60 bg-muted/20 pl-8 text-sm shadow-none focus-visible:border-foreground/20 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10 dark:bg-muted/15 dark:focus-visible:bg-background/60"
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search tools…"
+                placeholder={t("soul.tools.searchPlaceholder")}
                 value={query}
               />
             </div>
@@ -333,7 +340,7 @@ function ToolListSection({
 
           {filteredTools.length === 0 ? (
             <p className="text-pretty py-6 text-center text-muted-foreground text-sm">
-              No tools match &ldquo;{trimmedQuery}&rdquo;.
+              {t("soul.tools.noMatch", { query: trimmedQuery })}
             </p>
           ) : (
             <Card className="w-full overflow-hidden shadow-none">
@@ -398,7 +405,9 @@ function PluginToolGroup({
             <Icon aria-hidden className="size-4" />
             <span className="font-medium font-mono text-[13px]">{label}</span>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {tools.length} {tools.length === 1 ? "tool" : "tools"}
+              {tools.length === 1
+                ? t("soul.tools.toolOne", { count: tools.length })
+                : t("soul.tools.toolOther", { count: tools.length })}
             </span>
           </span>
         </summary>
@@ -438,10 +447,12 @@ function ToolListItem({
             {tool.pluginId}
           </span>
         ) : deletable ? (
-          <span className="scope-badge scope-badge-custom">custom</span>
+          <span className="scope-badge scope-badge-custom">
+            {t("soul.tools.custom")}
+          </span>
         ) : (
           <span className="scope-badge bg-muted text-muted-foreground">
-            built-in
+            {t("soul.tools.builtIn")}
           </span>
         )}
       </p>
@@ -455,7 +466,7 @@ function ToolListItem({
     <li className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors duration-150 ease-out first:rounded-t-md last:rounded-b-md hover:bg-muted/40">
       {playgroundHref ? (
         <Link
-          aria-label={`Open playground for ${tool.name}`}
+          aria-label={t("soul.tools.openPlayground", { name: tool.name })}
           className={cn(
             "min-w-0 flex-1 text-left",
             busy && "pointer-events-none opacity-50"
@@ -475,7 +486,7 @@ function ToolListItem({
             size="sm"
             variant="outline"
           >
-            Plugin
+            {t("soul.tools.plugin")}
           </Button>
         ) : null}
 
@@ -490,7 +501,7 @@ function ToolListItem({
             type="button"
             variant="outline"
           >
-            Configure
+            {t("soul.tools.configure")}
           </Button>
         ) : null}
 
@@ -511,7 +522,7 @@ function ToolListItem({
               className="size-4"
               data-icon="inline-start"
             />
-            Delete
+            {t("soul.tools.delete")}
           </Button>
         ) : null}
       </div>

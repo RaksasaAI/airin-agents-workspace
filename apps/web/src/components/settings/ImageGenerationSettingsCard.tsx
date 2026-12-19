@@ -12,6 +12,7 @@ import {
   useSaveImageGenerationSettings,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   encodeModelSelection,
   groupModelsByProvider,
@@ -88,7 +89,10 @@ function imageGenerationChoices(
   // With nothing saved, the server makes images with a connected ChatGPT.
   const chatgptAvailable = chatgptGroups.length > 0;
   const providerAvailable = chatgptAvailable || labelGroups.length > 0;
-  const unsetLabel = chatgptAvailable ? "Automatic · ChatGPT" : "None";
+
+  const unsetLabel = chatgptAvailable
+    ? t("admin.imageGeneration.automaticChatgpt")
+    : t("admin.common.none");
 
   const chatgptGroupOf = (model: string) =>
     chatgptGroups.find((group) => model.startsWith(`${group.providerId}::`));
@@ -130,17 +134,19 @@ function imageGenerationChoices(
       }))
     ),
     ...(chatgptAvailable
-      ? [{ label: "Off", value: IMAGE_GENERATION_OFF_VALUE }]
+      ? [{ label: t("admin.common.off"), value: IMAGE_GENERATION_OFF_VALUE }]
       : []),
   ];
 
   const labelOf = (model: string | null) => {
     if (!model) {
-      return providerAvailable ? unsetLabel : "No image provider";
+      return providerAvailable
+        ? unsetLabel
+        : t("admin.imageGeneration.noProvider");
     }
 
     if (model === IMAGE_GENERATION_OFF_VALUE) {
-      return "Off";
+      return t("admin.common.off");
     }
 
     return (
@@ -216,7 +222,7 @@ export function ImageGenerationSettingsCard() {
           <>
             {chatgptFreeNote ? (
               <p className="text-muted-foreground text-xs" role="note">
-                ChatGPT Free accounts can't generate images.
+                {t("admin.imageGeneration.freeNote")}
               </p>
             ) : null}
             {savedHint ? (
@@ -235,10 +241,10 @@ export function ImageGenerationSettingsCard() {
           </>
         ) : undefined
       }
-      title="Image generation model"
+      title={t("admin.imageGeneration.title")}
     >
       <SettingsModelSelect
-        ariaLabel="Image generation model"
+        ariaLabel={t("admin.imageGeneration.title")}
         disabled={saveImageGenerationMutation.isPending || !providerAvailable}
         onValueChange={(value) => {
           if (!value) {
@@ -264,8 +270,8 @@ export function ImageGenerationSettingsCard() {
               setSelection(saved.model ?? "");
 
               if (previous !== (saved.model ?? null)) {
-                toast("Image generation model changed.", 8000, {
-                  label: "Undo",
+                toast(t("admin.imageGeneration.changed"), 8000, {
+                  label: t("admin.modelCards.undo"),
                   onClick: () =>
                     saveImageGenerationMutation.mutate(previous, {
                       onSuccess: (restored) =>
@@ -274,7 +280,11 @@ export function ImageGenerationSettingsCard() {
                 });
               }
 
-              setSavedHint(`Saved · ${labelOf(saved.model)}`);
+              setSavedHint(
+                t("admin.modelCards.savedHint", {
+                  label: labelOf(saved.model),
+                })
+              );
             },
           });
         }}

@@ -22,6 +22,7 @@ import {
   useSendEmailTest,
 } from "@/hooks/use-app-queries";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 type EmailSettingsState = {
   imapHost: string;
@@ -136,9 +137,9 @@ export function EmailSettingsDialog({
   );
 
   const passwordPlaceholder = {
-    environment: "Managed by environment",
-    missing: "App password",
-    settings: "Saved",
+    environment: t("shell.email.managedByEnv"),
+    missing: t("shell.email.appPassword"),
+    settings: t("settings.saved"),
   }[settings?.source ?? "missing"];
 
   useEffect(() => {
@@ -189,8 +190,8 @@ export function EmailSettingsDialog({
           type: "patch",
           values: {
             hint: saved.configured
-              ? "Settings saved."
-              : "Saved, but mailbox is not fully configured yet.",
+              ? t("shell.email.settingsSaved")
+              : t("shell.email.savedIncomplete"),
             password: "",
           },
         });
@@ -210,7 +211,7 @@ export function EmailSettingsDialog({
         onSuccess: (result) => {
           dispatch({
             type: "patch",
-            values: { hint: `Test email sent to ${result.to}.` },
+            values: { hint: t("shell.email.testSent", { to: result.to }) },
           });
         },
       }
@@ -235,14 +236,14 @@ export function EmailSettingsDialog({
         <DialogHeader className="border-border border-b px-4 py-3">
           <div className="flex items-center gap-2 pr-6">
             <div className="min-w-0 flex-1">
-              <DialogTitle>Email mailbox</DialogTitle>
+              <DialogTitle>{t("shell.email.title")}</DialogTitle>
               <DialogDescription className="text-xs">
-                Shared mailbox for the built-in email agent tool.
+                {t("shell.email.description")}
               </DialogDescription>
             </div>
             {settings?.configured ? (
               <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300 text-xs">
-                Configured
+                {t("shell.email.configured")}
               </span>
             ) : null}
           </div>
@@ -251,7 +252,7 @@ export function EmailSettingsDialog({
         {isLoading ? (
           <div className="flex items-center gap-2 px-4 py-4 text-muted-foreground text-sm">
             <Spinner />
-            Loading email settings…
+            {t("shell.email.loading")}
           </div>
         ) : loadError ? (
           <div className="px-4 py-4 text-destructive text-sm" role="alert">
@@ -353,7 +354,9 @@ function EmailSettingsSecretAction({
         type="button"
         variant="outline"
       >
-        {source === "settings" ? "Clear saved password" : "Use saved password"}
+        {source === "settings"
+          ? t("shell.email.clearSavedPassword")
+          : t("shell.email.useSavedPassword")}
       </Button>
     </div>
   );

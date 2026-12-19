@@ -35,6 +35,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const SLACK_NEW_APP_URL = "https://api.slack.com/apps?new_app=1";
 
@@ -98,13 +99,17 @@ function TokenInput({
         autoComplete="off"
         id={id}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={masked ? `Saved (${masked})` : placeholder}
+        placeholder={
+          masked ? t("shell2.slack.savedMasked", { masked }) : placeholder
+        }
         type={visible ? "text" : "password"}
         value={value}
       />
       <InputGroupAddon align="inline-end">
         <InputGroupButton
-          aria-label={visible ? "Hide token" : "Show token"}
+          aria-label={
+            visible ? t("shell2.slack.hideToken") : t("shell2.slack.showToken")
+          }
           onClick={() => setVisible((current) => !current)}
           size="icon-xs"
           type="button"
@@ -151,7 +156,7 @@ function MemberIdsInput({
     setDraft(invalid.join(" "));
     setError(
       invalid.length > 0
-        ? `${invalid.join(", ")}: not a member ID. Member IDs start with U or W, like U01ABCDEF.`
+        ? t("shell2.slack.invalidMemberIds", { ids: invalid.join(", ") })
         : null
     );
   }
@@ -182,10 +187,12 @@ function MemberIdsInput({
           >
             {id}
             {pairedIdSet.has(id) ? (
-              <span className="font-sans text-muted-foreground">paired</span>
+              <span className="font-sans text-muted-foreground">
+                {t("shell2.slack.paired")}
+              </span>
             ) : null}
             <button
-              aria-label={`Remove ${id}`}
+              aria-label={t("shell2.slack.removeId", { id })}
               className="rounded-sm p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
               disabled={disabled}
               onClick={() => {
@@ -217,7 +224,9 @@ function MemberIdsInput({
             commit(`${draft} ${event.clipboardData.getData("text")}`);
           }}
           placeholder={
-            value.length > 0 ? "Add another" : "Paste a member ID, press Enter"
+            value.length > 0
+              ? t("shell2.slack.addAnother")
+              : t("shell2.slack.pasteMemberId")
           }
           ref={inputRef}
           value={draft}
@@ -238,27 +247,30 @@ function PairingGuide({ code }: { code: string }) {
       <div className="overflow-hidden rounded-md border border-border">
         <PairingStepTile
           className="border-border border-b"
-          description="In the Slack sidebar, open Airin under Apps. Not listed? Search for Airin at the top of Slack and open the app."
+          description={t("shell2.slack.pairStep1Desc")}
           step={1}
-          title="Open Airin in Slack"
+          title={t("shell2.slack.pairStep1Title")}
         />
         <PairingStepTile
           className="border-border border-b"
           description={
             <>
-              Go to its <span className="font-medium">Messages</span> tab and
-              send <code className="font-mono">{code}</code> as a normal
-              message. Do it in this DM only: a code posted in a channel or with
-              an @mention is not accepted.
+              {t("shell2.slack.pairStep2Before")}{" "}
+              <span className="font-medium">
+                {t("shell2.slack.pairStep2Messages")}
+              </span>{" "}
+              {t("shell2.slack.pairStep2Middle")}{" "}
+              <code className="font-mono">{code}</code>{" "}
+              {t("shell2.slack.pairStep2After")}
             </>
           }
           step={2}
-          title="Send the code in the DM"
+          title={t("shell2.slack.pairStep2Title")}
         />
         <PairingStepTile
-          description="Airin replies “Linked successfully” and the member appears under Allowed users. A code works once, so click New code for the next person."
+          description={t("shell2.slack.pairStep3Desc")}
           step={3}
-          title="Wait for the reply"
+          title={t("shell2.slack.pairStep3Title")}
         />
       </div>
     </div>
@@ -271,14 +283,14 @@ function WorkspaceGuide() {
       <div className="overflow-hidden rounded-md border border-border">
         <PairingStepTile
           className="border-border border-b"
-          description="Members need no code. They open Airin under Apps and send a message, or @mention Airin in a channel it was added to."
+          description={t("shell2.slack.wsStep1Desc")}
           step={1}
-          title="What members do"
+          title={t("shell2.slack.wsStep1Title")}
         />
         <PairingStepTile
-          description="Guests and people from other organizations in shared channels get no answer. Give them a pairing code or add their member ID below."
+          description={t("shell2.slack.wsStep2Desc")}
           step={2}
-          title="Who still needs access"
+          title={t("shell2.slack.wsStep2Title")}
         />
       </div>
     </div>
@@ -289,32 +301,31 @@ function UsageGuide() {
   return (
     <details className="group px-4 py-3" id="slack-usage-guide">
       <summary className="cursor-pointer font-medium text-foreground text-sm">
-        How members use Airin in Slack
+        {t("shell2.slack.usageSummary")}
       </summary>
       <div className="mt-3 overflow-hidden rounded-md border border-border">
         <PairingStepTile
           className="border-border border-b"
-          description="Open Airin under Apps and type. Every message goes to the agent, and the DM keeps one conversation until !new."
+          description={t("shell2.slack.usageStep1Desc")}
           step={1}
-          title="Direct message"
+          title={t("shell2.slack.usageStep1Title")}
         />
         <PairingStepTile
           className="border-border border-b"
           description={
             <>
-              Add the app to the channel once with{" "}
-              <code className="font-mono">/invite @Airin</code>, then @mention
-              it. It answers in a thread; keep replying in that thread without
-              mentioning it again.
+              {t("shell2.slack.usageStep2Before")}{" "}
+              <code className="font-mono">/invite @Airin</code>
+              {t("shell2.slack.usageStep2After")}
             </>
           }
           step={2}
-          title="In a channel"
+          title={t("shell2.slack.usageStep2Title")}
         />
         <PairingStepTile
-          description="!new starts over, !clear clears history, !stop stops a reply, !help lists the rest."
+          description={t("shell2.slack.usageStep3Desc")}
           step={3}
-          title="Commands"
+          title={t("shell2.slack.usageStep3Title")}
         />
       </div>
     </details>
@@ -328,19 +339,21 @@ function statusBadge(state: {
   running: boolean;
 }) {
   if (!state.configured) {
-    return "Not set up";
+    return t("shell2.slack.statusNotSetUp");
   }
 
   // A running worker can still have lost its Slack socket.
   if (state.running && !state.connected) {
-    return "Disconnected";
+    return t("shell2.slack.statusDisconnected");
   }
 
   if (state.linked && state.running) {
-    return "Connected";
+    return t("shell2.slack.statusConnected");
   }
 
-  return state.linked ? "Paired" : "Awaiting link";
+  return state.linked
+    ? t("shell2.slack.statusPaired")
+    : t("shell2.slack.statusAwaitingLink");
 }
 
 function SlackStatusHeader({
@@ -399,7 +412,7 @@ function SlackSettingsFooter({
       statusLine={
         hint ?? formError ?? (loadError ? formatError(loadError) : null)
       }
-      submitLabel="Save"
+      submitLabel={t("shell2.slack.save")}
     />
   );
 }
@@ -441,10 +454,10 @@ function ConfiguredSlackSettings({
         <SettingsRow
           description={
             pairingCode
-              ? "Links one Slack member. Steps below."
-              : "Click New code to link a Slack member."
+              ? t("shell2.slack.pairingCodeDescActive")
+              : t("shell2.slack.pairingCodeDescIdle")
           }
-          label="Pairing code"
+          label={t("shell2.slack.pairingCode")}
         >
           <div className="flex flex-wrap items-center justify-end gap-2">
             {pairingCode ? (
@@ -453,12 +466,14 @@ function ConfiguredSlackSettings({
                   {pairingCode}
                 </code>
                 <Button
-                  onClick={() => void copy(pairingCode, "Code copied.")}
+                  onClick={() =>
+                    void copy(pairingCode, t("shell2.slack.codeCopied"))
+                  }
                   size="sm"
                   type="button"
                   variant="outline"
                 >
-                  Copy
+                  {t("shell2.slack.copy")}
                 </Button>
               </>
             ) : null}
@@ -469,7 +484,7 @@ function ConfiguredSlackSettings({
               type="button"
               variant={pairingCode || linked ? "outline" : "default"}
             >
-              {regeneratePending ? <Spinner /> : "New code"}
+              {regeneratePending ? <Spinner /> : t("shell2.slack.newCode")}
             </Button>
           </div>
         </SettingsRow>
@@ -478,11 +493,11 @@ function ConfiguredSlackSettings({
 
       <div>
         <SettingsRow
-          description="Full members chat without a pairing code."
-          label="Everyone in the workspace"
+          description={t("shell2.slack.workspaceDesc")}
+          label={t("shell2.slack.workspaceLabel")}
         >
           <Switch
-            aria-label="Everyone in the workspace"
+            aria-label={t("shell2.slack.workspaceLabel")}
             checked={allowWorkspace}
             disabled={pending}
             id="slack-allow-workspace"
@@ -495,10 +510,10 @@ function ConfiguredSlackSettings({
       <SettingsRow
         description={
           allowWorkspace
-            ? "Only needed for guests and people from other organizations. Press Enter after each member ID."
-            : "Press Enter after each member ID. In Slack: open the profile, click ⋯, Copy member ID."
+            ? t("shell2.slack.allowedDescWorkspace")
+            : t("shell2.slack.allowedDescDefault")
         }
-        label="Allowed users"
+        label={t("shell2.slack.allowedUsers")}
       >
         <MemberIdsInput
           disabled={pending}
@@ -512,11 +527,11 @@ function ConfiguredSlackSettings({
         description={
           running
             ? connected
-              ? "Running"
-              : "Running, not connected to Slack"
-            : "Stopped"
+              ? t("shell2.slack.running")
+              : t("shell2.slack.runningNotConnected")
+            : t("shell2.slack.stopped")
         }
-        label="Bridge worker"
+        label={t("shell2.slack.bridgeWorker")}
       >
         <WorkerActionBar
           pm2Managed={pm2Managed}
@@ -538,7 +553,9 @@ function SlackAppSetup({
   return (
     <div className="space-y-3 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-foreground text-sm">Create the app</p>
+        <p className="font-medium text-foreground text-sm">
+          {t("shell2.slack.createApp")}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <a
             className={buttonVariants({ size: "sm", variant: "ghost" })}
@@ -547,16 +564,18 @@ function SlackAppSetup({
             rel="noreferrer"
             target="_blank"
           >
-            Guide
+            {t("owner.guide")}
           </a>
           <Button
             id="btn-copy-slack-manifest"
-            onClick={() => copy(SLACK_APP_MANIFEST, "Manifest copied.")}
+            onClick={() =>
+              copy(SLACK_APP_MANIFEST, t("shell2.slack.manifestCopied"))
+            }
             size="sm"
             type="button"
             variant="outline"
           >
-            Copy manifest
+            {t("shell2.slack.copyManifest")}
           </Button>
         </div>
       </div>
@@ -565,32 +584,31 @@ function SlackAppSetup({
           className="border-border border-b"
           description={
             <>
-              Open{" "}
+              {t("shell2.slack.appStep1Open")}{" "}
               <a
                 className="font-medium text-primary underline-offset-2 hover:underline"
                 href={SLACK_NEW_APP_URL}
                 rel="noreferrer"
                 target="_blank"
               >
-                Slack apps
+                {t("shell2.slack.appStep1Link")}
               </a>
-              , choose From a manifest, pick your workspace, and paste the
-              manifest.
+              {t("shell2.slack.appStep1After")}
             </>
           }
           step={1}
-          title="New app from manifest"
+          title={t("shell2.slack.appStep1Title")}
         />
         <PairingStepTile
           className="border-border border-b"
-          description="Install App → Install to Workspace, then copy the Bot User OAuth Token (xoxb-)."
+          description={t("shell2.slack.appStep2Desc")}
           step={2}
-          title="Bot token"
+          title={t("shell2.slack.botToken")}
         />
         <PairingStepTile
-          description="Basic Information → App-Level Tokens → Generate with the connections:write scope (xapp-)."
+          description={t("shell2.slack.appStep3Desc")}
           step={3}
-          title="App token"
+          title={t("shell2.slack.appToken")}
         />
       </div>
     </div>
@@ -709,7 +727,7 @@ export function SlackSettingsCard({
       await navigator.clipboard.writeText(text);
       setHint(done);
     } catch {
-      setHint("Copy failed. Select the text and copy it manually.");
+      setHint(t("shell2.slack.copyFailed"));
     }
   }
 
@@ -747,10 +765,10 @@ export function SlackSettingsCard({
         setAppToken("");
         setHint(
           needsRestart
-            ? "Saved. Restart the bridge worker so it uses the new tokens."
+            ? t("shell2.slack.savedRestart")
             : saved.handshakeCode
-              ? "Saved. Send the pairing code to the bot in Slack."
-              : "Saved."
+              ? t("shell2.slack.savedSendCode")
+              : t("shell2.slack.saved")
         );
       },
     });
@@ -783,7 +801,7 @@ export function SlackSettingsCard({
 
       <SlackAppSetup copy={(text, done) => void copy(text, done)} />
 
-      <SettingsRow label="Bot token">
+      <SettingsRow label={t("shell2.slack.botToken")}>
         <TokenInput
           id="slack-bot-token"
           masked={settings?.botTokenMasked ?? null}
@@ -793,7 +811,7 @@ export function SlackSettingsCard({
         />
       </SettingsRow>
 
-      <SettingsRow label="App token">
+      <SettingsRow label={t("shell2.slack.appToken")}>
         <TokenInput
           id="slack-app-token"
           masked={settings?.appTokenMasked ?? null}

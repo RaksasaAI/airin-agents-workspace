@@ -4,6 +4,7 @@ import { Input } from "@airin/ui/input";
 import { useRef, useState } from "react";
 import type { SetupAccountDraft } from "@/components/setup-wizard/setup-wizard.shared";
 import { useAuth } from "@/context/use-auth";
+import { t } from "@/lib/i18n";
 
 interface SetupStepOrganizationProps {
   account: SetupAccountDraft;
@@ -52,13 +53,13 @@ export function SetupStepOrganization({
     const trimmedSlug = slug.trim().toLowerCase();
 
     if (!trimmedName) {
-      setError("Organization name is required.");
+      setError(t("admin.setup.org.nameRequired"));
 
       return;
     }
 
     if (!(trimmedSlug && SLUG_PATTERN.test(trimmedSlug))) {
-      setError("Slug must use lowercase letters, numbers, and hyphens.");
+      setError(t("admin.setup.org.slugInvalid"));
 
       return;
     }
@@ -78,7 +79,7 @@ export function SetupStepOrganization({
       onNext();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create organization"
+        err instanceof Error ? err.message : t("admin.setup.org.createFailed")
       );
     } finally {
       setIsSubmitting(false);
@@ -93,7 +94,7 @@ export function SetupStepOrganization({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-org-name"
           >
-            Organization name
+            {t("admin.setup.org.name")}
           </label>
           <Input
             id="setup-org-name"
@@ -108,7 +109,7 @@ export function SetupStepOrganization({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-org-slug"
           >
-            Slug
+            {t("admin.setup.org.slug")}
           </label>
           <Input
             id="setup-org-slug"
@@ -121,8 +122,7 @@ export function SetupStepOrganization({
             value={slug}
           />
           <p className="mt-1 text-muted-foreground text-xs">
-            Used in URLs and API context. Lowercase letters, numbers, and
-            hyphens only.
+            {t("admin.setup.org.slugHint")}
           </p>
         </div>
         {error && (
@@ -137,10 +137,12 @@ export function SetupStepOrganization({
             type="button"
             variant="outline"
           >
-            Back
+            {t("admin.common.back")}
           </Button>
           <Button className="flex-1" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Creating..." : "Create Organization"}
+            {isSubmitting
+              ? t("admin.setup.org.creating")
+              : t("admin.setup.org.create")}
           </Button>
         </div>
       </form>

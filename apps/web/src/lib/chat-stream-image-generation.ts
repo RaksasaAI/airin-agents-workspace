@@ -1,6 +1,7 @@
 import type { ImageGenerationAspect } from "@/components/chat/ImageGeneration";
 import { toArtifactsRelativePath } from "@/lib/chat-artifacts";
 import type { ChatListItem } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 
 const GENERATE_IMAGE_TOOL_NAME = "generate_image";
 
@@ -170,7 +171,7 @@ export function buildGenerateImageToolState(
     return {
       artifactPath: null,
       aspect,
-      error: "Image generation returned no path.",
+      error: t("data.images.generationNoPath"),
       prompt,
       resolution,
       status: "error",

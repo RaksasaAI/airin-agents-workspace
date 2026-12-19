@@ -1,11 +1,12 @@
 import type { SkillSuggestion } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 /** Prefer YAML frontmatter description; fall back to a short body excerpt. */
 export function skillSuggestionPreview(suggestion: SkillSuggestion) {
   const title =
     suggestion.action === "create"
-      ? `Create skill “${suggestion.skillName}”`
-      : `Update skill “${suggestion.skillName}”`;
+      ? t("chat.skillReview.createTitle", { name: suggestion.skillName })
+      : t("chat.skillReview.updateTitle", { name: suggestion.skillName });
 
   if (suggestion.action === "patch") {
     const oldPart = (suggestion.patchOldString ?? "").trim();
@@ -13,11 +14,14 @@ export function skillSuggestionPreview(suggestion: SkillSuggestion) {
 
     const excerpt =
       oldPart || newPart
-        ? `Replace:\n${truncate(oldPart, 180)}\n\nWith:\n${truncate(newPart, 180)}`
+        ? t("chat.skillReview.patchExcerpt", {
+            newText: truncate(newPart, 180),
+            oldText: truncate(oldPart, 180),
+          })
         : null;
 
     return {
-      description: "Suggested improvement from this chat turn.",
+      description: t("chat.skillReview.patchDescription"),
       excerpt,
       title,
     };
@@ -26,8 +30,7 @@ export function skillSuggestionPreview(suggestion: SkillSuggestion) {
   const content = suggestion.content ?? "";
 
   const description =
-    extractSkillDescription(content) ??
-    "Suggested new skill from this chat turn.";
+    extractSkillDescription(content) ?? t("chat.skillReview.newDescription");
 
   const excerpt = truncate(stripFrontmatter(content), 280) || null;
 

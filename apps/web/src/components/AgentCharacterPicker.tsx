@@ -4,6 +4,7 @@ import {
   agentCharacterPublicPath,
 } from "@airin/core/agent-marketplace";
 import { cn } from "@airin/ui/utils";
+import { t } from "@/lib/i18n";
 
 export function AgentCharacterPicker({
   busy = false,
@@ -16,7 +17,9 @@ export function AgentCharacterPicker({
 }) {
   return (
     <div className="space-y-2">
-      <p className="font-medium text-foreground text-sm">Photo</p>
+      <p className="font-medium text-foreground text-sm">
+        {t("shell.characterPicker.photo")}
+      </p>
       <ul className="grid grid-cols-5 gap-2 sm:grid-cols-6">
         {AGENT_CHARACTER_IDS.map((characterId) => {
           const selected = selectedId === characterId;

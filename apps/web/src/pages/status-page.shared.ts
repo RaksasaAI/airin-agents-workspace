@@ -7,6 +7,7 @@ import {
   SmartPhone01Icon,
   UserGroupIcon,
 } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 
 type ServiceStatusTone = "ok" | "warn" | "bad" | "muted";
 
@@ -66,54 +67,54 @@ function automationServiceStatus(
   automationWorker: SystemStatusResponse["automationWorker"]
 ): ServiceStatus {
   if (!automationWorker.process?.managed) {
-    return { status: "PM2 unavailable", tone: "warn" };
+    return { status: t("pages.status.pm2Unavailable"), tone: "warn" };
   }
 
   if (!automationWorker.running) {
-    return { status: "Offline", tone: "bad" };
+    return { status: t("pages.status.offline"), tone: "bad" };
   }
 
   if (automationWorker.activeRuns > 0) {
-    return { status: "Running jobs", tone: "ok" };
+    return { status: t("pages.status.runningJobs"), tone: "ok" };
   }
 
-  return { status: "Online", tone: "ok" };
+  return { status: t("pages.status.online"), tone: "ok" };
 }
 
 function telegramServiceStatus(
   telegramWorker: SystemStatusResponse["telegramWorker"]
 ): ServiceStatus {
   if (!telegramWorker.configured) {
-    return { status: "Not set up", tone: "muted" };
+    return { status: t("pages.status.notSetUp"), tone: "muted" };
   }
 
   if (!telegramWorker.running) {
-    return { status: "Offline", tone: "bad" };
+    return { status: t("pages.status.offline"), tone: "bad" };
   }
 
   if (!telegramWorker.paired) {
-    return { status: "Awaiting pairing", tone: "warn" };
+    return { status: t("pages.status.awaitingPairing"), tone: "warn" };
   }
 
-  return { status: "Online", tone: "ok" };
+  return { status: t("pages.status.online"), tone: "ok" };
 }
 
 function whatsappServiceStatus(
   whatsappWorker: SystemStatusResponse["whatsappWorker"]
 ): ServiceStatus {
   if (!whatsappWorker.configured) {
-    return { status: "Not set up", tone: "muted" };
+    return { status: t("pages.status.notSetUp"), tone: "muted" };
   }
 
   if (!whatsappWorker.running) {
-    return { status: "Offline", tone: "bad" };
+    return { status: t("pages.status.offline"), tone: "bad" };
   }
 
   if (!whatsappWorker.paired) {
-    return { status: "Awaiting pairing", tone: "warn" };
+    return { status: t("pages.status.awaitingPairing"), tone: "warn" };
   }
 
-  return { status: "Online", tone: "ok" };
+  return { status: t("pages.status.online"), tone: "ok" };
 }
 
 /**
@@ -125,34 +126,34 @@ function teamsServiceStatus(
   teamsWorker: SystemStatusResponse["teamsWorker"]
 ): ServiceStatus {
   if (!teamsWorker.configured) {
-    return { status: "Not set up", tone: "muted" };
+    return { status: t("pages.status.notSetUp"), tone: "muted" };
   }
 
   if (!teamsWorker.running) {
-    return { status: "Offline", tone: "bad" };
+    return { status: t("pages.status.offline"), tone: "bad" };
   }
 
   if (!teamsWorker.paired) {
-    return { status: "No users allowed", tone: "warn" };
+    return { status: t("pages.status.noUsersAllowed"), tone: "warn" };
   }
 
-  return { status: "Listening locally", tone: "ok" };
+  return { status: t("pages.status.listeningLocally"), tone: "ok" };
 }
 
 function discordServiceStatus(
   discordWorker: SystemStatusResponse["discordWorker"]
 ): ServiceStatus {
   if (!discordWorker.configured) {
-    return { status: "Not set up", tone: "muted" };
+    return { status: t("pages.status.notSetUp"), tone: "muted" };
   }
 
   if (!discordWorker.running) {
-    return { status: "Offline", tone: "bad" };
+    return { status: t("pages.status.offline"), tone: "bad" };
   }
 
   if (!discordWorker.paired) {
-    return { status: "Awaiting pairing", tone: "warn" };
+    return { status: t("pages.status.awaitingPairing"), tone: "warn" };
   }
 
-  return { status: "Online", tone: "ok" };
+  return { status: t("pages.status.online"), tone: "ok" };
 }

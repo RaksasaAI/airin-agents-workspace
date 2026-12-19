@@ -21,6 +21,7 @@ import {
   useRestoreSetupDataImport,
 } from "@/hooks/use-data-portability";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 const REDIRECT_DELAY_MS = 3000;
 
@@ -213,7 +214,7 @@ function SetupRestoreProgressCard({
         >
           <Spinner className="size-8 text-primary" />
           <p className="text-balance font-medium text-foreground text-sm">
-            Restoring backup…
+            {t("admin.setup.backup.restoring")}
           </p>
         </div>
       </Card>
@@ -250,12 +251,12 @@ function SetupRestoreProgressCard({
           )}
         >
           <p className="text-balance font-medium text-foreground text-sm">
-            Backup restored
+            {t("admin.setup.backup.restored")}
           </p>
           <p className="text-pretty text-muted-foreground text-xs">
             {requiresRestart
-              ? "Restart Airin, then sign in with your restored account."
-              : "Taking you to sign in…"}
+              ? t("admin.setup.backup.restartHint")
+              : t("admin.setup.backup.redirecting")}
           </p>
         </div>
       </div>
@@ -293,7 +294,7 @@ function SetupBackupImportForm({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-balance font-medium text-foreground text-sm">
-            Restore from a backup
+            {t("admin.setup.backup.title")}
           </p>
           <Button
             disabled={isBusy}
@@ -303,11 +304,13 @@ function SetupBackupImportForm({
             variant={selectedFile ? "outline" : "default"}
           >
             <PendingIcon idle={Upload04Icon} pending={previewPending} />
-            {selectedFile ? "Choose a different file" : "Choose backup file"}
+            {selectedFile
+              ? t("admin.setup.backup.chooseDifferent")
+              : t("admin.setup.backup.choose")}
           </Button>
           <input
             accept=".zip,.enc,application/zip"
-            aria-label="Choose a backup file"
+            aria-label={t("admin.setup.account.chooseBackup")}
             className="sr-only"
             disabled={isBusy}
             onChange={(event) => onChooseFile(event.target.files?.[0] ?? null)}
@@ -346,7 +349,7 @@ function SetupBackupImportForm({
           type="button"
           variant="outline"
         >
-          Back to account setup
+          {t("admin.setup.backup.backToAccount")}
         </Button>
       </div>
     </Card>

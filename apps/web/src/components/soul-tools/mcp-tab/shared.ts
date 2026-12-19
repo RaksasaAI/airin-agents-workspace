@@ -1,5 +1,6 @@
 import type { McpServerSummary, McpTransport } from "@airin/core/contract";
 import { isPreinstalledMcpServerId } from "@airin/core/mcp/preinstalled";
+import { t } from "@/lib/i18n";
 
 const REDACTED_SECRET_VALUE = "••••••••";
 
@@ -7,7 +8,7 @@ export function mcpServerDeleteBlockReason(
   server: McpServerSummary
 ): string | null {
   if (isPreinstalledMcpServerId(server.id)) {
-    return "Preinstalled MCP servers cannot be deleted.";
+    return t("soul.mcp.server.preinstalledNoDelete");
   }
 
   return null;

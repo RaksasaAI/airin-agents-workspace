@@ -12,6 +12,7 @@ import { Delete02Icon } from "hugeicons-react";
 import { useState } from "react";
 import { useSaveDiscordSettings } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export interface AllowedDiscordUser {
   id: string;
@@ -30,7 +31,7 @@ function parseDiscordUserIds(input: string): AllowedDiscordUser[] {
     .filter(Boolean)
     .map((id) => {
       if (!/^\d{17,20}$/.test(id)) {
-        throw new Error("Discord user IDs must be 17–20 digit snowflakes.");
+        throw new Error(t("shell.discordUsers.invalidIds"));
       }
 
       return { id };
@@ -82,7 +83,9 @@ export function DiscordAllowedUsersDialog({
       setNewUserId("");
     } catch (error) {
       setLocalError(
-        error instanceof Error ? error.message : "Invalid user ID."
+        error instanceof Error
+          ? error.message
+          : t("shell.discordUsers.invalidId")
       );
     }
   }
@@ -117,9 +120,9 @@ export function DiscordAllowedUsersDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Allowed Discord users</DialogTitle>
+          <DialogTitle>{t("shell.discordUsers.title")}</DialogTitle>
           <DialogDescription>
-            Add Discord user snowflake IDs that may use the bot without pairing.
+            {t("shell.discordUsers.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,12 +136,12 @@ export function DiscordAllowedUsersDialog({
                   handleAdd();
                 }
               }}
-              placeholder="User ID or comma-separated IDs"
+              placeholder={t("shell.discordUsers.placeholder")}
               value={newUserId}
             />
           </InputGroup>
           <Button onClick={handleAdd} size="sm" type="button" variant="outline">
-            Add
+            {t("shell.common.add")}
           </Button>
 
           {allowedUsers.length > 0 ? (
@@ -150,7 +153,7 @@ export function DiscordAllowedUsersDialog({
                 >
                   <code className="text-xs">{user.id}</code>
                   <Button
-                    aria-label={`Remove ${user.id}`}
+                    aria-label={t("shell.common.removeItem", { name: user.id })}
                     onClick={() => handleRemove(user.id)}
                     size="icon-sm"
                     type="button"
@@ -163,7 +166,7 @@ export function DiscordAllowedUsersDialog({
             </ul>
           ) : (
             <p className="text-muted-foreground text-xs">
-              No manual users yet.
+              {t("shell.discordUsers.empty")}
             </p>
           )}
 
@@ -180,14 +183,14 @@ export function DiscordAllowedUsersDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell.common.cancel")}
           </Button>
           <Button
             disabled={saveMutation.isPending}
             onClick={handleSave}
             type="button"
           >
-            Save
+            {t("shell.common.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

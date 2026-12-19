@@ -10,12 +10,13 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 function formatFieldLabel(field: ProfileChangeEvent["field"]): string {
   switch (field) {
     case "system_prompt":
-      return "System prompt";
+      return t("workspace.profiles.history.systemPrompt");
     case "soul.soul":
       return "SOUL.md";
     case "soul.style":
@@ -25,13 +26,13 @@ function formatFieldLabel(field: ProfileChangeEvent["field"]): string {
     case "soul.memory":
       return "MEMORY.md";
     case "tools":
-      return "Tools";
+      return t("workspace.profiles.history.tools");
     case "skills":
-      return "Skills";
+      return t("workspace.profiles.history.skills");
     case "mcp":
-      return "Connectors";
+      return t("workspace.profiles.history.connectors");
     case "pack_import":
-      return "Pack import";
+      return t("workspace.profiles.history.packImport");
     default:
       return field;
   }
@@ -44,16 +45,19 @@ function formatSourceLabel(source: ProfileChangeEvent["source"]): string {
     case "super_airin":
       return "Airin";
     case "skill_manage":
-      return "Skill manager";
+      return t("workspace.profiles.history.skillManager");
     case "pack_import":
-      return "Pack import";
+      return t("workspace.profiles.history.packImport");
     default:
       return source;
   }
 }
 
 function formatActorLabel(event: ProfileChangeEvent): string | null {
-  return event.actorName || (event.actorUserId ? "Unknown user" : null);
+  return (
+    event.actorName ||
+    (event.actorUserId ? t("workspace.profiles.history.unknownUser") : null)
+  );
 }
 
 function buildChangeRows(event: ProfileChangeEvent) {
@@ -68,7 +72,9 @@ function buildChangeRows(event: ProfileChangeEvent) {
   const names = new Map(Object.entries(event.assignmentNames));
 
   const unavailable =
-    event.field === "skills" ? "Unavailable skill" : "Unavailable tool";
+    event.field === "skills"
+      ? t("workspace.profiles.history.unavailableSkill")
+      : t("workspace.profiles.history.unavailableTool");
 
   return rows.map((row) => ({
     ...row,
@@ -91,7 +97,9 @@ function AssignmentChangeSummary({ event }: { event: ProfileChangeEvent }) {
         changes[kind].length ? (
           <section className="space-y-1" key={kind}>
             <h3 className="font-medium text-sm">
-              {kind === "added" ? "Added" : "Removed"}
+              {kind === "added"
+                ? t("workspace.profiles.history.added")
+                : t("workspace.profiles.history.removed")}
             </h3>
             <ul className="space-y-1">
               {changes[kind].map((item) => (
@@ -109,8 +117,8 @@ function AssignmentChangeSummary({ event }: { event: ProfileChangeEvent }) {
                   <span className="min-w-0 break-words">
                     {item.name ||
                       (event.field === "skills"
-                        ? "Unavailable skill"
-                        : "Unavailable tool")}
+                        ? t("workspace.profiles.history.unavailableSkill")
+                        : t("workspace.profiles.history.unavailableTool"))}
                   </span>
                 </li>
               ))}
@@ -119,7 +127,9 @@ function AssignmentChangeSummary({ event }: { event: ProfileChangeEvent }) {
         ) : null
       )}
       {changes.added.length === 0 && changes.removed.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No assignments changed.</p>
+        <p className="text-muted-foreground text-sm">
+          {t("workspace.profiles.history.noAssignments")}
+        </p>
       ) : null}
     </div>
   );
@@ -142,7 +152,7 @@ function HistoryChangeDetail({
     <div className="flex min-h-full flex-col">
       <div className="flex items-start gap-2 border-border border-b py-3 pr-6 pl-3">
         <Button
-          aria-label="Back to change history"
+          aria-label={t("workspace.profiles.history.back")}
           className="min-h-10 min-w-10 shrink-0"
           onClick={onBack}
           size="icon"
@@ -155,7 +165,9 @@ function HistoryChangeDetail({
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="truncate font-medium text-sm">
               {file}
-              {event.assignmentChanges ? " updated" : ""}
+              {event.assignmentChanges
+                ? t("workspace.profiles.history.updated")
+                : ""}
             </h3>
             {event.assignmentChanges ? null : (
               <p className="shrink-0 font-mono text-xs tabular-nums">
@@ -200,7 +212,7 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
   if (isLoading) {
     return (
       <p className="text-pretty px-5 py-4 text-muted-foreground text-sm">
-        Loading history…
+        {t("workspace.profiles.history.loading")}
       </p>
     );
   }
@@ -215,7 +227,7 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
           type="button"
           variant="link"
         >
-          Retry
+          {t("workspace.profiles.history.retry")}
         </Button>
       </p>
     );
@@ -226,7 +238,7 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
   if (events.length === 0) {
     return (
       <p className="text-pretty px-5 py-4 text-muted-foreground text-sm">
-        No profile changes yet.
+        {t("workspace.profiles.history.empty")}
       </p>
     );
   }
@@ -243,7 +255,10 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
   }
 
   return (
-    <ul aria-label="Profile change history" className="divide-y divide-border">
+    <ul
+      aria-label={t("workspace.profiles.history.listLabel")}
+      className="divide-y divide-border"
+    >
       {events.map((event) => {
         const actor = formatActorLabel(event);
         const rows = event.assignmentChanges ? [] : buildChangeRows(event);
@@ -266,7 +281,9 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-sm">
                   {formatFieldLabel(event.field)}
-                  {event.assignmentChanges ? " updated" : ""}
+                  {event.assignmentChanges
+                    ? t("workspace.profiles.history.updated")
+                    : ""}
                 </p>
                 <p className="mt-0.5 text-pretty text-muted-foreground text-xs">
                   {formatSourceLabel(event.source)}
@@ -283,11 +300,17 @@ function ProfileHistoryList({ profileId }: { profileId: string }) {
               </div>
               <p className="shrink-0 font-mono text-xs tabular-nums">
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  {event.assignmentChanges ? `${added} added` : `+${added}`}
+                  {event.assignmentChanges
+                    ? t("workspace.profiles.history.addedCount", {
+                        count: added,
+                      })
+                    : `+${added}`}
                 </span>
                 <span className="ml-1.5 text-red-600 dark:text-red-400">
                   {event.assignmentChanges
-                    ? `${removed} removed`
+                    ? t("workspace.profiles.history.removedCount", {
+                        count: removed,
+                      })
                     : `-${removed}`}
                 </span>
               </p>
@@ -310,10 +333,10 @@ export function ProfileHistorySheet({
 }) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogSheetContent closeLabel="Close change history">
+      <DialogSheetContent closeLabel={t("workspace.profiles.history.close")}>
         <header className="flex h-12 shrink-0 items-center border-border border-b pr-14 pl-5">
           <DialogTitle className="font-medium text-sm">
-            Change history
+            {t("workspace.profiles.history.title")}
           </DialogTitle>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

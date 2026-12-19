@@ -1,19 +1,9 @@
-import { Button } from "@airin/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@airin/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@airin/ui/dropdown-menu";
-import { Input } from "@airin/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@airin/ui/tooltip";
 import { cn } from "@airin/ui/utils";
 import {
@@ -30,25 +20,26 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { UserContextEditorDialog } from "@/components/UserContextCard";
+import { UserProfileDialog } from "@/components/user-profile-dialog";
 import { useAppContext } from "@/context/use-app-context";
 import { useAuth } from "@/context/use-auth";
 import { useLocale } from "@/context/use-locale";
 import { useTheme } from "@/context/use-theme";
 import { useUiMode } from "@/context/use-ui-mode";
 import { useAirinVersionQuery } from "@/hooks/use-app-queries";
-import { client, formatError } from "@/lib/client";
+import type { MessageKey } from "@/lib/i18n";
 import { canAccessOrganizationPage, PAGE_PATHS } from "@/lib/navigation";
 import type { Theme } from "@/lib/theme";
 import type { UiMode } from "@/lib/ui-mode";
 
 const THEME_OPTIONS: {
   id: Theme;
-  label: string;
+  label: MessageKey;
   icon: typeof Sun01Icon;
 }[] = [
-  { icon: Sun01Icon, id: "light", label: "Light" },
-  { icon: MoonIcon, id: "dark", label: "Dark" },
-  { icon: ComputerIcon, id: "system", label: "System" },
+  { icon: Sun01Icon, id: "light", label: "shell2.theme.light" },
+  { icon: MoonIcon, id: "dark", label: "shell2.theme.dark" },
+  { icon: ComputerIcon, id: "system", label: "shell2.theme.system" },
 ];
 
 function accountInitials(name: string) {
@@ -105,7 +96,7 @@ export function SidebarUserMenu({
 
   const trigger = (
     <button
-      aria-label="Account menu"
+      aria-label={t("shell2.userMenu.accountMenu")}
       className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent/55 hover:text-foreground"
       type="button"
     >
@@ -156,7 +147,7 @@ export function SidebarUserMenu({
                       }}
                     >
                       <UserIcon className="size-4 text-muted-foreground" />
-                      Profile
+                      {t("shell2.userMenu.profile")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="px-2.5 py-1.5"
@@ -165,7 +156,7 @@ export function SidebarUserMenu({
                       }}
                     >
                       <SparklesIcon className="size-4 text-muted-foreground" />
-                      Personalisation
+                      {t("shell2.userMenu.personalisation")}
                     </DropdownMenuItem>
                     {canAccessOrganizationPage(
                       user.isPlatformAdmin === true,
@@ -179,7 +170,7 @@ export function SidebarUserMenu({
                           aria-hidden="true"
                           className="size-4 text-muted-foreground"
                         />
-                        Organization
+                        {t("owner.organization")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -207,9 +198,11 @@ export function SidebarUserMenu({
                   <div className="h-px bg-border" />
 
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                    <span className="text-muted-foreground text-sm">Mode</span>
+                    <span className="text-muted-foreground text-sm">
+                      {t("shell2.userMenu.mode")}
+                    </span>
                     <div
-                      aria-label="Interface mode"
+                      aria-label={t("shell2.userMenu.interfaceMode")}
                       className="flex gap-0.5 rounded-md bg-muted p-0.5"
                       role="group"
                     >
@@ -239,9 +232,11 @@ export function SidebarUserMenu({
                   </div>
 
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                    <span className="text-muted-foreground text-sm">Theme</span>
+                    <span className="text-muted-foreground text-sm">
+                      {t("shell2.userMenu.theme")}
+                    </span>
                     <div
-                      aria-label="Color theme"
+                      aria-label={t("shell2.userMenu.colorTheme")}
                       className="flex gap-0.5 rounded-md bg-muted p-0.5"
                       role="group"
                     >
@@ -251,7 +246,7 @@ export function SidebarUserMenu({
 
                         return (
                           <button
-                            aria-label={option.label}
+                            aria-label={t(option.label)}
                             aria-pressed={selected}
                             className={cn(
                               "rounded-sm px-2 py-1 text-muted-foreground transition-colors hover:text-foreground",
@@ -286,7 +281,7 @@ export function SidebarUserMenu({
                       variant="destructive"
                     >
                       <Logout03Icon className="size-4" />
-                      Log out
+                      {t("shell2.userMenu.logout")}
                     </DropdownMenuItem>
                   </div>
 
@@ -302,7 +297,7 @@ export function SidebarUserMenu({
                           {updateAvailable ? (
                             <span className="text-primary">
                               {" "}
-                              · Update available
+                              · {t("shell2.userMenu.updateAvailable")}
                             </span>
                           ) : null}
                         </DropdownMenuItem>
@@ -347,270 +342,5 @@ export function SidebarUserMenu({
         open={personalisationOpen}
       />
     </>
-  );
-}
-
-function UserProfileDialog({
-  open,
-  onOpenChange,
-  email,
-  name,
-  phone,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  email: string;
-  name: string;
-  phone: string;
-  onSaved: (result: { passwordChanged: boolean }) => void;
-}) {
-  const [formName, setFormName] = useState(name);
-  const [formEmail, setFormEmail] = useState(email);
-  const [formPhone, setFormPhone] = useState(phone);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [emailNotice, setEmailNotice] = useState<string | null>(null);
-
-  function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setEmailNotice(null);
-      setFormName(name);
-      setFormEmail(email);
-      setFormPhone(phone);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setError(null);
-    }
-
-    onOpenChange(nextOpen);
-  }
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-
-    const trimmedEmail = formEmail.trim();
-
-    if (!trimmedEmail) {
-      setError("Email is required.");
-
-      return;
-    }
-
-    const emailChanged = trimmedEmail.toLowerCase() !== email.toLowerCase();
-
-    if (emailChanged && !currentPassword) {
-      setError("Enter your current password to change email.");
-
-      return;
-    }
-
-    const wantsPasswordChange = Boolean(newPassword || confirmPassword);
-
-    if (wantsPasswordChange) {
-      if (!(currentPassword && newPassword)) {
-        setError("Enter your current password and a new password.");
-
-        return;
-      }
-
-      if (newPassword !== confirmPassword) {
-        setError("New password and confirmation do not match.");
-
-        return;
-      }
-    }
-
-    setPending(true);
-
-    try {
-      const request: Parameters<typeof client.updateAuthProfile>[0] = {
-        email: trimmedEmail,
-        name: formName,
-        phone: formPhone,
-      };
-
-      if (emailChanged) {
-        request.currentPassword = currentPassword;
-      }
-
-      const updated = await client.updateAuthProfile(request);
-
-      if (wantsPasswordChange) {
-        await client.changePassword({
-          currentPassword,
-          newPassword,
-        });
-        onOpenChange(false);
-        onSaved({ passwordChanged: true });
-
-        return;
-      }
-
-      onSaved({ passwordChanged: false });
-
-      if (updated.pendingEmail) {
-        // The new address must confirm first; keep the dialog open to say so.
-        setEmailNotice(
-          `Check your inbox at ${updated.pendingEmail} and open the link to confirm. Your email stays ${email} until then.`
-        );
-        setFormEmail(email);
-        setCurrentPassword("");
-
-        return;
-      }
-
-      onOpenChange(false);
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Profile</DialogTitle>
-          <DialogDescription>
-            Update your name, email, phone, or password.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-4"
-          onSubmit={(event) => void handleSubmit(event)}
-        >
-          <div>
-            <label
-              className="mb-1 block font-medium text-sm"
-              htmlFor="profile-name"
-            >
-              Name
-            </label>
-            <Input
-              id="profile-name"
-              onChange={(event) => setFormName(event.target.value)}
-              placeholder="Your name"
-              value={formName}
-            />
-          </div>
-          <div>
-            <label
-              className="mb-1 block font-medium text-sm"
-              htmlFor="profile-email"
-            >
-              Email
-            </label>
-            <Input
-              id="profile-email"
-              onChange={(event) => setFormEmail(event.target.value)}
-              required
-              type="email"
-              value={formEmail}
-            />
-          </div>
-          <div>
-            <label
-              className="mb-1 block font-medium text-sm"
-              htmlFor="profile-phone"
-            >
-              Phone{" "}
-              <span className="font-normal text-muted-foreground">
-                (optional)
-              </span>
-            </label>
-            <Input
-              id="profile-phone"
-              onChange={(event) => setFormPhone(event.target.value)}
-              placeholder="+1234567890"
-              value={formPhone}
-            />
-          </div>
-
-          <div className="space-y-3 border-border border-t pt-4">
-            <div>
-              <p className="font-medium text-sm">Password</p>
-              <p className="text-muted-foreground text-xs">
-                Enter your current password to change email or password.
-              </p>
-            </div>
-            <div>
-              <label
-                className="mb-1 block font-medium text-sm"
-                htmlFor="profile-current-password"
-              >
-                Current
-              </label>
-              <Input
-                autoComplete="current-password"
-                id="profile-current-password"
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                placeholder="••••••••"
-                type="password"
-                value={currentPassword}
-              />
-            </div>
-            <div>
-              <label
-                className="mb-1 block font-medium text-sm"
-                htmlFor="profile-new-password"
-              >
-                New
-              </label>
-              <Input
-                autoComplete="new-password"
-                id="profile-new-password"
-                onChange={(event) => setNewPassword(event.target.value)}
-                placeholder="••••••••"
-                type="password"
-                value={newPassword}
-              />
-            </div>
-            <div>
-              <label
-                className="mb-1 block font-medium text-sm"
-                htmlFor="profile-confirm-password"
-              >
-                Confirm
-              </label>
-              <Input
-                autoComplete="new-password"
-                id="profile-confirm-password"
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="••••••••"
-                type="password"
-                value={confirmPassword}
-              />
-            </div>
-          </div>
-
-          {emailNotice ? (
-            <p className="text-muted-foreground text-sm" role="status">
-              {emailNotice}
-            </p>
-          ) : null}
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
-
-          <DialogFooter>
-            <Button
-              onClick={() => onOpenChange(false)}
-              type="button"
-              variant="outline"
-            >
-              Cancel
-            </Button>
-            <Button disabled={pending} type="submit">
-              {pending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

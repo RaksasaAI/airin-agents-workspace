@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@airin/ui/select";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 interface OllamaProviderSetupFieldsProps {
   baseUrl: string;
@@ -54,7 +55,11 @@ export function OllamaProviderSetupFields({
 
   return (
     <div className="space-y-4">
-      <FormField density={density} id={hostModeId} label="Where Ollama runs">
+      <FormField
+        density={density}
+        id={hostModeId}
+        label={t("shell2.ollama.whereRuns")}
+      >
         <Select
           disabled={disabled}
           onValueChange={(value) => {
@@ -67,11 +72,15 @@ export function OllamaProviderSetupFields({
         >
           <SelectTrigger className="w-full" id={hostModeId}>
             <SelectValue>
-              {hostMode === "cloud" ? "Ollama Cloud" : "This computer"}
+              {hostMode === "cloud"
+                ? "Ollama Cloud"
+                : t("shell2.ollama.thisComputer")}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="local">This computer</SelectItem>
+            <SelectItem value="local">
+              {t("shell2.ollama.thisComputer")}
+            </SelectItem>
             <SelectItem value="cloud">Ollama Cloud</SelectItem>
           </SelectContent>
         </Select>
@@ -88,7 +97,7 @@ export function OllamaProviderSetupFields({
             ) : null
           }
           id={baseUrlId}
-          label="Address"
+          label={t("shell2.ollama.address")}
         >
           <InputGroup>
             <InputGroupInput
@@ -113,7 +122,7 @@ export function OllamaProviderSetupFields({
             type="button"
             variant="ghost"
           >
-            Change address
+            {t("shell2.ollama.changeAddress")}
           </Button>
         </div>
       )}

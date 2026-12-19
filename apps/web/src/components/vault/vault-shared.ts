@@ -1,4 +1,5 @@
 import type { VaultNoteTypeContract } from "@airin/core/contract";
+import type { MessageKey } from "@/lib/i18n";
 
 export const NOTE_TYPE_COLORS: Record<VaultNoteTypeContract, string> = {
   doc: "#34d399",
@@ -9,14 +10,14 @@ export const NOTE_TYPE_COLORS: Record<VaultNoteTypeContract, string> = {
 };
 
 export const NOTE_TYPES: {
-  label: string;
+  label: MessageKey;
   value: VaultNoteTypeContract;
 }[] = [
-  { label: "Note", value: "note" },
-  { label: "MOM", value: "mom" },
-  { label: "Meeting", value: "meeting" },
-  { label: "Document", value: "doc" },
-  { label: "SOP", value: "sop" },
+  { label: "soul.vault.type.note", value: "note" },
+  { label: "soul.vault.type.mom", value: "mom" },
+  { label: "soul.vault.type.meeting", value: "meeting" },
+  { label: "soul.vault.type.doc", value: "doc" },
+  { label: "soul.vault.type.sop", value: "sop" },
 ];
 
 export type VaultViewMode = "split" | "preview" | "edit" | "graph";

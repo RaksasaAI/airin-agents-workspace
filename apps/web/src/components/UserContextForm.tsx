@@ -4,7 +4,11 @@ import { Input } from "@airin/ui/input";
 import { Textarea } from "@airin/ui/textarea";
 import { cn } from "@airin/ui/utils";
 import { type ReactNode, useState } from "react";
-import { GOAL_SUGGESTIONS } from "@/components/user-context-presets";
+import {
+  GOAL_SUGGESTIONS,
+  goalSuggestionLabel,
+} from "@/components/user-context-presets";
+import { t } from "@/lib/i18n";
 
 function useAnswers(value: string, onChange: (next: string) => void) {
   const parsed = parseUserContext(value);
@@ -103,7 +107,7 @@ export function UserContextForm({
     <div className="space-y-6">
       <FormField
         id={`${idPrefix}-intro`}
-        label="What should we know about you?"
+        label={t("shell2.userContextForm.introLabel")}
       >
         <Textarea
           className="min-h-24 resize-y"
@@ -113,21 +117,21 @@ export function UserContextForm({
             setIntroDraft(event.target.value);
             onChange(renderUserContext(answers, event.target.value));
           }}
-          placeholder="I'm Alex, a software engineer building my own product."
+          placeholder={t("shell2.userContextForm.introPlaceholder")}
           value={introDraft ?? extra}
         />
       </FormField>
 
       <div className="space-y-3">
         <div
-          aria-label="What is your goal? (optional)"
+          aria-label={t("shell2.userContextForm.goalGroupLabel")}
           className="space-y-2"
           role="group"
         >
           <p className="font-medium text-sm">
-            What is your goal?{" "}
+            {t("shell2.userContextForm.goalQuestion")}{" "}
             <span className="font-normal text-muted-foreground">
-              (optional)
+              {t("shell2.userContextForm.optional")}
             </span>
           </p>
           <div className="flex flex-wrap gap-2">
@@ -138,7 +142,7 @@ export function UserContextForm({
                 onClick={() => toggleHelp(suggestion)}
                 selected={selected.has(suggestion)}
               >
-                {suggestion}
+                {goalSuggestionLabel(suggestion)}
               </Chip>
             ))}
             <Chip
@@ -146,16 +150,16 @@ export function UserContextForm({
               onClick={() => setCustomHelpOpen(!showCustomHelp)}
               selected={showCustomHelp}
             >
-              Something else
+              {t("shell2.userContextForm.somethingElse")}
             </Chip>
           </div>
         </div>
         {showCustomHelp ? (
           <Input
-            aria-label="What is your goal?"
+            aria-label={t("shell2.userContextForm.goalQuestion")}
             disabled={disabled}
             onChange={(event) => setAnswer("help", event.target.value)}
-            placeholder="Tell us in your own words"
+            placeholder={t("shell2.userContextForm.customPlaceholder")}
             value={help}
           />
         ) : null}
@@ -163,17 +167,17 @@ export function UserContextForm({
 
       <details className="space-y-3">
         <summary className="cursor-pointer rounded-sm text-sm focus-visible:outline-ring">
-          What Airin will remember
+          {t("shell2.userContextForm.rememberLabel")}
         </summary>
         <Textarea
-          aria-label="What Airin will remember"
+          aria-label={t("shell2.userContextForm.rememberLabel")}
           className="min-h-40 text-sm"
           disabled={disabled}
           onChange={(event) => {
             setIntroDraft(null);
             onChange(event.target.value);
           }}
-          placeholder="Nothing yet."
+          placeholder={t("shell2.userContextForm.rememberPlaceholder")}
           value={value}
         />
       </details>

@@ -235,8 +235,8 @@
 3. Perubahan disimpan ke preferensi akun Anda.
 
 **Batas / catatan:**
-- Banyak label tombol tetap bahasa Inggris (misalnya **Sign in**, **Profile**, **Organization**).
-- Mode Simple punya beberapa label Indonesia (**Pengaturan** ([/settings/preferences](/settings/preferences)), **Grup**, **Chat baru**, **Tim Anda**, dan lain-lain).
+- Seluruh dashboard (mode Simple dan Advanced), panduan ini, dan plugin bawaan mengikuti pilihan bahasa.
+- Nama produk, istilah teknis (misalnya **API key**, **webhook**), dan pesan error dari server tetap bahasa Inggris.
 - Landing memakai salinan ID/EN sendiri; default produk landing cenderung Indonesia.
 
 ## Tema tampilan
@@ -299,7 +299,7 @@
 | Login gagal | Sandi salah, akun disabled, atau MFA salah | Cek sandi/reset; minta admin **Enable**; isi kode/backup MFA |
 | Chat tidak menjawab | Provider belum benar | Periksa penyedia AI di pengaturan; uji lagi |
 | Tidak ada ⌘K | Mode Simple | Ganti ke **Advanced** di menu akun |
-| Label campur EN/ID | Banyak tombol masih Inggris | Normal; ganti **Bahasa** untuk bagian yang sudah diterjemahkan |
+| Ada teks bahasa Inggris | Pesan dari server, nama produk, atau istilah teknis | Normal; pesan server tidak diterjemahkan |
 | Waitlist gagal tersimpan | Jaringan atau validasi form | Cek isian, kirim ulang |
 | Undangan ditolak | Domain email dibatasi atau token kedaluwarsa | Minta admin perbarui undangan atau daftar domain |
 

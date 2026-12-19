@@ -12,6 +12,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { useState } from "react";
 import { useAuth } from "@/context/use-auth";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canArchiveOrganization } from "@/lib/org-archive";
 
 export function OrgArchiveCard() {
@@ -44,7 +45,9 @@ export function OrgArchiveCard() {
   return (
     <Card className="gap-0 py-0 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <h2 className="text-foreground text-sm">Delete organization</h2>
+        <h2 className="text-foreground text-sm">
+          {t("admin.orgArchive.title")}
+        </h2>
         <Button
           onClick={() => {
             setFormError(null);
@@ -53,7 +56,7 @@ export function OrgArchiveCard() {
           type="button"
           variant="destructive"
         >
-          Delete
+          {t("admin.common.delete")}
         </Button>
       </div>
       <Dialog
@@ -66,10 +69,9 @@ export function OrgArchiveCard() {
       >
         <DialogContent className="gap-6 p-6 sm:max-w-md">
           <DialogHeader className="gap-3">
-            <DialogTitle>Delete organization?</DialogTitle>
+            <DialogTitle>{t("admin.orgArchive.confirmTitle")}</DialogTitle>
             <DialogDescription>
-              {orgName} will disappear from the switcher and chat. Members,
-              profiles, and files stay on disk. Airin cannot restore it.
+              {t("admin.orgArchive.confirmBody", { name: orgName })}
             </DialogDescription>
           </DialogHeader>
           {formError ? (
@@ -84,7 +86,7 @@ export function OrgArchiveCard() {
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
             <Button
               disabled={pending}
@@ -94,7 +96,11 @@ export function OrgArchiveCard() {
               type="button"
               variant="destructive"
             >
-              {pending ? <Spinner className="size-4" /> : "Delete"}
+              {pending ? (
+                <Spinner className="size-4" />
+              ) : (
+                t("admin.common.delete")
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

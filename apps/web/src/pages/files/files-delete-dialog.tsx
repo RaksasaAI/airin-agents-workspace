@@ -13,6 +13,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useState } from "react";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { artifactBasename } from "@/pages/files/files-artifact-folders";
 import { FileRenameContext } from "@/pages/files/files-shared";
 
@@ -34,14 +35,16 @@ export function FilesDeleteDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete artifact</DialogTitle>
+          <DialogTitle>{t("studio.files.deleteArtifact")}</DialogTitle>
           <DialogDescription>
-            Remove {deleteTarget?.filename} from this profile?
+            {t("studio.files.removeFromProfile", {
+              name: deleteTarget?.filename ?? "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button onClick={onClose} type="button" variant="outline">
-            Cancel
+            {t("studio.files.cancel")}
           </Button>
           <Button
             disabled={deletePending}
@@ -50,7 +53,7 @@ export function FilesDeleteDialog({
             variant="destructive"
           >
             {deletePending ? <Spinner className="size-4" /> : null}
-            Delete
+            {t("studio.files.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -112,7 +115,7 @@ export function FilesRename({
       >
         <DialogContent showCloseButton={!mutation.isPending}>
           <DialogHeader>
-            <DialogTitle>Rename</DialogTitle>
+            <DialogTitle>{t("studio.files.rename")}</DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"
@@ -125,7 +128,7 @@ export function FilesRename({
             }}
           >
             <Input
-              aria-label="Name"
+              aria-label={t("studio.files.name")}
               disabled={mutation.isPending}
               maxLength={255}
               onChange={(event) => setName(event.target.value)}
@@ -145,14 +148,14 @@ export function FilesRename({
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t("studio.files.cancel")}
               </Button>
               <Button
                 disabled={!name.trim() || mutation.isPending}
                 type="submit"
               >
                 {mutation.isPending ? <Spinner className="size-4" /> : null}
-                Rename
+                {t("studio.files.rename")}
               </Button>
             </DialogFooter>
           </form>

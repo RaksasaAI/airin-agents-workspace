@@ -7,6 +7,7 @@ import {
   routeErrorStateFromResetKey,
   shouldReloadAfterRouteError,
 } from "@/components/route-error-state";
+import { t } from "@/lib/i18n";
 
 interface RouteBoundaryProps {
   children: ReactNode;
@@ -88,14 +89,14 @@ function RouteLoadError({
       role="alert"
     >
       <div className="flex flex-col items-center gap-3 px-4 text-center">
-        <p className="font-medium">This page couldn’t be loaded.</p>
+        <p className="font-medium">{t("shell2.route.loadFailed")}</p>
         {error ? (
           <p className="max-w-md rounded bg-destructive/10 p-2 font-mono text-destructive text-xs">
             {error}
           </p>
         ) : null}
         <Button onClick={() => window.location.reload()} type="button">
-          Reload
+          {t("shell2.route.reload")}
         </Button>
       </div>
     </div>

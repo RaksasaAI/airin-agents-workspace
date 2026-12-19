@@ -7,6 +7,7 @@ import {
   useWebPublicUrlSettings,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function WebPublicUrlActions({
   currentOrigin,
@@ -32,7 +33,7 @@ function WebPublicUrlActions({
           type="button"
           variant="outline"
         >
-          Use {currentOrigin}
+          {t("admin.webPublicUrl.useOrigin", { origin: currentOrigin })}
         </Button>
       ) : null}
       {isDirty || pending ? (
@@ -45,10 +46,10 @@ function WebPublicUrlActions({
           {pending ? (
             <>
               <Spinner className="mr-2" />
-              Saving…
+              {t("admin.common.saving")}
             </>
           ) : (
-            "Save"
+            t("admin.common.save")
           )}
         </Button>
       ) : null}
@@ -87,7 +88,7 @@ export function WebPublicUrlSettingsRow() {
     const trimmed = value.trim();
 
     if (!trimmed) {
-      setFormError("Public web URL is required.");
+      setFormError(t("admin.webPublicUrl.required"));
 
       return;
     }
@@ -98,7 +99,7 @@ export function WebPublicUrlSettingsRow() {
       },
       onSuccess: (saved) => {
         setValue(saved.webPublicUrl ?? trimmed);
-        setSavedHint("Saved");
+        setSavedHint(t("admin.common.saved"));
         // Save unmounts now that nothing changed; keep focus in the row.
         document.getElementById("web-public-url")?.focus();
       },
@@ -124,8 +125,12 @@ export function WebPublicUrlSettingsRow() {
     return (
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <div className="space-y-0.5">
-          <p className="text-foreground text-sm">Public web URL</p>
-          <p className="text-muted-foreground text-xs">Loading…</p>
+          <p className="text-foreground text-sm">
+            {t("admin.webPublicUrl.title")}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {t("admin.common.loading")}
+          </p>
         </div>
         <Spinner className="size-4 text-muted-foreground" />
       </div>
@@ -139,7 +144,7 @@ export function WebPublicUrlSettingsRow() {
           className="min-w-0 text-balance text-foreground text-sm"
           htmlFor="web-public-url"
         >
-          Public web URL
+          {t("admin.webPublicUrl.title")}
         </label>
         {savedHint ? (
           <p
@@ -153,7 +158,7 @@ export function WebPublicUrlSettingsRow() {
 
       {data?.envOverride ? (
         <p className="text-pretty text-amber-800 text-xs dark:text-amber-200">
-          Server env overrides this with {data.envOverride}.
+          {t("admin.webPublicUrl.envOverride", { value: data.envOverride })}
         </p>
       ) : null}
 

@@ -7,6 +7,7 @@ import {
 } from "hugeicons-react";
 import { DiscordPairingGuide } from "@/components/discord-settings-card.shared";
 import { SettingsRow } from "@/components/integration-settings.shared";
+import { t } from "@/lib/i18n";
 
 function pairingCodeDescription(
   pairingCode: string | null,
@@ -14,17 +15,17 @@ function pairingCodeDescription(
 ): string {
   if (pairingCode) {
     if (isPaired) {
-      return "Send this code to your bot in Discord to link another account. It expires in 10 minutes.";
+      return t("shell.discordPairing.descLinkAnother");
     }
 
-    return "Send this code to your bot in Discord to finish linking. It expires in 10 minutes.";
+    return t("shell.discordPairing.descFinish");
   }
 
   if (isPaired) {
-    return "Discord is linked. Generate a new code to link another account.";
+    return t("shell.discordPairing.descLinked");
   }
 
-  return "Generate a code, then message it to your bot once.";
+  return t("shell.discordPairing.descGenerate");
 }
 
 function DiscordPairingCodeControls({
@@ -65,7 +66,7 @@ function DiscordPairingCodeControls({
           ) : (
             <Copy01Icon aria-hidden className="size-3.5" />
           )}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("shell.common.copied") : t("shell.common.copy")}
         </Button>
         <Button
           disabled={regeneratePending || savePending}
@@ -79,7 +80,7 @@ function DiscordPairingCodeControls({
           ) : (
             <>
               <RefreshIcon aria-hidden="true" className="size-3.5" />
-              New code
+              {t("shell.discordPairing.newCode")}
             </>
           )}
         </Button>
@@ -101,7 +102,7 @@ function DiscordPairingCodeControls({
         ) : (
           <>
             <RefreshIcon aria-hidden="true" className="size-3.5" />
-            New code
+            {t("shell.discordPairing.newCode")}
           </>
         )}
       </Button>
@@ -118,10 +119,10 @@ function DiscordPairingCodeControls({
       {regeneratePending ? (
         <>
           <Spinner className="size-3" />
-          Generating…
+          {t("shell.common.generating")}
         </>
       ) : (
-        "Generate pairing code"
+        t("shell.discordPairing.generateCode")
       )}
     </Button>
   );
@@ -147,7 +148,7 @@ function DiscordLinkAccount({
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
-        Send this code to your bot in a private Discord message.
+        {t("shell.discordPairing.sendPrivate")}
       </p>
       {inviteUrl ? (
         <a
@@ -156,7 +157,7 @@ function DiscordLinkAccount({
           rel="noreferrer"
           target="_blank"
         >
-          Invite the bot to your server
+          {t("shell.discordPairing.inviteToServer")}
         </a>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -172,16 +173,16 @@ function DiscordLinkAccount({
         >
           {pairingCode
             ? copied
-              ? "Copied"
-              : "Copy code"
+              ? t("shell.common.copied")
+              : t("shell.discordPairing.copyCode")
             : regeneratePending
-              ? "Generating…"
-              : "Get linking code"}
+              ? t("shell.common.generating")
+              : t("shell.discordPairing.getLinkingCode")}
         </Button>
       </div>
       <details>
         <summary className="cursor-pointer text-muted-foreground text-sm">
-          Need help?
+          {t("shell.discordPairing.needHelp")}
         </summary>
         <div className="pt-3">
           <DiscordPairingGuide compact inviteUrl={inviteUrl} />
@@ -235,7 +236,7 @@ export function DiscordSettingsPairingSection({
       <SettingsRow
         className={rowClassName}
         description={pairingCodeDescription(pairingCode, isPaired)}
-        label="Link with a code"
+        label={t("shell.discordPairing.linkWithCode")}
       >
         <DiscordPairingCodeControls
           copied={copied}

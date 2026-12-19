@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export interface CapabilityBrowseRow {
   contextLength?: number;
   deprecated?: boolean;
@@ -100,9 +102,21 @@ export function filterCapabilityBrowseRows<Row extends CapabilityBrowseRow>(
 export function capabilityBrowseRowToDisplayRow(row: CapabilityBrowseRow) {
   return {
     badges: [
-      ...(row.preview ? [{ label: "preview", tone: "amber" as const }] : []),
+      ...(row.preview
+        ? [
+            {
+              label: t("shell2.modelBrowse.previewBadge"),
+              tone: "amber" as const,
+            },
+          ]
+        : []),
       ...(row.deprecated
-        ? [{ label: "deprecated", tone: "amber" as const }]
+        ? [
+            {
+              label: t("shell2.openRouter.deprecatedBadge"),
+              tone: "amber" as const,
+            },
+          ]
         : []),
     ],
     capabilities: formatBrowseCapabilities(row),

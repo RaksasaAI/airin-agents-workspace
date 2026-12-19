@@ -18,6 +18,7 @@ import { MfaCodeInput } from "@/components/MfaCodeInput";
 import { AddPasskeyControl } from "@/components/settings/AddPasskeyControl";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { createPasskey, getPasskey } from "@/lib/passkey";
 
 type BackupCodeMethod = "mfa" | "passkey";
@@ -83,25 +84,25 @@ function MfaSettingsContent({
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="font-medium text-foreground text-sm">
-              Multi-factor authentication
+              {t("admin.mfa.title")}
             </p>
             <p className="text-muted-foreground text-xs">
-              Choose a passkey or authenticator app to protect this account.
+              {t("admin.mfa.subtitle")}
             </p>
           </div>
           <span className="shrink-0 text-muted-foreground text-xs">
             {user?.passkeyEnabled || user?.mfaEnabled
-              ? "Enabled"
-              : "Not enrolled"}
+              ? t("admin.common.enabled")
+              : t("admin.mfa.notEnrolled")}
           </span>
         </div>
       </div>
       <div className="border-border border-b px-4 py-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-medium text-sm">Passkey</p>
+            <p className="font-medium text-sm">{t("admin.mfa.passkey")}</p>
             <p className="text-muted-foreground text-xs">
-              Use iCloud Keychain or another security key as your MFA method.
+              {t("admin.mfa.passkeyHint")}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
@@ -116,7 +117,7 @@ function MfaSettingsContent({
                 type="button"
                 variant="outline"
               >
-                Disable passkey
+                {t("admin.mfa.disablePasskey")}
               </Button>
             ) : (
               <AddPasskeyControl
@@ -131,9 +132,11 @@ function MfaSettingsContent({
       <div className="space-y-4 px-4 py-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-medium text-sm">Authenticator app</p>
+            <p className="font-medium text-sm">
+              {t("admin.mfa.authenticatorApp")}
+            </p>
             <p className="text-muted-foreground text-xs">
-              Use an authenticator app to generate verification codes.
+              {t("admin.mfa.authenticatorHint")}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
@@ -148,11 +151,11 @@ function MfaSettingsContent({
                   type="button"
                   variant="outline"
                 >
-                  Disable authenticator
+                  {t("admin.mfa.disableAuthenticator")}
                 </Button>
               ) : (
                 <Button disabled={busy} onClick={startTotp} type="button">
-                  Add authenticator
+                  {t("admin.mfa.addAuthenticator")}
                 </Button>
               ))}
           </div>
@@ -164,16 +167,14 @@ function MfaSettingsContent({
         ) : null}
         {totpUri ? (
           <div className="space-y-3">
-            <p className="font-medium text-sm">
-              Scan with your authenticator app
-            </p>
+            <p className="font-medium text-sm">{t("admin.mfa.scanTitle")}</p>
             <div className="flex flex-col items-center gap-2 p-2">
               <span className="rounded-full bg-zinc-800 px-3 py-1 font-semibold text-[10px] text-white uppercase tracking-wider">
-                Scan me
+                {t("admin.mfa.scanMe")}
               </span>
               <div className="rounded-2xl border-4 border-zinc-800 bg-white p-3 shadow-[0_4px_0_#27272a]">
                 <QRCodeSVG
-                  aria-label="Authenticator QR code"
+                  aria-label={t("admin.mfa.qrLabel")}
                   bgColor="#ffffff"
                   fgColor="#27272a"
                   size={180}
@@ -182,7 +183,7 @@ function MfaSettingsContent({
               </div>
             </div>
             <label className="block font-medium text-sm" htmlFor="mfa-code">
-              Enter the 6-digit code
+              {t("admin.mfa.enterCode")}
             </label>
             <MfaCodeInput id="mfa-code" onChange={setCode} value={code} />
           </div>
@@ -194,7 +195,7 @@ function MfaSettingsContent({
               onClick={verifyTotp}
               type="button"
             >
-              Verify and enable
+              {t("admin.mfa.verifyEnable")}
             </Button>
             <Button
               disabled={busy}
@@ -202,16 +203,15 @@ function MfaSettingsContent({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
           </div>
         ) : null}
         <div className="flex items-start justify-between gap-4 border-border border-t pt-4">
           <div>
-            <p className="font-medium text-sm">Backup codes</p>
+            <p className="font-medium text-sm">{t("admin.mfa.backupCodes")}</p>
             <p className="text-muted-foreground text-xs">
-              Codes are shown only when generated. Regenerate them if you no
-              longer have them.
+              {t("admin.mfa.backupCodesHint")}
             </p>
           </div>
           <Button
@@ -220,14 +220,16 @@ function MfaSettingsContent({
             type="button"
             variant="outline"
           >
-            {user?.backupCodesEnabled ? "Regenerate codes" : "Generate codes"}
+            {user?.backupCodesEnabled
+              ? t("admin.mfa.regenerateCodes")
+              : t("admin.mfa.generateCodes")}
           </Button>
         </div>
         {backupCodes.length > 0 ? (
           <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950/30">
-            <p className="font-medium text-sm">Backup codes</p>
+            <p className="font-medium text-sm">{t("admin.mfa.backupCodes")}</p>
             <p className="text-muted-foreground text-xs">
-              Each code works once. Save them before leaving this page.
+              {t("admin.mfa.backupCodesOnce")}
             </p>
             <code className="grid grid-cols-2 gap-1 font-mono text-sm sm:grid-cols-5">
               {backupCodes.map((backupCode) => (
@@ -276,14 +278,14 @@ function DisableMfaDialogs({
     <>
       {disableConfirmOpen ? (
         <ConfirmDialog
-          confirmLabel="Continue"
-          description="Disabling multi-factor authentication removes the extra sign-in protection from this account. You will need to set it up again before using an authenticator. Continue?"
+          confirmLabel={t("admin.mfa.continue")}
+          description={t("admin.mfa.disableConfirmBody")}
           onClose={() => setDisableConfirmOpen(false)}
           onConfirm={async () => {
             setError(null);
             setDisableVerifyOpen(true);
           }}
-          title="Disable multi-factor authentication?"
+          title={t("admin.mfa.disableConfirmTitle")}
         />
       ) : null}
       <Dialog
@@ -300,11 +302,11 @@ function DisableMfaDialogs({
       >
         <DialogContent showCloseButton={!busy}>
           <DialogHeader>
-            <DialogTitle>Verify your identity</DialogTitle>
+            <DialogTitle>{t("admin.mfa.verifyIdentity")}</DialogTitle>
             <DialogDescription>
               {disableMethod === "totp"
-                ? "Enter the 6-digit code from your authenticator app to confirm disabling multi-factor authentication."
-                : "Enter an unused backup code to confirm disabling multi-factor authentication. The code will be consumed if it is valid."}
+                ? t("admin.mfa.disableTotpHint")
+                : t("admin.mfa.disableBackupHint")}
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -318,7 +320,7 @@ function DisableMfaDialogs({
                 className="block font-medium text-sm"
                 htmlFor="disable-mfa-code"
               >
-                Authenticator code
+                {t("admin.mfa.authenticatorCode")}
               </label>
               <MfaCodeInput
                 id="disable-mfa-code"
@@ -332,13 +334,13 @@ function DisableMfaDialogs({
                 className="block font-medium text-sm"
                 htmlFor="disable-mfa-backup-code"
               >
-                Backup code
+                {t("admin.mfa.backupCode")}
               </label>
               <Input
                 autoComplete="off"
                 id="disable-mfa-backup-code"
                 onChange={(event) => setDisableBackupCode(event.target.value)}
-                placeholder="Enter a backup code"
+                placeholder={t("admin.mfa.backupCodePlaceholder")}
                 value={disableBackupCode}
               />
             </>
@@ -357,8 +359,8 @@ function DisableMfaDialogs({
             variant="ghost"
           >
             {disableMethod === "totp"
-              ? "Use a backup code instead"
-              : "Use an authenticator code instead"}
+              ? t("admin.mfa.useBackupInstead")
+              : t("admin.mfa.useAuthenticatorCodeInstead")}
           </Button>
           <DialogFooter>
             <Button
@@ -373,7 +375,7 @@ function DisableMfaDialogs({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
             <Button
               disabled={
@@ -386,7 +388,7 @@ function DisableMfaDialogs({
               type="button"
               variant="destructive"
             >
-              Disable MFA
+              {t("admin.mfa.disableMfa")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -496,9 +498,9 @@ function MfaActionDialogs({
       >
         <DialogContent showCloseButton={!busy}>
           <DialogHeader>
-            <DialogTitle>Disable passkey?</DialogTitle>
+            <DialogTitle>{t("admin.mfa.disablePasskeyTitle")}</DialogTitle>
             <DialogDescription>
-              Confirm with your passkey or an unused backup code.
+              {t("admin.mfa.disablePasskeyHint")}
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -512,14 +514,14 @@ function MfaActionDialogs({
             type="button"
             variant="outline"
           >
-            Use passkey
+            {t("admin.mfa.usePasskey")}
           </Button>
           <div className="space-y-2">
             <label
               className="block font-medium text-sm"
               htmlFor="disable-passkey-backup-code"
             >
-              Backup code
+              {t("admin.mfa.backupCode")}
             </label>
             <Input
               autoComplete="off"
@@ -527,7 +529,7 @@ function MfaActionDialogs({
               onChange={(event) =>
                 setDisablePasskeyBackupCode(event.target.value)
               }
-              placeholder="Enter a backup code"
+              placeholder={t("admin.mfa.backupCodePlaceholder")}
               value={disablePasskeyBackupCode}
             />
           </div>
@@ -542,7 +544,7 @@ function MfaActionDialogs({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
             <Button
               disabled={busy || disablePasskeyBackupCode.trim().length === 0}
@@ -550,7 +552,7 @@ function MfaActionDialogs({
               type="button"
               variant="destructive"
             >
-              Disable passkey
+              {t("admin.mfa.disablePasskey")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -569,11 +571,11 @@ function MfaActionDialogs({
           <DialogHeader>
             <DialogTitle>
               {user?.backupCodesEnabled
-                ? "Regenerate backup codes?"
-                : "Generate backup codes"}
+                ? t("admin.mfa.regenerateTitle")
+                : t("admin.mfa.generateTitle")}
             </DialogTitle>
             <DialogDescription>
-              Regenerating codes invalidates every existing backup code.
+              {t("admin.mfa.regenerateHint")}
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -583,7 +585,7 @@ function MfaActionDialogs({
           ) : null}
           {backupCodeMethod === "passkey" ? (
             <p className="text-muted-foreground text-sm">
-              Approve your passkey to continue.
+              {t("admin.mfa.approvePasskey")}
             </p>
           ) : (
             <>
@@ -591,7 +593,7 @@ function MfaActionDialogs({
                 className="block font-medium text-sm"
                 htmlFor="backup-mfa-code"
               >
-                Authenticator code
+                {t("admin.mfa.authenticatorCode")}
               </label>
               <MfaCodeInput
                 id="backup-mfa-code"
@@ -616,8 +618,8 @@ function MfaActionDialogs({
               variant="ghost"
             >
               {backupCodeMethod === "passkey"
-                ? "Use authenticator code instead"
-                : "Use passkey instead"}
+                ? t("admin.mfa.useAuthenticatorInstead")
+                : t("admin.mfa.usePasskeyInstead")}
             </Button>
           ) : null}
           <DialogFooter>
@@ -631,7 +633,7 @@ function MfaActionDialogs({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("admin.common.cancel")}
             </Button>
             <Button
               disabled={
@@ -642,7 +644,7 @@ function MfaActionDialogs({
               onClick={() => void generateBackupCodes()}
               type="button"
             >
-              Generate codes
+              {t("admin.mfa.generateCodes")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -724,7 +726,7 @@ export function MfaSettingsCard() {
       setBackupCodeInput("");
       setBackupCodeDialogOpen(false);
       await refreshSession();
-      toast("Backup codes generated. Save them now.");
+      toast(t("admin.mfa.toastBackupGenerated"));
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -753,8 +755,8 @@ export function MfaSettingsCard() {
       await refreshSession();
       toast(
         verification.backupCodes.length > 0
-          ? "Passkey enabled. Save these backup codes now."
-          : "Passkey enabled. Existing backup codes were kept."
+          ? t("admin.mfa.toastPasskeyEnabledCodes")
+          : t("admin.mfa.toastPasskeyEnabledKept")
       );
 
       return true;
@@ -781,7 +783,7 @@ export function MfaSettingsCard() {
       await refreshSession();
       setDisablePasskeyDialogOpen(false);
       setDisablePasskeyBackupCode("");
-      toast("Passkey disabled.");
+      toast(t("admin.mfa.toastPasskeyDisabled"));
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -800,7 +802,7 @@ export function MfaSettingsCard() {
       await refreshSession();
       setDisablePasskeyDialogOpen(false);
       setDisablePasskeyBackupCode("");
-      toast("Passkey disabled.");
+      toast(t("admin.mfa.toastPasskeyDisabled"));
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -842,8 +844,8 @@ export function MfaSettingsCard() {
       await refreshSession();
       toast(
         result.backupCodes.length > 0
-          ? "Authenticator enabled. Save these backup codes now."
-          : "Authenticator enabled."
+          ? t("admin.mfa.toastAuthenticatorEnabledCodes")
+          : t("admin.mfa.toastAuthenticatorEnabled")
       );
     } catch (err) {
       setError(formatError(err));
@@ -868,7 +870,7 @@ export function MfaSettingsCard() {
       setDisableBackupCode("");
       setDisableMethod("totp");
       await refreshSession();
-      toast("Authenticator disabled.");
+      toast(t("admin.mfa.toastAuthenticatorDisabled"));
     } catch (err) {
       setError(formatError(err));
     } finally {

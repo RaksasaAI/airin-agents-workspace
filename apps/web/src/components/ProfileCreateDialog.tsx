@@ -36,6 +36,7 @@ import {
 } from "@/hooks/use-resource-mutations";
 import { characterIdToFile } from "@/lib/agent-character-avatar";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { readFileAsDataUrl } from "../lib/read-file-as-data-url";
 
 const DEFAULT_TOOL_IDS = ["web_search", "web_fetch", "write_file"];
@@ -215,8 +216,8 @@ function ProfileCreateDialogContent({
   const profileIdHasValue = form.profileId.length > 0;
 
   const profileIdHelpText = profileIdValid
-    ? "Optional. Letters, numbers, `_`, `-` only."
-    : "Agent id must start with a letter or number and only use letters, numbers, `_`, or `-`.";
+    ? t("shell2.profileCreate.idHelp")
+    : t("shell2.profileCreate.idInvalid");
 
   const toolIdSet = useMemo(() => new Set(form.toolIds), [form.toolIds]);
 
@@ -276,8 +277,7 @@ function ProfileCreateDialogContent({
       dispatch({
         type: "patch",
         values: {
-          submitError:
-            "Agent id must start with a letter or number and only use letters, numbers, `_`, or `-`.",
+          submitError: t("shell2.profileCreate.idInvalid"),
         },
       });
 
@@ -315,8 +315,7 @@ function ProfileCreateDialogContent({
           dispatch({
             type: "patch",
             values: {
-              submitError:
-                "Agent created, but the selected image could not be read.",
+              submitError: t("shell2.profileCreate.imageUnreadable"),
             },
           });
         }
@@ -355,11 +354,11 @@ function ProfileCreateDialogContent({
       >
         <DialogHeader className="gap-2">
           <DialogTitle className="text-xl">
-            What do you need help with?
+            {t("shell2.profileCreate.title")}
           </DialogTitle>
           {onAskSuperAirin ? (
             <DialogDescription>
-              Or{" "}
+              {t("shell2.profileCreate.askPrefix")}{" "}
               <button
                 className="text-foreground underline underline-offset-2"
                 disabled={busy}
@@ -369,9 +368,9 @@ function ProfileCreateDialogContent({
                 }}
                 type="button"
               >
-                ask Airin
+                {t("shell2.profileCreate.askAirin")}
               </button>{" "}
-              to draft from chat.
+              {t("shell2.profileCreate.askSuffix")}
             </DialogDescription>
           ) : null}
         </DialogHeader>
@@ -440,10 +439,14 @@ function ProfileCreateDialogContent({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell2.ownerCommon.cancel")}
           </Button>
           <Button disabled={busy || !profileIdValid} type="submit">
-            {busy ? <Spinner className="size-4" /> : "Create agent"}
+            {busy ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("shell2.profileCreate.submit")
+            )}
           </Button>
         </DialogFooter>
       </form>

@@ -1,4 +1,5 @@
 import { Input } from "@airin/ui/input";
+import { t } from "@/lib/i18n";
 
 const CODE_LENGTH = 6;
 
@@ -13,7 +14,7 @@ export function MfaCodeInput({
 }) {
   return (
     <Input
-      aria-label="6-digit authentication code"
+      aria-label={t("shell2.mfa.codeLabel")}
       autoComplete="one-time-code"
       id={id}
       inputMode="numeric"
@@ -21,7 +22,7 @@ export function MfaCodeInput({
       onChange={(event) =>
         onChange(event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))
       }
-      placeholder="Enter a 6-digit code"
+      placeholder={t("shell2.mfa.codePlaceholder")}
       value={value.replace(/\D/g, "").slice(0, CODE_LENGTH)}
     />
   );

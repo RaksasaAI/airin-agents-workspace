@@ -28,6 +28,7 @@ import {
   isImageArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 
 interface ArtifactAttachmentPreviewProps {
@@ -61,7 +62,9 @@ export function ArtifactAttachmentPreview({
   if (variant === "overlay") {
     return (
       <button
-        aria-label={`View ${artifact.filename}`}
+        aria-label={t("chat.fileCard.viewFile", {
+          filename: artifact.filename,
+        })}
         className={cn(
           "absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
           className
@@ -78,11 +81,11 @@ export function ArtifactAttachmentPreview({
         <TooltipTrigger
           render={
             <Button
-              aria-label="View"
+              aria-label={t("chat.fileCard.view")}
               className={className}
               onClick={openPanel}
               size="icon-sm"
-              title="View"
+              title={t("chat.fileCard.view")}
               type="button"
               variant="outline"
             >
@@ -91,7 +94,7 @@ export function ArtifactAttachmentPreview({
           }
         />
         <TooltipContent side="top" sideOffset={8}>
-          View
+          {t("chat.fileCard.view")}
         </TooltipContent>
       </Tooltip>
     );
@@ -136,6 +139,22 @@ export function ArtifactAttachmentPreview({
       {fileCard}
     </div>
   );
+}
+
+const FILE_TYPE_LABEL_KEYS = new Map<string, MessageKey>([
+  ["Archive", "chat.fileCard.typeArchive"],
+  ["File", "chat.fileCard.typeFile"],
+  ["Image", "chat.fileCard.typeImage"],
+  ["Text", "chat.fileCard.typeText"],
+  ["Video", "chat.fileCard.typeVideo"],
+  ["Website", "chat.fileCard.typeWebsite"],
+]);
+
+/** The shown (translated) text for a file card's type label. */
+function fileTypeDisplayLabel(label: string): string {
+  const key = FILE_TYPE_LABEL_KEYS.get(label);
+
+  return key ? t(key) : label;
 }
 
 /** The label, icon and icon color a file card shows for one file. */
@@ -216,7 +235,9 @@ export function FilePreviewCard({
       )}
     >
       <button
-        aria-label={`Preview ${artifact.filename}`}
+        aria-label={t("chat.fileCard.previewFile", {
+          filename: artifact.filename,
+        })}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4"
         onClick={onOpen}
         type="button"
@@ -237,7 +258,7 @@ export function FilePreviewCard({
             {artifact.filename}
           </span>
           <span className="mt-1 block text-muted-foreground text-xs">
-            {label}
+            {fileTypeDisplayLabel(label)}
             {artifact.sizeBytes > 0
               ? ` · ${formatBytes(artifact.sizeBytes)}`
               : ""}
@@ -248,23 +269,26 @@ export function FilePreviewCard({
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={`Open in: ${artifact.filename}`}
+              aria-label={t("chat.fileCard.openInFile", {
+                filename: artifact.filename,
+              })}
               className="min-h-11 shrink-0 gap-1.5 sm:gap-2"
               size="sm"
               variant="outline"
             />
           }
         >
-          Open in <ArrowDown01Icon aria-hidden className="size-3.5" />
+          {t("chat.fileCard.openIn")}{" "}
+          <ArrowDown01Icon aria-hidden className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={onOpen}>
             <ViewIcon aria-hidden className="size-4" />
-            Preview
+            {t("chat.fileCard.preview")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onDownload}>
             <Download04Icon aria-hidden className="size-4" />
-            Download
+            {t("chat.artifactPanel.download")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -304,7 +328,7 @@ export function CompactFileCard({
       )}
     >
       <button
-        aria-label={`Preview ${filename}`}
+        aria-label={t("chat.fileCard.previewFile", { filename })}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onOpen}
         type="button"
@@ -328,13 +352,15 @@ export function CompactFileCard({
           </span>
           <span className="block text-muted-foreground text-xs">
             {sheet && extension
-              ? `Spreadsheet · ${extension.toUpperCase()}`
-              : label}
+              ? t("chat.fileCard.spreadsheetExt", {
+                  ext: extension.toUpperCase(),
+                })
+              : fileTypeDisplayLabel(label)}
           </span>
         </span>
       </button>
       <Button
-        aria-label={`Open ${filename}`}
+        aria-label={t("chat.fileCard.openFile", { filename })}
         className="size-11 shrink-0 text-muted-foreground"
         onClick={onOpen}
         size="icon"

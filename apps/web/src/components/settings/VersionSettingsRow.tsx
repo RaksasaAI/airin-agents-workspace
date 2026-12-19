@@ -11,6 +11,7 @@ import {
   useStartAirinUpgrade,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 type UpgradeStatus = AirinUpgradeResponse["status"];
@@ -35,19 +36,23 @@ function VersionStatus({
   }
 
   if (!query.data.updateAvailable) {
-    return <p className="text-muted-foreground text-xs">Up to date</p>;
+    return (
+      <p className="text-muted-foreground text-xs">
+        {t("admin.version.upToDate")}
+      </p>
+    );
   }
 
   return (
     <p className="text-xs" role="status">
-      {query.data.latest} available ·{" "}
+      {t("admin.version.available", { version: query.data.latest })} ·{" "}
       <a
         className="underline underline-offset-2"
         href={query.data.releaseUrl}
         rel="noreferrer"
         target="_blank"
       >
-        Release notes
+        {t("admin.version.releaseNotes")}
       </a>
     </p>
   );
@@ -76,7 +81,7 @@ function UpgradeAction({
           rel="noreferrer"
           target="_blank"
         >
-          Not on Compose?
+          {t("admin.version.notOnCompose")}
         </a>
       </div>
     );
@@ -93,7 +98,7 @@ function UpgradeAction({
         type="button"
       >
         {busy ? <Spinner className="mr-2" /> : null}
-        Update to {latest}
+        {t("admin.version.updateTo", { version: latest })}
       </Button>
       {start.error ? (
         <p className="text-destructive text-xs" role="alert">
@@ -115,7 +120,9 @@ function RollbackAction({
 
   return (
     <div className="space-y-1">
-      <p className="text-muted-foreground text-xs">Previous versions</p>
+      <p className="text-muted-foreground text-xs">
+        {t("admin.version.previousVersions")}
+      </p>
       {rollbacks.map((entry) => (
         <div className="flex items-center gap-3" key={entry.version}>
           <p className="font-mono text-sm tabular-nums">{entry.version}</p>
@@ -129,19 +136,22 @@ function RollbackAction({
             type="button"
             variant="ghost"
           >
-            Restore
+            {t("admin.version.restore")}
           </Button>
         </div>
       ))}
       {target ? (
         <ConfirmDialog
-          confirmLabel="Restore"
-          description={`Airin goes back to ${target.version} with its data from ${new Date(target.at).toLocaleString()}. The current data is archived, so you can restore it from this list.`}
+          confirmLabel={t("admin.version.restore")}
+          description={t("admin.version.restoreBody", {
+            date: new Date(target.at).toLocaleString(),
+            version: target.version,
+          })}
           onClose={() => setTarget(null)}
           onConfirm={() =>
             start.mutateAsync({ rollback: true, version: target.version })
           }
-          title={`Restore ${target.version}?`}
+          title={t("admin.version.restoreTitle", { version: target.version })}
         />
       ) : null}
     </div>
@@ -165,7 +175,7 @@ function UpgradeMessage({ status }: { status: UpgradeStatus }) {
       </p>
       {status.state === "running" && status.progress ? (
         <progress
-          aria-label="Download"
+          aria-label={t("admin.version.download")}
           className="h-1 w-40 appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
           max={status.progress.total}
           value={status.progress.done}
@@ -208,7 +218,7 @@ export function VersionSettingsRow({
     <div className="space-y-3 px-4 py-3" id="version">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-foreground text-sm">Version</p>
+          <p className="text-foreground text-sm">{t("admin.version.title")}</p>
           <VersionStatus query={query} />
           <UpgradeMessage status={status} />
         </div>
@@ -226,7 +236,7 @@ export function VersionSettingsRow({
               variant="outline"
             >
               {query.isFetching ? <Spinner className="mr-2" /> : null}
-              Check for updates
+              {t("admin.version.checkUpdates")}
             </Button>
           ) : null}
         </div>

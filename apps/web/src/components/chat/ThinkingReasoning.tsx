@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ThinkingState } from "@/components/chat/ThinkingState";
 import { useRafCoalescedValue } from "@/hooks/use-raf-coalesced-value";
 import { formatElapsedSeconds } from "@/lib/elapsed-time";
+import { t } from "@/lib/i18n";
 import { splitThinkingLines } from "@/lib/thinking-text";
 import styles from "./ThinkingReasoning.module.css";
 
@@ -229,10 +230,12 @@ function thinkingLiveLabel(
   isThinkingStreaming: boolean
 ): string {
   if (hasChildren && !isThinkingStreaming) {
-    return `Working… · ${formatElapsedSeconds(elapsedSeconds)}`;
+    return t("chat.thinking.working", {
+      duration: formatElapsedSeconds(elapsedSeconds),
+    });
   }
 
-  return "Thinking…";
+  return t("chat.thinking.thinking");
 }
 
 function ThinkingReasoningHeader({
@@ -256,18 +259,23 @@ function ThinkingReasoningHeader({
   stepLabelOverride?: ReactNode;
   onToggle: () => void;
 }) {
-  const stepLabel = `${stepCount} ${stepCount === 1 ? "step" : "steps"}`;
+  const stepLabel =
+    stepCount === 1
+      ? t("chat.thinking.stepOne")
+      : t("chat.thinking.stepOther", { count: stepCount });
 
   const doneLabel = stepLabelOverride ?? (
     <span className={styles.verb}>
-      {stepCount > 0 ? stepLabel : "Activity"}
+      {stepCount > 0 ? stepLabel : t("chat.thinking.activity")}
     </span>
   );
 
   const durationLabel =
     elapsedSeconds === null
       ? ""
-      : `${stepLabelOverride ? " · " : " for "}${formatElapsedSeconds(elapsedSeconds)}`;
+      : stepLabelOverride
+        ? ` · ${formatElapsedSeconds(elapsedSeconds)}`
+        : ` ${t("chat.thinking.durationFor", { duration: formatElapsedSeconds(elapsedSeconds) })}`;
 
   const liveLabel =
     activityLabel ??
@@ -278,7 +286,7 @@ function ThinkingReasoningHeader({
   return (
     <button
       aria-expanded={expanded}
-      aria-label="Toggle activity"
+      aria-label={t("chat.thinking.toggleActivity")}
       className={cn(
         styles.header,
         styles.headerClickable,

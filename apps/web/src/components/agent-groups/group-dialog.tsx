@@ -19,6 +19,7 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { groupAvatarUrl, useSaveGroup } from "@/hooks/use-agent-groups";
 import { useProfilesQuery } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { readFileAsDataUrl } from "@/lib/read-file-as-data-url";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
@@ -55,7 +56,7 @@ function MemberPicker({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <label className="font-semibold text-sm" htmlFor="group-agent-search">
-        Agents
+        {t("soul.groups.dialog.agents")}
       </label>
       <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-xl border border-input px-2 py-1.5 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20">
         {selected.map((profile) => (
@@ -70,7 +71,9 @@ function MemberPicker({
             />
             <span className="font-medium text-sm">{profile.name}</span>
             <button
-              aria-label={`Remove ${profile.name}`}
+              aria-label={t("soul.groups.composer.remove", {
+                name: profile.name,
+              })}
               className="text-muted-foreground hover:text-foreground"
               onClick={() => onRemove(profile.id)}
               type="button"
@@ -99,7 +102,11 @@ function MemberPicker({
               onRemove(selected.at(-1)?.id ?? "");
             }
           }}
-          placeholder={selected.length > 0 ? "Add more" : "Search agents"}
+          placeholder={
+            selected.length > 0
+              ? t("soul.groups.dialog.addMore")
+              : t("soul.groups.dialog.searchAgents")
+          }
           value={search}
         />
       </div>
@@ -131,14 +138,16 @@ function MemberPicker({
                     : "border border-input bg-background"
                 )}
               >
-                {added ? "Added" : "Add"}
+                {added
+                  ? t("soul.groups.dialog.added")
+                  : t("soul.groups.dialog.add")}
               </span>
             </button>
           );
         })}
         {needle && matches.length === 0 ? (
           <p className="py-4 text-center text-muted-foreground text-sm">
-            No agents match "{search.trim()}"
+            {t("soul.groups.dialog.noMatch", { query: search.trim() })}
           </p>
         ) : null}
       </div>
@@ -188,17 +197,20 @@ function GroupPreview({
   const extra = members.length - faces.length;
   const names = members.map((member) => member.name);
 
-  let memberLine = "No agents yet";
+  let memberLine = t("soul.groups.dialog.noAgentsYet");
 
   if (names.length > 3) {
-    memberLine = `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+    memberLine = t("soul.groups.dialog.andMore", {
+      count: names.length - 3,
+      names: names.slice(0, 3).join(", "),
+    });
   } else if (names.length > 0) {
     memberLine = names.join(", ");
   }
 
   return (
     <aside
-      aria-label="Preview"
+      aria-label={t("soul.groups.dialog.preview")}
       className="flex flex-col items-center justify-center gap-3 border-l bg-muted px-6 py-10 text-center max-md:hidden"
     >
       {photo ? (
@@ -234,7 +246,7 @@ function GroupPreview({
           name.trim() ? "" : "text-muted-foreground"
         )}
       >
-        {name.trim() || "Group name"}
+        {name.trim() || t("soul.groups.dialog.groupName")}
       </p>
       <p className="text-muted-foreground text-sm">{memberLine}</p>
       {members.length > 0 ? (
@@ -270,7 +282,11 @@ function PhotoPicker({
   return (
     <>
       <button
-        aria-label={hasImage ? "Change photo" : "Add photo"}
+        aria-label={
+          hasImage
+            ? t("soul.groups.dialog.changePhoto")
+            : t("soul.groups.dialog.addPhoto")
+        }
         className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
         onClick={() => fileRef.current?.click()}
         type="button"
@@ -318,12 +334,12 @@ function NameRow({
       <div className="flex items-center gap-2 rounded-xl border border-input p-1.5">
         <PhotoPicker hasImage={hasImage} onChoose={onChoose} src={photo} />
         <Input
-          aria-label="Group name"
+          aria-label={t("soul.groups.dialog.groupName")}
           autoFocus
           className="h-10 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
           maxLength={80}
           onChange={(event) => onNameChange(event.target.value)}
-          placeholder="Group name"
+          placeholder={t("soul.groups.dialog.groupName")}
           value={name}
         />
         {hasImage ? (
@@ -333,7 +349,7 @@ function NameRow({
             type="button"
             variant="ghost"
           >
-            Remove
+            {t("soul.groups.dialog.remove")}
           </Button>
         ) : null}
       </div>
@@ -388,13 +404,13 @@ export function GroupDialog({
     setPreview(null);
 
     if (file.size > MAX_IMAGE_BYTES) {
-      setImageError("Choose an image that is 5 MB or smaller.");
+      setImageError(t("soul.groups.dialog.imageTooBig"));
 
       return;
     }
 
     if (!IMAGE_TYPES.split(",").includes(file.type)) {
-      setImageError("Choose a PNG, JPEG, GIF, or WebP image.");
+      setImageError(t("soul.groups.dialog.imageType"));
 
       return;
     }
@@ -403,7 +419,7 @@ export function GroupDialog({
     const parsed = parseDataUrl(dataUrl);
 
     if (!parsed) {
-      setImageError("Choose a PNG, JPEG, GIF, or WebP image.");
+      setImageError(t("soul.groups.dialog.imageType"));
 
       return;
     }
@@ -453,7 +469,11 @@ export function GroupDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{group ? "Edit group" : "New group"}</DialogTitle>
+            <DialogTitle>
+              {group
+                ? t("soul.groups.actions.edit")
+                : t("soul.groups.dialog.newGroup")}
+            </DialogTitle>
           </DialogHeader>
           <NameRow
             hasImage={hasImage}
@@ -470,14 +490,14 @@ export function GroupDialog({
           />
           <div className="flex flex-col gap-2">
             <label className="font-semibold text-sm" htmlFor="group-brief">
-              Brief
+              {t("soul.groups.dialog.brief")}
             </label>
             <Textarea
               className="max-h-40 min-h-20 overflow-y-auto"
               id="group-brief"
               maxLength={4000}
               onChange={(event) => setBrief(event.target.value)}
-              placeholder="What is this group for? Every agent reads it."
+              placeholder={t("soul.groups.dialog.briefPlaceholder")}
               rows={3}
               value={brief}
             />
@@ -495,7 +515,7 @@ export function GroupDialog({
           ) : null}
           <DialogFooter className="mt-auto bg-transparent sm:-mx-6 sm:-mb-4 sm:px-6 md:rounded-br-none">
             <Button onClick={onClose} type="button" variant="outline">
-              Cancel
+              {t("soul.groups.dialog.cancel")}
             </Button>
             <Button
               disabled={
@@ -506,7 +526,9 @@ export function GroupDialog({
               }
               type="submit"
             >
-              {group ? "Save" : "Create group"}
+              {group
+                ? t("soul.groups.dialog.save")
+                : t("soul.groups.dialog.create")}
             </Button>
           </DialogFooter>
         </form>

@@ -2,6 +2,7 @@ import type { ToolDetail } from "@airin/core/contract";
 import { useState } from "react";
 import { useAppNavigation } from "@/hooks/use-app-navigation";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { buildExampleParametersJson } from "@/lib/tool-playground-params";
 
 function buildSuperAirinFixDraft(input: {
@@ -121,7 +122,7 @@ export function useToolPlaygroundRun(
     const prompt = assistPrompt.trim();
 
     if (!prompt) {
-      setActionError("Describe what you want to test first.");
+      setActionError(t("admin.tools.playground.describeFirst"));
 
       return;
     }
@@ -143,7 +144,7 @@ export function useToolPlaygroundRun(
     const parameters = parseParametersJson(parametersJson);
 
     if (!parameters) {
-      setJsonError("Enter valid JSON parameters before running.");
+      setJsonError(t("admin.tools.playground.invalidJson"));
 
       return;
     }
@@ -157,7 +158,7 @@ export function useToolPlaygroundRun(
 
       if (!response.ok) {
         setRunState({
-          error: response.error ?? "Tool run failed.",
+          error: response.error ?? t("admin.tools.playground.runFailed"),
           parameters,
           status: "error",
         });

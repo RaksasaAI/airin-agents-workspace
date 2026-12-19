@@ -2,21 +2,22 @@ import { cn } from "@airin/ui/utils";
 import type { ReactNode } from "react";
 import { Link, useMatch } from "react-router-dom";
 import { useAuth } from "@/context/use-auth";
+import { type MessageKey, t } from "@/lib/i18n";
 import {
   canAccessIntegrationsPage,
   canAccessSystemPage,
   PAGE_PATHS,
 } from "@/lib/navigation";
 
-const ADMIN_HUB_TABS = [
-  { label: "Plugins", path: PAGE_PATHS["plugin-management"] },
-  { label: "Skills", path: PAGE_PATHS.skills },
-  { label: "Connectors", path: PAGE_PATHS.composio },
-] as const;
+const ADMIN_HUB_TABS: readonly { label: MessageKey; path: string }[] = [
+  { label: "shell.libraryHub.plugins", path: PAGE_PATHS["plugin-management"] },
+  { label: "shell.libraryHub.skills", path: PAGE_PATHS.skills },
+  { label: "shell.libraryHub.connectors", path: PAGE_PATHS.composio },
+];
 
-const MEMBER_HUB_TABS = [
-  { label: "Connectors", path: PAGE_PATHS.composio },
-] as const;
+const MEMBER_HUB_TABS: readonly { label: MessageKey; path: string }[] = [
+  { label: "shell.libraryHub.connectors", path: PAGE_PATHS.composio },
+];
 
 function activeHubPath(pathnameMatch: {
   plugins: boolean;
@@ -65,7 +66,7 @@ export function LibraryHubTabs({ children }: { children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <nav
-        aria-label="Library"
+        aria-label={t("shell.libraryHub.library")}
         className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-muted/40 p-1"
       >
         {tabs.map((tab) => {
@@ -83,7 +84,7 @@ export function LibraryHubTabs({ children }: { children?: ReactNode }) {
               key={tab.path}
               to={tab.path}
             >
-              {tab.label}
+              {t(tab.label)}
             </Link>
           );
         })}

@@ -14,6 +14,7 @@ import { type LinkSafetyModalProps, StreamdownContext } from "streamdown";
 import { ExternalLinkSafetyModal } from "@/components/ai-elements/external-link-safety-modal";
 import { YoutubeEmbed } from "@/components/ai-elements/youtube-embed";
 import { AuthContext } from "@/context/auth-context-shared";
+import { t } from "@/lib/i18n";
 import { canOpenPage, inAppLinkPath, pageIdFromPath } from "@/lib/navigation";
 import { parseYoutubeVideoId } from "@/lib/youtube-url";
 
@@ -47,7 +48,7 @@ export function MarkdownA({
         <sup className="relative -top-0.5 ml-0.5 inline-flex align-baseline">
           <a
             {...rest}
-            aria-label={`Open citation ${citation}: ${path} in file preview`}
+            aria-label={t("chat.markdown.openCitation", { citation, path })}
             className={cn(
               "inline-flex min-w-4 items-center justify-center rounded border border-primary/20 bg-primary/10 px-1 font-semibold text-[10px] text-primary leading-4 no-underline hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary",
               className

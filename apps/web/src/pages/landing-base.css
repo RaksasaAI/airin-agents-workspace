@@ -7,7 +7,9 @@
   --line: #e8e3ef;
   --lime: #d2fa69;
   height: 100%;
-  overflow: auto;
+  /* Reveal animations start off to the side; never let the page pan sideways. */
+  overflow-x: hidden;
+  overflow-y: auto;
   scroll-behavior: smooth;
   scrollbar-color: #baadd8 #f7f5fb;
   font-family: var(--font-sans);

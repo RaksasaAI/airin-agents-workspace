@@ -294,7 +294,7 @@ export function ProfileConfigTab({ state }: { state: ProfilesPageState }) {
       >
         <Tabs.List
           aria-label={t("workspace.profiles.cfg.sections")}
-          className="no-scrollbar grid w-full max-w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-1 overflow-x-auto rounded-full bg-muted p-1"
+          className="flex w-full max-w-full flex-wrap gap-1 rounded-2xl bg-muted p-1 sm:rounded-full [&>*]:flex-1 [&>*]:basis-auto"
         >
           {sections.map((item) => (
             <ProfileSectionTab key={item.value} {...item} />

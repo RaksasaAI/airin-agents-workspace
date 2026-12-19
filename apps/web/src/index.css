@@ -679,8 +679,10 @@
     @apply h-12 flex-row gap-2.5 px-3;
   }
 
+  /* Collapsed, the header stacks the org avatar over the expand button
+     (two 36px controls), so it grows past h-12 instead of clipping them. */
   .sidebar-shell[data-collapsed] .app-shell-header {
-    @apply justify-center;
+    @apply h-auto min-h-12 justify-center px-0 py-2;
   }
 
   .sidebar-nav-link {

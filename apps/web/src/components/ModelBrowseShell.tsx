@@ -18,6 +18,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export type ModelCostFilter = "all" | "free";
 
@@ -38,11 +39,15 @@ export function ModelCostFilterSelect({
       value={value}
     >
       <SelectTrigger className="w-27.5">
-        <SelectValue>{value === "free" ? "Free only" : "All"}</SelectValue>
+        <SelectValue>
+          {value === "free"
+            ? t("shell2.modelBrowse.freeOnly")
+            : t("shell2.modelBrowse.all")}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">All</SelectItem>
-        <SelectItem value="free">Free only</SelectItem>
+        <SelectItem value="all">{t("shell2.modelBrowse.all")}</SelectItem>
+        <SelectItem value="free">{t("shell2.modelBrowse.freeOnly")}</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -70,7 +75,7 @@ export function ModelBrowseShell({
   isLoading,
   error,
   isEmpty,
-  emptyMessage = "No models found",
+  emptyMessage = t("shell2.modelBrowse.noModels"),
   footer,
   children,
 }: {
@@ -222,8 +227,10 @@ export function VirtualModelBrowseList<T>({
             onClick={() => setPhoneLimit((limit) => limit + PHONE_PAGE_SIZE)}
             type="button"
           >
-            Show {Math.min(PHONE_PAGE_SIZE, rows.length - phoneLimit)} more of{" "}
-            {rows.length - phoneLimit}
+            {t("shell2.modelBrowse.showMore", {
+              count: Math.min(PHONE_PAGE_SIZE, rows.length - phoneLimit),
+              total: rows.length - phoneLimit,
+            })}
           </button>
         ) : null}
       </div>
@@ -343,7 +350,7 @@ export function BrowseModelRowButton({
       disabled={added}
       onClick={onSelect}
       style={style}
-      title={added ? "Already in your list. Remove it there." : undefined}
+      title={added ? t("shell2.modelBrowse.alreadyAdded") : undefined}
       type="button"
     >
       {selectable ? <BrowseRowCheckMark checked={checked} /> : null}
@@ -352,7 +359,7 @@ export function BrowseModelRowButton({
           {row.name}
           {added ? (
             <span className="ml-2 font-normal text-muted-foreground text-xs">
-              Added
+              {t("shell2.modelBrowse.added")}
             </span>
           ) : null}
         </div>

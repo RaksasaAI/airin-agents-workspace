@@ -25,6 +25,7 @@ import { GroupAvatar } from "@/components/agent-groups/GroupAvatar";
 import { GroupDialog } from "@/components/agent-groups/group-dialog";
 import { useAgentGroupsQuery, useDeleteGroup } from "@/hooks/use-agent-groups";
 import { useProfilesQuery } from "@/hooks/use-app-queries";
+import { t } from "@/lib/i18n";
 import { groupPath } from "@/lib/navigation";
 import { ChatDitherBackground } from "@/pages/chat/chat-page-layout";
 
@@ -44,19 +45,23 @@ function formatListTime(value: string): string {
   }
 
   if (elapsed < MINUTE_MS) {
-    return "now";
+    return t("pages.agentGroups.time.now");
   }
 
   if (elapsed < HOUR_MS) {
-    return `${Math.floor(elapsed / MINUTE_MS)}m`;
+    return t("pages.agentGroups.time.minutes", {
+      count: Math.floor(elapsed / MINUTE_MS),
+    });
   }
 
   if (elapsed < DAY_MS) {
-    return `${Math.floor(elapsed / HOUR_MS)}h`;
+    return t("pages.agentGroups.time.hours", {
+      count: Math.floor(elapsed / HOUR_MS),
+    });
   }
 
   if (elapsed < 2 * DAY_MS) {
-    return "Yesterday";
+    return t("pages.agentGroups.time.yesterday");
   }
 
   if (elapsed < 7 * DAY_MS) {
@@ -73,13 +78,13 @@ function lastMessagePreview(
   const last = group.lastMessage;
 
   if (!last) {
-    return "No messages yet";
+    return t("pages.agentGroups.noMessages");
   }
 
   const author = last.authorProfileId
     ? (profiles.find((profile) => profile.id === last.authorProfileId)?.name ??
-      "Agent")
-    : "You";
+      t("owner.agent"))
+    : t("pages.agentGroups.you");
 
   return `${author}: ${last.content.replace(/\s+/g, " ").trim()}`;
 }
@@ -110,10 +115,15 @@ const FLOATING_CARD =
 
 function FloatingExample() {
   return (
-    <section aria-label="Example group" className="@4xl:contents hidden">
+    <section
+      aria-label={t("pages.agentGroups.exampleGroup")}
+      className="@4xl:contents hidden"
+    >
       <p className={`${FLOATING_CARD} top-12 left-8 -rotate-3`}>
-        <span className="mb-1 block text-muted-foreground text-xs">You</span>
-        <Mention>@all</Mention> write a short post about our new pricing
+        <span className="mb-1 block text-muted-foreground text-xs">
+          {t("pages.agentGroups.you")}
+        </span>
+        <Mention>@all</Mention> {t("pages.agentGroups.example.prompt")}
       </p>
       <div
         className={`${FLOATING_CARD} top-14 right-8 flex rotate-[2.5deg] gap-2.5`}
@@ -123,8 +133,12 @@ function FloatingExample() {
           letter="R"
         />
         <p>
-          <span className="block font-semibold">Researcher</span>I found 3 key
-          facts. <Mention>@Writer</Mention>, they are yours.
+          <span className="block font-semibold">
+            {t("pages.agentGroups.example.researcher")}
+          </span>
+          {t("pages.agentGroups.example.researcherReply")}{" "}
+          <Mention>{t("pages.agentGroups.example.writerMention")}</Mention>
+          {t("pages.agentGroups.example.researcherReplyEnd")}
         </p>
       </div>
       <div
@@ -135,19 +149,21 @@ function FloatingExample() {
           letter="W"
         />
         <p>
-          <span className="block font-semibold">Writer</span>Draft done. 140
-          words, ready for review.
+          <span className="block font-semibold">
+            {t("pages.agentGroups.example.writer")}
+          </span>
+          {t("pages.agentGroups.example.writerReply")}
           <span className="mt-1 block font-medium text-primary text-xs">
-            2 replies in thread
+            {t("pages.agentGroups.example.thread")}
           </span>
         </p>
       </div>
       <p className="absolute right-14 bottom-20 flex -rotate-2 items-center gap-2.5 rounded-full bg-foreground px-4 py-2.5 text-background text-sm shadow-md">
         <span className="size-2 rounded-full bg-primary" />
-        Writer is working
+        {t("pages.agentGroups.example.working")}
         <span className="ml-1 flex items-center gap-1.5 rounded-full bg-background/15 px-2.5 py-1 text-xs">
           <StopIcon className="size-3" />
-          Stop
+          {t("pages.agentGroups.example.stop")}
         </span>
       </p>
     </section>
@@ -188,15 +204,15 @@ function ExampleAgentMessage({
 function ChatExample() {
   return (
     <section
-      aria-label="Example group"
+      aria-label={t("pages.agentGroups.exampleGroup")}
       className="flex @4xl:hidden w-full max-w-sm flex-col"
     >
       <div className="pb-3 text-center text-muted-foreground text-xs">
-        Today 9:41 AM
+        {t("pages.agentGroups.example.time")}
       </div>
       <p className="w-fit max-w-[75%] self-end rounded-[1.25rem] rounded-br-md bg-[#0b84fe] px-3.5 py-2 text-sm text-white">
-        <span className="font-medium">@all</span> write a short post about our
-        new pricing
+        <span className="font-medium">@all</span>{" "}
+        {t("pages.agentGroups.example.prompt")}
       </p>
       <ExampleAgentMessage
         avatar={
@@ -205,9 +221,11 @@ function ChatExample() {
             letter="R"
           />
         }
-        name="Researcher"
+        name={t("pages.agentGroups.example.researcher")}
       >
-        I found 3 key facts. <Mention>@Writer</Mention>, they are yours.
+        {t("pages.agentGroups.example.researcherReply")}{" "}
+        <Mention>{t("pages.agentGroups.example.writerMention")}</Mention>
+        {t("pages.agentGroups.example.researcherReplyEnd")}
       </ExampleAgentMessage>
       <ExampleAgentMessage
         avatar={
@@ -216,10 +234,10 @@ function ChatExample() {
             letter="W"
           />
         }
-        name="Writer"
-        thread="2 replies in thread"
+        name={t("pages.agentGroups.example.writer")}
+        thread={t("pages.agentGroups.example.thread")}
       >
-        Draft done. 140 words, ready for review.
+        {t("pages.agentGroups.example.writerReply")}
       </ExampleAgentMessage>
     </section>
   );
@@ -232,14 +250,14 @@ function GroupsEmptyState({ onCreate }: { onCreate: () => void }) {
         <ChatDitherBackground />
         <section className="relative z-10 flex max-w-lg flex-col items-center gap-5 text-center">
           <h2 className="text-balance font-semibold text-2xl tracking-tight">
-            Your agents, working as a team
+            {t("pages.agentGroups.empty.title")}
           </h2>
           <p className="text-balance text-base text-muted-foreground">
-            Give a group one brief. Ask one with @name, or everyone with @all.
+            {t("pages.agentGroups.empty.body")}
           </p>
           <Button id="btn-new-group" onClick={onCreate}>
             <PlusSignIcon className="size-4" />
-            New group
+            {t("pages.agentGroups.newGroup")}
           </Button>
         </section>
         <ChatExample />
@@ -299,7 +317,7 @@ function GroupRow({
               {group.name}
             </span>
             <span className="shrink-0 text-muted-foreground text-sm">
-              {group.memberIds.length} agents
+              {t("owner.agentsCount", { count: group.memberIds.length })}
             </span>
           </span>
           <span className="truncate text-muted-foreground text-sm">
@@ -316,7 +334,9 @@ function GroupRow({
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={`${group.name} actions`}
+              aria-label={t("pages.agentGroups.rowActions", {
+                name: group.name,
+              })}
               size="icon-sm"
               type="button"
               variant="ghost"
@@ -328,14 +348,14 @@ function GroupRow({
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onEdit(group)}>
             <PencilEdit02Icon />
-            Edit group
+            {t("pages.agentGroups.editGroup")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => onDelete(group)}
             variant="destructive"
           >
             <Delete02Icon />
-            Delete group
+            {t("pages.agentGroups.deleteGroup")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -369,7 +389,9 @@ function GroupList({
   if (groups.length === 0) {
     return (
       <p className="py-8 text-center text-muted-foreground text-sm">
-        {total === 0 ? "No groups yet" : "No matching groups"}
+        {total === 0
+          ? t("pages.agentGroups.noGroups")
+          : t("pages.agentGroups.noMatching")}
       </p>
     );
   }
@@ -403,17 +425,17 @@ function GroupsToolbar({
       <div className="relative flex-1">
         <Search01Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Search groups or agents"
+          aria-label={t("pages.agentGroups.search")}
           className="h-10 pl-9"
           id="agent-groups-search"
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search groups or agents"
+          placeholder={t("pages.agentGroups.search")}
           value={query}
         />
       </div>
       <Button className="h-10" id="btn-new-group" onClick={onCreate}>
         <PlusSignIcon className="size-4" />
-        New group
+        {t("pages.agentGroups.newGroup")}
       </Button>
     </div>
   );
@@ -467,12 +489,14 @@ export function AgentGroupsPage() {
       ) : null}
       {deleting ? (
         <ConfirmDialog
-          description={`Delete "${deleting.name}" with all its chats? This cannot be undone.`}
+          description={t("pages.agentGroups.deleteBody", {
+            name: deleting.name,
+          })}
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteGroup.mutateAsync(deleting.id);
           }}
-          title="Delete group?"
+          title={t("pages.agentGroups.deleteTitle")}
         />
       ) : null}
     </div>

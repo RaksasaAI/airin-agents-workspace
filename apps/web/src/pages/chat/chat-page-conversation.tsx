@@ -14,6 +14,7 @@ import { UserContextEditorDialog } from "@/components/UserContextCard";
 import { ChatAttachmentPanelProvider } from "@/context/chat-attachment-panel-context";
 import { useAuth } from "@/context/use-auth";
 import type { ChatListItem } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import { canAccessIntegrationsPage } from "@/lib/navigation";
 import { ChatBusinessTypePrompt } from "@/pages/chat/chat-business-onboarding";
 import {
@@ -113,12 +114,12 @@ export function EmptyChatBody({
           onSkip={onboarding.skipGoal}
           saving={onboarding.savingGoal}
           subtitle={
-            laundryGoals
-              ? "Examples tuned for laundry shops — pick one or type your own."
-              : undefined
+            laundryGoals ? t("workspace.onboarding.laundrySubtitle") : undefined
           }
           title={
-            laundryGoals ? "What should we tackle first?" : "What is your goal?"
+            laundryGoals
+              ? t("workspace.onboarding.laundryTitle")
+              : t("workspace.onboarding.goalTitle")
           }
         />
       );
@@ -418,7 +419,7 @@ export function NewChatTopBar({
     <div className="flex h-12 shrink-0 items-center gap-1 border-border border-b bg-background px-4 max-sm:hidden">
       <OwnerSidebarReopen className="size-7" />
       <h1 className="truncate px-2 font-semibold text-[15px] tracking-tight">
-        New chat
+        {t("owner.newChat")}
       </h1>
       {actions || toggle ? (
         <div className="ml-auto flex items-center gap-1">

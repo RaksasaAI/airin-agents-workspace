@@ -25,7 +25,7 @@ import {
   useSidebarCollapsed,
 } from "@/hooks/use-sidebar-collapsed";
 import { chatProfileIdFromPath } from "@/lib/chat-history";
-import type { MessageKey } from "@/lib/i18n";
+import { type MessageKey, t as translate } from "@/lib/i18n";
 import {
   enabledPluginNavEntries,
   groupPath,
@@ -89,7 +89,7 @@ export function AppSidebar({
 
   return (
     <aside
-      aria-label="Main navigation"
+      aria-label={t("shell.sidebar.mainNav")}
       className={cn(
         "sidebar-shell flex h-full shrink-0 flex-col overflow-hidden border-border/50 border-r",
         variant === "drawer" && "w-full border-r-0"
@@ -254,7 +254,7 @@ function AppSidebarFooter({
           </button>
           <div className="mt-2 flex items-center justify-between gap-2 px-2">
             <p className="truncate text-muted-foreground text-xs">
-              {orgName ?? "Organization"}
+              {orgName ?? t("owner.organization")}
             </p>
             <SidebarUserMenu />
           </div>
@@ -296,10 +296,10 @@ function CollapsedOrgExpandControl({ onExpand }: { onExpand: () => void }) {
     <div className="flex flex-col items-center gap-1 self-center">
       <OrgSwitcher collapsed />
       <Button
-        aria-label="Expand sidebar"
+        aria-label={translate("shell.sidebar.expand")}
         className="size-9 shrink-0 rounded-md p-0 text-muted-foreground hover:bg-sidebar-accent/55 hover:text-foreground"
         onClick={onExpand}
-        title="Expand sidebar"
+        title={translate("shell.sidebar.expand")}
         type="button"
         variant="ghost"
       >
@@ -309,15 +309,24 @@ function CollapsedOrgExpandControl({ onExpand }: { onExpand: () => void }) {
   );
 }
 
+function unreadRunsLabel(label: string, count: number): string {
+  return translate(
+    count === 1
+      ? "shell.sidebar.unreadRunsOne"
+      : "shell.sidebar.unreadRunsOther",
+    { count, label }
+  );
+}
+
 function SidebarCollapseButton({ onToggle }: { onToggle: () => void }) {
   return (
     <Button
       aria-expanded
-      aria-label="Collapse sidebar"
+      aria-label={translate("shell.sidebar.collapse")}
       className="shrink-0 self-center text-muted-foreground hover:text-foreground"
       onClick={onToggle}
       size="icon-sm"
-      title="Collapse sidebar"
+      title={translate("shell.sidebar.collapse")}
       type="button"
       variant="ghost"
     >
@@ -366,7 +375,12 @@ function SidebarNavButton({
     <Tooltip>
       <TooltipTrigger render={link} />
       <TooltipContent side="right" sideOffset={8}>
-        {badge && badge > 0 ? `${item.label} (${badge} unread)` : item.label}
+        {badge && badge > 0
+          ? translate("shell.sidebar.unreadTooltip", {
+              count: badge,
+              label: item.label,
+            })
+          : item.label}
       </TooltipContent>
     </Tooltip>
   );
@@ -398,9 +412,7 @@ function SidebarNavLink({
     <Link
       aria-current={active ? "page" : undefined}
       aria-label={
-        showBadge
-          ? `${item.label}, ${badge} unread automation run${badge === 1 ? "" : "s"}`
-          : item.label
+        showBadge ? unreadRunsLabel(item.label, badge ?? 0) : item.label
       }
       className={cn(
         "sidebar-nav-link",

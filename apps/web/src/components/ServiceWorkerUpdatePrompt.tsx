@@ -1,6 +1,7 @@
 import { Button } from "@airin/ui/button";
 import { useState } from "react";
 import { useServiceWorkerUpdate } from "@/hooks/use-service-worker-update";
+import { t } from "@/lib/i18n";
 
 /** Set for the rest of the browser session after the user picks Later. */
 const UPDATE_LATER_KEY = "airin-update-later";
@@ -33,16 +34,18 @@ export function ServiceWorkerUpdatePrompt() {
 
   return (
     <div
-      aria-label="App update"
+      aria-label={t("shell2.swUpdate.label")}
       className="pointer-events-auto fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 flex items-center gap-2 rounded-xl border border-border bg-card py-1.5 pr-1.5 pl-4 shadow-lg sm:inset-x-auto sm:right-4"
       role="status"
     >
       <p className="min-w-0 flex-1 truncate text-foreground text-sm">
-        {version ? `Airin ${version} is ready.` : "A new version is ready."}
+        {version
+          ? t("shell2.swUpdate.versionReady", { version })
+          : t("shell2.swUpdate.ready")}
       </p>
       <div className="flex shrink-0 gap-1">
         <Button onClick={postpone} size="sm" type="button" variant="ghost">
-          Later
+          {t("shell2.swUpdate.later")}
         </Button>
         <Button
           className="gap-1.5"
@@ -65,7 +68,7 @@ export function ServiceWorkerUpdatePrompt() {
             <path d="M15.9922 7H16.9922C18.4064 7 19.1135 7 19.5528 6.56066C19.9922 6.12132 19.9922 5.41421 19.9922 4V3" />
             <path d="M7.99219 17H6.99219C5.57797 17 4.87087 17 4.43153 17.4393C3.99219 17.8787 3.99219 18.5858 3.99219 20V21" />
           </svg>
-          Reload
+          {t("shell2.swUpdate.reload")}
         </Button>
       </div>
     </div>

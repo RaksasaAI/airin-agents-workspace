@@ -25,6 +25,7 @@ import { ArrowDown01Icon, ArrowRight01Icon } from "hugeicons-react";
 import { useRef, useState } from "react";
 import { useInstallLocalPlugin } from "@/hooks/use-plugins";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 
 export function PluginPackageForm({
@@ -51,9 +52,9 @@ export function PluginPackageForm({
       }}
     >
       <label className="grid gap-2 text-sm">
-        npm package
+        {t("studio.plugins.npmPackage")}
         <Input
-          aria-label="npm package name"
+          aria-label={t("studio.plugins.npmPackageName")}
           disabled={busy}
           onChange={(event) => setPackageName(event.target.value)}
           placeholder="@team/airin-notes"
@@ -62,9 +63,9 @@ export function PluginPackageForm({
         />
       </label>
       <label className="grid gap-2 text-sm">
-        Version
+        {t("studio.plugins.version")}
         <Input
-          aria-label="Exact package version"
+          aria-label={t("studio.plugins.exactVersion")}
           disabled={busy}
           onChange={(event) => setPackageVersion(event.target.value)}
           placeholder="1.0.0"
@@ -79,7 +80,7 @@ export function PluginPackageForm({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("studio.plugins.cancel")}
         </Button>
         <Button
           disabled={busy || !packageName.trim() || !packageVersion.trim()}
@@ -87,7 +88,7 @@ export function PluginPackageForm({
           type="submit"
         >
           {busy ? <Spinner className="size-4" /> : null}
-          Preview package
+          {t("studio.plugins.previewPackage")}
         </Button>
       </DialogFooter>
     </form>
@@ -96,11 +97,11 @@ export function PluginPackageForm({
 
 // Code that runs first, so the reviewer reads it first. The last group catches the rest.
 const LOCAL_REVIEW_GROUPS = [
-  ["Runs on the server", /^(actions|workers)\//],
-  ["Runs in the browser", /^ui\//],
-  ["Database migrations", /^migrations\//],
-  ["Source", /^src\//],
-  ["Config and other files", /./],
+  ["studio.plugins.groupServer", /^(actions|workers)\//],
+  ["studio.plugins.groupBrowser", /^ui\//],
+  ["studio.plugins.groupMigrations", /^migrations\//],
+  ["studio.plugins.groupSource", /^src\//],
+  ["studio.plugins.groupOther", /./],
 ] as const;
 
 /** Display only: the install still uses the reviewed bytes and digest. */
@@ -151,7 +152,7 @@ function LocalPluginReviewFiles({
                 runs ? "text-primary" : "text-muted-foreground"
               )}
             >
-              {label}
+              {t(label)}
             </h3>
             <ul
               className={cn(
@@ -194,7 +195,9 @@ function LocalPluginReviewFiles({
                             : "border text-muted-foreground"
                         )}
                       >
-                        {read ? "Read" : "Not read"}
+                        {read
+                          ? t("studio.plugins.read")
+                          : t("studio.plugins.notRead")}
                       </span>
                     </button>
                     {open ? (
@@ -252,8 +255,8 @@ function LocalPluginDraftPicker({
         }}
         value={profileId}
       >
-        <SelectTrigger aria-label="Agent">
-          <SelectValue placeholder="Agent" />
+        <SelectTrigger aria-label={t("studio.plugins.agent")}>
+          <SelectValue placeholder={t("studio.plugins.agent")} />
         </SelectTrigger>
         <SelectContent>
           {(profiles.data?.profiles ?? []).map((profile) => (
@@ -264,12 +267,12 @@ function LocalPluginDraftPicker({
         </SelectContent>
       </Select>
       <Input
-        aria-label="Draft ID"
+        aria-label={t("studio.plugins.draftId")}
         disabled={disabled}
         onChange={(event) => {
           onDraftChange(event.target.value);
         }}
-        placeholder="Draft ID"
+        placeholder={t("studio.plugins.draftId")}
         value={draftId}
       />
       {profiles.error ? (
@@ -280,7 +283,7 @@ function LocalPluginDraftPicker({
         disabled={!(profileId && draftId) || disabled}
         onClick={onPreview}
       >
-        Preview draft
+        {t("studio.plugins.previewDraft")}
       </Button>
     </>
   );
@@ -344,7 +347,9 @@ function LocalPluginInstallButton({
       size={draft ? "sm" : "default"}
       variant={draft ? "default" : "outline"}
     >
-      {draft ? "Review and install" : "Install from folder"}
+      {draft
+        ? t("studio.plugins.reviewAndInstall")
+        : t("studio.plugins.installFromFolder")}
     </Button>
   );
 }
@@ -497,7 +502,7 @@ export function LocalPluginInstaller({
       )}
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Install a plugin made by an agent</DialogTitle>
+          <DialogTitle>{t("studio.plugins.installAgentPlugin")}</DialogTitle>
         </DialogHeader>
         {draft ? (
           error ? (
@@ -532,8 +537,7 @@ export function LocalPluginInstaller({
                 </span>
               </p>
               <p className="text-muted-foreground text-sm">
-                Install only plugins you trust. A plugin can see and change all
-                data on this server.
+                {t("studio.plugins.trustWarning")}
               </p>
             </div>
             <LocalPluginReviewFiles
@@ -550,10 +554,15 @@ export function LocalPluginInstaller({
               </span>
               <div className="flex shrink-0 items-center gap-3">
                 <span className="text-muted-foreground text-sm tabular-nums">
-                  {reviewed.size} of {preview.files.length} read
+                  {t("studio.plugins.readCount", {
+                    read: reviewed.size,
+                    total: preview.files.length,
+                  })}
                 </span>
                 <Button disabled={busy} onClick={confirm}>
-                  {install.isPending ? "Installing…" : "Confirm installation"}
+                  {install.isPending
+                    ? t("studio.plugins.installing")
+                    : t("studio.plugins.confirmInstall")}
                 </Button>
               </div>
             </DialogFooter>

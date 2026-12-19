@@ -1,6 +1,7 @@
 import type { ProfileDetail } from "@airin/core/contract";
 import { BookOpen01Icon } from "hugeicons-react";
 import { ProfileOrgBooleanOverrideField } from "@/components/profiles/ProfileOrgBooleanOverrideField";
+import { t } from "@/lib/i18n";
 
 export function ProfileSkillsPostTurnReviewField({
   profile,
@@ -11,14 +12,14 @@ export function ProfileSkillsPostTurnReviewField({
 }) {
   return (
     <ProfileOrgBooleanOverrideField
-      description="After each reply, look for ways to get better at its skills."
+      description={t("soul.profiles.skills.postTurnDescription")}
       disabled={disabled}
       field="skillsPostTurnReview"
       icon={<BookOpen01Icon size={18} />}
       id="profile-skills-post-turn-review"
-      label="Learn from chats"
+      label={t("soul.profiles.skills.postTurnLabel")}
       profile={profile}
-      savedToast="Saved."
+      savedToast={t("soul.profiles.saved")}
     />
   );
 }

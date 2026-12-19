@@ -4,24 +4,33 @@ import { ConfirmDialog } from "@airin/ui/dialog";
 import { cn } from "@airin/ui/utils";
 import { useEffect, useRef, useState } from "react";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 
-const roles: Array<{ label: string; value: OrgRole }> = [
-  { label: "Admins", value: "admin" },
-  { label: "Members", value: "member" },
+const roles: Array<{ label: MessageKey; value: OrgRole }> = [
+  { label: "admin.platformMfa.admins", value: "admin" },
+  { label: "admin.platformMfa.members", value: "member" },
 ];
 
 type Mode = "off" | "optional" | "required";
 
-const modes: Array<{ description: string; label: string; value: Mode }> = [
-  { description: "Nobody is asked for a code.", label: "Off", value: "off" },
+const modes: Array<{
+  description: MessageKey;
+  label: MessageKey;
+  value: Mode;
+}> = [
   {
-    description: "Users can add an authenticator in their own settings.",
-    label: "Optional",
+    description: "admin.platformMfa.offHint",
+    label: "admin.platformMfa.off",
+    value: "off",
+  },
+  {
+    description: "admin.platformMfa.optionalHint",
+    label: "admin.platformMfa.optional",
     value: "optional",
   },
   {
-    description: "Chosen roles must set one up before they can use Airin.",
-    label: "Required",
+    description: "admin.platformMfa.requiredHint",
+    label: "admin.platformMfa.required",
     value: "required",
   },
 ];
@@ -35,24 +44,24 @@ type PolicyUpdate = {
 /** Changes that lock people out or drop protection for every user ask first. */
 const CONFIRMS = {
   disable: {
-    confirmLabel: "Turn off",
-    description:
-      "No user on this instance will be asked for a second factor when they sign in.",
-    title: "Turn off MFA for all users?",
+    confirmLabel: "admin.platformMfa.turnOff",
+    description: "admin.platformMfa.disableBody",
+    title: "admin.platformMfa.disableTitle",
   },
   require: {
-    confirmLabel: "Require",
-    description:
-      "Users in the selected roles must set up an authenticator before they can use Airin.",
-    title: "Require MFA to sign in?",
+    confirmLabel: "admin.platformMfa.require",
+    description: "admin.platformMfa.requireBody",
+    title: "admin.platformMfa.requireTitle",
   },
   roles: {
-    confirmLabel: "Require",
-    description:
-      "Users in the added roles must set up an authenticator before they can use Airin.",
-    title: "Require MFA for more roles?",
+    confirmLabel: "admin.platformMfa.require",
+    description: "admin.platformMfa.rolesBody",
+    title: "admin.platformMfa.rolesTitle",
   },
-} as const;
+} as const satisfies Record<
+  string,
+  { confirmLabel: MessageKey; description: MessageKey; title: MessageKey }
+>;
 
 type PendingConfirm = {
   input: PolicyUpdate;
@@ -104,7 +113,7 @@ export function PlatformMfaSettingsCard() {
         // An older response must not undo a change still in the queue.
         if (queuedSaves.current === 1) {
           setPolicy(saved);
-          setSavedHint("Saved");
+          setSavedHint(t("admin.common.saved"));
         }
       } catch (err) {
         setError(formatError(err));
@@ -179,17 +188,21 @@ export function PlatformMfaSettingsCard() {
   // The roles show only under Required, so its confirm names who is locked out.
   const roleNames = roles
     .flatMap(({ label, value }) =>
-      policy?.enforcedRoles.includes(value) ? [label] : []
+      policy?.enforcedRoles.includes(value) ? [t(label)] : []
     )
-    .join(" and ");
+    .join(t("admin.platformMfa.and"));
 
-  const confirm = pendingConfirm
-    ? pendingConfirm.kind === "require"
-      ? {
-          ...CONFIRMS.require,
-          description: `${roleNames} must set up an authenticator before they can use Airin. Platform admins always need it.`,
-        }
-      : CONFIRMS[pendingConfirm.kind]
+  const confirmKeys = pendingConfirm ? CONFIRMS[pendingConfirm.kind] : null;
+
+  const confirm = confirmKeys
+    ? {
+        confirmLabel: t(confirmKeys.confirmLabel),
+        description:
+          pendingConfirm?.kind === "require"
+            ? t("admin.platformMfa.requireRolesBody", { roles: roleNames })
+            : t(confirmKeys.description),
+        title: t(confirmKeys.title),
+      }
     : null;
 
   return (
@@ -198,7 +211,7 @@ export function PlatformMfaSettingsCard() {
         <fieldset className="m-0 min-w-0 border-0 p-0 pb-2">
           <legend className="float-left flex w-full items-center gap-2 px-4 pt-3 pb-1">
             <span className="font-medium text-foreground text-sm">
-              Two-factor sign-in
+              {t("admin.platformMfa.title")}
             </span>
             {savedHint ? (
               <span
@@ -229,18 +242,20 @@ export function PlatformMfaSettingsCard() {
                   />
                   <span className="min-w-0 space-y-0.5">
                     <span className="block font-medium text-foreground text-sm">
-                      {option.label}
+                      {t(option.label)}
                     </span>
                     <span className="block text-muted-foreground text-xs">
-                      {option.description}
+                      {t(option.description)}
                     </span>
                   </span>
                 </label>
                 {option.value === "required" && checked && policy ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 pr-4 pb-3 pl-11">
                     <p className="text-muted-foreground text-sm">
-                      <span className="text-foreground">For</span> (platform
-                      admins always)
+                      <span className="text-foreground">
+                        {t("admin.platformMfa.for")}
+                      </span>{" "}
+                      {t("admin.platformMfa.platformAdminsAlways")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {roles.map(({ label, value }) => {
@@ -263,7 +278,7 @@ export function PlatformMfaSettingsCard() {
                             onClick={() => toggleRole(value)}
                             type="button"
                           >
-                            {label}
+                            {t(label)}
                           </button>
                         );
                       })}

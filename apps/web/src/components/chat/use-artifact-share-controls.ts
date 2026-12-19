@@ -12,6 +12,7 @@ import {
   writeStoredArtifactShare,
 } from "@/lib/artifact-share-storage";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export type PublishIntent = "publish" | "refresh" | "view" | "recover";
 
@@ -105,7 +106,7 @@ export function useArtifactShareControls({
       return;
     }
 
-    toast("Publish this artifact to create a share link.");
+    toast(t("chat.share.publishFirst"));
   }
 
   function openRefreshFromDialog() {
@@ -138,7 +139,7 @@ export function useArtifactShareControls({
   async function copyLink(url: string) {
     await navigator.clipboard.writeText(url);
     setCopied(true);
-    toast("Share link copied");
+    toast(t("chat.share.linkCopied"));
   }
 
   function persistShareUrl(shareId: string, url: string) {
@@ -173,7 +174,7 @@ export function useArtifactShareControls({
       } else if (!result.webPublicUrlConfigured && result.sharePath) {
         nextUrl = `${window.location.origin}${result.sharePath}`;
         persistShareUrl(result.id, nextUrl);
-        warning = "Set Web Public URL in Settings for external sharing.";
+        warning = t("chat.share.setWebPublicUrl");
       } else if (result.refreshed && shareUrl) {
         nextUrl = shareUrl;
       }
@@ -187,7 +188,9 @@ export function useArtifactShareControls({
 
       closePublishDialog();
       toast(
-        result.refreshed ? "Shared snapshot updated" : "Artifact published"
+        result.refreshed
+          ? t("chat.share.snapshotUpdatedToast")
+          : t("chat.share.published")
       );
     } catch (error) {
       toast(formatError(error));
@@ -207,7 +210,7 @@ export function useArtifactShareControls({
       return;
     }
 
-    toast("Publish this artifact to create a share link.");
+    toast(t("chat.share.publishFirst"));
   }
 
   async function handleRotateLink() {
@@ -229,7 +232,7 @@ export function useArtifactShareControls({
 
       if (!revoked) {
         closePublishDialog();
-        toast("This share link was already revoked. Open sharing again.");
+        toast(t("chat.share.alreadyRevokedReopen"));
 
         return;
       }
@@ -248,7 +251,7 @@ export function useArtifactShareControls({
       } else if (!result.webPublicUrlConfigured && result.sharePath) {
         nextUrl = `${window.location.origin}${result.sharePath}`;
         persistShareUrl(result.id, nextUrl);
-        warning = "Set Web Public URL in Settings for external sharing.";
+        warning = t("chat.share.setWebPublicUrl");
       }
 
       if (nextUrl) {
@@ -260,7 +263,7 @@ export function useArtifactShareControls({
       }
 
       closePublishDialog();
-      toast("Share link changed. Open sharing again.");
+      toast(t("chat.share.linkChanged"));
     } catch (error) {
       toast(formatError(error));
     }
@@ -281,9 +284,7 @@ export function useArtifactShareControls({
 
     clearStoredArtifactShare({ artifactPath, orgId, profileId, userId });
     refreshStoredShare();
-    toast(
-      revoked ? "Share link revoked" : "This share link was already revoked."
-    );
+    toast(revoked ? t("chat.share.revoked") : t("chat.share.alreadyRevoked"));
   }
 
   return {

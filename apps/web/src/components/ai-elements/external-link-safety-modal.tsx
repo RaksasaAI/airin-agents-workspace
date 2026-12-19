@@ -10,6 +10,7 @@ import {
 import { Cancel01Icon } from "hugeicons-react";
 import { useState } from "react";
 import type { LinkSafetyModalProps } from "streamdown";
+import { t } from "@/lib/i18n";
 import { splitExternalUrl } from "./external-link-safety.shared";
 
 const LEARN_MORE_HREF =
@@ -64,29 +65,29 @@ function ExternalLinkSafetyModalContent({
       >
         <div className="flex items-center justify-between gap-3">
           <DialogTitle className="m-0 font-semibold text-foreground text-lg leading-none">
-            External site
+            {t("chat.linkSafety.title")}
           </DialogTitle>
           <button
             className="-m-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             onClick={handleClose}
-            title="Close"
+            title={t("chat.linkSafety.close")}
             type="button"
           >
             <Cancel01Icon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("chat.linkSafety.close")}</span>
           </button>
         </div>
 
         <div className="flex flex-col gap-2 py-4">
           <DialogDescription className="m-0 text-muted-foreground text-sm leading-snug">
-            Verify this link is where you&apos;d like to go.{" "}
+            {t("chat.linkSafety.verify")}{" "}
             <a
               className="underline underline-offset-2 hover:text-foreground"
               href={LEARN_MORE_HREF}
               rel="noreferrer"
               target="_blank"
             >
-              Learn more about external links
+              {t("chat.linkSafety.learnMore")}
             </a>
           </DialogDescription>
 
@@ -104,14 +105,16 @@ function ExternalLinkSafetyModalContent({
             type="button"
             variant="outline"
           >
-            {copied ? "Copied" : "Copy link"}
+            {copied
+              ? t("chat.linkSafety.copied")
+              : t("chat.linkSafety.copyLink")}
           </Button>
           <Button
             className="h-9 rounded-full px-4 leading-none"
             onClick={handleConfirm}
             type="button"
           >
-            Open link
+            {t("chat.linkSafety.openLink")}
           </Button>
         </div>
       </DialogContent>

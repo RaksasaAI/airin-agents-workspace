@@ -46,6 +46,7 @@ import {
   searchToolkitRows,
   type ToolkitRowModel,
 } from "@/lib/composio-toolkit-rows";
+import { t } from "@/lib/i18n";
 
 const EMPTY_PROFILES: ProfileSummary[] = [];
 
@@ -103,13 +104,15 @@ function ComposioToolkitList({
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label="Search apps"
+            aria-label={t("shell.composio.searchApps")}
             className="pl-9"
             onChange={(event) => setSearch(event.target.value)}
             placeholder={
               isOrgAdmin
-                ? `Search ${data.catalog.length} apps`
-                : "Search enabled apps"
+                ? t("shell.composio.searchCount", {
+                    count: data.catalog.length,
+                  })
+                : t("shell.composio.searchEnabled")
             }
             type="search"
             value={search}
@@ -120,7 +123,9 @@ function ComposioToolkitList({
       {isSearching ? (
         <section className="space-y-3">
           <h2 className="font-medium text-sm tabular-nums">
-            {searchRows.length} match{searchRows.length === 1 ? "" : "es"}
+            {searchRows.length === 1
+              ? t("shell.composio.matchOne")
+              : t("shell.composio.matchOther", { count: searchRows.length })}
           </h2>
           {searchRows.length > 0 ? (
             <ComposioToolkitRowList
@@ -130,7 +135,7 @@ function ComposioToolkitList({
             />
           ) : (
             <p className="text-muted-foreground text-sm">
-              No apps match &ldquo;{search.trim()}&rdquo;.
+              {t("shell.composio.noMatch", { query: search.trim() })}
             </p>
           )}
         </section>
@@ -138,9 +143,14 @@ function ComposioToolkitList({
         <>
           <section className="space-y-3">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h2 className="font-medium text-sm">In use</h2>
+              <h2 className="font-medium text-sm">
+                {t("shell.composio.inUse")}
+              </h2>
               <p className="text-muted-foreground text-sm tabular-nums">
-                {enabledCount} enabled · {connectedCount} connected by you
+                {t("shell.composio.inUseCounts", {
+                  connected: connectedCount,
+                  enabled: enabledCount,
+                })}
               </p>
             </div>
             {inUseRows.length > 0 ? (
@@ -152,8 +162,8 @@ function ComposioToolkitList({
             ) : (
               <p className="rounded-xl border border-border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
                 {isOrgAdmin
-                  ? "No apps enabled yet."
-                  : "No apps are enabled for your org yet. Ask an org admin to enable one."}
+                  ? t("shell.composio.noneEnabledAdmin")
+                  : t("shell.composio.noneEnabledMember")}
               </p>
             )}
           </section>
@@ -192,19 +202,21 @@ function ComposioAddSection({
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium text-sm">Add an app</h2>
+        <h2 className="font-medium text-sm">{t("shell.composio.addApp")}</h2>
         <Button
           className="h-auto p-0"
           onClick={() => onToggleShowAll()}
           type="button"
           variant="link"
         >
-          {showAllApps ? "Show popular apps" : `Show all ${catalogSize} apps`}
+          {showAllApps
+            ? t("shell.composio.showPopular")
+            : t("shell.composio.showAll", { count: catalogSize })}
         </Button>
       </div>
       {catalogSize === 0 ? (
         <p className="text-muted-foreground text-sm">
-          No toolkits available yet.
+          {t("shell.composio.noToolkits")}
         </p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2.5">
@@ -230,7 +242,7 @@ function ComposioConnectionsSkeleton({
   return (
     <IntegrationCardShell
       bordered={bordered}
-      busyLabel="Loading Composio toolkits"
+      busyLabel={t("shell.composio.loadingToolkits")}
     >
       <div className="space-y-3 border-border border-b px-4 py-3">
         <div className="space-y-2">
@@ -378,22 +390,22 @@ function ComposioNotConfiguredState({
       <div className="space-y-2 p-4 text-muted-foreground text-sm">
         <p className="font-medium text-foreground">
           {isOrgAdmin
-            ? "Save your Composio API key first"
-            : "Composio is not configured on this server"}
+            ? t("shell.composio.saveKeyFirst")
+            : t("shell.composio.notConfigured")}
         </p>
         {isOrgAdmin ? (
           <p>
-            Save it in{" "}
+            {t("shell.composio.saveItIn")}{" "}
             <Link
               className="text-foreground underline underline-offset-3"
               to="/settings/preferences#composio"
             >
-              Settings
+              {t("owner.settings")}
             </Link>
-            , then enable toolkits here.
+            {t("shell.composio.thenEnable")}
           </p>
         ) : (
-          <p>Ask a platform admin to save the Composio API key.</p>
+          <p>{t("shell.composio.askAdminSaveKey")}</p>
         )}
       </div>
     </IntegrationCardShell>
@@ -415,12 +427,12 @@ function ComposioCatalogErrorState({
     <IntegrationCardShell bordered={bordered} embedded={embedded}>
       <div className="space-y-2 p-4 text-sm">
         <p className="font-medium text-foreground">
-          Could not load Composio toolkits
+          {t("shell.composio.loadFailed")}
         </p>
         <p className="text-destructive">{catalogError}</p>
         {isOrgAdmin ? null : (
           <p className="text-muted-foreground">
-            Ask a platform admin to check the project API key.
+            {t("shell.composio.askAdminCheckKey")}
           </p>
         )}
       </div>
@@ -511,13 +523,15 @@ function ComposioConnectionsReady({
       />
       {disconnectTarget ? (
         <ConfirmDialog
-          confirmLabel="Disconnect"
-          description={`Disconnect ${disconnectTarget}? You will need to reconnect to use this account again.`}
+          confirmLabel={t("shell.common.disconnect")}
+          description={t("shell.composio.disconnectBody", {
+            name: disconnectTarget,
+          })}
           onClose={() => setDisconnectTarget(null)}
           onConfirm={() =>
             state.disconnectMutation.mutateAsync(disconnectTarget)
           }
-          title="Disconnect toolkit?"
+          title={t("shell.composio.disconnectTitle")}
         />
       ) : null}
       <Dialog
@@ -532,21 +546,26 @@ function ComposioConnectionsReady({
           <DialogHeader>
             <DialogTitle>
               {needsCustomAuthConfig
-                ? `${toolkitName} needs a custom auth config`
-                : "Could not connect toolkit"}
+                ? t("shell.composio.customAuthTitle", {
+                    name: toolkitName ?? "",
+                  })
+                : t("shell.composio.connectFailed")}
             </DialogTitle>
           </DialogHeader>
           {needsCustomAuthConfig ? (
             <>
               <DialogDescription>
-                Composio has no managed credentials for {toolkitName}.
+                {t("shell.composio.noManagedCreds", {
+                  name: toolkitName ?? "",
+                })}
               </DialogDescription>
               {state.isOrgAdmin ? (
                 <ComposioCustomAuthSteps name={toolkitName ?? ""} />
               ) : (
                 <p className="text-sm">
-                  Ask an org admin to add a custom auth config for {toolkitName}{" "}
-                  in Composio.
+                  {t("shell.composio.askAdminCustomAuth", {
+                    name: toolkitName ?? "",
+                  })}
                 </p>
               )}
             </>

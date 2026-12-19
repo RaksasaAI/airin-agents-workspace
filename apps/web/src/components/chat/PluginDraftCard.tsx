@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-plugins";
 import type { ChatListItem } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canAccessSystemPage } from "@/lib/navigation";
 import { findPluginTool } from "@/lib/plugin-runtime";
 import { LocalPluginInstaller } from "@/pages/plugins/local-plugin-installer";
@@ -165,8 +166,8 @@ function PluginDraftCard({
         }
         reviewInstruction={
           isPlatformAdmin
-            ? "Review the files, then install."
-            : "Waiting for a platform admin"
+            ? t("chat.pluginDraft.reviewFiles")
+            : t("chat.pluginDraft.waitingAdmin")
         }
         tried={tried}
       />
@@ -210,7 +211,7 @@ function PluginEnableButton({
       size="sm"
     >
       {enable.isPending ? <Spinner className="size-4" /> : null}
-      Enable plugin
+      {t("chat.pluginDraft.enablePlugin")}
     </Button>
   );
 }
@@ -228,7 +229,7 @@ function PluginOpenButton({ plugin }: { plugin: OrgPluginDetail }) {
       size="sm"
       variant="outline"
     >
-      Open
+      {t("chat.pluginDraft.open")}
     </Button>
   );
 }
@@ -242,7 +243,7 @@ function showPluginPanel(
     defaultWidth: clampAttachmentPanelWidth(WIDE_ARTIFACT_PANEL_WIDTH),
     id: `plugin:${plugin.pluginId}`,
     title: plugin.name,
-    typeLabel: "Plugin",
+    typeLabel: t("chat.pluginDraft.typeLabel"),
   });
 }
 
@@ -258,7 +259,7 @@ function PluginPanelBody({ pluginId }: { pluginId: string }) {
   if (!(activeOrg && plugin?.ui && plugin.lifecycleState === "enabled")) {
     return (
       <p className="p-4 text-muted-foreground text-sm" role="status">
-        Plugin is not enabled
+        {t("chat.pluginDraft.notEnabled")}
       </p>
     );
   }
@@ -267,7 +268,7 @@ function PluginPanelBody({ pluginId }: { pluginId: string }) {
     <PluginSurface
       fallback={
         <p className="p-4 text-muted-foreground text-sm" role="status">
-          Loading plugin
+          {t("chat.pluginDraft.loading")}
         </p>
       }
       inlineHeaderActions
@@ -310,7 +311,7 @@ function PluginDraftProgress({
   onConnect(plugin: OrgPluginDetail): void;
   tried: boolean | undefined;
 }) {
-  const action = draft.actions[0] ?? "its tool";
+  const action = draft.actions[0] ?? t("chat.pluginDraft.itsTool");
 
   const steps: Array<{
     detail: string;
@@ -319,45 +320,52 @@ function PluginDraftProgress({
     controls?: ReactNode;
   }> = [
     {
-      detail: draft.fileCount === 1 ? "1 file" : `${draft.fileCount} files`,
+      detail:
+        draft.fileCount === 1
+          ? t("chat.pluginDraft.fileOne")
+          : t("chat.pluginDraft.fileOther", { count: draft.fileCount }),
       done: true,
-      title: "Drafted",
+      title: t("chat.pluginDraft.stepDrafted"),
     },
     {
       controls: reviewControl,
       detail: installed
-        ? `Version ${draft.version} installed`
+        ? t("chat.pluginDraft.versionInstalled", { version: draft.version })
         : reviewInstruction,
       done: Boolean(installed),
-      title: "Review and install",
+      title: t("chat.pluginDraft.stepReview"),
     },
     {
       controls: enableControl,
       detail: enable.error
         ? formatError(enable.error)
         : enabled
-          ? "Enabled"
-          : (plugin?.lastLifecycleError ?? "Turn it on for this organization"),
+          ? t("chat.pluginDraft.enabled")
+          : (plugin?.lastLifecycleError ?? t("chat.pluginDraft.turnOn")),
       done: Boolean(enabled),
-      title: "Enable",
+      title: t("chat.pluginDraft.stepEnable"),
     },
     {
       controls:
         isPlatformAdmin && plugin ? (
           <Button onClick={() => onConnect(plugin)} size="sm">
-            Choose profiles
+            {t("chat.pluginDraft.chooseProfiles")}
           </Button>
         ) : null,
       detail: connected
-        ? `${connectedCount} ${connectedCount === 1 ? "profile" : "profiles"}`
-        : `Assign ${action}`,
+        ? connectedCount === 1
+          ? t("chat.pluginDraft.profileOne")
+          : t("chat.pluginDraft.profileOther", { count: connectedCount })
+        : t("chat.pluginDraft.assign", { action }),
       done: Boolean(connected),
-      title: "Connect to profiles",
+      title: t("chat.pluginDraft.stepConnect"),
     },
     {
-      detail: tried ? "Ran in this chat" : `Ask an agent to run ${action}`,
+      detail: tried
+        ? t("chat.pluginDraft.ranInChat")
+        : t("chat.pluginDraft.askAgent", { action }),
       done: Boolean(tried),
-      title: "Try it",
+      title: t("chat.pluginDraft.stepTry"),
     },
   ];
 
@@ -376,7 +384,12 @@ function PluginDraftProgress({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <p className="text-muted-foreground text-xs tabular-nums">
-            {current < 0 ? "Live" : `Step ${current + 1} of ${steps.length}`}
+            {current < 0
+              ? t("chat.pluginDraft.live")
+              : t("chat.pluginDraft.stepOf", {
+                  current: current + 1,
+                  total: steps.length,
+                })}
           </p>
           {openControl}
         </div>

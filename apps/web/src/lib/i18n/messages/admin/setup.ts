@@ -1,0 +1,138 @@
+import { defineMessages } from "../../define";
+
+/** First-run setup wizard (`admin.setup.`). */
+export default defineMessages({
+  en: {
+    "admin.setup.account.chooseBackup": "Choose a backup file",
+    "admin.setup.account.confirmPassword": "Confirm Password",
+    "admin.setup.account.email": "Email",
+    "admin.setup.account.haveBackup": "I have a backup",
+    "admin.setup.account.hideConfirmPassword": "Hide confirm password",
+    "admin.setup.account.hidePassword": "Hide password",
+    "admin.setup.account.name": "Your name",
+    "admin.setup.account.optional": "(optional)",
+    "admin.setup.account.password": "Password",
+    "admin.setup.account.passwordMismatch": "Passwords do not match",
+    "admin.setup.account.passwordTooShort":
+      "Password must be at least 8 characters",
+    "admin.setup.account.phone": "Phone",
+    "admin.setup.account.showConfirmPassword": "Show confirm password",
+    "admin.setup.account.showPassword": "Show password",
+    "admin.setup.backup.backToAccount": "Back to account setup",
+    "admin.setup.backup.choose": "Choose backup file",
+    "admin.setup.backup.chooseDifferent": "Choose a different file",
+    "admin.setup.backup.redirecting": "Taking you to sign in…",
+    "admin.setup.backup.restartHint":
+      "Restart Airin, then sign in with your restored account.",
+    "admin.setup.backup.restored": "Backup restored",
+    "admin.setup.backup.restoring": "Restoring backup…",
+    "admin.setup.backup.title": "Restore from a backup",
+    "admin.setup.continue": "Continue",
+    "admin.setup.org.create": "Create Organization",
+    "admin.setup.org.createFailed": "Failed to create organization",
+    "admin.setup.org.creating": "Creating...",
+    "admin.setup.org.name": "Organization name",
+    "admin.setup.org.nameRequired": "Organization name is required.",
+    "admin.setup.org.slug": "Slug",
+    "admin.setup.org.slugHint":
+      "Used in URLs and API context. Lowercase letters, numbers, and hyphens only.",
+    "admin.setup.org.slugInvalid":
+      "Slug must use lowercase letters, numbers, and hyphens.",
+    "admin.setup.provider.later": "Set up later",
+    "admin.setup.provider.profilesNotReady":
+      "Your starter profiles are not ready. Please try again.",
+    "admin.setup.provider.settingUp": "Setting up your assistants…",
+    "admin.setup.provider.tryAgain": "Try again",
+    "admin.setup.step.aboutYou": "About You",
+    "admin.setup.step.account": "Account",
+    "admin.setup.step.organization": "Organization",
+    "admin.setup.step.provider": "Provider",
+    "admin.setup.stepper.completed": ", completed",
+    "admin.setup.stepper.current": ", current",
+    "admin.setup.stepper.progress": "Setup progress",
+    "admin.setup.stepper.stepOf": "Step {current} of {total}",
+    "admin.setup.stepper.upcoming": ", upcoming",
+    "admin.setup.userContext.finish": "Finish",
+    "admin.setup.userContext.selectTimezone": "Select timezone",
+    "admin.setup.userContext.title": "About you",
+    "admin.setup.wizard.headingAboutYou": "Tell us about yourself",
+    "admin.setup.wizard.headingAccount": "Create your admin account",
+    "admin.setup.wizard.headingOrganization": "Create your organization",
+    "admin.setup.wizard.headingProvider": "Welcome to Airin",
+    "admin.setup.wizard.subtitleAboutYou":
+      "Help the agent understand your preferences. Optional.",
+    "admin.setup.wizard.subtitleAccount":
+      "Set up your admin account to secure the dashboard, or restore a backup ZIP from a previous install.",
+    "admin.setup.wizard.subtitleOrganization":
+      "Every workspace lives inside an organization. Name yours to finish setup.",
+    "admin.setup.wizard.subtitleProvider":
+      "Add an AI provider now, or skip it and add one from Settings later.",
+  },
+  id: {
+    "admin.setup.account.chooseBackup": "Pilih file cadangan",
+    "admin.setup.account.confirmPassword": "Konfirmasi Kata Sandi",
+    "admin.setup.account.email": "Email",
+    "admin.setup.account.haveBackup": "Saya punya cadangan",
+    "admin.setup.account.hideConfirmPassword":
+      "Sembunyikan konfirmasi kata sandi",
+    "admin.setup.account.hidePassword": "Sembunyikan kata sandi",
+    "admin.setup.account.name": "Nama Anda",
+    "admin.setup.account.optional": "(opsional)",
+    "admin.setup.account.password": "Kata Sandi",
+    "admin.setup.account.passwordMismatch": "Kata sandi tidak cocok",
+    "admin.setup.account.passwordTooShort": "Kata sandi minimal 8 karakter",
+    "admin.setup.account.phone": "Telepon",
+    "admin.setup.account.showConfirmPassword":
+      "Tampilkan konfirmasi kata sandi",
+    "admin.setup.account.showPassword": "Tampilkan kata sandi",
+    "admin.setup.backup.backToAccount": "Kembali ke pengaturan akun",
+    "admin.setup.backup.choose": "Pilih file cadangan",
+    "admin.setup.backup.chooseDifferent": "Pilih file lain",
+    "admin.setup.backup.redirecting": "Mengarahkan Anda ke halaman masuk…",
+    "admin.setup.backup.restartHint":
+      "Mulai ulang Airin, lalu masuk dengan akun yang dipulihkan.",
+    "admin.setup.backup.restored": "Cadangan dipulihkan",
+    "admin.setup.backup.restoring": "Memulihkan cadangan…",
+    "admin.setup.backup.title": "Pulihkan dari cadangan",
+    "admin.setup.continue": "Lanjutkan",
+    "admin.setup.org.create": "Buat Organisasi",
+    "admin.setup.org.createFailed": "Gagal membuat organisasi",
+    "admin.setup.org.creating": "Membuat...",
+    "admin.setup.org.name": "Nama organisasi",
+    "admin.setup.org.nameRequired": "Nama organisasi wajib diisi.",
+    "admin.setup.org.slug": "Slug",
+    "admin.setup.org.slugHint":
+      "Dipakai di URL dan konteks API. Hanya huruf kecil, angka, dan tanda hubung.",
+    "admin.setup.org.slugInvalid":
+      "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.",
+    "admin.setup.provider.later": "Atur nanti",
+    "admin.setup.provider.profilesNotReady":
+      "Profil awal Anda belum siap. Silakan coba lagi.",
+    "admin.setup.provider.settingUp": "Menyiapkan asisten Anda…",
+    "admin.setup.provider.tryAgain": "Coba lagi",
+    "admin.setup.step.aboutYou": "Tentang Anda",
+    "admin.setup.step.account": "Akun",
+    "admin.setup.step.organization": "Organisasi",
+    "admin.setup.step.provider": "Provider",
+    "admin.setup.stepper.completed": ", selesai",
+    "admin.setup.stepper.current": ", saat ini",
+    "admin.setup.stepper.progress": "Progres penyiapan",
+    "admin.setup.stepper.stepOf": "Langkah {current} dari {total}",
+    "admin.setup.stepper.upcoming": ", berikutnya",
+    "admin.setup.userContext.finish": "Selesai",
+    "admin.setup.userContext.selectTimezone": "Pilih zona waktu",
+    "admin.setup.userContext.title": "Tentang Anda",
+    "admin.setup.wizard.headingAboutYou": "Ceritakan tentang diri Anda",
+    "admin.setup.wizard.headingAccount": "Buat akun admin Anda",
+    "admin.setup.wizard.headingOrganization": "Buat organisasi Anda",
+    "admin.setup.wizard.headingProvider": "Selamat datang di Airin",
+    "admin.setup.wizard.subtitleAboutYou":
+      "Bantu agen memahami preferensi Anda. Opsional.",
+    "admin.setup.wizard.subtitleAccount":
+      "Siapkan akun admin untuk mengamankan dashboard, atau pulihkan ZIP cadangan dari instalasi sebelumnya.",
+    "admin.setup.wizard.subtitleOrganization":
+      "Setiap workspace berada di dalam organisasi. Beri nama organisasi Anda untuk menyelesaikan penyiapan.",
+    "admin.setup.wizard.subtitleProvider":
+      "Tambahkan provider AI sekarang, atau lewati dan tambahkan nanti dari Pengaturan.",
+  },
+});

@@ -35,6 +35,7 @@ import {
 } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 import type { DisplayDocument } from "@/lib/pasted-text";
 
 function downloadFile(file: DisplayDocument) {
@@ -63,16 +64,14 @@ function inlineBlob(file: DisplayDocument): Blob {
   const match = /^data:([^,]*);base64,([\s\S]*)$/i.exec(file.url ?? "");
 
   if (!match) {
-    throw new Error("This attachment has no readable file content.");
+    throw new Error(t("chat.attachmentPanel.noContent"));
   }
 
   const base64 = match[2].replace(/\s/g, "");
   const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
 
   if (Math.floor((base64.length * 3) / 4) - padding > FILE_PREVIEW_MAX_BYTES) {
-    throw new Error(
-      "This file exceeds the 8 MB preview limit. Download it instead."
-    );
+    throw new Error(t("chat.attachmentPanel.tooLarge"));
   }
 
   const binary = atob(base64);
@@ -167,15 +166,11 @@ function DocumentAttachmentPanelContent({ file }: { file: DisplayDocument }) {
     void load
       .then(async (blob) => {
         if (blob.size > FILE_PREVIEW_MAX_BYTES) {
-          throw new Error(
-            "This file exceeds the 8 MB preview limit. Download it instead."
-          );
+          throw new Error(t("chat.attachmentPanel.tooLarge"));
         }
 
         if (isWord && !file.attachmentId) {
-          throw new Error(
-            "Download this inline Word file, or send it to preview it."
-          );
+          throw new Error(t("chat.attachmentPanel.inlineWord"));
         }
 
         const data = isWorkbook ? await blob.arrayBuffer() : null;
@@ -315,7 +310,11 @@ function PanelFullscreenToggle({ panelId }: { panelId: string }) {
 
   return (
     <Button
-      aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+      aria-label={
+        fullscreen
+          ? t("chat.artifactActions.exitFullscreen")
+          : t("chat.artifactActions.enterFullscreen")
+      }
       onClick={() => panel?.update(panelId, { fullscreen: !fullscreen })}
       size="icon-sm"
       variant="ghost"
@@ -367,7 +366,9 @@ export function DocumentAttachmentPreview({
     headerActions: (
       <>
         <Button
-          aria-label={`Download ${file.filename}`}
+          aria-label={t("chat.fileCard.downloadFile", {
+            filename: file.filename,
+          })}
           onClick={() => downloadFile(file)}
           size="icon-sm"
           variant="ghost"

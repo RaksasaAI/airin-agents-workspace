@@ -12,6 +12,7 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useAuth } from "@/context/use-auth";
 import { useOrgPlugins } from "@/hooks/use-plugins";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   enabledPluginNavEntries,
   integrationSectionPath,
@@ -48,6 +49,26 @@ function skillSourceLabel(skill: SkillSummary): string {
   return "User-added";
 }
 
+/** Shown text for a source label (the English label stays the group key). */
+function skillSourceText(source: string): string {
+  if (source.startsWith("Plugin: ")) {
+    return t("pages.customize.sourcePlugin", {
+      plugin: source.slice("Plugin: ".length),
+    });
+  }
+
+  switch (source) {
+    case "Agent-created":
+      return t("pages.customize.sourceAgent");
+    case "Built-in":
+      return t("pages.customize.sourceBuiltIn");
+    case "User-added":
+      return t("pages.customize.sourceUser");
+    default:
+      return source;
+  }
+}
+
 export function CustomizePage() {
   const { user, activeOrg } = useAuth();
   const { data: plugins = [], isLoading, error } = useOrgPlugins();
@@ -67,11 +88,11 @@ export function CustomizePage() {
         "google-meet",
         "settings",
       ],
-      title: "Workspace",
+      title: t("pages.customize.workspace"),
     },
     {
       pages: ["providers", "tools", "composio"],
-      title: "Agent tools",
+      title: t("pages.customize.agentTools"),
     },
   ].map(({ title, pages }) => ({
     items: pages.flatMap((page) => {
@@ -99,7 +120,7 @@ export function CustomizePage() {
       icon: item.icon,
       label: item.label,
     })),
-    title: "Integrations",
+    title: t("pages.customize.integrations"),
   });
   sections.push({
     items: enabledPluginNavEntries(plugins).map((entry) => ({
@@ -107,7 +128,7 @@ export function CustomizePage() {
       icon: pluginIcon(entry.pluginId),
       label: entry.label,
     })),
-    title: "Installed plugins",
+    title: t("pages.customize.installedPlugins"),
   });
 
   return (
@@ -159,12 +180,12 @@ export function CustomizePage() {
       )}
       {isLoading && (
         <p className="mt-4 text-muted-foreground text-sm" role="status">
-          Loading plugins…
+          {t("pages.customize.loadingPlugins")}
         </p>
       )}
       {error && (
         <p className="mt-4 text-muted-foreground text-sm" role="status">
-          Couldn’t load plugins.
+          {t("pages.customize.loadPluginsFailed")}
         </p>
       )}
     </div>
@@ -256,33 +277,35 @@ export function SkillsPage() {
     <LibraryHubFrame
       toolbar={
         <Input
-          aria-label="Search skills"
+          aria-label={t("pages.customize.searchSkills")}
           className="w-full sm:w-72"
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search skills"
+          placeholder={t("pages.customize.searchSkills")}
           type="search"
           value={search}
         />
       }
     >
-      {isLoading && <p role="status">Loading skills…</p>}
+      {isLoading && <p role="status">{t("pages.customize.loadingSkills")}</p>}
       {error && (
         <div className="space-y-2" role="alert">
           <p className="text-destructive text-sm">{formatError(error)}</p>
           <Button onClick={() => void refetch()} variant="outline">
-            Retry
+            {t("pages.customize.retry")}
           </Button>
         </div>
       )}
       {!(isLoading || error) && filtered.length === 0 && (
         <p className="text-muted-foreground text-sm" role="status">
-          {query ? "No matching skills." : "No skills available."}
+          {query
+            ? t("pages.customize.noMatchingSkills")
+            : t("pages.customize.noSkills")}
         </p>
       )}
       {groups.map(([source, items]) => (
         <section className="space-y-3" key={source}>
           <h2 className="font-medium text-muted-foreground text-sm">
-            {source} ({items.length})
+            {skillSourceText(source)} ({items.length})
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((skill) => (
@@ -306,12 +329,13 @@ export function SkillsPage() {
                         {skill.name}
                       </Link>
                       <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">
-                        {skill.description || "No description."}
+                        {skill.description ||
+                          t("pages.customize.noDescription")}
                       </p>
                     </div>
                   </div>
                   <Button
-                    aria-label={`Open ${skill.name}`}
+                    aria-label={t("pages.customize.open", { name: skill.name })}
                     className="shrink-0"
                     nativeButton={false}
                     render={
@@ -326,7 +350,9 @@ export function SkillsPage() {
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2 text-xs">
                   {skill.enabled ? null : (
-                    <span className="text-muted-foreground">Disabled</span>
+                    <span className="text-muted-foreground">
+                      {t("pages.customize.disabled")}
+                    </span>
                   )}
                   {profilesError ? (
                     <button
@@ -334,13 +360,15 @@ export function SkillsPage() {
                       onClick={() => void refetchProfiles()}
                       type="button"
                     >
-                      Retry assignments
+                      {t("pages.customize.retryAssignments")}
                     </button>
                   ) : profilesBySkill.has(skill.id) ? (
                     <div className="flex -space-x-2">
                       {(profilesBySkill.get(skill.id) ?? []).map((profile) => (
                         <Link
-                          aria-label={`Open ${profile.name}`}
+                          aria-label={t("pages.customize.open", {
+                            name: profile.name,
+                          })}
                           className="relative rounded-full ring-2 ring-card hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring"
                           key={profile.id}
                           title={profile.name}
@@ -351,7 +379,9 @@ export function SkillsPage() {
                       ))}
                     </div>
                   ) : profiles ? (
-                    <span className="text-muted-foreground">Not assigned</span>
+                    <span className="text-muted-foreground">
+                      {t("pages.customize.notAssigned")}
+                    </span>
                   ) : null}
                 </div>
               </li>

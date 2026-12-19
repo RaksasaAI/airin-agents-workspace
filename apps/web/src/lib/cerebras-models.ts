@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 interface CerebrasApiPricing {
   completion?: string;
   prompt?: string;
@@ -50,7 +52,9 @@ export const CEREBRAS_FALLBACK_MODELS: CerebrasModelRow[] = [
   {
     contextLength: 131_072,
     deprecated: false,
-    description: "Efficient reasoning across science, math, and coding.",
+    get description() {
+      return t("data.models.cerebrasGptOss");
+    },
     id: "gpt-oss-120b",
     inputPerMillionUsd: 0.35,
     name: "OpenAI GPT OSS",
@@ -63,7 +67,9 @@ export const CEREBRAS_FALLBACK_MODELS: CerebrasModelRow[] = [
   {
     contextLength: 131_072,
     deprecated: false,
-    description: "Multimodal reasoning across screenshots and documents.",
+    get description() {
+      return t("data.models.cerebrasGemma");
+    },
     id: "gemma-4-31b",
     inputPerMillionUsd: 0.99,
     name: "Gemma 4 31B",
@@ -76,7 +82,9 @@ export const CEREBRAS_FALLBACK_MODELS: CerebrasModelRow[] = [
   {
     contextLength: 131_072,
     deprecated: false,
-    description: "Strong coding performance with advanced reasoning.",
+    get description() {
+      return t("data.models.cerebrasGlm");
+    },
     id: "zai-glm-4.7",
     inputPerMillionUsd: 2.25,
     name: "Z.ai GLM 4.7",

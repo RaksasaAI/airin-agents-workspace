@@ -7,6 +7,7 @@ import { OrgSettingsProfileBooleanOverrideField } from "@/components/profiles/Pr
 import { useAuth } from "@/context/use-auth";
 import { useProfilesQuery } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function SkillsPostTurnReviewOrgCard() {
   const { activeOrg, updateOrg } = useAuth();
@@ -26,8 +27,8 @@ export function SkillsPostTurnReviewOrgCard() {
       await updateOrg(activeOrg!.id, { skillsPostTurnReview: checked });
       toast(
         checked
-          ? "Learning from chats turned on."
-          : "Learning from chats turned off."
+          ? t("admin.skills.postTurn.onToast")
+          : t("admin.skills.postTurn.offToast")
       );
     } catch (err) {
       toast(formatError(err));
@@ -41,12 +42,12 @@ export function SkillsPostTurnReviewOrgCard() {
       <div className="border-border border-b px-4 py-3">
         <div className="flex items-center justify-between gap-4">
           <p className="font-medium text-foreground text-sm">
-            Bots learn from chats
+            {t("admin.skills.postTurn.title")}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             {busy ? <Spinner /> : null}
             <Switch
-              aria-label="Bots learn from chats"
+              aria-label={t("admin.skills.postTurn.title")}
               checked={enabled}
               disabled={busy}
               onCheckedChange={(checked) => void handleToggle(checked)}
@@ -59,7 +60,7 @@ export function SkillsPostTurnReviewOrgCard() {
         disabled={busy}
         field="skillsPostTurnReview"
         profiles={profiles}
-        savedToast="Learning from chats setting saved."
+        savedToast={t("admin.skills.postTurn.savedToast")}
       />
     </Card>
   );

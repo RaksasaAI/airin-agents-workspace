@@ -1549,6 +1549,461 @@ var style_default = `[data-plugin-id="workflows"] {
 }
 `;
 
+// src/i18n-en.ts
+var en = {
+  action: "Action",
+  addDatabaseStep: "Add a database step and run it to store data here.",
+  addStep: "Add step",
+  agent: "Agent",
+  allRuns: (count) => `All ${count}`,
+  answerFields: "Answer fields",
+  bot: "Bot",
+  builtIn: {
+    agent: {
+      hint: "Get named answers for later steps",
+      label: "Let the bot decide"
+    },
+    assert: { hint: "Stop if a value is wrong", label: "Check a rule" },
+    compare: { hint: "Compare two values", label: "Compare" },
+    database: {
+      hint: "Keep rows you can read later",
+      label: "Save to a table"
+    },
+    template: {
+      hint: "Fill a template with earlier results",
+      label: "Write a message"
+    }
+  },
+  builtInHeading: "Built in",
+  cancel: "Cancel",
+  change: "Change",
+  changeInput: "Change input",
+  checkFailed: (path, expected, actual) => `${path} should be ${expected}, but it was ${actual}.`,
+  checkHints: {
+    expected: 'The value it must equal, like true, 3 or "done"',
+    path: "Where to look, like input.ok or steps.fetch_data.count"
+  },
+  chooseApp: "Choose an app",
+  clearValue: (label) => `Clear ${label}`,
+  closeRowDetails: "Close row details",
+  closeStep: "Close step",
+  collapseStep: "Collapse step",
+  column: "Column",
+  compareNonNumeric: (left, right) => `${left} and ${right} must both be numbers to compare.`,
+  compareNotContain: (left, right) => `${left} does not contain ${right}.`,
+  compareNotNear: (left, right) => `${left} is not close enough to ${right}.`,
+  compareShouldEqual: (left, right) => `${left} should equal ${right}.`,
+  configure: "Configure",
+  copyJson: "Copy JSON",
+  createFirstWorkflow: "Create your first workflow",
+  createWorkflow: "Create workflow",
+  data: "Data",
+  delete: "Delete",
+  deleteNamed: (name) => `Delete ${name}`,
+  deleteStep: "Delete step",
+  deleteWorkflow: "Delete workflow",
+  deleteWorkflowBody: "This removes the workflow and its run history permanently.",
+  deleteWorkflowTitle: "Delete workflow?",
+  description: "Description",
+  details: "Details",
+  detailsAsJson: "Details as JSON",
+  detailsMustBeObject: "The details below must be a JSON object.",
+  dismiss: "Dismiss",
+  done: "Done",
+  editAsJson: "Edit as JSON",
+  editStep: "Edit step",
+  expandStep: "Expand step",
+  exportCsv: "Export CSV",
+  failed: "Failed",
+  failedCount: (count) => `${count} failed`,
+  failedRuns: (count) => `Failed ${count}`,
+  fieldCount: (count) => `${count} fields`,
+  finished: "Finished",
+  hideRun: (started) => `Hide run from ${started}`,
+  history: "History",
+  howChecksWork: "How checks work",
+  inDuration: (duration) => `in ${duration}`,
+  itemCount: (count) => `${count} items`,
+  json: "JSON",
+  kinds: {
+    agent: "Let the bot decide",
+    assert: "Check a rule",
+    compare: "Compare",
+    summarize: "Ask the bot",
+    template: "Write a message",
+    tool: "Use an app"
+  },
+  last20Runs: "Last 20 runs",
+  lastRun: "Last run",
+  lastRunFailed: "Last run failed",
+  lastValue: "Last value",
+  loading: "Loading…",
+  loadingData: "Loading data…",
+  missing: "missing",
+  missingRequired: "Enter a workflow name, choose an agent, and add summary instructions.",
+  missingTool: (agent, tool) => `${agent} does not have the ${tool} tool.`,
+  moreActions: "More actions",
+  moreRunActions: "More run actions",
+  moveEarlier: "Move earlier",
+  moveLater: "Move later",
+  neverRun: " · Never run",
+  newWorkflow: "New workflow",
+  noActions: "No actions found.",
+  noDataSaved: "No data was saved for this step.",
+  noResultsYet: "No results yet. Try this step or run the workflow.",
+  noRowsMatch: "No rows match your search.",
+  noRowsYet: "No rows yet",
+  noRuns: "No runs yet.",
+  noTables: "No tables yet.",
+  nothing: "nothing",
+  nothingShown: "Nothing",
+  notReached: "not reached",
+  notReachedLabel: "Not reached",
+  notReachedSuffix: " · not reached",
+  off: "Off",
+  on: "On",
+  openMcpSettings: "Open MCP settings",
+  openRun: (started) => `Open run from ${started}`,
+  operator: "Operator",
+  optionsFor: (name) => `Options for ${name}`,
+  other: "Other",
+  progress: (complete, total) => ` · ${complete} of ${total}`,
+  ranAgo: (when) => ` · Ran ${when}`,
+  reachedOf: (reached, total) => `${reached} of ${total}`,
+  required: "required",
+  result: "Result",
+  retry: "Retry",
+  row: "Row",
+  rowDetails: "Row details",
+  rows: "Rows",
+  run: "Run",
+  runAgain: "Run again",
+  runFailed: "Run failed",
+  runInput: "Run input",
+  runInputJson: "Run input (JSON)",
+  runInputNotObject: "Run input must be a JSON object.",
+  running: "Running",
+  runningEllipsis: "Running…",
+  runOnceForValues: "Run the workflow once to see values.",
+  runToFillTable: "Run the workflow to fill this table.",
+  save: "Save",
+  savedData: "Saved data",
+  saveToRun: "Save the workflow to run it.",
+  saveToRunAgain: "Save your changes to run again.",
+  saveToTable: "Save to a table",
+  saving: "Saving…",
+  schema: "Schema",
+  search: "Search",
+  searchActions: "Search actions",
+  searchAppsActions: "Search apps and actions",
+  searchRows: "Search rows",
+  searchValues: "Search values",
+  selectWorkflow: "Select a workflow",
+  serverNotConnected: (server) => `${server} isn’t connected.`,
+  settings: "Settings",
+  showingFirst: (count) => ` · showing first ${count}`,
+  skipped: "Skipped",
+  skippedAt: (step) => `Skipped at ${step}`,
+  skippedAtWhy: (step, why) => `Skipped at ${step}: ${why}`,
+  skipWhenFalse: "Skip the run when false",
+  started: "Started",
+  stepCount: (count) => `${count} steps`,
+  stepFailed: (step) => `${step} failed`,
+  stepName: "Step name",
+  stepNumber: (index) => `Step ${index}`,
+  stepSource: (index, name) => `Step ${index} · ${name}`,
+  stepStatus: {
+    completed: "Worked",
+    failed: "Stopped",
+    pending: "Waiting",
+    running: "Running",
+    skipped: "Skipped"
+  },
+  steps: "Steps",
+  stepViews: "Step views",
+  stoppedAt: (step) => `Stopped at ${step}`,
+  stoppedAtSuffix: (step) => ` · stopped at ${step}`,
+  summary: "Summary",
+  table: "Table",
+  tableMeta: (total, columns) => `${total} ${total === 1 ? "row" : "rows"} · ${columns} columns`,
+  tables: "Tables",
+  tableView: "Table view",
+  technicalDetails: "Technical details",
+  time: "Time",
+  today: "Today",
+  tryIt: "Try it",
+  tryItNow: "Try it now",
+  trying: "Trying…",
+  tryThisStep: "Try this step",
+  turnOnTool: "Turn on tool",
+  turnOnToRunAgain: "Turn the workflow on to run again.",
+  type: "Type",
+  unavailable: "Unavailable",
+  unknownType: "unknown",
+  untitledStep: "Untitled step",
+  untitledWorkflow: "Untitled workflow",
+  useValue: "Use a value",
+  value: "Value",
+  viewRun: "View run",
+  whatCameOut: "What came out",
+  whatShouldBotWrite: "What should the bot write?",
+  whatShouldStepDo: "What should this step do?",
+  whatWentIn: "What went in",
+  wholeResult: "Whole result",
+  wordCount: (count) => `${count} words`,
+  workflow: "Workflow",
+  workflowData: "Workflow data",
+  workflowDescription: "Workflow description",
+  workflowName: "Workflow name",
+  workflowRun: "Workflow run",
+  workflowStep: "Workflow step",
+  workflows: "Workflows",
+  workflowViews: "Workflow views",
+  writerFillsTable: (name) => `${name} writes to this table. Run the workflow to fill it.`,
+  written: "Written",
+  writtenBy: (name) => `Written by ${name}`,
+  writtenByColumn: "Written by",
+  writtenBySuffix: (name) => ` · written by ${name}`,
+  yesterday: "Yesterday"
+};
+
+// src/i18n-id.ts
+var id = {
+  action: "Aksi",
+  addDatabaseStep: "Tambahkan langkah database dan jalankan untuk menyimpan data di sini.",
+  addStep: "Tambah langkah",
+  agent: "Agen",
+  allRuns: (count) => `Semua ${count}`,
+  answerFields: "Field jawaban",
+  bot: "Bot",
+  builtIn: {
+    agent: {
+      hint: "Dapatkan jawaban bernama untuk langkah berikutnya",
+      label: "Biarkan bot memutuskan"
+    },
+    assert: { hint: "Berhenti jika nilainya salah", label: "Periksa aturan" },
+    compare: { hint: "Bandingkan dua nilai", label: "Bandingkan" },
+    database: {
+      hint: "Simpan baris yang bisa Anda baca nanti",
+      label: "Simpan ke tabel"
+    },
+    template: {
+      hint: "Isi template dengan hasil sebelumnya",
+      label: "Tulis pesan"
+    }
+  },
+  builtInHeading: "Bawaan",
+  cancel: "Batal",
+  change: "Ganti",
+  changeInput: "Ubah input",
+  checkFailed: (path, expected, actual) => `${path} seharusnya ${expected}, tetapi nilainya ${actual}.`,
+  checkHints: {
+    expected: 'Nilai yang harus sama, misalnya true, 3 atau "done"',
+    path: "Tempat yang dicek, misalnya input.ok atau steps.fetch_data.count"
+  },
+  chooseApp: "Pilih aplikasi",
+  clearValue: (label) => `Hapus ${label}`,
+  closeRowDetails: "Tutup detail baris",
+  closeStep: "Tutup langkah",
+  collapseStep: "Ciutkan langkah",
+  column: "Kolom",
+  compareNonNumeric: (left, right) => `${left} dan ${right} harus berupa angka untuk dibandingkan.`,
+  compareNotContain: (left, right) => `${left} tidak berisi ${right}.`,
+  compareNotNear: (left, right) => `${left} tidak cukup dekat dengan ${right}.`,
+  compareShouldEqual: (left, right) => `${left} seharusnya sama dengan ${right}.`,
+  configure: "Atur",
+  copyJson: "Salin JSON",
+  createFirstWorkflow: "Buat workflow pertama Anda",
+  createWorkflow: "Buat workflow",
+  data: "Data",
+  delete: "Hapus",
+  deleteNamed: (name) => `Hapus ${name}`,
+  deleteStep: "Hapus langkah",
+  deleteWorkflow: "Hapus workflow",
+  deleteWorkflowBody: "Workflow dan riwayat run-nya akan dihapus secara permanen.",
+  deleteWorkflowTitle: "Hapus workflow?",
+  description: "Deskripsi",
+  details: "Detail",
+  detailsAsJson: "Detail sebagai JSON",
+  detailsMustBeObject: "Detail di bawah harus berupa objek JSON.",
+  dismiss: "Tutup",
+  done: "Selesai",
+  editAsJson: "Ubah sebagai JSON",
+  editStep: "Ubah langkah",
+  expandStep: "Perluas langkah",
+  exportCsv: "Ekspor CSV",
+  failed: "Gagal",
+  failedCount: (count) => `${count} gagal`,
+  failedRuns: (count) => `Gagal ${count}`,
+  fieldCount: (count) => `${count} field`,
+  finished: "Selesai",
+  hideRun: (started) => `Sembunyikan run dari ${started}`,
+  history: "Riwayat",
+  howChecksWork: "Cara kerja pemeriksaan",
+  inDuration: (duration) => `dalam ${duration}`,
+  itemCount: (count) => `${count} item`,
+  json: "JSON",
+  kinds: {
+    agent: "Biarkan bot memutuskan",
+    assert: "Periksa aturan",
+    compare: "Bandingkan",
+    summarize: "Tanya bot",
+    template: "Tulis pesan",
+    tool: "Gunakan aplikasi"
+  },
+  last20Runs: "20 run terakhir",
+  lastRun: "Run terakhir",
+  lastRunFailed: "Run terakhir gagal",
+  lastValue: "Nilai terakhir",
+  loading: "Memuat…",
+  loadingData: "Memuat data…",
+  missing: "tidak ada",
+  missingRequired: "Masukkan nama workflow, pilih agen, dan tambahkan instruksi ringkasan.",
+  missingTool: (agent, tool) => `${agent} tidak punya tool ${tool}.`,
+  moreActions: "Aksi lainnya",
+  moreRunActions: "Aksi run lainnya",
+  moveEarlier: "Pindah ke atas",
+  moveLater: "Pindah ke bawah",
+  neverRun: " · Belum pernah dijalankan",
+  newWorkflow: "Workflow baru",
+  noActions: "Aksi tidak ditemukan.",
+  noDataSaved: "Tidak ada data yang disimpan untuk langkah ini.",
+  noResultsYet: "Belum ada hasil. Coba langkah ini atau jalankan workflow.",
+  noRowsMatch: "Tidak ada baris yang cocok dengan pencarian Anda.",
+  noRowsYet: "Belum ada baris",
+  noRuns: "Belum ada run.",
+  noTables: "Belum ada tabel.",
+  nothing: "kosong",
+  nothingShown: "Kosong",
+  notReached: "tidak tercapai",
+  notReachedLabel: "Tidak tercapai",
+  notReachedSuffix: " · tidak tercapai",
+  off: "Nonaktif",
+  on: "Aktif",
+  openMcpSettings: "Buka pengaturan MCP",
+  openRun: (started) => `Buka run dari ${started}`,
+  operator: "Operator",
+  optionsFor: (name) => `Opsi untuk ${name}`,
+  other: "Lainnya",
+  progress: (complete, total) => ` · ${complete} dari ${total}`,
+  ranAgo: (when) => ` · Dijalankan ${when}`,
+  reachedOf: (reached, total) => `${reached} dari ${total}`,
+  required: "wajib",
+  result: "Hasil",
+  retry: "Coba lagi",
+  row: "Baris",
+  rowDetails: "Detail baris",
+  rows: "Baris",
+  run: "Jalankan",
+  runAgain: "Jalankan lagi",
+  runFailed: "Run gagal",
+  runInput: "Input run",
+  runInputJson: "Input run (JSON)",
+  runInputNotObject: "Input run harus berupa objek JSON.",
+  running: "Berjalan",
+  runningEllipsis: "Menjalankan…",
+  runOnceForValues: "Jalankan workflow sekali untuk melihat nilai.",
+  runToFillTable: "Jalankan workflow untuk mengisi tabel ini.",
+  save: "Simpan",
+  savedData: "Data tersimpan",
+  saveToRun: "Simpan workflow untuk menjalankannya.",
+  saveToRunAgain: "Simpan perubahan Anda untuk menjalankan lagi.",
+  saveToTable: "Simpan ke tabel",
+  saving: "Menyimpan…",
+  schema: "Skema",
+  search: "Cari",
+  searchActions: "Cari aksi",
+  searchAppsActions: "Cari aplikasi dan aksi",
+  searchRows: "Cari baris",
+  searchValues: "Cari nilai",
+  selectWorkflow: "Pilih workflow",
+  serverNotConnected: (server) => `${server} tidak terhubung.`,
+  settings: "Pengaturan",
+  showingFirst: (count) => ` · menampilkan ${count} pertama`,
+  skipped: "Dilewati",
+  skippedAt: (step) => `Dilewati di ${step}`,
+  skippedAtWhy: (step, why) => `Dilewati di ${step}: ${why}`,
+  skipWhenFalse: "Lewati run jika false",
+  started: "Dimulai",
+  stepCount: (count) => `${count} langkah`,
+  stepFailed: (step) => `${step} gagal`,
+  stepName: "Nama langkah",
+  stepNumber: (index) => `Langkah ${index}`,
+  stepSource: (index, name) => `Langkah ${index} · ${name}`,
+  stepStatus: {
+    completed: "Berhasil",
+    failed: "Berhenti",
+    pending: "Menunggu",
+    running: "Berjalan",
+    skipped: "Dilewati"
+  },
+  steps: "Langkah",
+  stepViews: "Tampilan langkah",
+  stoppedAt: (step) => `Berhenti di ${step}`,
+  stoppedAtSuffix: (step) => ` · berhenti di ${step}`,
+  summary: "Ringkasan",
+  table: "Tabel",
+  tableMeta: (total, columns) => `${total} baris · ${columns} kolom`,
+  tables: "Tabel",
+  tableView: "Tampilan tabel",
+  technicalDetails: "Detail teknis",
+  time: "Waktu",
+  today: "Hari ini",
+  tryIt: "Coba",
+  tryItNow: "Coba sekarang",
+  trying: "Mencoba…",
+  tryThisStep: "Coba langkah ini",
+  turnOnTool: "Aktifkan tool",
+  turnOnToRunAgain: "Aktifkan workflow untuk menjalankan lagi.",
+  type: "Tipe",
+  unavailable: "Tidak tersedia",
+  unknownType: "tidak diketahui",
+  untitledStep: "Langkah tanpa judul",
+  untitledWorkflow: "Workflow tanpa judul",
+  useValue: "Gunakan nilai",
+  value: "Nilai",
+  viewRun: "Lihat run",
+  whatCameOut: "Yang keluar",
+  whatShouldBotWrite: "Apa yang harus ditulis bot?",
+  whatShouldStepDo: "Apa yang harus dilakukan langkah ini?",
+  whatWentIn: "Yang masuk",
+  wholeResult: "Seluruh hasil",
+  wordCount: (count) => `${count} kata`,
+  workflow: "Workflow",
+  workflowData: "Data workflow",
+  workflowDescription: "Deskripsi workflow",
+  workflowName: "Nama workflow",
+  workflowRun: "Run workflow",
+  workflowStep: "Langkah workflow",
+  workflows: "Workflow",
+  workflowViews: "Tampilan workflow",
+  writerFillsTable: (name) => `${name} menulis ke tabel ini. Jalankan workflow untuk mengisinya.`,
+  written: "Ditulis",
+  writtenBy: (name) => `Ditulis oleh ${name}`,
+  writtenByColumn: "Ditulis oleh",
+  writtenBySuffix: (name) => ` · ditulis oleh ${name}`,
+  yesterday: "Kemarin"
+};
+
+// src/i18n.ts
+function isIndonesian() {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const lang = (document.documentElement?.lang ?? "").toLowerCase();
+  return lang === "id" || lang.startsWith("id-");
+}
+function textFor(table, name) {
+  const entry = Object.entries(table).find(([key]) => key === name);
+  return entry?.[1];
+}
+function text() {
+  return isIndonesian() ? id : en;
+}
+function intlLocale() {
+  return isIndonesian() ? "id-ID" : undefined;
+}
+
 // src/workflow-ops.ts
 function parseWorkflowValue(value) {
   const serialized = JSON.stringify(value);
@@ -1561,10 +2016,7 @@ function parseWorkflowValue(value) {
 
 // src/ui.tsx
 var inject = ["slots", "host", "styles", "ui"];
-var checkFieldHints = new Map([
-  ["path", "Where to look, like input.ok or steps.fetch_data.count"],
-  ["expected", 'The value it must equal, like true, 3 or "done"']
-]);
+var checkFieldHints = new Set(["path", "expected"]);
 var stepFields = {
   agent: ["prompt", "fields"],
   assert: ["path", "expected", "onFail"],
@@ -1606,14 +2058,12 @@ function serializeSteps(steps) {
     ]))
   }));
 }
-var kindLabels = new Map([
-  ["agent", "Let the bot decide"],
-  ["assert", "Check a rule"],
-  ["compare", "Compare"],
-  ["summarize", "Ask the bot"],
-  ["template", "Write a message"],
-  ["tool", "Use an app"]
-]);
+function builtInText(kind) {
+  return textFor(text().builtIn, kind);
+}
+function kindLabel(kind) {
+  return textFor(text().kinds, kind);
+}
 var newStepFields = new Map([
   ["agent", { fields: `{
   "decision": "act | ignore"
@@ -1649,13 +2099,13 @@ function stepIcon(kind, fields) {
 }
 function stepApp(kind, fields) {
   if (kind !== "tool") {
-    return kindLabels.get(kind) ?? titleCase(kind);
+    return kindLabel(kind) ?? titleCase(kind);
   }
   if (fields.tool === "sqlite") {
-    return "Table";
+    return text().table;
   }
   const { action, app } = toolParts(fields.tool ?? "");
-  return app || action || "Choose an app";
+  return app || action || text().chooseApp;
 }
 function readPreview(value) {
   if (!(value && isWorkflowRecord(value))) {
@@ -1734,23 +2184,11 @@ function parseInputRecord(text) {
   }
 }
 var builtInActions = [
-  {
-    hint: "Keep rows you can read later",
-    kind: "database",
-    label: "Save to a table"
-  },
-  {
-    hint: "Fill a template with earlier results",
-    kind: "template",
-    label: "Write a message"
-  },
-  { hint: "Stop if a value is wrong", kind: "assert", label: "Check a rule" },
-  { hint: "Compare two values", kind: "compare", label: "Compare" },
-  {
-    hint: "Get named answers for later steps",
-    kind: "agent",
-    label: "Let the bot decide"
-  }
+  { kind: "database", label: "Save to a table" },
+  { kind: "template", label: "Write a message" },
+  { kind: "assert", label: "Check a rule" },
+  { kind: "compare", label: "Compare" },
+  { kind: "agent", label: "Let the bot decide" }
 ];
 function formatDuration(ms) {
   if (ms < 1000) {
@@ -1760,7 +2198,7 @@ function formatDuration(ms) {
 }
 function formatRunTime(iso) {
   const date = new Date(iso);
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(intlLocale(), {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
@@ -1773,7 +2211,7 @@ function readableError(message) {
 }
 function relativeTime(iso) {
   const minutes = Math.round((Date.parse(iso) - Date.now()) / 60000);
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const format = new Intl.RelativeTimeFormat(intlLocale(), { numeric: "auto" });
   if (Math.abs(minutes) < 60) {
     return format.format(minutes, "minute");
   }
@@ -1801,18 +2239,18 @@ function errorHelp(error, agent, failed) {
     return {
       fix: {
         href: `/profiles?profile=${encodeURIComponent(agent.id)}&section=tools`,
-        label: "Turn on tool"
+        label: text().turnOnTool
       },
       missingTool: true,
-      text: `${agent.name} does not have the ${parts.app || parts.action} tool.`
+      text: text().missingTool(agent.name, parts.app || parts.action)
     };
   }
   const server = /^MCP server "([^"]+)" is not connected\.$/.exec(error)?.[1];
   if (server) {
     return {
-      fix: { href: "/system?tab=mcp", label: "Open MCP settings" },
+      fix: { href: "/system?tab=mcp", label: text().openMcpSettings },
       missingTool: false,
-      text: `${server} isn’t connected.`
+      text: text().serverNotConnected(server)
     };
   }
   const check = failed?.kind === "assert" ? checkFailure(failed) : failed?.kind === "compare" ? compareFailure(failed) : "";
@@ -1829,11 +2267,11 @@ function checkFailure(step) {
     return "";
   }
   const actual = isWorkflowRecord(output) ? output.actual : undefined;
-  return `${path} should be ${JSON.stringify(input.expected)}, but it was ${actual === undefined || actual === null ? "missing" : JSON.stringify(actual)}.`;
+  return text().checkFailed(path, JSON.stringify(input.expected), actual === undefined || actual === null ? text().missing : JSON.stringify(actual));
 }
 function shortValue(value) {
-  const text = value === undefined || value === null ? "nothing" : JSON.stringify(value);
-  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+  const text2 = value === undefined || value === null ? text().nothing : JSON.stringify(value);
+  return text2.length > 80 ? `${text2.slice(0, 80)}…` : text2;
 }
 function compareFailure(step) {
   const input = parseWorkflowValue(step.input);
@@ -1847,15 +2285,15 @@ function compareFailure(step) {
   const reason = isWorkflowRecord(diff) ? readWorkflowString(diff.reason) : null;
   const op = readWorkflowString(input.op);
   if (reason === "non-numeric") {
-    return `${left} and ${right} must both be numbers to compare.`;
+    return text().compareNonNumeric(left, right);
   }
   if (op === "contains") {
-    return `${left} does not contain ${right}.`;
+    return text().compareNotContain(left, right);
   }
   if (op === "near") {
-    return `${left} is not close enough to ${right}.`;
+    return text().compareNotNear(left, right);
   }
-  return op === "eq" ? `${left} should equal ${right}.` : "";
+  return op === "eq" ? text().compareShouldEqual(left, right) : "";
 }
 function skipReason(step) {
   return step.kind === "assert" ? checkFailure(step) : compareFailure(step);
@@ -1881,7 +2319,7 @@ function saveDismissed(ids) {
 }
 function runStarted(iso) {
   const group = dayGroup(iso);
-  return group === "Earlier" ? formatRunTime(iso) : `${group}, ${new Date(iso).toLocaleTimeString(undefined, {
+  return group === "Earlier" ? formatRunTime(iso) : `${group === "Today" ? text().today : text().yesterday}, ${new Date(iso).toLocaleTimeString(intlLocale(), {
     hour: "numeric",
     minute: "2-digit"
   })}`;
@@ -1892,13 +2330,13 @@ function readableEntries(value) {
       return "—";
     }
     if (Array.isArray(entry)) {
-      return `${entry.length} items`;
+      return text().itemCount(entry.length);
     }
     if (isWorkflowRecord(entry)) {
-      return `${Object.keys(entry).length} fields`;
+      return text().fieldCount(Object.keys(entry).length);
     }
-    const text = String(entry);
-    return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+    const text2 = String(entry);
+    return text2.length > 120 ? `${text2.slice(0, 120)}…` : text2;
   };
   if (value === null || value === undefined) {
     return [];
@@ -1906,7 +2344,7 @@ function readableEntries(value) {
   if (isWorkflowRecord(value)) {
     return Object.entries(value).map(([key, entry]) => [key, short(entry)]);
   }
-  return [["Value", short(value)]];
+  return [[text().value, short(value)]];
 }
 function runTimeline(run) {
   const timings = new Map;
@@ -1928,13 +2366,9 @@ function runTimeline(run) {
   }
   return timings;
 }
-var stepStatusLabels = new Map([
-  ["completed", "Worked"],
-  ["failed", "Stopped"],
-  ["pending", "Waiting"],
-  ["running", "Running"],
-  ["skipped", "Skipped"]
-]);
+function stepStatusLabel(status) {
+  return textFor(text().stepStatus, status);
+}
 function apply(ctx) {
   const React = ctx.React;
   const {
@@ -2003,16 +2437,16 @@ function apply(ctx) {
     const groups = new Map;
     for (const tool of tools) {
       if (tool.name !== "sqlite") {
-        const app = toolParts(tool.name).app || "Other";
+        const app = toolParts(tool.name).app || text().other;
         groups.set(app, [...groups.get(app) ?? [], tool]);
       }
     }
     return /* @__PURE__ */ React.createElement(Command, {
       className: "workflow-action-picker"
     }, /* @__PURE__ */ React.createElement(CommandInput, {
-      "aria-label": "Search actions",
-      placeholder: "Search apps and actions"
-    }), /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, "No actions found."), [...groups].toSorted(([a], [b]) => Number(a === "Other") - Number(b === "Other")).map(([app, entries]) => /* @__PURE__ */ React.createElement(CommandGroup, {
+      "aria-label": text().searchActions,
+      placeholder: text().searchAppsActions
+    }), /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, text().noActions), [...groups].toSorted(([a], [b]) => Number(a === text().other) - Number(b === text().other)).map(([app, entries]) => /* @__PURE__ */ React.createElement(CommandGroup, {
       heading: /* @__PURE__ */ React.createElement("span", {
         className: "workflow-picker-heading"
       }, /* @__PURE__ */ React.createElement(AppBadge, {
@@ -2020,27 +2454,27 @@ function apply(ctx) {
       }), app),
       key: app
     }, entries.map((tool) => {
-      const { action: action2 } = toolParts(tool.name);
+      const { action } = toolParts(tool.name);
       return /* @__PURE__ */ React.createElement(CommandItem, {
         key: tool.name,
-        onSelect: () => onPick({ kind: "tool", label: action2, tool: tool.name }),
-        value: `${app} ${action2} ${tool.name}`
+        onSelect: () => onPick({ kind: "tool", label: action, tool: tool.name }),
+        value: `${app} ${action} ${tool.name}`
       }, /* @__PURE__ */ React.createElement("span", {
         className: "workflow-picker-item"
-      }, /* @__PURE__ */ React.createElement("span", null, action2), tool.description && /* @__PURE__ */ React.createElement("span", {
+      }, /* @__PURE__ */ React.createElement("span", null, action), tool.description && /* @__PURE__ */ React.createElement("span", {
         className: "workflow-empty"
       }, tool.description.split(/(?<=\.)\s/)[0])));
     }))), /* @__PURE__ */ React.createElement(CommandGroup, {
-      heading: "Built in"
+      heading: text().builtInHeading
     }, builtInActions.map((choice) => /* @__PURE__ */ React.createElement(CommandItem, {
       key: choice.kind,
       onSelect: () => onPick(choice),
-      value: `built in ${choice.label}`
+      value: `built in ${builtInText(choice.kind)?.label ?? choice.label}`
     }, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-picker-item"
-    }, /* @__PURE__ */ React.createElement("span", null, choice.label), /* @__PURE__ */ React.createElement("span", {
+    }, /* @__PURE__ */ React.createElement("span", null, builtInText(choice.kind)?.label ?? choice.label), /* @__PURE__ */ React.createElement("span", {
       className: "workflow-empty"
-    }, choice.hint)))))));
+    }, builtInText(choice.kind)?.hint)))))));
   }
   function ValueField({
     label,
@@ -2060,7 +2494,7 @@ function apply(ctx) {
     }, isRef ? /* @__PURE__ */ React.createElement("span", {
       className: "workflow-value-chip"
     }, /* @__PURE__ */ React.createElement("span", null, refLabel), /* @__PURE__ */ React.createElement("button", {
-      "aria-label": `Clear ${label}`,
+      "aria-label": text().clearValue(label),
       onClick: () => onChange(""),
       type: "button"
     }, /* @__PURE__ */ React.createElement(Icon, {
@@ -2078,13 +2512,13 @@ function apply(ctx) {
         type: "button",
         variant: "ghost"
       })
-    }, "Use a value"), /* @__PURE__ */ React.createElement(PopoverContent, {
+    }, text().useValue), /* @__PURE__ */ React.createElement(PopoverContent, {
       align: "end",
       className: "overflow-hidden p-0 shadow-sm"
     }, /* @__PURE__ */ React.createElement(Command, null, /* @__PURE__ */ React.createElement(CommandInput, {
-      "aria-label": "Search values",
-      placeholder: "Search"
-    }), /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, "Run the workflow once to see values."), sources.map((group) => group.options.length ? /* @__PURE__ */ React.createElement(CommandGroup, {
+      "aria-label": text().searchValues,
+      placeholder: text().search
+    }), /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, text().runOnceForValues), sources.map((group) => group.options.length ? /* @__PURE__ */ React.createElement(CommandGroup, {
       heading: group.label,
       key: group.label
     }, group.options.map((option) => /* @__PURE__ */ React.createElement(CommandItem, {
@@ -2102,12 +2536,12 @@ function apply(ctx) {
   }
   function ToolInputFields({
     schema,
-    text,
+    text: text2,
     sources,
     disabled,
     onChange
   }) {
-    const record = parseInputRecord(text);
+    const record = parseInputRecord(text2);
     const required = schema?.required ?? [];
     const fields = Object.entries(schema?.properties ?? {}).map(([key, property]) => ({
       key,
@@ -2118,7 +2552,7 @@ function apply(ctx) {
     const setField = (key, next) => onChange(JSON.stringify(Object.fromEntries([...Object.entries(record ?? {}), [key, next]].filter(([, entry]) => entry !== "" && entry !== undefined)), null, 2));
     return /* @__PURE__ */ React.createElement(React.Fragment, null, record === null && /* @__PURE__ */ React.createElement("p", {
       role: "alert"
-    }, "The details below must be a JSON object."), record !== null && simple.map(({ key, property, type }) => {
+    }, text().detailsMustBeObject), record !== null && simple.map(({ key, property, type }) => {
       const label = property.title ?? titleCase(key);
       const current = record[key];
       return /* @__PURE__ */ React.createElement("div", {
@@ -2127,7 +2561,7 @@ function apply(ctx) {
       }, /* @__PURE__ */ React.createElement("span", {
         className: "workflow-field-label"
       }, label, required.includes(key) && /* @__PURE__ */ React.createElement("span", {
-        "aria-label": "required",
+        "aria-label": text().required,
         className: "workflow-required"
       }, "*")), property.description && /* @__PURE__ */ React.createElement("span", {
         className: "workflow-field-hint"
@@ -2154,13 +2588,13 @@ function apply(ctx) {
     }), /* @__PURE__ */ React.createElement("details", {
       className: "workflow-technical",
       open: record === null || fields.length !== simple.length || !fields.length
-    }, /* @__PURE__ */ React.createElement("summary", null, "Edit as JSON"), /* @__PURE__ */ React.createElement(Textarea, {
-      "aria-label": "Details as JSON",
+    }, /* @__PURE__ */ React.createElement("summary", null, text().editAsJson), /* @__PURE__ */ React.createElement(Textarea, {
+      "aria-label": text().detailsAsJson,
       disabled,
       onChange: (event) => onChange(event.target.value),
       rows: 8,
       spellCheck: false,
-      value: text
+      value: text2
     })));
   }
   function Icon({
@@ -2246,7 +2680,7 @@ function apply(ctx) {
               workflowId
             });
             if (active) {
-              setLiveRun(runs.find((run2) => run2.status === "running") ?? null);
+              setLiveRun(runs.find((run) => run.status === "running") ?? null);
             }
           }
         } catch {}
@@ -2264,11 +2698,11 @@ function apply(ctx) {
     const receipts = run?.steps ?? [];
     const steps = workflow?.steps ?? receipts.map((receipt) => ({ id: receipt.stepId, kind: receipt.kind }));
     const complete = receipts.filter((receipt) => receipt.status === "completed").length;
-    const label = run?.status === "failed" || record?.error ? "Failed" : run?.status === "skipped" ? "Skipped" : status === "running" ? "Running" : run?.status === "completed" ? "Done" : "Finished";
+    const label = run?.status === "failed" || record?.error ? text().failed : run?.status === "skipped" ? text().skipped : status === "running" ? text().running : run?.status === "completed" ? text().done : text().finished;
     return /* @__PURE__ */ React.createElement("section", {
-      "aria-label": "Workflow run",
+      "aria-label": text().workflowRun,
       className: "workflow-chat-card"
-    }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h3", null, workflow?.name ?? record?.name ?? "Workflow"), /* @__PURE__ */ React.createElement("span", null, label, steps.length ? ` · ${complete} of ${steps.length}` : "")), run?.error || record?.error ? /* @__PURE__ */ React.createElement("p", {
+    }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h3", null, workflow?.name ?? record?.name ?? text().workflow), /* @__PURE__ */ React.createElement("span", null, label, steps.length ? text().progress(complete, steps.length) : "")), run?.error || record?.error ? /* @__PURE__ */ React.createElement("p", {
       role: "alert"
     }, run?.error ?? record?.error) : null, /* @__PURE__ */ React.createElement("ol", null, steps.map((step) => {
       const receipt = receipts.find((item) => item.stepId === step.id);
@@ -2277,7 +2711,7 @@ function apply(ctx) {
       const detail = definition?.kind === "tool" ? definition.tool : definition?.kind === "summarize" || definition?.kind === "agent" ? definition.prompt : definition?.kind === "template" ? definition.template : step.kind;
       const output = receipt?.output === undefined ? undefined : parseWorkflowValue(receipt.output);
       const content = isWorkflowRecord(output) ? readWorkflowString(output.content) : null;
-      const meta = receipt?.error ?? (content === null ? stepStatus === "completed" ? step.kind === "summarize" ? "Written" : "Done" : stepStatusLabels.get(stepStatus) ?? stepStatus : `${content.trim().split(/\s+/).filter(Boolean).length} words`);
+      const meta = receipt?.error ?? (content === null ? stepStatus === "completed" ? step.kind === "summarize" ? text().written : text().done : stepStatusLabel(stepStatus) ?? stepStatus : text().wordCount(content.trim().split(/\s+/).filter(Boolean).length));
       return /* @__PURE__ */ React.createElement("li", {
         "data-status": stepStatus,
         key: step.id
@@ -2306,9 +2740,9 @@ function apply(ctx) {
           setData({ profiles, workflows });
           setSelectedId(workflows[0]?.id ?? null);
         }
-      }).catch((error2) => {
+      }).catch((error) => {
         if (active) {
-          setError(String(error2.message ?? error2));
+          setError(String(error.message ?? error));
         }
       });
       return () => {
@@ -2332,8 +2766,8 @@ function apply(ctx) {
         setData((current) => current && { ...current, workflows });
         setSelectedId((current) => current === deleteTarget.id ? workflows[0]?.id ?? null : current);
         setDeleteTarget(null);
-      } catch (error2) {
-        setError(error2 instanceof Error ? error2.message : String(error2));
+      } catch (error) {
+        setError(error instanceof Error ? error.message : String(error));
         setDeleteTarget(null);
       } finally {
         setDeleting(false);
@@ -2347,13 +2781,13 @@ function apply(ctx) {
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "add"
-    }), "New workflow")), error && /* @__PURE__ */ React.createElement("p", {
+    }), text().newWorkflow)), error && /* @__PURE__ */ React.createElement("p", {
       role: "alert"
     }, error), data ? /* @__PURE__ */ React.createElement("div", {
       className: "workflow-layout",
       "data-empty": data.workflows.length === 0
     }, data.workflows.length > 0 && /* @__PURE__ */ React.createElement("aside", {
-      "aria-label": "Workflows",
+      "aria-label": text().workflows,
       className: "workflow-sidebar"
     }, /* @__PURE__ */ React.createElement("ul", null, data.workflows.map((workflow) => /* @__PURE__ */ React.createElement("li", {
       className: "workflow-list-row",
@@ -2368,13 +2802,13 @@ function apply(ctx) {
       className: "workflow-list-name"
     }, workflow.name), /* @__PURE__ */ React.createElement("span", {
       className: "workflow-list-meta"
-    }, workflow.steps.length, " steps ·", " ", data.profiles.find((profile) => profile.id === workflow.profileId)?.name ?? workflow.profileId), /* @__PURE__ */ React.createElement("span", {
+    }, text().stepCount(workflow.steps.length), " ·", " ", data.profiles.find((profile) => profile.id === workflow.profileId)?.name ?? workflow.profileId), /* @__PURE__ */ React.createElement("span", {
       className: "workflow-list-state"
     }, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-status-dot",
       "data-enabled": workflow.enabled
-    }), workflow.enabled ? "On" : "Off", workflow.lastRunAt ? ` · Ran ${relativeTime(workflow.lastRunAt)}` : " · Never run")), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": `Delete ${workflow.name}`,
+    }), workflow.enabled ? text().on : text().off, workflow.lastRunAt ? text().ranAgo(relativeTime(workflow.lastRunAt)) : text().neverRun)), /* @__PURE__ */ React.createElement(Button, {
+      "aria-label": text().deleteNamed(workflow.name),
       className: "workflow-list-delete",
       onClick: () => setDeleteTarget(workflow),
       size: "icon-sm",
@@ -2393,31 +2827,31 @@ function apply(ctx) {
       className: "workflow-welcome-icon"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "workflow"
-    })), /* @__PURE__ */ React.createElement("h2", null, data.workflows.length ? "Select a workflow" : "Create your first workflow"), /* @__PURE__ */ React.createElement(Button, {
+    })), /* @__PURE__ */ React.createElement("h2", null, data.workflows.length ? text().selectWorkflow : text().createFirstWorkflow), /* @__PURE__ */ React.createElement(Button, {
       onClick: () => setSelectedId(""),
       type: "button"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "add"
-    }), "Create workflow"))) : /* @__PURE__ */ React.createElement("p", {
+    }), text().createWorkflow))) : /* @__PURE__ */ React.createElement("p", {
       role: "status"
-    }, error ? "Unavailable" : "Loading…"), /* @__PURE__ */ React.createElement(Dialog, {
+    }, error ? text().unavailable : text().loading), /* @__PURE__ */ React.createElement(Dialog, {
       onOpenChange: (open) => {
         if (!(open || deleting)) {
           setDeleteTarget(null);
         }
       },
       open: deleteTarget !== null
-    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, "Delete workflow?"), /* @__PURE__ */ React.createElement(DialogDescription, null, "This removes the workflow and its run history permanently.")), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
+    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, text().deleteWorkflowTitle), /* @__PURE__ */ React.createElement(DialogDescription, null, text().deleteWorkflowBody)), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
       disabled: deleting,
       onClick: () => setDeleteTarget(null),
       type: "button",
       variant: "outline"
-    }, "Cancel"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().cancel), /* @__PURE__ */ React.createElement(Button, {
       disabled: deleting,
       onClick: () => void confirmDeleteWorkflow(),
       type: "button",
       variant: "destructive"
-    }, "Delete")))));
+    }, text().delete)))));
   }
   function Editor({
     workflow,
@@ -2454,9 +2888,9 @@ function apply(ctx) {
         if (active) {
           setTools(result);
         }
-      }).catch((error2) => {
+      }).catch((error) => {
         if (active) {
-          setToolsError(String(error2.message ?? error2));
+          setToolsError(String(error.message ?? error));
         }
       });
       return () => {
@@ -2510,9 +2944,9 @@ function apply(ctx) {
           if (mounted.current) {
             setRuns(result);
           }
-        }).catch((error2) => {
+        }).catch((error) => {
           if (mounted.current) {
-            setError(String(error2.message ?? error2));
+            setError(String(error.message ?? error));
           }
         });
       }
@@ -2529,9 +2963,9 @@ function apply(ctx) {
       setError("");
       try {
         await work();
-      } catch (error2) {
+      } catch (error) {
         if (mounted.current) {
-          setError(error2 instanceof Error ? error2.message : String(error2));
+          setError(error instanceof Error ? error.message : String(error));
         }
       } finally {
         inFlight.current = false;
@@ -2545,7 +2979,7 @@ function apply(ctx) {
       perform(async () => {
         if (!(name.trim() && agentId && summary.trim())) {
           setSelection(summary.trim() ? "" : "summary");
-          throw new Error("Enter a workflow name, choose an agent, and add summary instructions.");
+          throw new Error(text().missingRequired);
         }
         const result = await action(workflow ? "update_workflow" : "create_workflow", {
           agentId,
@@ -2625,7 +3059,7 @@ function apply(ctx) {
       }
       const input = previous ? parseWorkflowValue(previous) : parseWorkflowValue(JSON.parse(runInput || "{}"));
       if (!isWorkflowRecord(input)) {
-        throw new Error("Run input must be a JSON object.");
+        throw new Error(text().runInputNotObject);
       }
       const result = await action("run_workflow", {
         input,
@@ -2649,7 +3083,7 @@ function apply(ctx) {
     const bannerStep = lastFailed && failedStep(lastFailed);
     const failedHelp = lastFailed?.error ? errorHelp(lastFailed.error, agent, bannerStep) : undefined;
     const stoppedAt = bannerStep ? titleCase(bannerStep.stepId) : "";
-    const runBlocked = workflow ? dirty ? "Save your changes to run again." : enabled ? "" : "Turn the workflow on to run again." : "Save the workflow to run it.";
+    const runBlocked = workflow ? dirty ? text().saveToRunAgain : enabled ? "" : text().turnOnToRunAgain : text().saveToRun;
     const editStep = (stepId) => {
       const draft = steps.find((step) => step.id === stepId);
       const key = draft?.key ?? (stepId === summaryStep?.id ? "summary" : "");
@@ -2664,11 +3098,11 @@ function apply(ctx) {
       setSelection("input");
     };
     const showPicker = selection === "pick" || picking && Boolean(selectedStep);
-    const drawerApp = selectedStep ? stepApp(selectedStep.kind, selectedStep.fields) : agent?.name ?? "Bot";
+    const drawerApp = selectedStep ? stepApp(selectedStep.kind, selectedStep.fields) : agent?.name ?? text().bot;
     const drawerIcon = selectedStep ? stepIcon(selectedStep.kind, selectedStep.fields) : "bot";
     const valueSources = [
       {
-        label: "Run input",
+        label: text().runInput,
         options: readableEntries(parseInputRecord(runInput) ?? {}).map(([key, sample]) => ({
           label: titleCase(key),
           ref: `{{input.${key}}}`,
@@ -2684,7 +3118,7 @@ function apply(ctx) {
           ""
         ]);
         return {
-          label: `Step ${index + 1} · ${titleCase(step.id)}`,
+          label: text().stepSource(index + 1, titleCase(step.id)),
           options: [
             ...fieldsOut.map(([key, sample]) => ({
               label: titleCase(key),
@@ -2692,7 +3126,7 @@ function apply(ctx) {
               sample
             })),
             {
-              label: "Whole result",
+              label: text().wholeResult,
               ref: `{{steps.${step.id}}}`,
               sample: fieldsOut.length ? "" : readableEntries(output)[0]?.[1] ?? ""
             }
@@ -2713,7 +3147,7 @@ function apply(ctx) {
         kind: step.kind
       })),
       {
-        app: agent?.name ?? "Bot",
+        app: agent?.name ?? text().bot,
         icon: "bot",
         id: summaryStep?.id ?? "summary",
         key: "summary",
@@ -2735,29 +3169,29 @@ function apply(ctx) {
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-title-row"
     }, /* @__PURE__ */ React.createElement(Input, {
-      "aria-label": "Workflow name",
+      "aria-label": text().workflowName,
       className: "workflow-name",
       maxLength: 200,
       onChange: (event) => setName(event.target.value),
-      placeholder: "Untitled workflow",
+      placeholder: text().untitledWorkflow,
       required: true,
       value: name
     }), /* @__PURE__ */ React.createElement("label", {
       className: "workflow-enabled"
     }, /* @__PURE__ */ React.createElement(Switch, {
-      "aria-label": "On",
+      "aria-label": text().on,
       checked: enabled,
       disabled: busy,
       onCheckedChange: setEnabled
-    }), "On")), /* @__PURE__ */ React.createElement("div", {
+    }), text().on)), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-actions"
     }, (dirty || !workflow) && /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       size: "sm",
       type: "submit"
-    }, busy ? "Saving…" : "Save"), /* @__PURE__ */ React.createElement(Choice, {
+    }, busy ? text().saving : text().save), /* @__PURE__ */ React.createElement(Choice, {
       disabled: busy,
-      label: "Agent",
+      label: text().agent,
       onChange: setAgentId,
       options: profiles.map((profile) => ({
         label: profile.name,
@@ -2767,7 +3201,7 @@ function apply(ctx) {
     }), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
       disabled: busy,
       render: /* @__PURE__ */ React.createElement(Button, {
-        "aria-label": "More actions",
+        "aria-label": text().moreActions,
         size: "icon-sm",
         type: "button",
         variant: "outline"
@@ -2778,24 +3212,24 @@ function apply(ctx) {
       align: "end"
     }, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: () => setSelection("input")
-    }, "Run input"), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+    }, text().runInput), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       disabled: !workflow,
       onClick: () => setConfirmDelete(true),
       variant: "destructive"
-    }, "Delete workflow"))), /* @__PURE__ */ React.createElement(Button, {
+    }, text().deleteWorkflow))), /* @__PURE__ */ React.createElement(Button, {
       disabled: !canRun,
       onClick: () => runWorkflow(),
       size: "sm",
       type: "button"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "play"
-    }), busy ? "Running…" : "Try it"))), /* @__PURE__ */ React.createElement("nav", {
-      "aria-label": "Workflow views",
+    }), busy ? text().runningEllipsis : text().tryIt))), /* @__PURE__ */ React.createElement("nav", {
+      "aria-label": text().workflowViews,
       className: "workflow-view-nav"
     }, [
-      ["workflow", "Steps"],
-      ["runs", "History"],
-      ["data", "Saved data"]
+      ["workflow", text().steps],
+      ["runs", text().history],
+      ["data", text().savedData]
     ].map(([tab, label]) => /* @__PURE__ */ React.createElement(Button, {
       "aria-pressed": view === tab,
       key: tab,
@@ -2806,7 +3240,7 @@ function apply(ctx) {
       type: "button",
       variant: "ghost"
     }, label, tab === "runs" && needsLook > 0 && /* @__PURE__ */ React.createElement("span", {
-      "aria-label": `${needsLook} failed`,
+      "aria-label": text().failedCount(needsLook),
       className: "workflow-tab-badge"
     }, needsLook)))), error && /* @__PURE__ */ React.createElement(WorkflowError, {
       message: error
@@ -2817,9 +3251,9 @@ function apply(ctx) {
       className: "workflow-last-run-icon"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "warning"
-    })), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, "Last run failed"), /* @__PURE__ */ React.createElement("span", {
+    })), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, text().lastRunFailed), /* @__PURE__ */ React.createElement("span", {
       className: "workflow-empty"
-    }, ` · ${runStarted(failedRun.startedAt)}`, stoppedAt && ` · stopped at ${stoppedAt}`)), /* @__PURE__ */ React.createElement("span", null, failedHelp?.text ?? "Stopped")), /* @__PURE__ */ React.createElement("div", {
+    }, ` · ${runStarted(failedRun.startedAt)}`, stoppedAt && text().stoppedAtSuffix(stoppedAt))), /* @__PURE__ */ React.createElement("span", null, failedHelp?.text ?? text().stepStatus.failed)), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-run-buttons"
     }, failedHelp?.fix ? /* @__PURE__ */ React.createElement(Button, {
       render: /* @__PURE__ */ React.createElement("a", {
@@ -2832,7 +3266,7 @@ function apply(ctx) {
       size: "sm",
       type: "button",
       variant: "ghost"
-    }, "Edit step") : /* @__PURE__ */ React.createElement(Button, {
+    }, text().editStep) : /* @__PURE__ */ React.createElement(Button, {
       className: "workflow-view-run",
       onClick: () => {
         setSelection("");
@@ -2841,7 +3275,7 @@ function apply(ctx) {
       size: "sm",
       type: "button",
       variant: "ghost"
-    }, "View run"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().viewRun), /* @__PURE__ */ React.createElement(Button, {
       disabled: !canRun,
       onClick: () => runWorkflow(failedRun.input),
       size: "sm",
@@ -2850,8 +3284,8 @@ function apply(ctx) {
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "retry"
-    }), "Run again"), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": "Dismiss",
+    }), text().runAgain), /* @__PURE__ */ React.createElement(Button, {
+      "aria-label": text().dismiss,
       onClick: () => {
         dismissedRuns.add(failedRun.id);
         saveDismissed(dismissedRuns);
@@ -2873,7 +3307,7 @@ function apply(ctx) {
       runs,
       stepIds: allSteps.map((step) => step.id)
     }), view === "data" && /* @__PURE__ */ React.createElement("section", {
-      "aria-label": "Workflow data",
+      "aria-label": text().workflowData,
       className: "workflow-data-page"
     }, /* @__PURE__ */ React.createElement(DatabasePanel, {
       canRun,
@@ -2885,10 +3319,10 @@ function apply(ctx) {
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-content"
     }, /* @__PURE__ */ React.createElement(Textarea, {
-      "aria-label": "Workflow description",
+      "aria-label": text().workflowDescription,
       className: "workflow-description",
       onChange: (event) => setDescription(event.target.value),
-      placeholder: "Description",
+      placeholder: text().description,
       rows: 1,
       value: description
     }), /* @__PURE__ */ React.createElement("ol", {
@@ -2898,7 +3332,7 @@ function apply(ctx) {
       const next = allSteps[index + 1];
       const notReached = lastStopped && !timing;
       const failedHere = failureInCard && bannerStep?.stepId === step.id;
-      const status = timing ? `${stepStatusLabels.get(timing.status) ?? timing.status}${timing.duration === null ? "" : ` · ${formatDuration(timing.duration)}`}` : "";
+      const status = timing ? `${stepStatusLabel(timing.status) ?? timing.status}${timing.duration === null ? "" : ` · ${formatDuration(timing.duration)}`}` : "";
       return /* @__PURE__ */ React.createElement("li", {
         key: step.key
       }, /* @__PURE__ */ React.createElement("div", {
@@ -2921,9 +3355,9 @@ function apply(ctx) {
         className: "workflow-step-text"
       }, /* @__PURE__ */ React.createElement("span", {
         className: "workflow-step-name"
-      }, title(step.id) || "Untitled step"), /* @__PURE__ */ React.createElement("span", {
+      }, title(step.id) || text().untitledStep), /* @__PURE__ */ React.createElement("span", {
         className: "workflow-step-kind"
-      }, step.app, notReached && " · not reached")), timing && /* @__PURE__ */ React.createElement("span", {
+      }, step.app, notReached && text().notReachedSuffix)), timing && /* @__PURE__ */ React.createElement("span", {
         "aria-label": status,
         className: "workflow-step-mark",
         "data-status": timing.status,
@@ -2938,7 +3372,7 @@ function apply(ctx) {
       }))), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
         disabled: busy,
         render: /* @__PURE__ */ React.createElement(Button, {
-          "aria-label": `Options for ${title(step.id)}`,
+          "aria-label": text().optionsFor(title(step.id)),
           size: "icon-sm",
           type: "button",
           variant: "ghost"
@@ -2949,18 +3383,18 @@ function apply(ctx) {
         align: "end"
       }, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
         onClick: () => setSelection(step.key)
-      }, "Configure"), step.key !== "summary" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+      }, text().configure), step.key !== "summary" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
         disabled: index === 0,
         onClick: () => moveStep(step.key, -1)
-      }, "Move earlier"), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+      }, text().moveEarlier), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
         disabled: index === steps.length - 1,
         onClick: () => moveStep(step.key, 1)
-      }, "Move later"), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+      }, text().moveLater), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
         onClick: () => setSteps((current) => current.filter((entry) => entry.key !== step.key)),
         variant: "destructive"
-      }, "Delete step"))))), failedHere && lastFailed && /* @__PURE__ */ React.createElement("div", {
+      }, text().deleteStep))))), failedHere && lastFailed && /* @__PURE__ */ React.createElement("div", {
         className: "workflow-step-failure"
-      }, /* @__PURE__ */ React.createElement("p", null, failedHelp?.text ?? "Stopped"), /* @__PURE__ */ React.createElement("div", {
+      }, /* @__PURE__ */ React.createElement("p", null, failedHelp?.text ?? text().stepStatus.failed), /* @__PURE__ */ React.createElement("div", {
         className: "workflow-run-buttons"
       }, failedHelp?.fix ? /* @__PURE__ */ React.createElement(Button, {
         render: /* @__PURE__ */ React.createElement("a", {
@@ -2971,7 +3405,7 @@ function apply(ctx) {
         onClick: () => setSelection(step.key),
         size: "sm",
         type: "button"
-      }, "Edit step"), /* @__PURE__ */ React.createElement(Button, {
+      }, text().editStep), /* @__PURE__ */ React.createElement(Button, {
         disabled: !canRun,
         onClick: () => runWorkflow(lastFailed.input),
         size: "sm",
@@ -2980,7 +3414,7 @@ function apply(ctx) {
         variant: "outline"
       }, /* @__PURE__ */ React.createElement(Icon, {
         kind: "retry"
-      }), "Run again")))), next && /* @__PURE__ */ React.createElement("span", {
+      }), text().runAgain)))), next && /* @__PURE__ */ React.createElement("span", {
         "aria-hidden": "true",
         className: "workflow-connector",
         "data-passed": timing?.status === "completed" && lastTimeline.has(next.id)
@@ -2994,8 +3428,8 @@ function apply(ctx) {
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "add"
-    }), "Add step")))))), (selectedStep || selection === "summary" || selection === "pick") && /* @__PURE__ */ React.createElement("aside", {
-      "aria-label": "Workflow step",
+    }), text().addStep)))))), (selectedStep || selection === "summary" || selection === "pick") && /* @__PURE__ */ React.createElement("aside", {
+      "aria-label": text().workflowStep,
       className: "workflow-step-drawer",
       "data-expanded": expanded,
       ref: panelRef,
@@ -3004,14 +3438,14 @@ function apply(ctx) {
       className: "workflow-drawer-header"
     }, showPicker ? /* @__PURE__ */ React.createElement("div", {
       className: "workflow-drawer-title"
-    }, /* @__PURE__ */ React.createElement("p", null, "Step ", selectedStep ? selectedIndex + 1 : steps.length + 1), /* @__PURE__ */ React.createElement("h2", null, "What should this step do?")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", {
+    }, /* @__PURE__ */ React.createElement("p", null, text().stepNumber(selectedStep ? selectedIndex + 1 : steps.length + 1)), /* @__PURE__ */ React.createElement("h2", null, text().whatShouldStepDo)) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-drawer-icon"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: drawerIcon
     })), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-drawer-title"
-    }, /* @__PURE__ */ React.createElement("p", null, selectedStep ? `Step ${selectedIndex + 1}` : "Summary", " ·", " ", drawerApp), /* @__PURE__ */ React.createElement("h2", null, title(selectedStep?.id ?? summaryStep?.id ?? "summary")))), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": expanded ? "Collapse step" : "Expand step",
+    }, /* @__PURE__ */ React.createElement("p", null, selectedStep ? text().stepNumber(selectedIndex + 1) : text().summary, " ", "· ", drawerApp), /* @__PURE__ */ React.createElement("h2", null, title(selectedStep?.id ?? summaryStep?.id ?? "summary")))), /* @__PURE__ */ React.createElement(Button, {
+      "aria-label": expanded ? text().collapseStep : text().expandStep,
       onClick: () => setExpanded((value) => !value),
       size: "icon-sm",
       type: "button",
@@ -3019,7 +3453,7 @@ function apply(ctx) {
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: expanded ? "collapse" : "expand"
     })), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": "Close step",
+      "aria-label": text().closeStep,
       onClick: () => setSelection(""),
       size: "icon-sm",
       type: "button",
@@ -3032,7 +3466,7 @@ function apply(ctx) {
       onPick: pickAction,
       tools
     })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", {
-      "aria-label": "Step views",
+      "aria-label": text().stepViews,
       className: "workflow-drawer-tabs"
     }, [
       "configure",
@@ -3045,16 +3479,16 @@ function apply(ctx) {
       type: "button",
       variant: "ghost"
     }, {
-      configure: "Settings",
-      database: "Data",
-      test: "Last run"
+      configure: text().settings,
+      database: text().data,
+      test: text().lastRun
     }[tab] ?? title(tab)))), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-drawer-body"
     }, panelTab === "configure" && /* @__PURE__ */ React.createElement("div", {
       className: "workflow-step-fields"
     }, toolsError && /* @__PURE__ */ React.createElement("p", {
       role: "alert"
-    }, toolsError), selectedStep && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "Step name", /* @__PURE__ */ React.createElement(Input, {
+    }, toolsError), selectedStep && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, text().stepName, /* @__PURE__ */ React.createElement(Input, {
       disabled: busy,
       onChange: (event) => updateStep(selectedStep.key, {
         id: event.target.value
@@ -3065,7 +3499,7 @@ function apply(ctx) {
       key: field
     }, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-field-label"
-    }, "Action"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().action), /* @__PURE__ */ React.createElement(Button, {
       className: "workflow-action-button",
       disabled: busy,
       onClick: () => setPicking(true),
@@ -3073,9 +3507,9 @@ function apply(ctx) {
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(AppBadge, {
       app: drawerApp
-    }), /* @__PURE__ */ React.createElement("span", null, selectedStep.fields.tool === "sqlite" ? "Save to a table" : toolParts(selectedStep.fields.tool ?? "").action), /* @__PURE__ */ React.createElement("span", {
+    }), /* @__PURE__ */ React.createElement("span", null, selectedStep.fields.tool === "sqlite" ? text().saveToTable : toolParts(selectedStep.fields.tool ?? "").action), /* @__PURE__ */ React.createElement("span", {
       className: "workflow-empty"
-    }, "Change"))) : field === "input" && selectedStep.fields.tool !== "sqlite" ? /* @__PURE__ */ React.createElement(ToolInputFields, {
+    }, text().change))) : field === "input" && selectedStep.fields.tool !== "sqlite" ? /* @__PURE__ */ React.createElement(ToolInputFields, {
       disabled: busy,
       key: field,
       onChange: (text) => updateStep(selectedStep.key, {
@@ -3091,7 +3525,7 @@ function apply(ctx) {
       className: "workflow-enabled",
       key: field
     }, /* @__PURE__ */ React.createElement(Switch, {
-      "aria-label": "Skip the run when false",
+      "aria-label": text().skipWhenFalse,
       checked: selectedStep.fields.onFail === "skip",
       disabled: busy,
       onCheckedChange: (checked) => updateStep(selectedStep.key, {
@@ -3100,10 +3534,10 @@ function apply(ctx) {
           onFail: "skip"
         } : Object.fromEntries(Object.entries(selectedStep.fields).filter(([key]) => key !== "onFail"))
       })
-    }), "Skip the run when false") : field === "op" ? /* @__PURE__ */ React.createElement(Choice, {
+    }), text().skipWhenFalse) : field === "op" ? /* @__PURE__ */ React.createElement(Choice, {
       disabled: busy,
       key: field,
-      label: "Operator",
+      label: text().operator,
       onChange: (value) => updateStep(selectedStep.key, {
         fields: {
           ...selectedStep.fields,
@@ -3117,7 +3551,7 @@ function apply(ctx) {
       value: selectedStep.fields[field] ?? "eq"
     }) : /* @__PURE__ */ React.createElement("label", {
       key: field
-    }, field === "input" ? "Details" : field === "fields" ? "Answer fields" : title(field), /* @__PURE__ */ React.createElement(Textarea, {
+    }, field === "input" ? text().details : field === "fields" ? text().answerFields : title(field), /* @__PURE__ */ React.createElement(Textarea, {
       "aria-describedby": checkFieldHints.has(field) ? `check-hint-${field}` : undefined,
       disabled: busy,
       onChange: (event) => updateStep(selectedStep.key, {
@@ -3136,7 +3570,7 @@ function apply(ctx) {
     }), checkFieldHints.has(field) && /* @__PURE__ */ React.createElement("span", {
       className: "workflow-field-hint",
       id: `check-hint-${field}`
-    }, checkFieldHints.get(field))))), selection === "summary" && /* @__PURE__ */ React.createElement("label", null, "What should the bot write?", /* @__PURE__ */ React.createElement(Textarea, {
+    }, textFor(text().checkHints, field))))), selection === "summary" && /* @__PURE__ */ React.createElement("label", null, text().whatShouldBotWrite, /* @__PURE__ */ React.createElement(Textarea, {
       disabled: busy,
       onChange: (event) => setSummary(event.target.value),
       rows: 8,
@@ -3160,10 +3594,10 @@ function apply(ctx) {
         variant: "outline"
       }, /* @__PURE__ */ React.createElement(Icon, {
         kind: "play"
-      }), busy ? "Trying…" : "Try this step"), attempt && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", {
+      }), busy ? text().trying : text().tryThisStep), attempt && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", {
         className: "workflow-try-status",
         "data-status": skips ? "skipped" : attempt.error ? "failed" : "completed"
-      }, skips ? "Skipped" : attempt.error ? "Stopped" : "Worked", " ", "in ", formatDuration(attempt.durationMs), skips && selectedStep && `. ${skipReason({
+      }, skips ? text().stepStatus.skipped : attempt.error ? text().stepStatus.failed : text().stepStatus.completed, " ", text().inDuration(formatDuration(attempt.durationMs)), skips && selectedStep && `. ${skipReason({
         input: attempt.input,
         kind: selectedStep.kind,
         output: attempt.output
@@ -3175,11 +3609,11 @@ function apply(ctx) {
         }
       }))), receipt ? /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h3", {
         className: "workflow-try-heading"
-      }, "Last run"), /* @__PURE__ */ React.createElement(StepReceipt, {
+      }, text().lastRun), /* @__PURE__ */ React.createElement(StepReceipt, {
         receipt
       })) : !attempt && /* @__PURE__ */ React.createElement("p", {
         className: "workflow-empty"
-      }, "No results yet. Try this step or run the workflow."));
+      }, text().noResultsYet));
     })()))), /* @__PURE__ */ React.createElement(Dialog, {
       onOpenChange: (open) => {
         if (!(open || busy)) {
@@ -3187,7 +3621,7 @@ function apply(ctx) {
         }
       },
       open: selection === "input"
-    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, "Run input")), /* @__PURE__ */ React.createElement("div", {
+    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, text().runInput)), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-step-fields",
       style: {
         display: "grid",
@@ -3195,7 +3629,7 @@ function apply(ctx) {
         maxHeight: "65dvh",
         overflowY: "auto"
       }
-    }, selection === "input" && /* @__PURE__ */ React.createElement("label", null, "Run input (JSON)", /* @__PURE__ */ React.createElement(Textarea, {
+    }, selection === "input" && /* @__PURE__ */ React.createElement("label", null, text().runInputJson, /* @__PURE__ */ React.createElement(Textarea, {
       disabled: busy,
       onChange: (event) => setRunInput(event.target.value),
       rows: 8,
@@ -3206,7 +3640,7 @@ function apply(ctx) {
       onClick: () => setSelection(""),
       type: "button",
       variant: "outline"
-    }, "Done"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().done), /* @__PURE__ */ React.createElement(Button, {
       disabled: !canRun,
       onClick: () => {
         setSelection("");
@@ -3216,19 +3650,19 @@ function apply(ctx) {
       type: "button"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "play"
-    }), "Run")))), /* @__PURE__ */ React.createElement(Dialog, {
+    }), text().run)))), /* @__PURE__ */ React.createElement(Dialog, {
       onOpenChange: (open) => {
         if (!busy) {
           setConfirmDelete(open);
         }
       },
       open: confirmDelete
-    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, "Delete workflow?"), /* @__PURE__ */ React.createElement(DialogDescription, null, "This removes the workflow and its run history permanently.")), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
+    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, text().deleteWorkflowTitle), /* @__PURE__ */ React.createElement(DialogDescription, null, text().deleteWorkflowBody)), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => setConfirmDelete(false),
       type: "button",
       variant: "outline"
-    }, "Cancel"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().cancel), /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => void perform(async () => {
         await action("delete_workflow", {
@@ -3240,15 +3674,15 @@ function apply(ctx) {
       }),
       type: "button",
       variant: "destructive"
-    }, "Delete")))));
+    }, text().delete)))));
   }
   function StepReceipt({
     receipt,
     showError = true
   }) {
     const sections = [
-      ["What went in", receipt.input],
-      ["What came out", receipt.output]
+      [text().whatWentIn, receipt.input],
+      [text().whatCameOut, receipt.output]
     ].map(([label, value]) => ({
       entries: readableEntries(value == null ? undefined : parseWorkflowValue(value)),
       label: String(label)
@@ -3266,11 +3700,11 @@ function apply(ctx) {
       title: entry
     }, entry)))) : /* @__PURE__ */ React.createElement("p", {
       className: "workflow-empty"
-    }, "Nothing")))) : /* @__PURE__ */ React.createElement("p", {
+    }, text().nothingShown)))) : /* @__PURE__ */ React.createElement("p", {
       className: "workflow-empty"
-    }, "No data was saved for this step."), /* @__PURE__ */ React.createElement("details", {
+    }, text().noDataSaved), /* @__PURE__ */ React.createElement("details", {
       className: "workflow-technical"
-    }, /* @__PURE__ */ React.createElement("summary", null, "Technical details"), /* @__PURE__ */ React.createElement("pre", null, JSON.stringify({
+    }, /* @__PURE__ */ React.createElement("summary", null, text().technicalDetails), /* @__PURE__ */ React.createElement("pre", null, JSON.stringify({
       error: receipt.error,
       input: receipt.input,
       output: receipt.output
@@ -3291,17 +3725,17 @@ function apply(ctx) {
     const [onlyFailed, setOnlyFailed] = React.useState(false);
     if (!runs[0]) {
       return /* @__PURE__ */ React.createElement("section", {
-        "aria-label": "History",
+        "aria-label": text().history,
         className: "workflow-scroll"
       }, /* @__PURE__ */ React.createElement("p", {
         className: "workflow-empty"
-      }, "No runs yet."));
+      }, text().noRuns));
     }
     const open = openId === undefined ? runs[0].status === "completed" || runs[0].status === "skipped" ? null : runs[0].id : openId;
     const failedCount = runs.filter((run) => run.status === "failed").length;
     const shown = onlyFailed ? runs.filter((run) => run.status === "failed") : runs;
     return /* @__PURE__ */ React.createElement("section", {
-      "aria-label": "History",
+      "aria-label": text().history,
       className: "workflow-scroll"
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-runs-box"
@@ -3313,24 +3747,24 @@ function apply(ctx) {
       size: "sm",
       type: "button",
       variant: onlyFailed ? "ghost" : "secondary"
-    }, "All ", runs.length), /* @__PURE__ */ React.createElement(Button, {
+    }, text().allRuns(runs.length)), /* @__PURE__ */ React.createElement(Button, {
       "aria-pressed": onlyFailed,
       onClick: () => setOnlyFailed(true),
       size: "sm",
       type: "button",
       variant: onlyFailed ? "secondary" : "ghost"
-    }, "Failed ", failedCount)), /* @__PURE__ */ React.createElement("table", {
+    }, text().failedRuns(failedCount))), /* @__PURE__ */ React.createElement("table", {
       className: "workflow-runs"
-    }, runs.length >= 20 && /* @__PURE__ */ React.createElement("caption", null, "Last 20 runs"), /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", {
+    }, runs.length >= 20 && /* @__PURE__ */ React.createElement("caption", null, text().last20Runs), /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Result"), /* @__PURE__ */ React.createElement("th", {
+    }, text().result), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Started"), /* @__PURE__ */ React.createElement("th", {
+    }, text().started), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Steps"), /* @__PURE__ */ React.createElement("th", {
+    }, text().steps), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Time"), /* @__PURE__ */ React.createElement("th", {
-      "aria-label": "Details",
+    }, text().time), /* @__PURE__ */ React.createElement("th", {
+      "aria-label": text().details,
       scope: "col"
     }))), /* @__PURE__ */ React.createElement("tbody", null, shown.map((run) => /* @__PURE__ */ React.createElement(RunRow, {
       agent,
@@ -3376,7 +3810,7 @@ function apply(ctx) {
     const detailId = `run-detail-${run.id}`;
     const barsLabel = ids.map((id) => {
       const status = timeline.get(id)?.status;
-      return `${titleCase(id)}: ${status ? stepStatusLabels.get(status) ?? status : "not reached"}`;
+      return `${titleCase(id)}: ${status ? stepStatusLabel(status) ?? status : text().notReached}`;
     }).join(", ");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("tr", {
       "data-status": run.status
@@ -3387,7 +3821,7 @@ function apply(ctx) {
       kind: "close"
     }), run.status === "completed" && /* @__PURE__ */ React.createElement(Icon, {
       kind: "check"
-    }), run.status === "failed" ? "Failed" : run.status === "running" ? "Running…" : stepStatusLabels.get(run.status) ?? run.status)), /* @__PURE__ */ React.createElement("th", {
+    }), run.status === "failed" ? text().failed : run.status === "running" ? text().runningEllipsis : stepStatusLabel(run.status) ?? run.status)), /* @__PURE__ */ React.createElement("th", {
       scope: "row"
     }, started), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-run-steps-cell"
@@ -3400,16 +3834,16 @@ function apply(ctx) {
       key: id
     }))), /* @__PURE__ */ React.createElement("span", {
       "aria-hidden": "true"
-    }, reached, " of ", ids.length), run.status === "failed" && !expanded && /* @__PURE__ */ React.createElement("span", {
+    }, text().reachedOf(reached, ids.length)), run.status === "failed" && !expanded && /* @__PURE__ */ React.createElement("span", {
       className: "workflow-empty"
-    }, stoppedAt ? `Stopped at ${stoppedAt}` : "Stopped"), skippedAt && /* @__PURE__ */ React.createElement("span", {
+    }, stoppedAt ? text().stoppedAt(stoppedAt) : text().stepStatus.failed), skippedAt && /* @__PURE__ */ React.createElement("span", {
       className: "workflow-empty"
-    }, `Skipped at ${skippedAt}`))), /* @__PURE__ */ React.createElement("td", {
+    }, text().skippedAt(skippedAt)))), /* @__PURE__ */ React.createElement("td", {
       className: "workflow-run-took"
     }, run.completedAt && formatDuration(Date.parse(run.completedAt) - Date.parse(run.startedAt))), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement(Button, {
       "aria-controls": expanded ? detailId : undefined,
       "aria-expanded": expanded,
-      "aria-label": `${expanded ? "Hide" : "Open"} run from ${started}`,
+      "aria-label": expanded ? text().hideRun(started) : text().openRun(started),
       onClick: onToggle,
       size: "icon-lg",
       type: "button",
@@ -3430,9 +3864,9 @@ function apply(ctx) {
     }), /* @__PURE__ */ React.createElement("p", {
       "data-error": true,
       "data-missing-tool": help.missingTool
-    }, /* @__PURE__ */ React.createElement("strong", null, stoppedAt ? `${stoppedAt} failed` : "Run failed"), /* @__PURE__ */ React.createElement("span", null, help.text))) : /* @__PURE__ */ React.createElement("p", {
+    }, /* @__PURE__ */ React.createElement("strong", null, stoppedAt ? text().stepFailed(stoppedAt) : text().runFailed), /* @__PURE__ */ React.createElement("span", null, help.text))) : /* @__PURE__ */ React.createElement("p", {
       className: "workflow-empty"
-    }, skippedWhy ? `Skipped at ${skippedAt}: ${skippedWhy}` : formatRunTime(run.startedAt)), /* @__PURE__ */ React.createElement("div", {
+    }, skippedWhy ? text().skippedAtWhy(skippedAt, skippedWhy) : formatRunTime(run.startedAt)), /* @__PURE__ */ React.createElement("div", {
       className: "workflow-run-buttons"
     }, help?.fix && /* @__PURE__ */ React.createElement(Button, {
       render: /* @__PURE__ */ React.createElement("a", {
@@ -3443,7 +3877,7 @@ function apply(ctx) {
       onClick: () => onEditStep(failed.stepId),
       size: "sm",
       type: "button"
-    }, "Edit step"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().editStep), /* @__PURE__ */ React.createElement(Button, {
       disabled: !canRun,
       onClick: () => onRunAgain(run.input),
       size: "sm",
@@ -3452,9 +3886,9 @@ function apply(ctx) {
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "retry"
-    }), "Run again"), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
+    }), text().runAgain), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
       render: /* @__PURE__ */ React.createElement(Button, {
-        "aria-label": "More run actions",
+        "aria-label": text().moreRunActions,
         size: "icon-sm",
         type: "button",
         variant: "ghost"
@@ -3465,9 +3899,9 @@ function apply(ctx) {
       align: "end"
     }, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: () => onEditInput(run.input)
-    }, "Change input"), failed?.kind === "assert" && /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+    }, text().changeInput), failed?.kind === "assert" && /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: () => window.open(WORKFLOW_DOCS, "_blank", "noopener,noreferrer")
-    }, "How checks work"))))), runBlocked && /* @__PURE__ */ React.createElement("p", {
+    }, text().howChecksWork))))), runBlocked && /* @__PURE__ */ React.createElement("p", {
       className: "workflow-empty"
     }, runBlocked), /* @__PURE__ */ React.createElement("ol", {
       className: "workflow-run-steps"
@@ -3481,7 +3915,7 @@ function apply(ctx) {
         "data-status": receipt.status
       }), /* @__PURE__ */ React.createElement("span", null, titleCase(receipt.stepId)), /* @__PURE__ */ React.createElement("span", {
         className: "workflow-empty"
-      }, stepStatusLabels.get(receipt.status) ?? receipt.status, duration != null && duration >= 1000 && ` · ${formatDuration(duration)}`), /* @__PURE__ */ React.createElement(Icon, {
+      }, stepStatusLabel(receipt.status) ?? receipt.status, duration != null && duration >= 1000 && ` · ${formatDuration(duration)}`), /* @__PURE__ */ React.createElement(Icon, {
         kind: "chevronRight"
       })), /* @__PURE__ */ React.createElement(StepReceipt, {
         receipt,
@@ -3492,9 +3926,9 @@ function apply(ctx) {
       key: id
     }, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-run-mark"
-    }), /* @__PURE__ */ React.createElement("span", null, titleCase(id)), /* @__PURE__ */ React.createElement("span", null, "Not reached")))), run.status === "completed" && run.output && /* @__PURE__ */ React.createElement("section", {
+    }), /* @__PURE__ */ React.createElement("span", null, titleCase(id)), /* @__PURE__ */ React.createElement("span", null, text().notReachedLabel)))), run.status === "completed" && run.output && /* @__PURE__ */ React.createElement("section", {
       className: "workflow-history-result"
-    }, /* @__PURE__ */ React.createElement("h4", null, "Result"), /* @__PURE__ */ React.createElement("p", null, run.output))))));
+    }, /* @__PURE__ */ React.createElement("h4", null, text().result), /* @__PURE__ */ React.createElement("p", null, run.output))))));
   }
   function DatabasePanel({
     canRun,
@@ -3521,9 +3955,9 @@ function apply(ctx) {
         if (!table && result.tables[0]) {
           setTable(result.tables[0].name);
         }
-      }).catch((error2) => {
+      }).catch((error) => {
         if (active) {
-          setError(error2 instanceof Error ? error2.message : String(error2));
+          setError(error instanceof Error ? error.message : String(error));
         }
       }).finally(() => {
         if (active) {
@@ -3558,18 +3992,18 @@ function apply(ctx) {
         onClick: () => setRetry((value) => value + 1),
         type: "button",
         variant: "outline"
-      }, "Retry"));
+      }, text().retry));
     }
     if (!data && loading) {
       return /* @__PURE__ */ React.createElement("p", {
         className: "workflow-data-message workflow-empty",
         role: "status"
-      }, "Loading data…");
+      }, text().loadingData);
     }
     if (!data?.tables.length) {
       return /* @__PURE__ */ React.createElement("div", {
         className: "workflow-data-message workflow-empty"
-      }, /* @__PURE__ */ React.createElement("p", null, "No tables yet."), /* @__PURE__ */ React.createElement("p", null, "Add a database step and run it to store data here."));
+      }, /* @__PURE__ */ React.createElement("p", null, text().noTables), /* @__PURE__ */ React.createElement("p", null, text().addDatabaseStep));
     }
     return /* @__PURE__ */ React.createElement("div", {
       "aria-busy": loading,
@@ -3579,7 +4013,7 @@ function apply(ctx) {
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-data-toolbar"
     }, /* @__PURE__ */ React.createElement("div", {
-      "aria-label": "Tables",
+      "aria-label": text().tables,
       className: "workflow-data-tables",
       role: "tablist"
     }, data.tables.map((entry) => /* @__PURE__ */ React.createElement(Button, {
@@ -3593,20 +4027,20 @@ function apply(ctx) {
     }, entry.name, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-data-count"
     }, entry.rowCount ?? "")))), /* @__PURE__ */ React.createElement(Input, {
-      "aria-label": "Search rows",
+      "aria-label": text().searchRows,
       disabled: view !== "rows" || !rows.length,
       onChange: (event) => setQuery(event.target.value),
-      placeholder: "Search",
+      placeholder: text().search,
       type: "search",
       value: query
     }), /* @__PURE__ */ React.createElement("div", {
-      "aria-label": "Table view",
+      "aria-label": text().tableView,
       className: "workflow-data-views",
       role: "tablist"
     }, [
-      ["rows", "Rows"],
-      ["schema", "Schema"],
-      ["json", "JSON"]
+      ["rows", text().rows],
+      ["schema", text().schema],
+      ["json", text().json]
     ].map(([id, label]) => /* @__PURE__ */ React.createElement(Button, {
       "aria-label": label,
       "aria-selected": view === id,
@@ -3620,18 +4054,18 @@ function apply(ctx) {
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: id
     })))), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": "Export CSV",
+      "aria-label": text().exportCsv,
       disabled: !rows.length,
       onClick: () => downloadCsv(table, columns, rows),
       size: "icon-sm",
-      title: "Export CSV",
+      title: text().exportCsv,
       type: "button",
       variant: "outline"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "download"
     }))), /* @__PURE__ */ React.createElement("p", {
       className: "workflow-data-meta"
-    }, total, " ", total === 1 ? "row" : "rows", " · ", columns.length, " columns", rows.length < total ? ` · showing first ${rows.length}` : "", writer ? ` · written by ${writer.name}` : ""), view === "rows" && /* @__PURE__ */ React.createElement("div", {
+    }, text().tableMeta(total, columns.length), rows.length < total ? text().showingFirst(rows.length) : "", writer ? text().writtenBySuffix(writer.name) : ""), view === "rows" && /* @__PURE__ */ React.createElement("div", {
       className: "workflow-data-body"
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-data-grid"
@@ -3657,24 +4091,24 @@ function apply(ctx) {
       className: "workflow-data-empty"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "table"
-    }), /* @__PURE__ */ React.createElement("h3", null, "No rows yet"), /* @__PURE__ */ React.createElement("p", null, writer ? `${writer.name} writes to this table. Run the workflow to fill it.` : "Run the workflow to fill this table."), /* @__PURE__ */ React.createElement(Button, {
+    }), /* @__PURE__ */ React.createElement("h3", null, text().noRowsYet), /* @__PURE__ */ React.createElement("p", null, writer ? text().writerFillsTable(writer.name) : text().runToFillTable), /* @__PURE__ */ React.createElement(Button, {
       disabled: !canRun,
       onClick: onRun,
       type: "button"
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "play"
-    }), "Try it now")), Boolean(rows.length) && !shown.length && /* @__PURE__ */ React.createElement("p", {
+    }), text().tryItNow)), Boolean(rows.length) && !shown.length && /* @__PURE__ */ React.createElement("p", {
       className: "workflow-data-empty workflow-empty"
-    }, "No rows match your search.")), selected && /* @__PURE__ */ React.createElement("aside", {
-      "aria-label": "Row details",
+    }, text().noRowsMatch)), selected && /* @__PURE__ */ React.createElement("aside", {
+      "aria-label": text().rowDetails,
       className: "workflow-data-row"
-    }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h3", null, "Row"), keyColumn && /* @__PURE__ */ React.createElement("span", null, keyColumn, " = ", cellText(selected[keyColumn])), /* @__PURE__ */ React.createElement(Button, {
+    }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("h3", null, text().row), keyColumn && /* @__PURE__ */ React.createElement("span", null, keyColumn, " = ", cellText(selected[keyColumn])), /* @__PURE__ */ React.createElement(Button, {
       onClick: () => void navigator.clipboard.writeText(JSON.stringify(selected, null, 2)),
       size: "sm",
       type: "button",
       variant: "outline"
-    }, "Copy JSON"), /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": "Close row details",
+    }, text().copyJson), /* @__PURE__ */ React.createElement(Button, {
+      "aria-label": text().closeRowDetails,
       onClick: () => setPicked(null),
       size: "icon-sm",
       type: "button",
@@ -3692,25 +4126,25 @@ function apply(ctx) {
       target: "_blank"
     }, String(selected[column])) : cellText(selected[column], "null"))))), writer && /* @__PURE__ */ React.createElement("p", {
       className: "workflow-data-writer"
-    }, "Written by ", writer.name))), view === "schema" && /* @__PURE__ */ React.createElement("div", {
+    }, text().writtenBy(writer.name)))), view === "schema" && /* @__PURE__ */ React.createElement("div", {
       className: "workflow-data-grid"
     }, /* @__PURE__ */ React.createElement("div", {
       className: "workflow-data-scroll"
     }, /* @__PURE__ */ React.createElement("table", null, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Column"), /* @__PURE__ */ React.createElement("th", {
+    }, text().column), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Type"), /* @__PURE__ */ React.createElement("th", {
+    }, text().type), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Written by"), /* @__PURE__ */ React.createElement("th", {
+    }, text().writtenByColumn), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Last value"))), /* @__PURE__ */ React.createElement("tbody", null, columns.map((column) => /* @__PURE__ */ React.createElement("tr", {
+    }, text().lastValue))), /* @__PURE__ */ React.createElement("tbody", null, columns.map((column) => /* @__PURE__ */ React.createElement("tr", {
       key: column
     }, /* @__PURE__ */ React.createElement("td", {
       "data-type": "key"
     }, column), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", {
       className: "workflow-data-type"
-    }, types[column] || "unknown")), /* @__PURE__ */ React.createElement("td", null, writer?.name ?? "—"), /* @__PURE__ */ React.createElement("td", {
+    }, types[column] || text().unknownType)), /* @__PURE__ */ React.createElement("td", null, writer?.name ?? "—"), /* @__PURE__ */ React.createElement("td", {
       "data-type": "muted"
     }, rows.length ? cellText(rows[0]?.[column]) : "—"))))))), view === "json" && /* @__PURE__ */ React.createElement("pre", {
       className: "workflow-data-json"
@@ -3720,6 +4154,6 @@ function apply(ctx) {
   ctx.slots.register("page", WorkflowsPage);
 }
 export {
-  inject,
-  apply
+  apply,
+  inject
 };

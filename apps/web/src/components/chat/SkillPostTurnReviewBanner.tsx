@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { ChatComposerNotice } from "@/components/chat/chat-tips";
 import { skillSuggestionPreview } from "@/components/chat/skill-post-turn-review.shared";
 import { buildFileDiffRows, FileDiff } from "@/components/file-diff";
+import { t } from "@/lib/i18n";
 import { orgSkillProposalsPath } from "@/lib/navigation";
 
 export type SuggestionApplyState =
@@ -57,9 +58,6 @@ function DismissButton({
   );
 }
 
-const PENDING_PROPOSAL_REASON =
-  "Makes the agent smarter for you. Needs admin approval to go live.";
-
 function PendingProposalRow({
   onDismiss,
   proposal,
@@ -86,16 +84,19 @@ function PendingProposalRow({
             className="px-1.5 text-xs underline underline-offset-2 hover:text-foreground"
             to={orgSkillProposalsPath(proposal.profileId)}
           >
-            Review
+            {t("chat.skillReview.review")}
           </Link>
           <DismissButton
-            label={`Dismiss skill ${proposal.action} ${proposal.skillName}`}
+            label={t("chat.skillReview.dismissProposal", {
+              action: proposal.action,
+              name: proposal.skillName,
+            })}
             onDismiss={onDismiss}
           />
         </div>
       </div>
       <p className="mt-0.5 text-pretty pl-[1.375rem] text-muted-foreground text-xs leading-tight">
-        {PENDING_PROPOSAL_REASON}
+        {t("chat.skillReview.pendingReason")}
       </p>
     </div>
   );
@@ -143,8 +144,7 @@ export function SkillPostTurnReviewBanner({
               ) : null}
               {state === "staged" ? (
                 <p className="mt-2 text-muted-foreground text-xs">
-                  Write approval is on — staged for admin review instead of
-                  writing immediately.
+                  {t("chat.skillReview.stagedNotice")}
                 </p>
               ) : null}
             </>
@@ -160,13 +160,19 @@ export function SkillPostTurnReviewBanner({
               type="button"
             >
               {loading ? <Spinner className="mr-2" /> : null}
-              {applied ? (state === "staged" ? "Staged" : "Applied") : "Apply"}
+              {applied
+                ? state === "staged"
+                  ? t("chat.skillReview.staged")
+                  : t("chat.skillReview.applied")
+                : t("chat.skillReview.apply")}
             </Button>
           );
 
           const dismissButton = (
             <DismissButton
-              label={`Dismiss ${preview.title}`}
+              label={t("chat.skillReview.dismissTitle", {
+                title: preview.title,
+              })}
               onDismiss={() => onDismiss(`suggestion:${suggestion.id}`)}
             />
           );
@@ -190,7 +196,7 @@ export function SkillPostTurnReviewBanner({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-foreground">
-                      New skill:{" "}
+                      {t("chat.skillReview.newSkill")}{" "}
                       <span className="font-mono">{suggestion.skillName}</span>
                     </p>
                     <p className="truncate text-muted-foreground text-xs">
@@ -202,7 +208,7 @@ export function SkillPostTurnReviewBanner({
                     type="button"
                     variant="ghost"
                   >
-                    Dismiss
+                    {t("chat.skillReview.dismiss")}
                   </Button>
                   {applyButton}
                 </div>
@@ -233,7 +239,8 @@ export function SkillPostTurnReviewBanner({
                       )}
                       strokeWidth={2}
                     />
-                    SKILL.md · {rows.length} lines
+                    SKILL.md ·{" "}
+                    {t("chat.skillReview.lines", { count: rows.length })}
                   </button>
                   {notes.map((note) => (
                     <span key={note}>{note}</span>

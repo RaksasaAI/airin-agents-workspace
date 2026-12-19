@@ -20,6 +20,7 @@ import type { McpServerKind } from "@/components/soul-tools/mcp-tab/use-mcp-serv
 import { useAuth } from "@/context/use-auth";
 import { useMcpServerDetailQuery } from "@/hooks/use-app-queries";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 export type PopularServer = (typeof POPULAR_SERVERS)[number];
@@ -71,7 +72,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
       variant="ghost"
     >
       <ArrowLeft01Icon aria-hidden />
-      All apps
+      {t("soul.mcp.apps.allApps")}
     </Button>
   );
 }
@@ -105,8 +106,13 @@ function appCards({
 
         return {
           description:
-            preset?.description ??
-            `${server.toolCount} tool${server.toolCount === 1 ? "" : "s"}`,
+            (preset ? t(preset.description) : null) ??
+            t(
+              server.toolCount === 1
+                ? "soul.mcp.common.toolOne"
+                : "soul.mcp.common.toolOther",
+              { count: server.toolCount }
+            ),
           key: server.id,
           name: preset?.name ?? server.name,
           onPick: () => onAssign(server.id),
@@ -117,7 +123,7 @@ function appCards({
     : [];
 
   const connect = popular.map((preset) => ({
-    description: preset.description,
+    description: t(preset.description),
     key: "toolkit" in preset ? preset.toolkit : preset.name,
     name: preset.name,
     onPick: () => onConnect(preset),
@@ -138,7 +144,9 @@ function AppCardButton({ busy, card }: { busy: boolean; card: AppCard }) {
   return (
     <button
       aria-label={
-        card.ready ? `Add ${card.name} to agent` : `Connect ${card.name}`
+        card.ready
+          ? t("soul.mcp.apps.addToAgent", { name: card.name })
+          : t("soul.mcp.apps.connectName", { name: card.name })
       }
       className="flex h-full w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted/50 disabled:opacity-50"
       disabled={busy}
@@ -157,11 +165,11 @@ function AppCardButton({ busy, card }: { busy: boolean; card: AppCard }) {
       {card.ready ? (
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-700 text-xs dark:text-emerald-400">
           <Tick02Icon aria-hidden className="size-3.5" />
-          Ready
+          {t("soul.mcp.apps.ready")}
         </span>
       ) : (
         <span className="shrink-0 font-medium text-primary text-xs">
-          Connect
+          {t("soul.mcp.common.connect")}
         </span>
       )}
     </button>
@@ -179,7 +187,7 @@ function RegistryServerCardButton({
 }) {
   return (
     <button
-      aria-label={`Add ${server.name} from registry`}
+      aria-label={t("soul.mcp.apps.addFromRegistry", { name: server.name })}
       className="flex h-full w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted/50 disabled:opacity-50"
       disabled={busy}
       onClick={() => onSelect(server)}
@@ -196,7 +204,9 @@ function RegistryServerCardButton({
           {server.name}
         </span>
         <span className="truncate text-muted-foreground text-xs">
-          {server.description || server.remotes[0]?.url || "Remote MCP server"}
+          {server.description ||
+            server.remotes[0]?.url ||
+            t("soul.mcp.apps.remoteServer")}
         </span>
       </span>
       <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground uppercase">
@@ -226,14 +236,17 @@ function AppFilterChips({
   onChange: (filter: AppFilter) => void;
 }) {
   const chips = [
-    { id: "all", label: "All" },
-    { id: "ready", label: `In your org ${counts.ready}` },
-    { id: "new", label: `New ${counts.new}` },
+    { id: "all", label: t("soul.mcp.apps.filterAll") },
+    {
+      id: "ready",
+      label: t("soul.mcp.apps.filterReady", { count: counts.ready }),
+    },
+    { id: "new", label: t("soul.mcp.apps.filterNew", { count: counts.new }) },
   ] as const satisfies readonly { id: AppFilter; label: string }[];
 
   return (
     <div
-      aria-label="Show apps"
+      aria-label={t("soul.mcp.apps.showApps")}
       className="flex shrink-0 gap-1 rounded-lg bg-muted p-1"
       role="group"
     >
@@ -323,7 +336,9 @@ export function McpAppPicker({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-4 px-6 pt-6">
-        <DialogTitle className="pr-8 text-xl">Connect an app</DialogTitle>
+        <DialogTitle className="pr-8 text-xl">
+          {t("soul.mcp.apps.title")}
+        </DialogTitle>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
             <Search01Icon
@@ -331,10 +346,10 @@ export function McpAppPicker({
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Search apps"
+              aria-label={t("soul.mcp.apps.search")}
               className="pr-9 pl-9"
               onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Search apps or registry"
+              placeholder={t("soul.mcp.apps.searchPlaceholder")}
               type="search"
               value={query}
             />
@@ -390,7 +405,7 @@ export function McpAppPicker({
             >
               <Add01Icon className="size-4" />
             </span>
-            <span className="font-medium">Add a custom connection</span>
+            <span className="font-medium">{t("soul.mcp.custom.title")}</span>
           </button>
         </li>
       </ul>
@@ -399,10 +414,10 @@ export function McpAppPicker({
 }
 
 const SIGN_IN_CHOICES = [
-  { id: "http", label: "API key" },
-  { id: "signin", label: "Sign in" },
-  { id: "stdio", label: "Command" },
-] as const satisfies readonly { id: McpServerKind; label: string }[];
+  { id: "http", label: "soul.mcp.custom.apiKey" },
+  { id: "signin", label: "soul.mcp.common.signIn" },
+  { id: "stdio", label: "soul.mcp.custom.command" },
+] as const satisfies readonly { id: McpServerKind; label: MessageKey }[];
 
 export function McpCustomConnection({
   children,
@@ -418,10 +433,12 @@ export function McpCustomConnection({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">
       <BackButton onClick={onBack} />
-      <DialogTitle className="text-xl">Add a custom connection</DialogTitle>
+      <DialogTitle className="text-xl">
+        {t("soul.mcp.custom.title")}
+      </DialogTitle>
 
       <div
-        aria-label="How does it sign in?"
+        aria-label={t("soul.mcp.custom.howSignIn")}
         className="segmented-control grid grid-cols-3 border-0 bg-muted sm:w-full"
         role="tablist"
       >
@@ -441,7 +458,7 @@ export function McpCustomConnection({
                 className={cn("size-4", kind === "http" && "text-primary")}
               />
             ) : null}
-            {choice.label}
+            {t(choice.label)}
           </button>
         ))}
       </div>
@@ -485,9 +502,11 @@ export function McpSignInPending({
           aria-hidden
           className="size-14 text-emerald-600 dark:text-emerald-400"
         />
-        <DialogTitle className="text-xl">{name} is connected</DialogTitle>
+        <DialogTitle className="text-xl">
+          {t("soul.mcp.signin.connected", { name })}
+        </DialogTitle>
         <Button className="min-w-40" onClick={finish} size="lg" type="button">
-          Done
+          {t("soul.mcp.signin.done")}
         </Button>
       </div>
     );
@@ -496,9 +515,11 @@ export function McpSignInPending({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
       <AppLogo name={name} size="lg" />
-      <DialogTitle className="text-xl">Finish signing in to {name}</DialogTitle>
+      <DialogTitle className="text-xl">
+        {t("soul.mcp.signin.finish", { name })}
+      </DialogTitle>
       <p className="max-w-sm text-muted-foreground text-sm">
-        Approve access in the {name} tab. This window updates by itself.
+        {t("soul.mcp.signin.approve", { name })}
       </p>
       <a
         className={cn(
@@ -512,11 +533,13 @@ export function McpSignInPending({
         rel="noreferrer"
         target="_blank"
       >
-        {opened ? `Open ${name} again` : `Open ${name}`}
+        {opened
+          ? t("soul.mcp.signin.openAgain", { name })
+          : t("soul.mcp.signin.open", { name })}
       </a>
       <p className="flex items-center gap-2 text-muted-foreground text-sm">
         <Spinner className="size-4" />
-        Waiting for approval
+        {t("soul.mcp.signin.waiting")}
       </p>
     </div>
   );

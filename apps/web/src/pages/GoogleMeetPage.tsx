@@ -49,6 +49,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { isAllowedComposioRedirectUrl } from "@/hooks/use-composio";
 import { client, formatError } from "@/lib/client";
+import { intlLocale, type MessageKey, t } from "@/lib/i18n";
 import {
   encodeModelSelection,
   TRANSCRIPTION_MODEL_OPTIONS,
@@ -71,29 +72,31 @@ function meetingStatus(meeting: Meeting) {
     ["queued", "joining", "recording", "transcribing"].includes(meeting.state)
   ) {
     if ((meeting.pendingSeconds ?? 0) > 30) {
-      return "Transcription is catching up…";
+      return t("pages.googleMeet.status.catchingUp");
     }
 
     if (meeting.state === "recording") {
       return meeting.stopRequested
-        ? "Stopping…"
-        : "Recording and transcribing…";
+        ? t("pages.googleMeet.status.stopping")
+        : t("pages.googleMeet.status.recordingTranscribing");
     }
 
     return meeting.stopRequested
-      ? "Stopping…"
+      ? t("pages.googleMeet.status.stopping")
       : meeting.state === "transcribing"
-        ? "Finishing transcript…"
-        : "Connecting…";
+        ? t("pages.googleMeet.status.finishing")
+        : t("pages.googleMeet.status.connecting");
   }
 
   if (meeting.state === "failed") {
     return meeting.transcriptFile
-      ? "Partial transcript"
-      : "Transcription failed";
+      ? t("pages.googleMeet.status.partial")
+      : t("pages.googleMeet.status.failed");
   }
 
-  return meeting.transcriptFile ? "Transcript ready" : "No speech captured";
+  return meeting.transcriptFile
+    ? t("pages.googleMeet.status.ready")
+    : t("pages.googleMeet.status.noSpeech");
 }
 
 function isActive(meeting: Meeting) {
@@ -122,12 +125,14 @@ function formatElapsed(milliseconds: number) {
 
 function meetingLength(meeting: Meeting) {
   if (meeting.sourceName) {
-    return "Uploaded";
+    return t("pages.googleMeet.length.uploaded");
   }
 
   const minutes = Math.round((meeting.updatedAt - meeting.createdAt) / 60_000);
 
-  return minutes < 1 ? "Under 1 min" : `${minutes} min`;
+  return minutes < 1
+    ? t("pages.googleMeet.length.underMinute")
+    : t("pages.googleMeet.length.minutes", { minutes });
 }
 
 function useTranscriptSegments(
@@ -230,15 +235,17 @@ function Settings({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Google Meet integration</DialogTitle>
+          <DialogTitle>{t("pages.googleMeet.settings.title")}</DialogTitle>
           <DialogDescription>
-            Enable transcription for your Google Meet calls.
+            {t("pages.googleMeet.settings.description")}
           </DialogDescription>
         </DialogHeader>
         <form className="meet-form" onSubmit={save}>
           <label className="meet-enable" htmlFor="meet-enabled">
             <img alt="" height={32} src="/icons/google-meet.png" width={32} />
-            <span className="meet-enable-copy">Enable Google Meet</span>
+            <span className="meet-enable-copy">
+              {t("pages.googleMeet.settings.enable")}
+            </span>
             <Switch
               checked={enabled}
               disabled={busy}
@@ -254,10 +261,12 @@ function Settings({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("pages.googleMeet.cancel")}
             </Button>
             <Button disabled={busy} type="submit">
-              {busy ? "Saving…" : "Save changes"}
+              {busy
+                ? t("pages.googleMeet.settings.saving")
+                : t("pages.googleMeet.settings.save")}
             </Button>
           </DialogFooter>
         </form>
@@ -308,16 +317,18 @@ function Transcript({
     <section className="meet-detail">
       <div>
         <Button onClick={close} size="sm" variant="ghost">
-          ← Back
+          {t("pages.googleMeet.transcript.back")}
         </Button>
       </div>
       <div className="meet-detail-heading">
         <div className="meet-meta">
           <h2 ref={heading} tabIndex={-1}>
-            {meeting.title || meeting.sourceName || "Meeting transcript"}
+            {meeting.title ||
+              meeting.sourceName ||
+              t("pages.googleMeet.transcript.defaultTitle")}
           </h2>
           <span className="meet-status">
-            {new Date(meeting.createdAt).toLocaleString(undefined, {
+            {new Date(meeting.createdAt).toLocaleString(intlLocale(), {
               day: "numeric",
               hour: "numeric",
               minute: "2-digit",
@@ -333,41 +344,39 @@ function Transcript({
         </div>
         <div className="meet-row">
           <Button
-            aria-label="Copy transcript"
+            aria-label={t("pages.googleMeet.transcript.copy")}
             disabled={!text}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(text);
-                setCopyStatus("Transcript copied");
+                setCopyStatus(t("pages.googleMeet.transcript.copied"));
               } catch {
-                setCopyStatus(
-                  "Could not copy. Select the text to copy it, or download it."
-                );
+                setCopyStatus(t("pages.googleMeet.transcript.copyFailed"));
               }
             }}
             size="icon"
-            title="Copy transcript"
+            title={t("pages.googleMeet.transcript.copy")}
             variant="ghost"
           >
             <Copy01Icon aria-hidden="true" size={16} />
           </Button>
           <Button
-            aria-label="Download transcript"
+            aria-label={t("pages.googleMeet.transcript.download")}
             disabled={!text}
             onClick={download}
             size="icon"
-            title="Download transcript"
+            title={t("pages.googleMeet.transcript.download")}
             variant="ghost"
           >
             <Download01Icon aria-hidden="true" size={16} />
           </Button>
           {!isActive(meeting) && (
             <Button
-              aria-label="Delete meeting"
+              aria-label={t("pages.googleMeet.deleteMeeting")}
               className="meet-delete"
               onClick={() => onDelete(meeting)}
               size="icon"
-              title="Delete meeting"
+              title={t("pages.googleMeet.deleteMeeting")}
               variant="ghost"
             >
               <Delete02Icon aria-hidden="true" size={16} />
@@ -388,7 +397,10 @@ function Transcript({
               ? text
               : segments.map((segment) => (
                   <p key={segment.id}>
-                    <strong>{segment.speakerName || "Unknown speaker"}</strong>
+                    <strong>
+                      {segment.speakerName ||
+                        t("pages.googleMeet.unknownSpeaker")}
+                    </strong>
                     {"\n"}
                     {segment.text}
                   </p>
@@ -400,9 +412,9 @@ function Transcript({
           <p className="meet-empty" role="status">
             {loaded
               ? isActive(meeting)
-                ? "Waiting for speech…"
-                : "No speech was captured."
-              : "Loading transcript…"}
+                ? t("pages.googleMeet.transcript.waiting")
+                : t("pages.googleMeet.transcript.noSpeech")
+              : t("pages.googleMeet.transcript.loading")}
           </p>
         </Card>
       )}
@@ -436,7 +448,9 @@ function LiveMeeting({
 
   const label =
     meeting.state === "recording" && !meeting.stopRequested
-      ? `Recording · ${formatElapsed(now - meeting.createdAt)}`
+      ? t("pages.googleMeet.live.recording", {
+          elapsed: formatElapsed(now - meeting.createdAt),
+        })
       : meetingStatus(meeting);
 
   return (
@@ -448,12 +462,14 @@ function LiveMeeting({
             {label}
           </span>
           <h2 className="meet-live-title">
-            {meeting.title || "Untitled meeting"}
+            {meeting.title || t("pages.googleMeet.untitled")}
           </h2>
           <span className="meet-status">{meeting.url}</span>
         </div>
         <div className="meet-row">
-          <Button onClick={() => onOpen(meeting)}>Open transcript</Button>
+          <Button onClick={() => onOpen(meeting)}>
+            {t("pages.googleMeet.live.open")}
+          </Button>
           <Button
             disabled={
               busy ||
@@ -464,20 +480,22 @@ function LiveMeeting({
             variant="outline"
           >
             <StopIcon aria-hidden="true" size={14} />
-            Stop
+            {t("pages.googleMeet.live.stop")}
           </Button>
         </div>
       </div>
       <div className="meet-live-preview">
         {segments.slice(-2).map((segment) => (
           <p key={segment.id}>
-            <strong>{segment.speakerName || "Unknown speaker"}</strong>{" "}
+            <strong>
+              {segment.speakerName || t("pages.googleMeet.unknownSpeaker")}
+            </strong>{" "}
             {segment.text}
           </p>
         ))}
         <span className="meet-status meet-listening">
           <Mic01Icon aria-hidden="true" size={14} />
-          Listening…
+          {t("pages.googleMeet.live.listening")}
         </span>
         {meeting.error && <p role="alert">{meeting.error}</p>}
       </div>
@@ -501,10 +519,12 @@ function MeetingRow({
       >
         <span className="meet-meta">
           <span className="meet-meeting-title">
-            {meeting.title || meeting.sourceName || "Untitled meeting"}
+            {meeting.title ||
+              meeting.sourceName ||
+              t("pages.googleMeet.untitled")}
           </span>
           <span className="meet-status">
-            {new Date(meeting.createdAt).toLocaleString(undefined, {
+            {new Date(meeting.createdAt).toLocaleString(intlLocale(), {
               day: "numeric",
               hour: "numeric",
               minute: "2-digit",
@@ -541,7 +561,7 @@ function MeetingHistory({
   const history = meetings.filter(
     (meeting) =>
       !isActive(meeting) &&
-      (meeting.title || meeting.sourceName || "Untitled meeting")
+      (meeting.title || meeting.sourceName || t("pages.googleMeet.untitled"))
         .toLowerCase()
         .includes(search)
   );
@@ -549,13 +569,13 @@ function MeetingHistory({
   return (
     <Card className="meet-card">
       <div className="meet-card-heading">
-        <h2>Meeting history</h2>
+        <h2>{t("pages.googleMeet.history.title")}</h2>
         <label className="meet-search">
           <Search01Icon aria-hidden="true" size={14} />
           <input
-            aria-label="Search meetings"
+            aria-label={t("pages.googleMeet.history.search")}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search meetings"
+            placeholder={t("pages.googleMeet.history.search")}
             type="search"
             value={query}
           />
@@ -569,7 +589,9 @@ function MeetingHistory({
         </ul>
       ) : (
         <p className="meet-empty">
-          {search ? "No meetings match." : "No meetings yet."}
+          {search
+            ? t("pages.googleMeet.history.noMatch")
+            : t("pages.googleMeet.history.empty")}
         </p>
       )}
     </Card>
@@ -590,19 +612,19 @@ function ConnectionStatus({
   if (overview.configured && overview.enabled && connected) {
     return (
       <span className="meet-connection" data-tone="success" role="status">
-        Extension connected
+        {t("pages.googleMeet.connection.connected")}
       </span>
     );
   }
 
-  let message = "Extension not connected";
+  let message = t("pages.googleMeet.connection.notConnected");
   let tone = "muted";
 
   if (!overview.configured) {
-    message = "Needs a provider";
+    message = t("pages.googleMeet.connection.needsProvider");
     tone = "warning";
   } else if (!overview.enabled) {
-    message = "Disabled";
+    message = t("pages.googleMeet.connection.disabled");
   }
 
   return (
@@ -636,7 +658,7 @@ function recordingLabel(recording: {
   return {
     day: date ? String(date.getDate()) : "",
     details: [
-      date?.toLocaleTimeString(undefined, {
+      date?.toLocaleTimeString(intlLocale(), {
         hour: "numeric",
         minute: "2-digit",
       }),
@@ -646,9 +668,9 @@ function recordingLabel(recording: {
       .filter(Boolean)
       .join(" · "),
     month: date
-      ? date.toLocaleDateString(undefined, { month: "short" }).toUpperCase()
+      ? date.toLocaleDateString(intlLocale(), { month: "short" }).toUpperCase()
       : "",
-    title: code ? "Instant meeting" : base,
+    title: code ? t("pages.googleMeet.recording.instant") : base,
   };
 }
 
@@ -679,12 +701,12 @@ function RecordingTile({
   );
 }
 
-const IMPORT_STEPS = [
-  { label: "Download from Drive", step: "download" },
-  { label: "Extract audio", step: "extract" },
-  { label: "Transcribe with Whisper", step: "transcribe" },
-  { label: "Save to meeting history", step: "save" },
-] as const;
+const IMPORT_STEPS: readonly { label: MessageKey; step: string }[] = [
+  { label: "pages.googleMeet.import.stepDownload", step: "download" },
+  { label: "pages.googleMeet.import.stepExtract", step: "extract" },
+  { label: "pages.googleMeet.import.stepTranscribe", step: "transcribe" },
+  { label: "pages.googleMeet.import.stepSave", step: "save" },
+];
 
 // A measured fraction when the server reports one, otherwise null for a
 // sliding bar, so a long phase never looks frozen.
@@ -693,7 +715,10 @@ function stepProgress(progress: MeetImportProgress | null) {
 
   if (progress?.step === "download" && progress.totalBytes && progress.bytes) {
     return {
-      detail: `${megabytes(progress.bytes)} of ${megabytes(progress.totalBytes)} MB`,
+      detail: t("pages.googleMeet.import.downloadDetail", {
+        done: megabytes(progress.bytes),
+        total: megabytes(progress.totalBytes),
+      }),
       fraction: Math.min(progress.bytes / progress.totalBytes, 1),
     };
   }
@@ -701,7 +726,12 @@ function stepProgress(progress: MeetImportProgress | null) {
   if (progress?.step === "transcribe" && progress.parts && progress.part) {
     return {
       detail:
-        progress.parts > 1 ? `Part ${progress.part} of ${progress.parts}` : "",
+        progress.parts > 1
+          ? t("pages.googleMeet.import.partDetail", {
+              part: progress.part,
+              parts: progress.parts,
+            })
+          : "",
       fraction:
         progress.parts > 1 ? (progress.part - 1) / progress.parts : null,
     };
@@ -709,7 +739,9 @@ function stepProgress(progress: MeetImportProgress | null) {
 
   return {
     detail:
-      progress && progress.step !== "download" ? "" : "Preparing in Drive",
+      progress && progress.step !== "download"
+        ? ""
+        : t("pages.googleMeet.import.preparing"),
     fraction: null,
   };
 }
@@ -722,7 +754,10 @@ function ImportSteps({ progress }: { progress: MeetImportProgress | null }) {
   const active = stepProgress(progress);
 
   return (
-    <ol aria-label="Import steps" className="meet-import-steps">
+    <ol
+      aria-label={t("pages.googleMeet.import.steps")}
+      className="meet-import-steps"
+    >
       {IMPORT_STEPS.map(({ label, step }, index) => {
         const state =
           index < current ? "done" : index === current ? "active" : "pending";
@@ -734,7 +769,7 @@ function ImportSteps({ progress }: { progress: MeetImportProgress | null }) {
                 {state === "done" && <Tick02Icon size={14} />}
               </span>
               <span className={state === "active" ? "meet-shimmer" : undefined}>
-                {label}
+                {t(label)}
               </span>
               {state === "active" && active.detail && (
                 <span className="meet-status">{active.detail}</span>
@@ -742,7 +777,7 @@ function ImportSteps({ progress }: { progress: MeetImportProgress | null }) {
             </span>
             {state === "active" && (
               <span
-                aria-label={label}
+                aria-label={t(label)}
                 aria-valuemax={100}
                 aria-valuemin={0}
                 aria-valuenow={
@@ -774,17 +809,20 @@ function readUploadContent(file: File) {
   const markdown = /\.(md|markdown)$/i.test(file.name);
 
   if (!(markdown || /\.(mp3|mp4|mpeg|mpga|m4a|wav|webm)$/i.test(file.name))) {
-    throw new Error("Choose a Markdown or supported audio file");
+    throw new Error(t("pages.googleMeet.upload.unsupported"));
   }
 
   if (!file.size || file.size > (markdown ? 1 : 7) * 1024 * 1024) {
-    throw new Error(`Choose a nonempty file under ${markdown ? 1 : 7} MB`);
+    throw new Error(
+      t("pages.googleMeet.upload.tooLarge", { size: markdown ? 1 : 7 })
+    );
   }
 
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1]!);
-    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.onerror = () =>
+      reject(new Error(t("pages.googleMeet.upload.readFailed")));
     reader.readAsDataURL(file);
   });
 }
@@ -805,11 +843,12 @@ function RecordingSources({
       <p>
         {isPlatformAdmin ? (
           <>
-            Set up Composio in <a href="/connectors">Connectors</a> to import
-            recordings.
+            {t("pages.googleMeet.sources.adminBefore")}
+            <a href="/connectors">{t("pages.googleMeet.sources.connectors")}</a>
+            {t("pages.googleMeet.sources.adminAfter")}
           </>
         ) : (
-          "Ask your platform admin to set up Composio to import recordings."
+          t("pages.googleMeet.sources.member")
         )}
       </p>
     ) : null;
@@ -847,7 +886,9 @@ function RecordingSources({
               className="meet-connection"
               data-tone={connected ? "success" : "muted"}
             >
-              {connected ? "Connected" : "Not connected"}
+              {connected
+                ? t("pages.googleMeet.sources.connected")
+                : t("pages.googleMeet.sources.notConnected")}
             </span>
           </span>
           {!connected && (
@@ -857,7 +898,9 @@ function RecordingSources({
               size="sm"
               type="button"
             >
-              {connecting === slug ? "Connecting…" : "Connect"}
+              {connecting === slug
+                ? t("pages.googleMeet.status.connecting")
+                : t("pages.googleMeet.sources.connect")}
             </Button>
           )}
         </li>
@@ -897,12 +940,14 @@ function RecordingChoices({
   }
 
   if (recordings.length === 0) {
-    return <p>No Meet recording emails found.</p>;
+    return <p>{t("pages.googleMeet.recordings.none")}</p>;
   }
 
   return (
     <fieldset className="meet-recordings">
-      <legend className="sr-only">Recording</legend>
+      <legend className="sr-only">
+        {t("pages.googleMeet.recordings.legend")}
+      </legend>
       {recordings.map((recording) => {
         const key = `${recording.messageId}:${recording.fileId}`;
 
@@ -1013,7 +1058,7 @@ function RecordingPicker({ close, call }: { close(): void; call: MeetCall }) {
         await client.connectMeetRecordingSource(toolkitSlug);
 
       if (!(redirectUrl && isAllowedComposioRedirectUrl(redirectUrl))) {
-        throw new Error("Blocked an unexpected Composio redirect URL.");
+        throw new Error(t("pages.googleMeet.recordings.blockedRedirect"));
       }
 
       window.location.href = redirectUrl;
@@ -1048,11 +1093,13 @@ function RecordingPicker({ close, call }: { close(): void; call: MeetCall }) {
         {loading && <span aria-hidden="true" className="meet-loading-bar" />}
         <DialogHeader>
           <DialogTitle>
-            {importing ? "Importing recording" : "Import recording"}
+            {importing
+              ? t("pages.googleMeet.recordings.importingTitle")
+              : t("pages.googleMeet.importRecording")}
           </DialogTitle>
           {loading && (
             <p className="meet-status meet-shimmer" role="status">
-              Finding recordings…
+              {t("pages.googleMeet.recordings.finding")}
             </p>
           )}
         </DialogHeader>
@@ -1087,7 +1134,7 @@ function RecordingPicker({ close, call }: { close(): void; call: MeetCall }) {
         <DialogFooter className="meet-import-footer">
           {importing && (
             <p className="meet-status" role="status">
-              Keep this page open.
+              {t("pages.googleMeet.recordings.keepOpen")}
             </p>
           )}
           <Button
@@ -1095,7 +1142,9 @@ function RecordingPicker({ close, call }: { close(): void; call: MeetCall }) {
             type="button"
             variant="outline"
           >
-            {importing ? "Cancel import" : "Cancel"}
+            {importing
+              ? t("pages.googleMeet.recordings.cancelImport")
+              : t("pages.googleMeet.cancel")}
           </Button>
           {ready && recordings.length > 0 && !importing && (
             <Button
@@ -1103,7 +1152,7 @@ function RecordingPicker({ close, call }: { close(): void; call: MeetCall }) {
               onClick={() => picked && void importRecording(picked)}
               type="button"
             >
-              Import
+              {t("pages.googleMeet.recordings.import")}
             </Button>
           )}
         </DialogFooter>
@@ -1129,14 +1178,16 @@ function MeetingDeleteDialog({
 
   return (
     <ConfirmDialog
-      confirmLabel="Delete meeting"
-      description={`This permanently deletes the meeting from ${new Date(meeting.createdAt).toLocaleString()} and its transcript. You can’t undo this.`}
+      confirmLabel={t("pages.googleMeet.deleteMeeting")}
+      description={t("pages.googleMeet.delete.description", {
+        date: new Date(meeting.createdAt).toLocaleString(intlLocale()),
+      })}
       onClose={onClose}
       onConfirm={async () => {
         await call("delete", { meetingId: meeting.id });
         onDeleted(meeting.id);
       }}
-      title="Delete meeting?"
+      title={t("pages.googleMeet.delete.title")}
     />
   );
 }
@@ -1184,17 +1235,17 @@ function ModelSelect({
 
   return (
     <div className="meet-provider-field">
-      <span>Model</span>
+      <span>{t("pages.googleMeet.model")}</span>
       <SettingsPicker
-        ariaLabel="Model"
+        ariaLabel={t("pages.googleMeet.model")}
         disabled={disabled || models.length === 0}
-        emptyLabel="No model found."
+        emptyLabel={t("pages.googleMeet.model.empty")}
         onValueChange={onChange}
         options={models.map((model) => ({
           label: model.name,
           value: model.id,
         }))}
-        searchPlaceholder="Search models…"
+        searchPlaceholder={t("pages.googleMeet.model.search")}
         triggerLabel={selected?.name ?? placeholder}
         value={value}
       />
@@ -1203,6 +1254,10 @@ function ModelSelect({
 }
 
 function providerLabel(type: string) {
+  if (type === "openai_compatible") {
+    return t("pages.googleMeet.provider.selfHosted");
+  }
+
   return (
     TRANSCRIPTION_PROVIDERS.find((provider) => provider.type === type)?.label ??
     type
@@ -1288,13 +1343,23 @@ function TranscriptionSetup({
       });
 
       if (status === "rejected" || status === "needs-key") {
-        setError(`${provider.label} did not accept this key.`);
+        setError(
+          t("pages.googleMeet.provider.rejected", {
+            provider: providerLabel(provider.type),
+          })
+        );
 
         return;
       }
 
       if (status === "unreachable") {
-        setError(`Could not reach ${custom ? "this URL" : provider.label}.`);
+        setError(
+          t("pages.googleMeet.provider.unreachable", {
+            provider: custom
+              ? t("pages.googleMeet.provider.thisUrl")
+              : providerLabel(provider.type),
+          })
+        );
 
         return;
       }
@@ -1321,9 +1386,16 @@ function TranscriptionSetup({
   }
 
   return (
-    <section aria-label="Transcription provider" className="meet-provider">
-      <h2>Connect a transcription provider</h2>
-      <div aria-label="Provider" className="meet-provider-tabs" role="tablist">
+    <section
+      aria-label={t("pages.googleMeet.provider.section")}
+      className="meet-provider"
+    >
+      <h2>{t("pages.googleMeet.provider.heading")}</h2>
+      <div
+        aria-label={t("pages.googleMeet.provider.tabs")}
+        className="meet-provider-tabs"
+        role="tablist"
+      >
         {TRANSCRIPTION_PROVIDERS.map((option) => (
           <button
             aria-selected={option.type === provider.type}
@@ -1338,14 +1410,14 @@ function TranscriptionSetup({
             role="tab"
             type="button"
           >
-            {option.label}
+            {providerLabel(option.type)}
           </button>
         ))}
       </div>
       <form className="meet-form" onSubmit={save}>
         {custom && (
           <label>
-            Base URL
+            {t("pages.googleMeet.provider.baseUrl")}
             <Input
               disabled={testing}
               onChange={(event) => setBaseUrl(event.target.value)}
@@ -1359,7 +1431,7 @@ function TranscriptionSetup({
         <div className="meet-provider-fields">
           {custom ? (
             <label>
-              Model
+              {t("pages.googleMeet.model")}
               <Input
                 disabled={testing}
                 onChange={(event) => setModel(event.target.value)}
@@ -1373,12 +1445,18 @@ function TranscriptionSetup({
               disabled={testing}
               models={models}
               onChange={setModel}
-              placeholder={loading ? "Loading models…" : "No models"}
+              placeholder={
+                loading
+                  ? t("pages.googleMeet.provider.loadingModels")
+                  : t("pages.googleMeet.provider.noModels")
+              }
               value={selectedModel}
             />
           )}
           <label>
-            {custom ? "API key (optional)" : "API key"}
+            {custom
+              ? t("pages.googleMeet.provider.apiKeyOptional")
+              : t("pages.googleMeet.provider.apiKey")}
             <Input
               aria-invalid={error ? true : undefined}
               autoComplete="off"
@@ -1409,7 +1487,7 @@ function TranscriptionSetup({
         <div className="meet-provider-actions">
           {keyUrl && (
             <a href={keyUrl} rel="noreferrer" target="_blank">
-              Get a key
+              {t("pages.googleMeet.provider.getKey")}
             </a>
           )}
           {onCancel && (
@@ -1419,7 +1497,7 @@ function TranscriptionSetup({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("pages.googleMeet.cancel")}
             </Button>
           )}
           <Button
@@ -1427,7 +1505,9 @@ function TranscriptionSetup({
             disabled={testing || !selectedModel.trim()}
             type="submit"
           >
-            {testing ? "Testing…" : "Save and test"}
+            {testing
+              ? t("pages.googleMeet.provider.testing")
+              : t("pages.googleMeet.provider.saveTest")}
           </Button>
         </div>
       </form>
@@ -1449,14 +1529,17 @@ function TranscriptionConnected({
   };
 
   return (
-    <section aria-label="Transcription provider" className="meet-provider-row">
+    <section
+      aria-label={t("pages.googleMeet.provider.section")}
+      className="meet-provider-row"
+    >
       <div className="meet-setup-copy">
         <strong>{providerLabel(transcription.type)}</strong>
         <span className="meet-provider-model">{transcription.model}</span>
       </div>
       {onChange && (
         <Button onClick={onChange} variant="outline">
-          Change
+          {t("pages.googleMeet.change")}
         </Button>
       )}
     </section>
@@ -1465,16 +1548,19 @@ function TranscriptionConnected({
 
 function LiveCaptureSetup({ liveReady }: { liveReady: boolean }) {
   return (
-    <section aria-label="Live capture setup" className="meet-setup">
+    <section
+      aria-label={t("pages.googleMeet.live.setupSection")}
+      className="meet-setup"
+    >
       <span aria-hidden="true" className="meet-setup-icon">
         <Mic01Icon size={18} />
       </span>
       <div className="meet-setup-copy">
-        <strong>Record live calls</strong>
+        <strong>{t("pages.googleMeet.live.setupTitle")}</strong>
         <span>
           {liveReady
-            ? "Install the Chrome extension, open its side panel and connect this Airin address."
-            : "Live calls need an OpenAI key."}
+            ? t("pages.googleMeet.live.setupReady")
+            : t("pages.googleMeet.live.setupNeedsKey")}
         </span>
       </div>
       <a
@@ -1483,7 +1569,7 @@ function LiveCaptureSetup({ liveReady }: { liveReady: boolean }) {
         href="/google-meet-extension.zip"
       >
         <Download01Icon aria-hidden="true" size={16} />
-        Download extension
+        {t("pages.googleMeet.live.downloadExtension")}
       </a>
     </section>
   );
@@ -1533,8 +1619,8 @@ function ExtensionApproval({
       // A 400 is a wrong, used or expired code. Never show raw server text.
       setError(
         reason instanceof AirinApiError && reason.status === 400
-          ? "This code is wrong, used or expired. Get a new code from the extension."
-          : "Could not connect this browser. Try again."
+          ? t("pages.googleMeet.pair.badCode")
+          : t("pages.googleMeet.pair.failed")
       );
     } finally {
       setBusy(false);
@@ -1564,36 +1650,43 @@ function ExtensionApproval({
   let blocked = "";
 
   if (!code) {
-    blocked = "This code is not valid. Get a new code from the extension.";
+    blocked = t("pages.googleMeet.pair.invalid");
   } else if (!enabled) {
-    blocked = "Google Meet is disabled";
+    blocked = t("pages.googleMeet.pair.disabled");
   }
 
   return (
-    <section aria-label="Connect browser" className="meet-setup">
+    <section
+      aria-label={t("pages.googleMeet.pair.title")}
+      className="meet-setup"
+    >
       <span aria-hidden="true" className="meet-setup-icon">
         <Tick02Icon size={18} />
       </span>
       <div className="meet-setup-copy">
-        <strong>Connect browser</strong>
+        <strong>{t("pages.googleMeet.pair.title")}</strong>
         {code && <span className="meet-provider-model">{code}</span>}
-        {approved && <span role="status">Browser connected</span>}
+        {approved && (
+          <span role="status">{t("pages.googleMeet.pair.connected")}</span>
+        )}
         {(error || blocked) && <p role="alert">{error || blocked}</p>}
       </div>
       {approved ? (
         <Button onClick={close} variant="outline">
-          Done
+          {t("pages.googleMeet.pair.done")}
         </Button>
       ) : (
         <div className="meet-row">
           <Button disabled={busy} onClick={close} variant="outline">
-            Cancel
+            {t("pages.googleMeet.cancel")}
           </Button>
           <Button
             disabled={busy || Boolean(blocked)}
             onClick={() => void approve()}
           >
-            {busy ? "Approving…" : "Approve"}
+            {busy
+              ? t("pages.googleMeet.pair.approving")
+              : t("pages.googleMeet.pair.approve")}
           </Button>
         </div>
       )}
@@ -1602,7 +1695,7 @@ function ExtensionApproval({
 }
 
 function formatDay(time: number) {
-  return new Date(time).toLocaleDateString(undefined, {
+  return new Date(time).toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -1669,7 +1762,7 @@ function ExtensionKeys({
   return (
     <Card className="meet-card">
       <div className="meet-card-heading">
-        <h2>Connected browsers</h2>
+        <h2>{t("pages.googleMeet.keys.title")}</h2>
       </div>
       {error && (
         <p className="meet-empty" role="alert">
@@ -1683,11 +1776,15 @@ function ExtensionKeys({
               <span className="meet-meta">
                 <span className="meet-meeting-title">{key.label}</span>
                 <span className="meet-status">
-                  Added {formatDay(key.createdAt)}
+                  {t("pages.googleMeet.keys.added", {
+                    date: formatDay(key.createdAt),
+                  })}
                   {" · "}
                   {key.lastUsedAt
-                    ? `Last used ${formatDay(key.lastUsedAt)}`
-                    : "Not used yet"}
+                    ? t("pages.googleMeet.keys.lastUsed", {
+                        date: formatDay(key.lastUsedAt),
+                      })
+                    : t("pages.googleMeet.keys.notUsed")}
                 </span>
               </span>
               <Button
@@ -1696,14 +1793,18 @@ function ExtensionKeys({
                 size="sm"
                 variant="outline"
               >
-                {removing === key.id ? "Removing…" : "Remove"}
+                {removing === key.id
+                  ? t("pages.googleMeet.keys.removing")
+                  : t("pages.googleMeet.keys.remove")}
               </Button>
             </li>
           ))}
         </ul>
       ) : (
         <p className="meet-empty">
-          {keys ? "No connected browsers." : "Loading…"}
+          {keys
+            ? t("pages.googleMeet.keys.empty")
+            : t("pages.googleMeet.loading")}
         </p>
       )}
     </Card>
@@ -1729,7 +1830,7 @@ function TranscriptionPanel({
         </p>
         {overview.canConfigure && (
           <Button onClick={() => setChanging(true)} variant="outline">
-            Change
+            {t("pages.googleMeet.change")}
           </Button>
         )}
       </div>
@@ -1750,9 +1851,7 @@ function TranscriptionPanel({
 
   if (!overview.configured) {
     return (
-      <p className="meet-status">
-        Ask an admin to connect a transcription provider.
-      </p>
+      <p className="meet-status">{t("pages.googleMeet.panel.askAdmin")}</p>
     );
   }
 
@@ -1947,7 +2046,7 @@ function MeetPage({ call, signal }: { call: MeetCall; signal: AbortSignal }) {
         <div className="meet-row">
           <input
             accept=".md,.markdown,.mp3,.mp4,.mpeg,.mpga,.m4a,.wav,.webm"
-            aria-label="Upload audio or Markdown"
+            aria-label={t("pages.googleMeet.page.upload")}
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -1963,25 +2062,27 @@ function MeetPage({ call, signal }: { call: MeetCall; signal: AbortSignal }) {
           <Button
             disabled={uploading}
             onClick={() => uploadInput.current?.click()}
-            title="Audio up to 7 MB or Markdown up to 1 MB"
+            title={t("pages.googleMeet.page.uploadHint")}
             variant="outline"
           >
             <Upload01Icon aria-hidden="true" size={16} />
-            {uploading ? "Importing…" : "Upload file"}
+            {uploading
+              ? t("pages.googleMeet.page.importing")
+              : t("pages.googleMeet.page.uploadFile")}
           </Button>
           <Button
             disabled={!(overview?.enabled && overview.configured)}
             onClick={() => setRecordingPicker(true)}
           >
             <Video01Icon aria-hidden="true" size={16} />
-            Import recording
+            {t("pages.googleMeet.importRecording")}
           </Button>
           {overview?.canConfigure && (
             <Button
-              aria-label="Settings"
+              aria-label={t("pages.googleMeet.page.settings")}
               onClick={() => setSettings(true)}
               size="icon"
-              title="Settings"
+              title={t("pages.googleMeet.page.settings")}
               variant="outline"
             >
               <Settings01Icon aria-hidden="true" size={16} />
@@ -2029,7 +2130,7 @@ function MeetPage({ call, signal }: { call: MeetCall; signal: AbortSignal }) {
       {overview ? (
         <MeetingHistory meetings={meetings} onOpen={setSelected} />
       ) : (
-        <p>Loading…</p>
+        <p>{t("pages.googleMeet.loading")}</p>
       )}
       {deleteDialog}
       {recordingPicker && (
@@ -2050,7 +2151,7 @@ export function GoogleMeetPage() {
   const { activeOrg } = useAuth();
 
   if (!activeOrg) {
-    return <p role="alert">Member access required</p>;
+    return <p role="alert">{t("pages.googleMeet.page.memberRequired")}</p>;
   }
 
   return <OrganizationMeetPage key={activeOrg.id} orgId={activeOrg.id} />;

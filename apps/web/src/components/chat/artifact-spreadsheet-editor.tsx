@@ -5,6 +5,7 @@ import {
   isSpreadsheetNumericCell,
   type SpreadsheetRows,
 } from "@/lib/artifact-spreadsheet";
+import { t } from "@/lib/i18n";
 
 const GRID_LINE = "border-border";
 
@@ -110,11 +111,19 @@ export function SpreadsheetGrid({
                   const columnLabel =
                     header && header.length > 0
                       ? header
-                      : `Column ${artifactSpreadsheet.columnIndexToLetter(columnIndex)}`;
+                      : t("chat.spreadsheet.column", {
+                          letter:
+                            artifactSpreadsheet.columnIndexToLetter(
+                              columnIndex
+                            ),
+                        });
 
                   const cellLabel = isHeaderRow
-                    ? `Header ${columnLabel}`
-                    : `${columnLabel}, row ${rowNumber}`;
+                    ? t("chat.spreadsheet.header", { column: columnLabel })
+                    : t("chat.spreadsheet.cell", {
+                        column: columnLabel,
+                        row: rowNumber,
+                      });
 
                   const isSelected =
                     selected?.row === rowIndex && selected.col === columnIndex;

@@ -24,6 +24,7 @@ import { type SubmitEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatSessionTimestamp } from "@/lib/chat-history";
 import { client, formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 /** A create request without the text the member writes in the dialog. */
@@ -66,7 +67,7 @@ export function SaveRegressionCaseDialog({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.profiles.regressionCases(profileId),
       });
-      toast("Saved as a test case.");
+      toast(t("shell2.regression.saved"));
       onOpenChange(false);
     },
   });
@@ -123,14 +124,14 @@ function SaveRegressionCaseForm({
     <DialogContent className="gap-6 p-6 sm:max-w-2xl">
       <form className="space-y-6" onSubmit={handleSubmit}>
         <DialogHeader className="gap-2">
-          <DialogTitle>Save as test case</DialogTitle>
+          <DialogTitle>{t("shell2.regression.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2.5">
           <label
             className="block font-medium text-foreground text-sm"
             htmlFor="regression-case-expected"
           >
-            Expected result
+            {t("shell2.regression.expectedResult")}
           </label>
           <Textarea
             autoFocus
@@ -144,9 +145,11 @@ function SaveRegressionCaseForm({
           />
           {cut === null ? null : (
             <p className="text-muted-foreground text-sm" role="status">
-              The reply was cut to{" "}
-              {MAX_REGRESSION_EXPECTED_RESULT_LENGTH.toLocaleString()}{" "}
-              characters.
+              {t("shell2.regression.cutNotice", {
+                count: MAX_REGRESSION_EXPECTED_RESULT_LENGTH.toLocaleString(
+                  intlLocale()
+                ),
+              })}
             </p>
           )}
           {save.error ? (
@@ -165,10 +168,14 @@ function SaveRegressionCaseForm({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell2.skill.cancel")}
           </Button>
           <Button disabled={save.isPending || !expected.trim()} type="submit">
-            {save.isPending ? <Spinner className="size-4" /> : "Save"}
+            {save.isPending ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("shell2.skill.save")
+            )}
           </Button>
         </DialogFooter>
       </form>
@@ -187,7 +194,11 @@ export function RegressionCasesList({ profileId }: { profileId: string }) {
   });
 
   if (query.isPending) {
-    return <p className="text-muted-foreground text-sm">Loading test cases…</p>;
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("shell2.regression.loading")}
+      </p>
+    );
   }
 
   if (!query.data) {
@@ -211,7 +222,7 @@ export function RegressionCasesList({ profileId }: { profileId: string }) {
   if (cases.length === 0 && !query.hasNextPage && !query.error) {
     return (
       <p className="text-muted-foreground text-sm">
-        No test cases yet. Save one from a finished chat or automation run.
+        {t("shell2.regression.empty")}
       </p>
     );
   }
@@ -225,8 +236,8 @@ export function RegressionCasesList({ profileId }: { profileId: string }) {
               <span>{formatSessionTimestamp(item.createdAt)}</span>
               <Link className="underline" to={item.source.path}>
                 {item.source.type === "session"
-                  ? "Open chat"
-                  : "Open automation"}
+                  ? t("shell2.regression.openChat")
+                  : t("shell2.regression.openAutomation")}
               </Link>
             </div>
             <p className="line-clamp-3 whitespace-pre-wrap text-sm">
@@ -254,9 +265,9 @@ export function RegressionCasesList({ profileId }: { profileId: string }) {
           {query.isFetching ? (
             <Spinner className="size-4" />
           ) : query.hasNextPage ? (
-            "Load more"
+            t("shell2.regression.loadMore")
           ) : (
-            "Retry"
+            t("shell2.regression.retry")
           )}
         </Button>
       ) : null}

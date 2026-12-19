@@ -1,5 +1,6 @@
 import type { ProfileSummary } from "@airin/core";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { t } from "@/lib/i18n";
 
 /** The typing dots of the agent that is writing. */
 export function TypingRow({
@@ -18,8 +19,8 @@ export function TypingRow({
   stopping: boolean;
 }) {
   const label = stopping
-    ? "Stopping after this reply"
-    : activity?.trim() || "Working…";
+    ? t("soul.groups.typing.stopping")
+    : activity?.trim() || t("soul.groups.typing.working");
 
   return (
     <div className="mt-3 flex items-end gap-2">
@@ -42,7 +43,9 @@ export function TypingRow({
         ) : null}
         <button
           aria-label={
-            stopping ? "Stopping, watch live" : `${label}, watch live`
+            stopping
+              ? t("soul.groups.typing.stoppingWatch")
+              : t("soul.groups.typing.watchLive", { label })
           }
           className="flex min-h-9 cursor-pointer items-center gap-2 rounded-[1.25rem] rounded-bl-md bg-muted px-4 py-2 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onOpenLive}

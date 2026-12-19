@@ -1,7 +1,7 @@
 export const sectionClass = "rounded-md border border-border bg-card";
 
-export const profilesTagline =
-  "Separate prompt, tools, and knowledge for each bot.";
+/** Catalog key; translate with `t()` at render. */
+export const profilesTagline = "workspace.profiles.tagline" as const;
 
 export const profileTextSaveDelayMs = 1000;
 

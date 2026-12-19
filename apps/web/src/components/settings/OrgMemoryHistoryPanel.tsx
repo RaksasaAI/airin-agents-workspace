@@ -26,6 +26,7 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function shortenId(value: string): string {
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
@@ -51,19 +52,19 @@ function resolveActorLabel(
 function formatActionLabel(action: OrgMemoryChangeLogEntry["action"]): string {
   switch (action) {
     case "edit":
-      return "Edit";
+      return t("admin.common.edit");
     case "approve":
-      return "Approved";
+      return t("admin.orgMemory.action.approved");
     case "add_fact":
-      return "Added";
+      return t("admin.orgMemory.action.added");
     case "pin":
-      return "Pinned";
+      return t("admin.orgMemory.pinned");
     case "unpin":
-      return "Unpinned";
+      return t("admin.orgMemory.action.unpinned");
     case "archive":
-      return "Archived";
+      return t("admin.orgMemory.action.archived");
     case "restore":
-      return "Restored";
+      return t("admin.orgMemory.action.restored");
     default:
       return action;
   }
@@ -93,7 +94,9 @@ function HistoryRevisionDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="flex max-h-[min(90dvh,85vh)] w-[calc(100%-1.5rem)] flex-col gap-4 overflow-hidden p-4 sm:max-w-3xl sm:gap-6 sm:p-6">
         <DialogHeader className="pr-8">
-          <DialogTitle>Memory snapshot</DialogTitle>
+          <DialogTitle>
+            {t("admin.orgMemory.history.snapshotTitle")}
+          </DialogTitle>
           <DialogDescription className="break-all">
             {change.label}
           </DialogDescription>
@@ -116,7 +119,7 @@ function HistoryRevisionDialog({
           {isLoading ? (
             <div className="flex items-center gap-2 px-3 py-4 text-muted-foreground text-sm">
               <Spinner />
-              Loading snapshot…
+              {t("admin.orgMemory.history.loadingSnapshot")}
             </div>
           ) : error ? (
             <p className="px-3 py-4 text-destructive text-sm" role="alert">
@@ -153,7 +156,7 @@ function HistoryTimelineItem({
   async function handleRevert() {
     try {
       await restoreMutation.mutateAsync(change.id);
-      toast("Org memory reverted.");
+      toast(t("admin.orgMemory.history.revertedToast"));
     } catch (err) {
       toast(formatError(err));
     }
@@ -191,7 +194,7 @@ function HistoryTimelineItem({
                 </span>
                 {isCurrent ? (
                   <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-2xs text-foreground">
-                    Current
+                    {t("admin.orgMemory.history.current")}
                   </span>
                 ) : null}
               </div>
@@ -211,7 +214,7 @@ function HistoryTimelineItem({
                 <TooltipTrigger
                   render={
                     <Button
-                      aria-label="View snapshot"
+                      aria-label={t("admin.orgMemory.history.viewSnapshot")}
                       onClick={() => setViewOpen(true)}
                       size="icon-sm"
                       type="button"
@@ -222,7 +225,7 @@ function HistoryTimelineItem({
                   }
                 />
                 <TooltipContent side="top" sideOffset={8}>
-                  View
+                  {t("admin.orgMemory.history.view")}
                 </TooltipContent>
               </Tooltip>
               {isCurrent ? null : (
@@ -230,7 +233,7 @@ function HistoryTimelineItem({
                   <TooltipTrigger
                     render={
                       <Button
-                        aria-label="Revert to this snapshot"
+                        aria-label={t("admin.orgMemory.history.revertTo")}
                         disabled={busy}
                         onClick={() => void handleRevert()}
                         size="icon-sm"
@@ -246,7 +249,7 @@ function HistoryTimelineItem({
                     }
                   />
                   <TooltipContent side="top" sideOffset={8}>
-                    Revert
+                    {t("admin.orgMemory.history.revert")}
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -334,7 +337,7 @@ function OrgMemoryHistoryPanelContent({
   async function handleUndo() {
     try {
       await undoMutation.mutateAsync();
-      toast("Latest org memory change undone.");
+      toast(t("admin.orgMemory.history.undoneToast"));
     } catch (err) {
       toast(formatError(err));
     }
@@ -343,7 +346,7 @@ function OrgMemoryHistoryPanelContent({
   if (isLoading) {
     return (
       <p className="px-4 py-2 text-muted-foreground text-xs">
-        Loading history…
+        {t("admin.orgMemory.history.loading")}
       </p>
     );
   }
@@ -361,13 +364,12 @@ function OrgMemoryHistoryPanelContent({
       <div className="flex items-center justify-between gap-3 border-border border-b px-4 py-2">
         <div className="min-w-0 space-y-1">
           <p className="text-muted-foreground text-xs">
-            Timeline of every change. View snapshots or revert to an earlier
-            revision.
+            {t("admin.orgMemory.history.intro")}
           </p>
           <p className="text-muted-foreground text-xs">
             {truncated
-              ? `Keeping the newest ${maxEntries} revisions. Older snapshots were removed.`
-              : `Keeps up to ${maxEntries} revisions.`}
+              ? t("admin.orgMemory.history.truncated", { count: maxEntries })
+              : t("admin.orgMemory.history.keepsUpTo", { count: maxEntries })}
           </p>
         </div>
         <Button
@@ -378,13 +380,13 @@ function OrgMemoryHistoryPanelContent({
           variant="outline"
         >
           {undoMutation.isPending ? <Spinner className="mr-2" /> : null}
-          Undo latest
+          {t("admin.orgMemory.history.undoLatest")}
         </Button>
       </div>
 
       {changes.length === 0 ? (
         <p className="px-4 py-3 text-muted-foreground text-xs">
-          No changes logged yet.
+          {t("admin.orgMemory.history.empty")}
         </p>
       ) : (
         <div className="min-w-0 px-4 py-3">

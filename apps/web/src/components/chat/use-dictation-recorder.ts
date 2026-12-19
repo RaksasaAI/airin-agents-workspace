@@ -2,6 +2,7 @@ import { toast } from "@airin/ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { usePromptInputController } from "@/components/ai-elements/prompt-input-context";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { readFileAsDataUrl } from "@/lib/read-file-as-data-url";
 
 export type DictationState = "idle" | "recording" | "transcribing";
@@ -161,7 +162,11 @@ export function useDictationRecorder({
       }
     } catch (error) {
       if (session === sessionRef.current) {
-        toast(`Transcription failed: ${formatError(error)}`);
+        toast(
+          t("chat.dictation.transcriptionFailed", {
+            error: formatError(error),
+          })
+        );
       }
     } finally {
       if (session === sessionRef.current) {
@@ -177,9 +182,7 @@ export function useDictationRecorder({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      toast(
-        "Voice input is not available here. Open this page over HTTPS in a modern browser."
-      );
+      toast(t("chat.dictation.unavailable"));
 
       return;
     }
@@ -196,9 +199,7 @@ export function useDictationRecorder({
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch {
-        toast(
-          "Microphone access was blocked. Allow microphone permission for this site and try again."
-        );
+        toast(t("chat.dictation.blocked"));
 
         return;
       }
@@ -264,7 +265,7 @@ export function useDictationRecorder({
       } catch {
         recorderRef.current = null;
         stopStream();
-        toast("Voice recording could not start in this browser.");
+        toast(t("chat.dictation.couldNotStart"));
 
         return;
       }

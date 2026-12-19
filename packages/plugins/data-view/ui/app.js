@@ -309,6 +309,58 @@ var style_default = `[data-plugin-id="data-view"] {
 }
 `;
 
+// src/i18n.ts
+var en = {
+  add: "Add",
+  addRow: "Add row",
+  addSheet: "Add a sheet",
+  cellValue: "Cell value",
+  discardAndRefresh: "Discard and refresh",
+  discardTitle: "Discard unsynced edits?",
+  editsLost: (count) => `${count} unsynced edits will be lost.`,
+  moreActions: "More actions",
+  noSheets: "No sheets found",
+  openInSheets: "Open in Google Sheets",
+  pasteLink: "Paste a Google Sheets link",
+  refresh: "Refresh",
+  remove: "Remove",
+  removeDescription: (title) => `${title} leaves Data View. Google Sheets does not change.`,
+  removeTitle: "Remove sheet?",
+  searchSheets: "Search sheets",
+  sheetsLink: "Google Sheets link",
+  sync: "Sync",
+  synced: "Synced",
+  syncedCells: (count) => `Synced ${count} cells to Google Sheets.`,
+  unsynced: (count) => `${count} unsynced`
+};
+var id = {
+  add: "Tambah",
+  addRow: "Tambah baris",
+  addSheet: "Tambah sheet",
+  cellValue: "Nilai sel",
+  discardAndRefresh: "Buang dan muat ulang",
+  discardTitle: "Buang perubahan yang belum disinkronkan?",
+  editsLost: (count) => `${count} perubahan yang belum disinkronkan akan hilang.`,
+  moreActions: "Tindakan lainnya",
+  noSheets: "Sheet tidak ditemukan",
+  openInSheets: "Buka di Google Sheets",
+  pasteLink: "Tempel link Google Sheets",
+  refresh: "Muat ulang",
+  remove: "Hapus",
+  removeDescription: (title) => `${title} akan dihapus dari Data View. Google Sheets tidak berubah.`,
+  removeTitle: "Hapus sheet?",
+  searchSheets: "Cari sheet",
+  sheetsLink: "Link Google Sheets",
+  sync: "Sinkronkan",
+  synced: "Tersinkron",
+  syncedCells: (count) => `${count} sel disinkronkan ke Google Sheets.`,
+  unsynced: (count) => `${count} belum disinkronkan`
+};
+function text() {
+  const lang = typeof document === "undefined" ? "" : document.documentElement.lang;
+  return lang === "id" || lang.startsWith("id-") ? id : en;
+}
+
 // src/ui-grid.tsx
 var ROW_HEIGHT = 24;
 var OVERSCAN = 20;
@@ -457,7 +509,7 @@ function createSheetGrid(ctx) {
       "aria-hidden": "true",
       className: "dv-fx"
     }, "fx"), /* @__PURE__ */ React.createElement("input", {
-      "aria-label": "Cell value",
+      "aria-label": text().cellValue,
       defaultValue: value,
       key: `${selected.row}:${selected.column}:${value}`,
       onBlur: (event) => {
@@ -686,7 +738,7 @@ function apply(ctx) {
           updateSummary(readSummary(result));
           await open(sheet.id);
           const written = result instanceof Object && !Array.isArray(result) ? Number(result.written) : 0;
-          setNotice(`Synced ${written} cells to Google Sheets.`);
+          setNotice(text().syncedCells(written));
         });
       }
     };
@@ -701,14 +753,14 @@ function apply(ctx) {
       className: "dv-add",
       onSubmit: add
     }, /* @__PURE__ */ React.createElement(Input, {
-      "aria-label": "Google Sheets link",
+      "aria-label": text().sheetsLink,
       onChange: (event) => setUrl(event.currentTarget.value),
-      placeholder: "Paste a Google Sheets link",
+      placeholder: text().pasteLink,
       value: url
     }), /* @__PURE__ */ React.createElement(Button, {
       disabled: !url.trim() || Boolean(busy),
       type: "submit"
-    }, busy === "add" ? /* @__PURE__ */ React.createElement(Spinner, null) : "Add"));
+    }, busy === "add" ? /* @__PURE__ */ React.createElement(Spinner, null) : text().add));
     return /* @__PURE__ */ React.createElement("div", {
       className: "dv-page"
     }, /* @__PURE__ */ React.createElement("header", {
@@ -723,15 +775,15 @@ function apply(ctx) {
       })
     }, /* @__PURE__ */ React.createElement(Icon, {
       kind: "sheet"
-    }), /* @__PURE__ */ React.createElement("span", null, sheet?.title ?? "Add a sheet"), /* @__PURE__ */ React.createElement(Icon, {
+    }), /* @__PURE__ */ React.createElement("span", null, sheet?.title ?? text().addSheet), /* @__PURE__ */ React.createElement(Icon, {
       kind: "chevron"
     })), /* @__PURE__ */ React.createElement(PopoverContent, {
       align: "start",
       className: "dv-picker"
     }, sheets.length ? /* @__PURE__ */ React.createElement(Command, null, sheets.length > SEARCH_AFTER ? /* @__PURE__ */ React.createElement(CommandInput, {
-      "aria-label": "Search sheets",
-      placeholder: "Search sheets"
-    }) : null, /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, "No sheets found"), sheets.map((entry) => /* @__PURE__ */ React.createElement(CommandItem, {
+      "aria-label": text().searchSheets,
+      placeholder: text().searchSheets
+    }) : null, /* @__PURE__ */ React.createElement(CommandList, null, /* @__PURE__ */ React.createElement(CommandEmpty, null, text().noSheets), sheets.map((entry) => /* @__PURE__ */ React.createElement(CommandItem, {
       "data-current": entry.id === sheet?.id || undefined,
       key: entry.id,
       onSelect: () => {
@@ -746,12 +798,12 @@ function apply(ctx) {
     }, entry.pendingEdits) : null)))) : null, addForm)), /* @__PURE__ */ React.createElement("span", {
       className: "dv-status",
       "data-pending": Boolean(sheet?.pendingEdits) || undefined
-    }, sheet ? sheet.pendingEdits ? `${sheet.pendingEdits} unsynced` : "Synced" : null), sheet ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Button, {
-      "aria-label": "Refresh",
+    }, sheet ? sheet.pendingEdits ? text().unsynced(sheet.pendingEdits) : text().synced : null), sheet ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Button, {
+      "aria-label": text().refresh,
       disabled: Boolean(busy),
       onClick: () => sheet.pendingEdits ? setConfirming("refresh") : run("refresh", () => refresh(false)),
       size: "icon-sm",
-      title: "Refresh",
+      title: text().refresh,
       variant: "ghost"
     }, busy === "refresh" ? /* @__PURE__ */ React.createElement(Spinner, null) : /* @__PURE__ */ React.createElement(Icon, {
       kind: "refresh"
@@ -759,10 +811,10 @@ function apply(ctx) {
       disabled: Boolean(busy) || !sheet.pendingEdits,
       onClick: sync,
       size: "sm"
-    }, busy === "sync" ? /* @__PURE__ */ React.createElement(Spinner, null) : "Sync"), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
+    }, busy === "sync" ? /* @__PURE__ */ React.createElement(Spinner, null) : text().sync), /* @__PURE__ */ React.createElement(DropdownMenu, null, /* @__PURE__ */ React.createElement(DropdownMenuTrigger, {
       disabled: Boolean(busy),
       render: /* @__PURE__ */ React.createElement(Button, {
-        "aria-label": "More actions",
+        "aria-label": text().moreActions,
         size: "icon-sm",
         type: "button",
         variant: "ghost"
@@ -773,12 +825,12 @@ function apply(ctx) {
       align: "end"
     }, /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: addRow
-    }, "Add row"), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+    }, text().addRow), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: () => window.open(sheet.url, "_blank", "noopener,noreferrer")
-    }, "Open in Google Sheets"), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
+    }, text().openInSheets), /* @__PURE__ */ React.createElement(DropdownMenuItem, {
       onClick: () => setConfirming("remove"),
       variant: "destructive"
-    }, "Remove")))) : null), error ? /* @__PURE__ */ React.createElement("p", {
+    }, text().remove)))) : null), error ? /* @__PURE__ */ React.createElement("p", {
       className: "dv-error",
       role: "alert"
     }, error) : null, notice ? /* @__PURE__ */ React.createElement("p", {
@@ -788,17 +840,17 @@ function apply(ctx) {
       onEdit: edit,
       sheet
     }), confirming === "refresh" ? /* @__PURE__ */ React.createElement(ConfirmDialog, {
-      confirmLabel: "Discard and refresh",
-      description: `${sheet.pendingEdits} unsynced edits will be lost.`,
+      confirmLabel: text().discardAndRefresh,
+      description: text().editsLost(sheet.pendingEdits),
       onClose: () => setConfirming(null),
       onConfirm: () => refresh(true),
-      title: "Discard unsynced edits?"
+      title: text().discardTitle
     }) : null, confirming === "remove" ? /* @__PURE__ */ React.createElement(ConfirmDialog, {
-      confirmLabel: "Remove",
-      description: `${sheet.title} leaves Data View. Google Sheets does not change.`,
+      confirmLabel: text().remove,
+      description: text().removeDescription(sheet.title),
       onClose: () => setConfirming(null),
       onConfirm: remove,
-      title: "Remove sheet?"
+      title: text().removeTitle
     }) : null) : /* @__PURE__ */ React.createElement("div", {
       className: "dv-empty"
     }, busy === "load" ? /* @__PURE__ */ React.createElement(Spinner, null) : addForm));
@@ -806,6 +858,6 @@ function apply(ctx) {
   ctx.slots.register("page", DataViewPage);
 }
 export {
-  inject,
-  apply
+  apply,
+  inject
 };

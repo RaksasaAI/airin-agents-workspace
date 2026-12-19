@@ -28,6 +28,14 @@ import {
   useUpdateMcpServerMutation,
 } from "@/hooks/use-resource-mutations";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
+
+function connectionTestNotice(count: number): string {
+  return t(
+    count === 1 ? "soul.mcp.tab.testOkOne" : "soul.mcp.tab.testOkOther",
+    { count }
+  );
+}
 
 /** The callback connects the server on its own, so the list is re-read until it lands. */
 const AUTHORIZATION_POLL_INTERVAL_MS = 3000;
@@ -174,11 +182,9 @@ export function McpTab({ embedded = false }: { embedded?: boolean } = {}) {
       });
 
       if (result.ok) {
-        setActionNotice(
-          `Connection successful. Found ${result.toolCount} tool${result.toolCount === 1 ? "" : "s"}.`
-        );
+        setActionNotice(connectionTestNotice(result.toolCount));
       } else {
-        setActionError(result.error ?? "Connection test failed.");
+        setActionError(result.error ?? t("soul.mcp.tab.testFailed"));
       }
     } catch (err) {
       setActionError(formatError(err));
@@ -189,22 +195,13 @@ export function McpTab({ embedded = false }: { embedded?: boolean } = {}) {
 
   if (loading) {
     return (
-      <McpPageState embedded={embedded} message="Loading custom connectors…" />
+      <McpPageState embedded={embedded} message={t("soul.mcp.tab.loading")} />
     );
   }
 
   const content = (
     <>
-      {errorMessage ? (
-        <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive text-sm">
-          {errorMessage}
-        </p>
-      ) : null}
-      {actionNotice ? (
-        <p className="mb-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-emerald-700 text-sm dark:text-emerald-300">
-          {actionNotice}
-        </p>
-      ) : null}
+      <McpNotices error={errorMessage} notice={actionNotice} />
 
       <McpServerAuthorizeDialog
         authorizationUrl={pendingAuth?.url ?? null}
@@ -326,11 +323,36 @@ export function McpTab({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <LibraryHubFrame
       toolbar={
-        <p className="text-muted-foreground text-sm">Custom connectors</p>
+        <p className="text-muted-foreground text-sm">
+          {t("soul.mcp.tab.customConnectors")}
+        </p>
       }
     >
       {content}
     </LibraryHubFrame>
+  );
+}
+
+function McpNotices({
+  error,
+  notice,
+}: {
+  error: string | null | undefined;
+  notice: string | null;
+}) {
+  return (
+    <>
+      {error ? (
+        <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="mb-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-emerald-700 text-sm dark:text-emerald-300">
+          {notice}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -356,12 +378,20 @@ function DeleteMcpServerDialog({
     >
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Delete custom connector?</DialogTitle>
+          <DialogTitle>{t("soul.mcp.delete.title")}</DialogTitle>
           <DialogDescription>
-            Remove {target?.name ? `"${target.name}"` : "this custom connector"}
-            . This cannot be undone.
+            {t("soul.mcp.delete.body", {
+              name: target?.name
+                ? `"${target.name}"`
+                : t("soul.mcp.delete.thisConnector"),
+            })}
             {(target?.assignedProfileCount ?? 0) > 0
-              ? ` It will also unassign this connector from ${target?.assignedProfileCount} profile${target?.assignedProfileCount === 1 ? "" : "s"}.`
+              ? t(
+                  target?.assignedProfileCount === 1
+                    ? "soul.mcp.delete.unassignOne"
+                    : "soul.mcp.delete.unassignOther",
+                  { count: target?.assignedProfileCount ?? 0 }
+                )
               : null}
           </DialogDescription>
         </DialogHeader>
@@ -373,7 +403,7 @@ function DeleteMcpServerDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("soul.mcp.common.cancel")}
           </Button>
           <Button
             disabled={busy}
@@ -384,9 +414,9 @@ function DeleteMcpServerDialog({
             {busy ? (
               <Spinner className="size-4" />
             ) : (target?.assignedProfileCount ?? 0) > 0 ? (
-              "Force delete"
+              t("soul.mcp.delete.force")
             ) : (
-              "Delete"
+              t("soul.mcp.common.delete")
             )}
           </Button>
         </DialogFooter>

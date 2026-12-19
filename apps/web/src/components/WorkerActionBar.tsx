@@ -17,6 +17,7 @@ import {
   useStartWorker,
   useStopWorker,
 } from "@/hooks/use-worker-actions";
+import { t } from "@/lib/i18n";
 
 const glyphTransition =
   "absolute inset-0 size-3.5 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]";
@@ -55,7 +56,12 @@ function ActionGlyph({
             : "scale-[0.25] opacity-0 blur-[4px]"
         )}
         strokeWidth={2}
-        {...(busy ? { "aria-label": "Loading", role: "status" as const } : {})}
+        {...(busy
+          ? {
+              "aria-label": t("shell2.worker.loading"),
+              role: "status" as const,
+            }
+          : {})}
       />
     </span>
   );
@@ -111,7 +117,9 @@ function Pm2Unavailable({
       )}
       title={error}
     >
-      {error ? `PM2 not available: ${error}` : "PM2 not available"}
+      {error
+        ? t("shell2.worker.pm2UnavailableError", { error })
+        : t("shell2.worker.pm2Unavailable")}
     </span>
   );
 }
@@ -140,7 +148,7 @@ function RunningActions({
         variant="destructive"
       >
         <ActionGlyph busy={stopping} icon={StopIcon} />
-        Stop
+        {t("shell2.worker.stop")}
       </Button>
       <Button
         aria-busy={restarting}
@@ -151,7 +159,7 @@ function RunningActions({
         variant="outline"
       >
         <ActionGlyph busy={restarting} icon={Rotate02Icon} />
-        Restart
+        {t("shell2.worker.restart")}
       </Button>
     </>
   );
@@ -185,7 +193,7 @@ function StartAction({
           iconClassName="translate-x-px"
         />
       )}
-      Start
+      {t("shell2.worker.start")}
     </Button>
   );
 }
@@ -194,7 +202,7 @@ function ViewLogsButton({ onClick }: { onClick: () => void }) {
   return (
     <Button onClick={onClick} size="sm" type="button" variant="outline">
       <ScrollIcon aria-hidden className="size-3.5" strokeWidth={2} />
-      View logs
+      {t("shell2.worker.viewLogs")}
     </Button>
   );
 }
@@ -243,7 +251,7 @@ export function WorkerActionBar({
           busy={restarting}
           disabled={isBusy}
           icon={Rotate02Icon}
-          label="Restart"
+          label={t("shell2.worker.restart")}
           onClick={() => restartWorker.mutate(workerName)}
         />
       ) : (
@@ -258,7 +266,7 @@ export function WorkerActionBar({
         <ToolbarButton
           disabled={false}
           icon={ScrollIcon}
-          label="View logs"
+          label={t("shell2.worker.viewLogs")}
           onClick={() => setLogDrawerOpen(true)}
         />
       ) : null}
@@ -267,7 +275,7 @@ export function WorkerActionBar({
           destructive
           disabled={isBusy}
           icon={StopIcon}
-          label="Disconnect"
+          label={t("shell2.worker.disconnect")}
           onClick={() => setConfirmDisconnect(true)}
         />
       ) : null}
@@ -303,7 +311,7 @@ export function WorkerActionBar({
               size="sm"
               variant="ghost"
             >
-              Disconnect
+              {t("shell2.worker.disconnect")}
             </Button>
           ) : null}
           {showLogs ? (
@@ -320,20 +328,22 @@ export function WorkerActionBar({
       ) : null}
       {confirmStop ? (
         <ConfirmDialog
-          confirmLabel="Stop"
-          description="It stays offline until you start it again."
+          confirmLabel={t("shell2.worker.stop")}
+          description={t("shell2.worker.stopDescription")}
           onClose={() => setConfirmStop(false)}
           onConfirm={() => stopWorker.mutateAsync(workerName)}
-          title={`Stop ${channelName}?`}
+          title={t("shell2.worker.stopTitle", { channel: channelName })}
         />
       ) : null}
       {confirmDisconnect ? (
         <ConfirmDialog
-          confirmLabel="Disconnect"
-          description={`Nobody can message this agent on ${channelName} until you connect it again.`}
+          confirmLabel={t("shell2.worker.disconnect")}
+          description={t("shell2.worker.disconnectDescription", {
+            channel: channelName,
+          })}
           onClose={() => setConfirmDisconnect(false)}
           onConfirm={() => disconnect.mutateAsync(workerName)}
-          title={`Disconnect ${channelName}?`}
+          title={t("shell2.worker.disconnectTitle", { channel: channelName })}
         />
       ) : null}
     </>
@@ -359,7 +369,7 @@ export function WorkerViewLogsButton({
         variant="outline"
       >
         <ScrollIcon aria-hidden className="size-3.5" strokeWidth={2} />
-        View logs
+        {t("shell2.worker.viewLogs")}
       </Button>
       <WorkerLogDrawer
         onOpenChange={setLogDrawerOpen}

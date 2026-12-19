@@ -8,6 +8,7 @@ import {
   resolveArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { buildPublicArtifactShareUrl } from "@/lib/public-artifact-share-url";
 
 interface PublicShareMetadata {
@@ -30,7 +31,7 @@ async function loadPublicArtifactShare(
   );
 
   if (!metaResponse.ok) {
-    throw new Error("This share link is unavailable.");
+    throw new Error(t("data.share.unavailable"));
   }
 
   // SAFETY: The enclosing parser checks the value before this conversion.
@@ -65,7 +66,7 @@ async function loadPublicArtifactShare(
   );
 
   if (!contentResponse.ok) {
-    throw new Error("This share link is unavailable.");
+    throw new Error(t("data.share.unavailable"));
   }
 
   const bytes = new Uint8Array(await contentResponse.arrayBuffer());

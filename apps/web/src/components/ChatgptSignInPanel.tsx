@@ -13,6 +13,7 @@ import {
   XAI_SIGN_IN,
 } from "@/components/subscription-sign-in.shared";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 type SubscriptionSignInFlow = "idle" | "waiting" | "error";
 
@@ -112,16 +113,16 @@ export function DeviceSignInCode({
   return (
     <>
       <p className="text-sm">
-        Open{" "}
+        {t("shell.signIn.open")}{" "}
         <a
           className="underline"
           href={verificationUri ?? loginUrl}
           rel="noreferrer"
           target="_blank"
         >
-          {verificationUri ?? "sign-in page"}
+          {verificationUri ?? t("shell.signIn.signInPage")}
         </a>{" "}
-        and enter this code:
+        {t("shell.signIn.enterCode")}
       </p>
       <p className="font-mono text-lg tracking-widest">{userCode}</p>
     </>
@@ -158,23 +159,22 @@ function SubscriptionSignInPanel<T>({
           </p>
         ) : label === "ChatGPT" ? (
           <p className="text-muted-foreground text-xs">
-            One ChatGPT Plus/Pro account for this Airin instance. Uses your plan
-            quota, not OpenAI API credits.
+            {t("shell.signIn.chatgptHint")}
           </p>
         ) : null
       }
-      label={`${label} account`}
+      label={t("shell.signIn.account", { label })}
     >
       {connected ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm">Connected</p>
+          <p className="text-sm">{t("shell.common.connected")}</p>
           <Button
             disabled={disabled}
             onClick={() => void device.start()}
             type="button"
             variant="outline"
           >
-            Reconnect
+            {t("shell.common.reconnect")}
           </Button>
         </div>
       ) : device.flow === "waiting" ? (
@@ -187,7 +187,7 @@ function SubscriptionSignInPanel<T>({
           <div className="flex flex-wrap gap-2">
             <Button disabled type="button" variant="outline">
               <Spinner className="mr-2" />
-              Waiting for sign-in…
+              {t("shell.signIn.waiting")}
             </Button>
             <Button
               disabled={disabled}
@@ -195,7 +195,7 @@ function SubscriptionSignInPanel<T>({
               type="button"
               variant="ghost"
             >
-              Cancel
+              {t("shell.common.cancel")}
             </Button>
           </div>
         </div>
@@ -205,7 +205,7 @@ function SubscriptionSignInPanel<T>({
           onClick={() => void device.start()}
           type="button"
         >
-          Sign in with {label}
+          {t("shell.signIn.signInWith", { label })}
         </Button>
       )}
     </FormField>

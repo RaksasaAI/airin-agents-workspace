@@ -1,4 +1,5 @@
 import type { AgentGroupMessage } from "@airin/core/agent-groups";
+import { intlLocale, t } from "@/lib/i18n";
 
 /** A time label shows between messages this far apart. */
 export const TIME_GAP_MS = 30 * 60 * 1000;
@@ -21,7 +22,7 @@ export function timeLabel(iso: string): string {
     return "";
   }
 
-  const time = date.toLocaleTimeString([], {
+  const time = date.toLocaleTimeString(intlLocale(), {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -29,14 +30,17 @@ export function timeLabel(iso: string): string {
   const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / DAY_MS);
 
   if (days === 0) {
-    return `Today ${time}`;
+    return t("soul.groups.time.today", { time });
   }
 
   if (days === 1) {
-    return `Yesterday ${time}`;
+    return t("soul.groups.time.yesterday", { time });
   }
 
-  const day = date.toLocaleDateString([], { day: "numeric", month: "short" });
+  const day = date.toLocaleDateString(intlLocale(), {
+    day: "numeric",
+    month: "short",
+  });
 
   return `${day}, ${time}`;
 }

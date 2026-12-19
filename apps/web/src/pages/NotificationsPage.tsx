@@ -3,6 +3,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { WebPushToggle } from "@/components/notifications/web-push-toggle";
 import { useNotifications } from "@/hooks/use-notifications";
+import { t } from "@/lib/i18n";
 
 export function NotificationsPage() {
   const { items, totalCount, isLoading } = useNotifications();
@@ -20,7 +21,7 @@ export function NotificationsPage() {
       <Card className="min-w-0 overflow-hidden shadow-none">
         {totalCount === 0 ? (
           <p className="py-6 text-center text-muted-foreground text-sm">
-            All caught up
+            {t("pages.notifications.allCaughtUp")}
           </p>
         ) : (
           <NotificationList items={items} />

@@ -23,6 +23,7 @@ import {
 } from "@/hooks/use-resource-mutations";
 import { characterIdToImageAttachment } from "@/lib/agent-character-avatar";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { profilePath } from "@/lib/navigation";
 
 export function OwnerAgentSettingsDialog({
@@ -72,7 +73,7 @@ function OwnerAgentSettingsForm({
     const nextName = name.trim();
 
     if (!nextName) {
-      setError("Name is required.");
+      setError(t("shell2.ownerCommon.nameRequired"));
 
       return;
     }
@@ -92,7 +93,7 @@ function OwnerAgentSettingsForm({
         attachment,
         profileId: profile.id,
       });
-      toast("Agent updated.");
+      toast(t("shell2.ownerAgentSettings.updated"));
       onOpenChange(false);
     } catch (failure) {
       setError(formatError(failure));
@@ -102,7 +103,7 @@ function OwnerAgentSettingsForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Agent settings</DialogTitle>
+        <DialogTitle>{t("shell2.ownerAgentSettings.title")}</DialogTitle>
       </DialogHeader>
 
       <div className="flex items-center gap-3">
@@ -115,7 +116,7 @@ function OwnerAgentSettingsForm({
         />
         <div className="min-w-0 flex-1 space-y-1.5">
           <label className="font-medium text-sm" htmlFor="owner-agent-name">
-            Name
+            {t("shell2.ownerCommon.name")}
           </label>
           <Input
             disabled={busy}
@@ -144,7 +145,7 @@ function OwnerAgentSettingsForm({
           size="sm"
           variant="ghost"
         >
-          More settings
+          {t("shell2.ownerAgentSettings.moreSettings")}
         </Button>
         <div className="flex gap-2">
           <Button
@@ -154,10 +155,12 @@ function OwnerAgentSettingsForm({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell2.ownerCommon.cancel")}
           </Button>
           <Button disabled={busy} onClick={() => void save()} size="sm">
-            {busy ? "Saving…" : "Save"}
+            {busy
+              ? t("shell2.ownerCommon.savingEllipsis")
+              : t("shell2.ownerCommon.save")}
           </Button>
         </div>
       </DialogFooter>

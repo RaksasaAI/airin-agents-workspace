@@ -16,59 +16,67 @@ import { AddSkillDialog } from "@/components/SkillInstallDialog";
 import { McpServerDialog } from "@/components/soul-tools/mcp-tab/McpServerDialog";
 import { useAuth } from "@/context/use-auth";
 import { useAppNavigation } from "@/hooks/use-app-navigation";
+import { t } from "@/lib/i18n";
 import { resolveSuperAirinChatProfileId } from "@/lib/profiles";
 import type { ProfilesPageState } from "@/pages/profiles/use-profiles-page";
 
 function cloneProfileDescription(name?: string): string {
   if (name) {
-    return `This creates a copy of ${name}.`;
+    return t("workspace.profiles.dialogs.cloneBodyNamed", { name });
   }
 
-  return "This creates a copy of the profile.";
+  return t("workspace.profiles.dialogs.cloneBody");
 }
 
 function deleteProfileDescription(name?: string, isDefault?: boolean): string {
   const defaultNote = isDefault
-    ? " Another profile becomes the org default."
+    ? t("workspace.profiles.dialogs.defaultNote")
     : "";
 
   if (name) {
-    return `This removes ${name} and its chat history.${defaultNote} This cannot be undone.`;
+    return t("workspace.profiles.dialogs.deleteBodyNamed", {
+      defaultNote,
+      name,
+    });
   }
 
-  return `This removes the profile and its chat history.${defaultNote} This cannot be undone.`;
+  return t("workspace.profiles.dialogs.deleteBody", { defaultNote });
 }
 
 function removeAssignmentTitle(kind?: string): string {
   if (kind === "mcp") {
-    return "Delete custom connector?";
+    return t("workspace.profiles.dialogs.removeMcpTitle");
   }
 
   if (kind === "skill") {
-    return "Delete skill?";
+    return t("workspace.profiles.dialogs.removeSkillTitle");
   }
 
   if (kind === "composio") {
-    return "Remove Composio toolkit?";
+    return t("workspace.profiles.dialogs.removeComposioTitle");
   }
 
-  return "Delete tool?";
+  return t("workspace.profiles.dialogs.removeToolTitle");
 }
 
 function removeAssignmentDescription(kind?: string, name?: string): string {
   if (kind === "mcp") {
-    return `Delete "${name}" from this profile? The connector stays available to assign again.`;
+    return t("workspace.profiles.dialogs.removeMcpBody", { name: name ?? "" });
   }
 
   if (kind === "skill") {
-    return `Delete "${name}" from this profile? The skill stays available to assign again.`;
+    return t("workspace.profiles.dialogs.removeSkillBody", {
+      name: name ?? "",
+    });
   }
 
   if (kind === "composio") {
-    return `Remove "${name}" from this profile? The org connection stays on Connectors.`;
+    return t("workspace.profiles.dialogs.removeComposioBody", {
+      name: name ?? "",
+    });
   }
 
-  return `Delete "${name}" from this profile?`;
+  return t("workspace.profiles.dialogs.removeToolBody", { name: name ?? "" });
 }
 
 function CloneProfileDialog({
@@ -90,7 +98,9 @@ function CloneProfileDialog({
     <Dialog onOpenChange={onOpenChange} open={cloneTargetId !== null}>
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Clone profile?</DialogTitle>
+          <DialogTitle>
+            {t("workspace.profiles.dialogs.cloneTitle")}
+          </DialogTitle>
           <DialogDescription>
             {cloneProfileDescription(cloneTargetName)}
           </DialogDescription>
@@ -103,10 +113,14 @@ function CloneProfileDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("workspace.profiles.dialogs.cancel")}
           </Button>
           <Button disabled={busy} onClick={onConfirm} type="button">
-            {isPending ? <Spinner className="size-4" /> : "Clone"}
+            {isPending ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("workspace.profiles.dialogs.clone")
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -137,7 +151,9 @@ function DeleteProfileDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Delete profile?</DialogTitle>
+          <DialogTitle>
+            {t("workspace.profiles.dialogs.deleteTitle")}
+          </DialogTitle>
           <DialogDescription>
             {deleteProfileDescription(deleteTargetName, deleteTargetIsDefault)}
           </DialogDescription>
@@ -150,7 +166,7 @@ function DeleteProfileDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("workspace.profiles.dialogs.cancel")}
           </Button>
           <Button
             disabled={busy}
@@ -158,7 +174,11 @@ function DeleteProfileDialog({
             type="button"
             variant="destructive"
           >
-            {isPending ? <Spinner className="size-4" /> : "Delete"}
+            {isPending ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("workspace.profiles.dialogs.delete")
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -208,7 +228,7 @@ function RemoveAssignmentDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("workspace.profiles.dialogs.cancel")}
           </Button>
           <Button
             disabled={busy}
@@ -216,7 +236,11 @@ function RemoveAssignmentDialog({
             type="button"
             variant="destructive"
           >
-            {isPending ? <Spinner className="size-4" /> : "Delete"}
+            {isPending ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("workspace.profiles.dialogs.delete")
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

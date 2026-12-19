@@ -5,6 +5,7 @@ import type {
   DesignOutputKind,
   DesignPrompt,
 } from "@/lib/design/types";
+import { t } from "@/lib/i18n";
 import { DesignStudioAdvanced } from "@/pages/design/design-page-advanced";
 import { DesignFlower, DesignMascot } from "@/pages/design/design-page-art";
 import { RecommendedCard } from "@/pages/design/design-page-cards";
@@ -96,13 +97,10 @@ export function DesignStudioPanel({
           <div className="design-page__hero-title-row">
             <DesignFlower className="design-page__flower" />
             <h1 className="design-page__hero-title">
-              Make E-commerce design easier
+              {t("studio.design.heroTitle")}
             </h1>
           </div>
-          <p className="design-page__hero-sub">
-            High-converting image &amp; video creation that understands
-            business.
-          </p>
+          <p className="design-page__hero-sub">{t("studio.design.heroSub")}</p>
         </div>
         <DesignMascot className="design-page__mascot" />
       </section>
@@ -153,7 +151,9 @@ export function DesignStudioPanel({
       />
 
       <section className="design-page__section">
-        <h2 className="design-page__section-title">Recommended</h2>
+        <h2 className="design-page__section-title">
+          {t("studio.design.recommended")}
+        </h2>
         <ul className="design-page__grid">
           {recommended.map((item, index) => (
             <li key={item.id}>

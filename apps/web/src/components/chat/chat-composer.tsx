@@ -125,6 +125,7 @@ import {
 } from "@/lib/chat-stream";
 import { formatError } from "@/lib/client";
 import { prepareChatUploadFiles } from "@/lib/compress-image";
+import { t } from "@/lib/i18n";
 import { encodeModelSelection } from "@/lib/models";
 import { enabledPluginNavEntries, profilePath } from "@/lib/navigation";
 import {
@@ -265,10 +266,10 @@ function ChatComposerOfflineHint({
         />
         <div className="min-w-0 space-y-0.5">
           <p className="font-semibold text-foreground text-sm">
-            One more step to start chatting
+            {t("chat.composer.setupTitle")}
           </p>
           <p className="text-muted-foreground text-sm">
-            Connect an AI service so Airin can respond to your messages.
+            {t("chat.composer.setupBody")}
           </p>
         </div>
       </div>
@@ -278,7 +279,7 @@ function ChatComposerOfflineHint({
         size="sm"
         type="button"
       >
-        Set up AI
+        {t("chat.composer.setupAction")}
       </Button>
     </div>
   );
@@ -482,7 +483,7 @@ function ChatComposerBarePrompt({
           {isMinimal || !fullProps ? (
             <>
               <div
-                aria-label="Composer options"
+                aria-label={t("chat.composer.options")}
                 className={composerToolbarClass}
                 role="toolbar"
               >
@@ -554,7 +555,7 @@ function resolveChatComposerLayout(
     disabled: props.disabled ?? false,
     enableAddCommands: !isMinimal && enableAddCommands,
     isMinimal,
-    placeholder: props.placeholder ?? "Do anything...",
+    placeholder: props.placeholder ?? t("chat.composer.placeholder"),
     queuedMessages,
     showOfflineHint: !isMinimal && props.showOfflineHint === true,
     showStacked: showTodos && !isMinimal,
@@ -666,7 +667,11 @@ function PluginPanelExpandButton({ panelId }: { panelId: string }) {
 
   return (
     <Button
-      aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+      aria-label={
+        fullscreen
+          ? t("chat.composer.exitFullscreen")
+          : t("chat.composer.enterFullscreen")
+      }
       onClick={() =>
         panel?.update(panelId, {
           fullscreen: !fullscreen,
@@ -674,7 +679,11 @@ function PluginPanelExpandButton({ panelId }: { panelId: string }) {
         })
       }
       size="icon-sm"
-      title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+      title={
+        fullscreen
+          ? t("chat.composer.exitFullscreen")
+          : t("chat.composer.fullscreen")
+      }
       type="button"
       variant="ghost"
     >
@@ -747,7 +756,7 @@ function ChatComposerCommandBanner({
         {command.description}
       </span>
       <button
-        aria-label="Remove command"
+        aria-label={t("chat.composer.removeCommand")}
         className="shrink-0 rounded px-1 text-muted-foreground hover:text-foreground"
         onClick={() => setPrefix(null)}
         type="button"
@@ -887,13 +896,13 @@ export function ChatComposer(props: ChatComposerProps) {
         clearDraft();
 
         if (!activeOrg) {
-          toast("Select an organization before enabling the learning loop.");
+          toast(t("chat.composer.learningLoopNoOrg"));
 
           return;
         }
 
         void updateOrg(activeOrg.id, { skillsPostTurnReview: true })
-          .then(() => toast("Learning loop activated."))
+          .then(() => toast(t("chat.composer.learningLoopOn")))
           .catch((error) => toast(formatError(error)));
 
         return;
@@ -1004,11 +1013,11 @@ export function ChatComposer(props: ChatComposerProps) {
 function shortEffortLabel(effort: string, fullLabel: string): string {
   switch (effort) {
     case "high":
-      return "High";
+      return t("chat.composer.effortHigh");
     case "low":
-      return "Low";
+      return t("chat.composer.effortLow");
     case "medium":
-      return "Med";
+      return t("chat.composer.effortMed");
     default:
       return fullLabel;
   }
@@ -1083,7 +1092,7 @@ function RecentModelsGroup({
   }
 
   return (
-    <CommandGroup heading="Recent">
+    <CommandGroup heading={t("chat.composer.recent")}>
       {recent.map(({ group, model, value }) => (
         <CommandItem
           data-checked={currentModelSelection === value}
@@ -1114,11 +1123,11 @@ function ProviderPickerHeading({
 
   const warning =
     check?.status === "rejected"
-      ? "Key rejected"
+      ? t("chat.composer.keyRejected")
       : check?.status === "needs-key"
-        ? "Needs a key"
+        ? t("chat.composer.needsKey")
         : check?.status === "unreachable"
-          ? "Cannot reach"
+          ? t("chat.composer.cannotReach")
           : null;
 
   return (
@@ -1149,8 +1158,9 @@ function resolveModelPickerState(props: ChatComposerFullProps) {
     : null;
 
   const baseModelLabel = props.currentModelSelection
-    ? (props.renderModelLabel(props.currentModelSelection) ?? "Model")
-    : "Model";
+    ? (props.renderModelLabel(props.currentModelSelection) ??
+      t("chat.composer.model"))
+    : t("chat.composer.model");
 
   // Two providers can serve a model with the same name; say which one runs.
   const selectedGroup = props.providerModelGroups.find((group) =>
@@ -1200,10 +1210,10 @@ function ChatModelEffortRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-border/60 border-t p-2 pl-3">
       <span aria-hidden className="font-medium text-muted-foreground text-xs">
-        Thinking effort
+        {t("chat.composer.thinkingEffort")}
       </span>
       <fieldset className="flex gap-0.5 rounded-lg bg-muted p-0.5">
-        <legend className="sr-only">Thinking effort</legend>
+        <legend className="sr-only">{t("chat.composer.thinkingEffort")}</legend>
         {options.map((option) => (
           <button
             aria-pressed={option.value === effort}
@@ -1310,7 +1320,7 @@ function ChatModelPicker({
         open={modelPickerOpen}
       >
         <PopoverTrigger
-          aria-label="Select model and effort"
+          aria-label={t("chat.composer.selectModel")}
           className="flex h-7 max-w-full items-center overflow-hidden rounded-lg bg-muted px-2.5 font-medium text-foreground text-xs transition-[background-color,opacity] hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-expanded:bg-accent"
           disabled={disabled || !(hasModels || effort)}
           ref={props.modelPickerTriggerRef}
@@ -1330,16 +1340,16 @@ function ChatModelPicker({
             {showModelSearch ? (
               <div className="border-border/60 border-b p-2 [&_[data-slot=command-input-wrapper]]:p-0">
                 <CommandInput
-                  aria-label="Search models"
+                  aria-label={t("chat.composer.searchModels")}
                   autoFocus
                   onValueChange={setModelSearch}
-                  placeholder="Search models…"
+                  placeholder={t("chat.composer.searchModelsPlaceholder")}
                   value={modelSearch}
                 />
               </div>
             ) : null}
             <CommandList className="max-h-72 p-1" ref={setModelList}>
-              <CommandEmpty>No model found.</CommandEmpty>
+              <CommandEmpty>{t("chat.composer.noModel")}</CommandEmpty>
               {showProfileModel && props.profileModelId ? (
                 <CommandItem
                   data-checked={
@@ -1429,7 +1439,7 @@ function ChatComposerFullFooter({
   return (
     <>
       <div
-        aria-label="Composer options"
+        aria-label={t("chat.composer.options")}
         className={composerToolbarClass}
         role="toolbar"
       >
@@ -1452,13 +1462,13 @@ function ChatComposerFullFooter({
         ) : (
           <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 font-medium text-muted-foreground text-sm">
             <WifiOff01Icon aria-hidden className="size-3.5 shrink-0" />
-            Offline
+            {t("chat.composer.offline")}
           </span>
         )}
       </div>
 
       <div
-        aria-label="Composer actions"
+        aria-label={t("chat.composer.actions")}
         className="ml-auto flex shrink-0 items-center gap-1.5"
         role="toolbar"
       >
@@ -1525,7 +1535,7 @@ function ChatComposerSubmitButton({
 
   const stopButton = showStop ? (
     <Button
-      aria-label="Stop response"
+      aria-label={t("chat.composer.stop")}
       className={composerSubmitButtonClassName}
       disabled={disabled}
       key="stop"
@@ -1542,7 +1552,7 @@ function ChatComposerSubmitButton({
     return (
       stopButton ?? (
         <PromptInputSubmit
-          aria-label="Send message"
+          aria-label={t("chat.composer.send")}
           className={composerSubmitButtonClassName}
           disabled
           status={chatStatus}
@@ -1557,7 +1567,7 @@ function ChatComposerSubmitButton({
     <div className="flex items-center gap-1.5">
       {stopButton}
       <PromptInputSubmit
-        aria-label={busy ? "Queue message" : "Send message"}
+        aria-label={busy ? t("chat.composer.queue") : t("chat.composer.send")}
         className={composerSubmitButtonClassName}
         disabled={disabled}
         status={chatStatus}
@@ -1585,7 +1595,7 @@ function ChatAttachmentHeader({
     <PromptInputHeader className="pb-0">
       <div className="flex w-full flex-wrap gap-2 border-border/60 border-b pb-3">
         {attachments.files.map((file) => {
-          const filename = file.filename ?? "Document";
+          const filename = file.filename ?? t("chat.composer.document");
           const mediaType = file.mediaType ?? "";
 
           if (isImageFilePart(file)) {
@@ -1610,7 +1620,7 @@ function ChatAttachmentHeader({
                   src={file.url}
                 />
                 <button
-                  aria-label={`Remove ${filename}`}
+                  aria-label={t("chat.composer.removeFile", { name: filename })}
                   className={composerAttachmentRemoveClassName}
                   onClick={() => attachments.remove(file.id)}
                   type="button"
@@ -1644,7 +1654,7 @@ function ChatAttachmentHeader({
                 {filename}
               </span>
               <button
-                aria-label={`Remove ${filename}`}
+                aria-label={t("chat.composer.removeFile", { name: filename })}
                 className={composerAttachmentRemoveClassName}
                 onClick={() => attachments.remove(file.id)}
                 type="button"
@@ -1726,7 +1736,7 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
             <DropdownMenuTrigger
               render={
                 <Button
-                  aria-label="Add"
+                  aria-label={t("chat.pluginDialog.add")}
                   className={cn(
                     composerIconButtonClass,
                     "size-8 rounded-full bg-transparent text-foreground hover:bg-muted"
@@ -1743,7 +1753,7 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
             />
           }
         />
-        <TooltipContent side="top">Add</TooltipContent>
+        <TooltipContent side="top">{t("chat.pluginDialog.add")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
         align="start"
@@ -1757,7 +1767,7 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
         }}
       >
         <p className="px-2 py-1.5 font-medium text-2xs text-muted-foreground uppercase tracking-wide">
-          Add
+          {t("chat.pluginDialog.add")}
         </p>
         <DropdownMenuItem
           className="items-start gap-2.5 py-2"
@@ -1771,9 +1781,11 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 flex-1">
-            <span className="block font-medium text-sm">Files and photos</span>
+            <span className="block font-medium text-sm">
+              {t("chat.composer.filesPhotos")}
+            </span>
             <span className="block text-muted-foreground text-xs">
-              Attach images or documents
+              {t("chat.composer.filesPhotosHint")}
             </span>
           </span>
           <kbd className="mt-0.5 whitespace-nowrap font-sans text-2xs text-muted-foreground">
@@ -1790,9 +1802,11 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 flex-1">
-            <span className="block font-medium text-sm">Folder</span>
+            <span className="block font-medium text-sm">
+              {t("chat.composer.folder")}
+            </span>
             <span className="block text-muted-foreground text-xs">
-              Attach many files from one folder
+              {t("chat.composer.folderHint")}
             </span>
           </span>
         </DropdownMenuItem>
@@ -1806,15 +1820,17 @@ function ChatAttachmentButton({ disabled }: { disabled: boolean }) {
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 flex-1">
-            <span className="block font-medium text-sm">Slash commands</span>
+            <span className="block font-medium text-sm">
+              {t("chat.composer.slashCommands")}
+            </span>
             <span className="block text-muted-foreground text-xs">
-              Skills and shortcuts with /
+              {t("chat.composer.slashCommandsHint")}
             </span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <p className="px-2 py-1.5 font-medium text-2xs text-muted-foreground uppercase tracking-wide">
-          Connect
+          {t("chat.composer.connect")}
         </p>
         <ChatAgentsSubmenu disabled={disabled} />
         <ChatPluginsSubmenu disabled={disabled} />
@@ -1837,7 +1853,7 @@ function ChatAgentsSubmenu({ disabled }: { disabled: boolean }) {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={disabled}>
         <AiChat02Icon aria-hidden className="size-4 text-muted-foreground" />
-        Agents
+        {t("chat.composer.agents")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="min-w-56">
         {agents.map((profile) => (
@@ -1848,7 +1864,9 @@ function ChatAgentsSubmenu({ disabled }: { disabled: boolean }) {
           >
             <span className="min-w-0 flex-1 truncate">{profile.name}</span>
             {profile.id === activeProfileId ? (
-              <span className="text-muted-foreground text-xs">Current</span>
+              <span className="text-muted-foreground text-xs">
+                {t("chat.composer.current")}
+              </span>
             ) : null}
           </DropdownMenuItem>
         ))}
@@ -1869,13 +1887,13 @@ function ChatPluginsSubmenu({ disabled }: { disabled: boolean }) {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={disabled}>
         <PuzzleIcon aria-hidden className="size-4 text-muted-foreground" />
-        Plugins
+        {t("chat.skillPicker.plugins")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="min-w-56">
         {onAdd ? (
           <DropdownMenuItem onClick={onAdd}>
             <Add01Icon aria-hidden className="size-4 text-muted-foreground" />
-            Add plugin
+            {t("chat.composer.addPlugin")}
           </DropdownMenuItem>
         ) : null}
         {onAdd && plugins.length > 0 ? <DropdownMenuSeparator /> : null}
@@ -1950,7 +1968,7 @@ function ChatConnectorsSubmenuItems({
       <DropdownMenuSub>
         <DropdownMenuSubTrigger disabled={disabled}>
           <Plug01Icon aria-hidden className="size-4 text-muted-foreground" />
-          MCP servers
+          {t("chat.composer.mcpServers")}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="min-w-56">
           <DropdownMenuItem
@@ -1960,12 +1978,12 @@ function ChatConnectorsSubmenuItems({
               aria-hidden
               className="size-4 text-muted-foreground"
             />
-            Manage MCP servers
+            {t("chat.composer.manageMcp")}
           </DropdownMenuItem>
           {onAdd ? (
             <DropdownMenuItem onClick={onAdd}>
               <Add01Icon aria-hidden className="size-4 text-muted-foreground" />
-              Add MCP server
+              {t("chat.composer.addMcp")}
             </DropdownMenuItem>
           ) : null}
           {servers.data && servers.data.length > 0 ? (

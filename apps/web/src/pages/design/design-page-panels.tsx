@@ -8,6 +8,7 @@ import type {
   DesignPrompt,
   DesignResult,
 } from "@/lib/design/types";
+import { t } from "@/lib/i18n";
 import { RecommendedCard } from "@/pages/design/design-page-cards";
 
 export function DesignLibraryPanel({
@@ -17,7 +18,7 @@ export function DesignLibraryPanel({
 }) {
   return (
     <section className="design-page__section" style={{ marginTop: 0 }}>
-      <h1 className="design-page__hero-title">Library</h1>
+      <h1 className="design-page__hero-title">{t("studio.design.library")}</h1>
       <ul className="design-page__grid" style={{ marginTop: "1rem" }}>
         {filterDesignPrompts("").map((item) => (
           <li key={item.id}>
@@ -111,7 +112,7 @@ function DesignResultCard({ item }: { item: DesignResult }) {
           </>
         ) : (
           <div className="design-page__empty flex h-full items-center justify-center">
-            No preview
+            {t("studio.design.noPreview")}
           </div>
         )}
       </div>
@@ -138,16 +139,16 @@ export function DesignResultsPanel({
 
   return (
     <section className="design-page__section" style={{ marginTop: 0 }}>
-      <h1 className="design-page__hero-title">Results</h1>
+      <h1 className="design-page__hero-title">{t("studio.design.results")}</h1>
       {results.length > 0 && pendingGeneration == null ? (
         <div className="design-page__results-toolbar">
           <Button onClick={onClear} size="sm" type="button" variant="outline">
-            Clear saved results
+            {t("studio.design.clearResults")}
           </Button>
         </div>
       ) : null}
       {empty ? (
-        <p className="design-page__empty">No saved results yet.</p>
+        <p className="design-page__empty">{t("studio.design.noResults")}</p>
       ) : (
         <ul className="design-page__grid" style={{ marginTop: "1rem" }}>
           {pendingGeneration ? (

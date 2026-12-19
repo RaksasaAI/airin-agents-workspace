@@ -6,6 +6,7 @@ import type {
   WorkflowStep,
 } from "@airin/core/contract";
 import { formatSessionRelativeTime } from "@/lib/chat-history";
+import { intlLocale, t } from "@/lib/i18n";
 import { countWords } from "@/lib/pasted-text";
 
 export function isRunWorkflowTool(tool: string | undefined): boolean {
@@ -73,13 +74,13 @@ export function formatListWorkflowsToolResult(result: unknown): string | null {
   const workflows = parseListWorkflowsResult(result);
 
   if (workflows.length === 0) {
-    return "None";
+    return t("data.workflow.none");
   }
 
   return workflows
     .map((workflow) => {
       const meta = listedWorkflowMeta(workflow.stepCount, workflow.lastRunAt);
-      const off = workflow.enabled ? "" : " · Off";
+      const off = workflow.enabled ? "" : ` · ${t("data.workflow.off")}`;
 
       return meta
         ? `${workflow.name}${off} · ${meta}`
@@ -96,8 +97,8 @@ function listedWorkflowMeta(
     stepCount == null
       ? null
       : stepCount === 1
-        ? "1 step"
-        : `${stepCount} steps`;
+        ? t("data.workflow.oneStep")
+        : t("data.workflow.steps", { count: stepCount });
 
   const when = lastRunAt ? formatSessionRelativeTime(lastRunAt) : null;
 
@@ -197,22 +198,30 @@ function formatWorkflowRunStatusLabel(
   total: number
 ): string {
   if (status === "failed") {
-    return total ? `Failed · step ${activeIndex + 1} of ${total}` : "Failed";
+    return total
+      ? t("data.workflow.failedStep", { step: activeIndex + 1, total })
+      : t("data.workflow.failed");
   }
 
   if (status === "skipped") {
-    return total ? `Skipped · step ${activeIndex + 1} of ${total}` : "Skipped";
+    return total
+      ? t("data.workflow.skippedStep", { step: activeIndex + 1, total })
+      : t("data.workflow.skipped");
   }
 
   if (status === "off") {
-    return "Off";
+    return t("data.workflow.off");
   }
 
   if (status === "running" || isRunning) {
-    return total ? `Running · step ${activeIndex + 1} of ${total}` : "Running";
+    return total
+      ? t("data.workflow.runningStep", { step: activeIndex + 1, total })
+      : t("data.workflow.running");
   }
 
-  return total ? `Done · ${total} of ${total}` : "Done";
+  return total
+    ? t("data.workflow.doneTotal", { total })
+    : t("data.workflow.done");
 }
 
 export interface WorkflowStepView {
@@ -346,7 +355,7 @@ function formatWorkflowStepMeta(
   }
 
   if (receipt.status === "skipped") {
-    return "Skipped";
+    return t("data.workflow.skipped");
   }
 
   if (receipt.error?.trim()) {
@@ -362,7 +371,9 @@ function summarizeReceiptOutput(
   output: unknown
 ): string | null {
   if (output == null) {
-    return kind === "summarize" ? "Written" : "Done";
+    return kind === "summarize"
+      ? t("data.workflow.written")
+      : t("data.workflow.done");
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
@@ -373,7 +384,9 @@ function summarizeReceiptOutput(
       return truncateDisplay(heading[1].replaceAll(/[*_`]/g, ""), 40);
     }
 
-    return kind === "summarize" ? "Written" : truncateDisplay(output, 40);
+    return kind === "summarize"
+      ? t("data.workflow.written")
+      : truncateDisplay(output, 40);
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
@@ -402,7 +415,9 @@ function summarizeReceiptOutput(
     }
   }
 
-  return kind === "summarize" ? "Written" : "Done";
+  return kind === "summarize"
+    ? t("data.workflow.written")
+    : t("data.workflow.done");
 }
 
 function isWorkflowRunRecord(value: unknown): value is WorkflowRunRecord {
@@ -475,7 +490,9 @@ function readTrimmedString(value: unknown): string | null {
 function formatWordCountLabel(text: string): string {
   const count = countWords(text);
 
-  return count === 1 ? "1 word" : `${count.toLocaleString("en-US")} words`;
+  return count === 1
+    ? t("data.workflow.oneWord")
+    : t("data.workflow.words", { count: count.toLocaleString(intlLocale()) });
 }
 
 function truncateDisplay(value: string, maxLength: number): string {

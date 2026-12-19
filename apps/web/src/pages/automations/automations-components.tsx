@@ -58,6 +58,7 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { canAccessIntegrationsPage } from "@/lib/navigation";
 import {
   automationRunMessages,
@@ -106,7 +107,12 @@ export function AutomationListItem({
           <div className="flex items-center gap-2">
             {unreadCount > 0 ? (
               <span
-                aria-label={`${unreadCount} unread run${unreadCount === 1 ? "" : "s"}`}
+                aria-label={t(
+                  unreadCount === 1
+                    ? "studio.automations.unreadRunsOne"
+                    : "studio.automations.unreadRunsOther",
+                  { count: unreadCount }
+                )}
                 className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 font-medium text-[10px] text-primary-foreground tabular-nums leading-none"
               >
                 {unreadCount > 99 ? "99+" : unreadCount}
@@ -127,19 +133,25 @@ export function AutomationListItem({
             )}
             <p className="text-2xs text-muted-foreground">
               {running
-                ? "Running"
+                ? t("studio.automations.running")
                 : automation.nextRunAt
-                  ? `Next ${formatFutureRelativeTime(automation.nextRunAt)}`
+                  ? t("studio.automations.nextAt", {
+                      time: formatFutureRelativeTime(automation.nextRunAt),
+                    })
                   : automation.lastRunAt
-                    ? `Last ${formatSessionRelativeTime(automation.lastRunAt)}`
-                    : "No runs yet"}
+                    ? t("studio.automations.lastAt", {
+                        time: formatSessionRelativeTime(automation.lastRunAt),
+                      })
+                    : t("studio.automations.noRunsYet")}
             </p>
           </div>
         </div>
       </button>
 
       <Button
-        aria-label={`Delete ${automation.name}`}
+        aria-label={t("studio.automations.deleteName", {
+          name: automation.name,
+        })}
         className="mt-2 mr-2 shrink-0 text-destructive opacity-0 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
         disabled={busy}
         onClick={() => onDelete(automation)}
@@ -157,7 +169,7 @@ export function AutomationListSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading automations"
+      aria-label={t("studio.automations.loadingAutomations")}
       className="min-h-[12rem] space-y-2 px-2 pb-2"
     >
       {Array.from({ length: 5 }).map((_, index) => (
@@ -192,7 +204,7 @@ export function AutomationSearch({
     <div className="relative">
       {value ? (
         <button
-          aria-label="Clear search"
+          aria-label={t("studio.automations.clearSearch")}
           className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
           onClick={onClear}
           type="button"
@@ -206,7 +218,7 @@ export function AutomationSearch({
         />
       )}
       <Input
-        aria-label="Search automations"
+        aria-label={t("studio.automations.searchAutomations")}
         className="border-border/60 bg-white pr-8 pl-2 shadow-none focus-visible:border-border/60 focus-visible:ring-0"
         disabled={disabled}
         maxLength={MAX_SESSION_SEARCH_LENGTH}
@@ -216,7 +228,7 @@ export function AutomationSearch({
             onClear();
           }
         }}
-        placeholder="Search automations"
+        placeholder={t("studio.automations.searchAutomations")}
         value={value}
       />
     </div>
@@ -234,18 +246,35 @@ const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
 });
 
 function hoursLabel(hours: string) {
-  return hours === "1" ? "1 hour" : `${hours} hours`;
+  return hours === "1"
+    ? t("studio.automations.hourOne")
+    : t("studio.automations.hoursOther", { hours });
 }
 
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
+const WEEKDAYS: MessageKey[] = [
+  "studio.automations.sunday",
+  "studio.automations.monday",
+  "studio.automations.tuesday",
+  "studio.automations.wednesday",
+  "studio.automations.thursday",
+  "studio.automations.friday",
+  "studio.automations.saturday",
 ];
+
+function weekdayLabel(weekday: string): string {
+  return t(WEEKDAYS[Number(weekday)] ?? "studio.automations.sunday");
+}
+
+/** Text under "How often?" for a one-off run or a raw cron schedule. */
+function customScheduleText(trigger: AutomationTrigger): string {
+  if (trigger.type === "runAt") {
+    return t("studio.automations.onceAt", { at: trigger.at });
+  }
+
+  return t("studio.automations.customScheduleCron", {
+    cron: trigger.type === "schedule" ? trigger.cron : "",
+  });
+}
 
 /** What the chosen agent has, by the ids a tool limit stores. */
 export type AutomationToolOptions = {
@@ -272,16 +301,17 @@ export function AutomationEditorForm({
 
   return (
     <div className="grid gap-6">
-      <Field label="Name">
+      <Field label={t("studio.automations.fieldName")}>
         <Input
-          aria-label="Name"
+          aria-label={t("studio.automations.fieldName")}
           className="h-auto rounded-none border-transparent px-0 py-1 font-semibold text-xl shadow-none md:text-xl"
+          data-field="name"
           disabled={busy}
           onChange={(event) => onChange({ name: event.target.value })}
           value={automation.name}
         />
       </Field>
-      <Field label="Assistant">
+      <Field label={t("studio.automations.fieldAssistant")}>
         <Select
           disabled={busy}
           onValueChange={(value) => {
@@ -294,7 +324,7 @@ export function AutomationEditorForm({
           value={automation.profileId}
         >
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select profile">
+            <SelectValue placeholder={t("studio.automations.selectProfile")}>
               {
                 profiles.find((profile) => profile.id === automation.profileId)
                   ?.name
@@ -313,9 +343,9 @@ export function AutomationEditorForm({
           </SelectContent>
         </Select>
       </Field>
-      <Field label="What should it do?">
+      <Field label={t("studio.automations.whatShouldItDo")}>
         <Textarea
-          aria-label="What should it do?"
+          aria-label={t("studio.automations.whatShouldItDo")}
           className="min-h-24 resize-y rounded-xl p-3 text-sm leading-relaxed"
           disabled={busy}
           onChange={(event) => onChange({ prompt: event.target.value })}
@@ -343,14 +373,14 @@ export function AutomationEditorForm({
       ) : null}
       <details className="group border-border border-t pt-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold sm:min-h-10 [&::-webkit-details-marker]:hidden">
-          More options
+          {t("studio.automations.moreOptions")}
           <ArrowDown01Icon
             aria-hidden
             className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
           />
         </summary>
         <div className="grid gap-4 pt-3">
-          <Field label="Notes">
+          <Field label={t("studio.automations.notes")}>
             <Input
               disabled={busy}
               onChange={(event) =>
@@ -362,7 +392,7 @@ export function AutomationEditorForm({
 
           {scheduleTrigger ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Advanced schedule">
+              <Field label={t("studio.automations.advancedSchedule")}>
                 <Input
                   disabled={busy}
                   onChange={(event) =>
@@ -377,7 +407,7 @@ export function AutomationEditorForm({
                   value={scheduleTrigger.cron}
                 />
               </Field>
-              <Field label="Timezone">
+              <Field label={t("studio.automations.timezone")}>
                 <TimezoneSelect
                   allowAccountDefault
                   disabled={busy}
@@ -397,7 +427,7 @@ export function AutomationEditorForm({
           ) : null}
           <div>
             {automation.delivery ? (
-              <Field label="Notify on">
+              <Field label={t("studio.automations.notifyOn")}>
                 <Select
                   disabled={busy}
                   onValueChange={(value) => {
@@ -421,9 +451,15 @@ export function AutomationEditorForm({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="success">Successful runs</SelectItem>
-                    <SelectItem value="failure">Failed runs</SelectItem>
-                    <SelectItem value="both">Success and failure</SelectItem>
+                    <SelectItem value="success">
+                      {t("studio.automations.successfulRuns")}
+                    </SelectItem>
+                    <SelectItem value="failure">
+                      {t("studio.automations.failedRuns")}
+                    </SelectItem>
+                    <SelectItem value="both">
+                      {t("studio.automations.successAndFailure")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -460,17 +496,19 @@ function AutomationScheduleFields({
   return (
     <>
       <fieldset className="min-w-0 space-y-2">
-        <legend className="mb-2 font-semibold text-sm">How often?</legend>
+        <legend className="mb-2 font-semibold text-sm">
+          {t("studio.automations.howOften")}
+        </legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["manual", "Only when I ask"],
-              ["hourly", "Hourly"],
-              ["daily", "Every day"],
-              ["weekdays", "Weekdays"],
-              ["weekly", "Weekly"],
-              ["monthly", "Monthly"],
-              ["webhook", "On webhook"],
+              ["manual", "studio.automations.freqManual"],
+              ["hourly", "studio.automations.freqHourly"],
+              ["daily", "studio.automations.freqDaily"],
+              ["weekdays", "studio.automations.freqWeekdays"],
+              ["weekly", "studio.automations.freqWeekly"],
+              ["monthly", "studio.automations.freqMonthly"],
+              ["webhook", "studio.automations.freqWebhook"],
             ] as const
           ).map(([value, label]) => (
             <Button
@@ -486,12 +524,12 @@ function AutomationScheduleFields({
               type="button"
               variant="outline"
             >
-              {label}
+              {t(label)}
             </Button>
           ))}
         </div>
         {preset?.frequency === "weekly" && scheduleTrigger ? (
-          <Field label="On">
+          <Field label={t("studio.automations.onDay")}>
             <Select
               disabled={busy}
               onValueChange={(value) =>
@@ -505,12 +543,12 @@ function AutomationScheduleFields({
               value={preset.weekday}
             >
               <SelectTrigger className="w-full">
-                <SelectValue>{WEEKDAYS[Number(preset.weekday)]}</SelectValue>
+                <SelectValue>{weekdayLabel(preset.weekday)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {WEEKDAYS.map((day, index) => (
                   <SelectItem key={day} value={String(index)}>
-                    {day}
+                    {t(day)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -519,7 +557,7 @@ function AutomationScheduleFields({
         ) : null}
         {preset?.frequency === "hourly" && scheduleTrigger ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Every">
+            <Field label={t("studio.automations.every")}>
               <Select
                 disabled={busy}
                 onValueChange={(value) =>
@@ -544,7 +582,7 @@ function AutomationScheduleFields({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="At minute">
+            <Field label={t("studio.automations.atMinute")}>
               <Select
                 disabled={busy}
                 onValueChange={(value) =>
@@ -572,7 +610,7 @@ function AutomationScheduleFields({
           </div>
         ) : null}
         {preset?.frequency === "monthly" && scheduleTrigger ? (
-          <Field label="Day of the month">
+          <Field label={t("studio.automations.dayOfMonth")}>
             <Select
               disabled={busy}
               onValueChange={(value) =>
@@ -604,14 +642,12 @@ function AutomationScheduleFields({
             className="text-pretty text-amber-700 text-xs dark:text-amber-400"
             role="alert"
           >
-            Saving deletes the webhook secret. Webhook calls stop working.
+            {t("studio.automations.webhookSecretWarning")}
           </p>
         ) : null}
         {frequency === "custom" ? (
           <p className="text-muted-foreground text-sm">
-            {automation.trigger.type === "runAt"
-              ? `Once, ${automation.trigger.at}`
-              : `Custom schedule: ${scheduleTrigger?.cron}`}
+            {customScheduleText(automation.trigger)}
           </p>
         ) : null}
       </fieldset>
@@ -636,15 +672,17 @@ function AutomationNextRun({ automation }: { automation: StoredAutomation }) {
   }
 
   const timezone = automation.trigger.timezone ?? userTimezone;
-  let label = "Turned off";
+  let label = t("studio.automations.turnedOffLabel");
 
   if (automation.enabled) {
-    label = isError ? "Time zone unavailable" : "Loading time zone…";
+    label = isError
+      ? t("studio.automations.timezoneUnavailable")
+      : t("studio.automations.loadingTimezone");
 
     if (timezone) {
       label =
         previewAutomationSchedule(automation.trigger, timezone) ??
-        "No upcoming run";
+        t("studio.automations.noUpcomingRun");
     }
   }
 
@@ -653,7 +691,8 @@ function AutomationNextRun({ automation }: { automation: StoredAutomation }) {
       aria-live="polite"
       className="rounded-lg bg-muted/40 px-3 py-2 text-muted-foreground text-sm"
     >
-      Next run: <span className="font-semibold text-foreground">{label}</span>
+      {t("studio.automations.nextRunLabel")}{" "}
+      <span className="font-semibold text-foreground">{label}</span>
     </p>
   );
 }
@@ -699,17 +738,31 @@ function AutomationTimeFields({
     <>
       {preset && preset.frequency !== "hourly" ? (
         <fieldset className="min-w-0">
-          <legend className="mb-2 font-semibold text-sm">What time?</legend>
+          <legend className="mb-2 font-semibold text-sm">
+            {t("studio.automations.whatTime")}
+          </legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(
               [
-                ["07:00", "Morning", "7:00 AM"],
-                ["12:00", "Midday", "12:00 PM"],
-                ["18:00", "Evening", "6:00 PM"],
+                [
+                  "07:00",
+                  "studio.automations.morning",
+                  "studio.automations.morningTime",
+                ],
+                [
+                  "12:00",
+                  "studio.automations.midday",
+                  "studio.automations.middayTime",
+                ],
+                [
+                  "18:00",
+                  "studio.automations.evening",
+                  "studio.automations.eveningTime",
+                ],
               ] as const
             ).map(([value, label, time]) => (
               <Button
-                aria-label={label}
+                aria-label={t(label)}
                 aria-pressed={!customTime && timeValue === value}
                 className="h-auto min-h-11 flex-col items-start gap-0 rounded-lg px-3 py-1.5 text-left aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-foreground aria-pressed:ring-1 aria-pressed:ring-primary"
                 disabled={busy}
@@ -721,9 +774,9 @@ function AutomationTimeFields({
                 type="button"
                 variant="outline"
               >
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 <span className="font-normal text-muted-foreground text-xs">
-                  {time}
+                  {t(time)}
                 </span>
               </Button>
             ))}
@@ -731,7 +784,7 @@ function AutomationTimeFields({
               <PopoverTrigger
                 render={
                   <Button
-                    aria-label="Pick a time"
+                    aria-label={t("studio.automations.pickTime")}
                     aria-pressed={Boolean(customTime)}
                     className="h-auto min-h-11 flex-col items-start gap-0 rounded-lg border-dashed px-3 py-1.5 text-left aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-1 aria-pressed:ring-primary"
                     disabled={busy}
@@ -740,15 +793,15 @@ function AutomationTimeFields({
                   />
                 }
               >
-                <span>Pick a time</span>
+                <span>{t("studio.automations.pickTime")}</span>
                 <span className="font-normal text-muted-foreground text-xs">
-                  {customTime ? timeValue : "Any time of day"}
+                  {customTime ? timeValue : t("studio.automations.anyTime")}
                 </span>
               </PopoverTrigger>
               <PopoverContent align="end" className="min-w-48 rounded-2xl p-4">
-                <PopoverHeader title="Pick a time" />
+                <PopoverHeader title={t("studio.automations.pickTime")} />
                 <Input
-                  aria-label="Run time"
+                  aria-label={t("studio.automations.runTime")}
                   className="h-11 rounded-xl tabular-nums"
                   disabled={busy}
                   onChange={(event) => changeTime(event.target.value)}
@@ -756,13 +809,16 @@ function AutomationTimeFields({
                   value={timeValue}
                 />
                 <Command
-                  aria-label="Time options"
+                  aria-label={t("studio.automations.timeOptions")}
                   className="mt-3 h-auto rounded-none! p-0"
                   defaultValue={timeValue}
                   shouldFilter={false}
                   tabIndex={0}
                 >
-                  <CommandList aria-label="Time options" className="max-h-60">
+                  <CommandList
+                    aria-label={t("studio.automations.timeOptions")}
+                    className="max-h-60"
+                  >
                     {TIME_OPTIONS.map((option) => (
                       <CommandItem
                         className="min-h-10 rounded-none px-3 tabular-nums"
@@ -805,7 +861,7 @@ export function AutomationDetailSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading automation"
+      aria-label={t("studio.automations.loadingAutomation")}
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="mb-5 flex shrink-0 flex-col gap-4 sm:flex-row sm:justify-between">
@@ -835,11 +891,11 @@ export function AutomationDetailSkeleton() {
   );
 }
 
-const AUTOMATION_IDEAS = [
-  "Every weekday at 8:30, read my email and calendar. Tell me what is important today.",
-  "Every hour, check my new email. Show me only the emails I need to answer.",
-  "Every Friday at 16:00, write a short report of what my team did this week.",
-  "Every Monday at 9:00, search the web for news about our competitors. Tell me what changed.",
+const AUTOMATION_IDEAS: MessageKey[] = [
+  "studio.automations.idea1",
+  "studio.automations.idea2",
+  "studio.automations.idea3",
+  "studio.automations.idea4",
 ];
 
 export function AutomationExample({
@@ -865,32 +921,32 @@ export function AutomationExample({
         className="text-center font-semibold text-2xl text-foreground"
         htmlFor="automation-idea"
       >
-        What do you need help with?
+        {t("studio.automations.whatHelp")}
       </label>
       <Textarea
         className="min-h-28 px-4 py-3 text-base"
         id="automation-idea"
         onChange={(event) => setText(event.target.value)}
-        placeholder="For example: Every morning, tell me which emails I need to answer."
+        placeholder={t("studio.automations.ideaPlaceholder")}
         value={text}
       />
       <div className="flex flex-col gap-2">
         <p className="font-medium text-muted-foreground text-sm">
-          Or tap an idea:
+          {t("studio.automations.orTapIdea")}
         </p>
         {AUTOMATION_IDEAS.map((idea) => (
           <button
             className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-left text-foreground text-sm transition-colors hover:bg-muted"
             key={idea}
-            onClick={() => setText(idea)}
+            onClick={() => setText(t(idea))}
             type="button"
           >
-            {idea}
+            {t(idea)}
           </button>
         ))}
       </div>
       <Button disabled={!task} size="lg" type="submit">
-        Continue
+        {t("studio.automations.continue")}
       </Button>
     </form>
   );
@@ -910,7 +966,9 @@ function RunHistoryRow({
   return (
     <li className="flex min-w-0 items-center gap-2 py-3">
       <DialogPrimitive.Trigger
-        aria-label={`Open run from ${formatSessionTimestamp(run.startedAt)}`}
+        aria-label={t("studio.automations.openRunFrom", {
+          time: formatSessionTimestamp(run.startedAt),
+        })}
         className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
         onClick={() => onSelect(run.id)}
         title={`${runStatusLabel(run.status)} · ${formatSessionTimestamp(run.startedAt)}`}
@@ -931,13 +989,13 @@ function RunHistoryRow({
         )}
         {run.read === false ? (
           <span
-            aria-label="Unread"
+            aria-label={t("studio.automations.unread")}
             className="size-1.5 shrink-0 rounded-full bg-primary"
           />
         ) : null}
         {run.source === "webhook" ? (
           <span className="shrink-0 rounded bg-muted px-1.5 text-muted-foreground text-xs">
-            Webhook
+            {t("studio.automations.runWebhook")}
           </span>
         ) : null}
         <span
@@ -947,7 +1005,9 @@ function RunHistoryRow({
           )}
         >
           {runPreviewText(run) || runStatusLabel(run.status)}
-          {run.deliveryStatus === "failed" ? " · Delivery failed" : ""}
+          {run.deliveryStatus === "failed"
+            ? ` · ${t("studio.automations.deliveryFailed")}`
+            : ""}
         </span>
         <span className="hidden w-16 shrink-0 text-muted-foreground text-xs sm:block">
           {formatSessionRelativeTime(run.startedAt)}
@@ -987,7 +1047,10 @@ function RunStatusBar({
 }) {
   return (
     <div
-      aria-label={`${completedCount} completed, ${failedCount} failed`}
+      aria-label={t("studio.automations.completedFailed", {
+        completed: completedCount,
+        failed: failedCount,
+      })}
       className="flex gap-1"
       role="img"
     >
@@ -1039,17 +1102,17 @@ function RunDetailPopup({
         <DialogTitle className="min-w-0 flex-1 truncate text-sm">
           {selectedRun
             ? `${runStatusLabel(selectedRun.status)} · ${formatSessionTimestamp(selectedRun.startedAt)}`
-            : "Run conversation"}
+            : t("studio.automations.runConversation")}
         </DialogTitle>
         {selectedRun ? (
           <CopyRunIdButton key={selectedRun.id} runId={selectedRun.id} />
         ) : null}
         {canSaveCase ? (
           <Button
-            aria-label="Save as test case"
+            aria-label={t("studio.automations.saveTestCase")}
             onClick={() => setCaseRunId(selectedRun?.id ?? null)}
             size="icon-sm"
-            title="Save as test case"
+            title={t("studio.automations.saveTestCase")}
             type="button"
             variant="ghost"
           >
@@ -1063,13 +1126,13 @@ function RunDetailPopup({
             size="sm"
             variant="ghost"
           >
-            Run again
+            {t("studio.automations.runAgain")}
           </Button>
         ) : null}
         <DialogPrimitive.Close
           render={
             <Button
-              aria-label="Close run conversation"
+              aria-label={t("studio.automations.closeRunConversation")}
               size="icon-sm"
               variant="ghost"
             />
@@ -1103,7 +1166,11 @@ function CopyRunIdButton({ runId }: { runId: string }) {
 
   return (
     <Button
-      aria-label={copied ? "Copied run ID" : "Copy run ID"}
+      aria-label={
+        copied
+          ? t("studio.automations.copiedRunId")
+          : t("studio.automations.copyRunId")
+      }
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(runId);
@@ -1208,10 +1275,10 @@ function RunConversation({
       )}
       emptyMessage={
         run.status === "running"
-          ? "Waiting for output…"
+          ? t("studio.automations.waitingOutput")
           : loading
-            ? "Loading…"
-            : "No output returned."
+            ? t("studio.automations.loading")
+            : t("studio.automations.noOutput")
       }
       messages={automationRunMessages(shownRun)}
       profileId={profileId}
@@ -1243,11 +1310,15 @@ function RunPagination({
 
   return (
     <nav
-      aria-label="Run history pages"
+      aria-label={t("studio.automations.runHistoryPages")}
       className="flex items-center justify-between text-muted-foreground text-xs"
     >
       <span className="tabular-nums">
-        {pageStart + 1}–{pageStart + pageSize} of {total}
+        {t("studio.automations.pageRange", {
+          end: pageStart + pageSize,
+          start: pageStart + 1,
+          total,
+        })}
       </span>
       <div className="flex gap-1">
         <Button
@@ -1256,7 +1327,7 @@ function RunPagination({
           size="sm"
           variant="ghost"
         >
-          Previous
+          {t("studio.automations.previous")}
         </Button>
         <Button
           disabled={currentPage >= pageCount - 1}
@@ -1264,7 +1335,7 @@ function RunPagination({
           size="sm"
           variant="ghost"
         >
-          Next
+          {t("studio.automations.next")}
         </Button>
       </div>
     </nav>
@@ -1321,9 +1392,13 @@ export function RunHistoryList({
           runs={runs}
         />
         <div className="flex gap-4 text-muted-foreground text-xs">
-          <span>{completedCount} completed</span>
+          <span>
+            {t("studio.automations.completedCount", { count: completedCount })}
+          </span>
           {failedCount > 0 ? (
-            <span className="text-destructive">{failedCount} failed</span>
+            <span className="text-destructive">
+              {t("studio.automations.failedCount", { count: failedCount })}
+            </span>
           ) : null}
         </div>
         <ul className="divide-y divide-border">
@@ -1361,10 +1436,10 @@ export function RunHistoryList({
 
 function runStatusLabel(status: AutomationRunStatus): string {
   return status === "completed"
-    ? "Completed"
+    ? t("studio.automations.statusCompleted")
     : status === "failed"
-      ? "Failed"
-      : "Running";
+      ? t("studio.automations.statusFailed")
+      : t("studio.automations.statusRunning");
 }
 
 const RUN_PAGE_SIZE = 15;
@@ -1410,11 +1485,11 @@ function RunStatusIcon({ status }: { status: AutomationRunStatus }) {
 
 const TOOL_LIMIT_GROUPS: Array<{
   key: keyof AutomationToolLimit;
-  label: string;
+  label: MessageKey;
 }> = [
-  { key: "toolIds", label: "Tools" },
-  { key: "mcpServerIds", label: "MCP servers" },
-  { key: "composioToolkits", label: "Connectors" },
+  { key: "toolIds", label: "studio.automations.groupTools" },
+  { key: "mcpServerIds", label: "studio.automations.groupMcp" },
+  { key: "composioToolkits", label: "studio.automations.groupConnectors" },
 ];
 
 function ToolLimitFields({
@@ -1430,10 +1505,12 @@ function ToolLimitFields({
 }) {
   return (
     <fieldset className="grid min-w-0 gap-3">
-      <legend className="mb-2 font-semibold text-sm">Tools it may use</legend>
+      <legend className="mb-2 font-semibold text-sm">
+        {t("studio.automations.toolsItMayUse")}
+      </legend>
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <Switch
-          aria-label="Use all of the agent's tools"
+          aria-label={t("studio.automations.useAllTools")}
           checked={!limit}
           disabled={busy}
           onCheckedChange={(all) =>
@@ -1451,14 +1528,14 @@ function ToolLimitFields({
             )
           }
         />
-        All of the agent's tools
+        {t("studio.automations.allTools")}
       </label>
       {limit
         ? TOOL_LIMIT_GROUPS.map(({ key, label }) =>
             options[key].length > 0 ? (
               <div className="grid gap-1.5" key={key}>
                 <span className="font-medium text-muted-foreground text-xs">
-                  {label}
+                  {t(label)}
                 </span>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   {options[key].map((item) => (
@@ -1504,7 +1581,7 @@ function DeliverySettingsFields({
   return (
     <fieldset className="grid min-w-0 gap-2">
       <legend className="mb-2 font-semibold text-sm">
-        Send me the result on
+        {t("studio.automations.sendResultOn")}
       </legend>
       <div className="flex flex-wrap gap-2">
         {(["none", "telegram", "whatsapp", "email", "discord"] as const).map(
@@ -1547,8 +1624,8 @@ function DeliverySettingsFields({
               {
                 {
                   discord: "Discord",
-                  email: "Email",
-                  none: "Nowhere",
+                  email: t("studio.automations.email"),
+                  none: t("studio.automations.nowhere"),
                   telegram: "Telegram",
                   whatsapp: "WhatsApp",
                 }[value]
@@ -1558,13 +1635,13 @@ function DeliverySettingsFields({
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        Results always stay in the run history.
+        {t("studio.automations.resultsStay")}
       </p>
 
       {delivery?.channel === "discord" ? (
         <Field
-          hint="Leave blank to DM every paired Discord user."
-          label="Discord channel ID"
+          hint={t("studio.automations.discordHint")}
+          label={t("studio.automations.discordChannelId")}
         >
           <Input
             className="tabular-nums"
@@ -1587,14 +1664,14 @@ function DeliverySettingsFields({
 
               onChange(next);
             }}
-            placeholder="Channel ID or discord.com/channels/…"
+            placeholder={t("studio.automations.discordPlaceholder")}
             value={delivery.channelId ?? ""}
           />
         </Field>
       ) : null}
 
       {delivery?.channel === "email" ? (
-        <Field label="Email recipient">
+        <Field label={t("studio.automations.emailRecipient")}>
           <Input
             disabled={busy}
             onChange={(event) =>
@@ -1649,7 +1726,11 @@ function Field({
 
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-2">
+    <div
+      aria-busy="true"
+      aria-label={t("studio.automations.loadingShort")}
+      className="space-y-2"
+    >
       {Array.from({ length: rows }).map((_, index) => (
         <div
           className="h-10 animate-pulse rounded-md bg-muted/40"

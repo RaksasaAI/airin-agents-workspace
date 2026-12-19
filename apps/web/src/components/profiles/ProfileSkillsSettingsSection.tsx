@@ -11,6 +11,7 @@ import { ProfileSkillsWriteApprovalField } from "@/components/profiles/ProfileSk
 import { useAuth } from "@/context/use-auth";
 import { useUpdateProfileMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { isProfileOwner } from "@/lib/profiles";
 
 export function ProfileSkillsSettingsSection({
@@ -39,7 +40,7 @@ export function ProfileSkillsSettingsSection({
         className="flex flex-col gap-2"
       >
         <h3 className="type-label" id="profile-behavior-scheduling">
-          Scheduling
+          {t("soul.profiles.behavior.scheduling")}
         </h3>
         <Card className="w-full overflow-hidden shadow-none">
           <CardContent className="p-0">
@@ -52,12 +53,14 @@ export function ProfileSkillsSettingsSection({
                   <Clock01Icon size={18} />
                 </SettingIcon>
                 <span className="min-w-0">
-                  <span className="block">Automations</span>
+                  <span className="block">
+                    {t("soul.profiles.behavior.automations")}
+                  </span>
                   <span
                     className="mt-1 block text-pretty font-normal text-muted-foreground text-xs"
                     id="profile-automations-enabled-description"
                   >
-                    Run this agent's tasks on a schedule.
+                    {t("soul.profiles.behavior.automationsDescription")}
                   </span>
                 </span>
               </label>
@@ -65,7 +68,7 @@ export function ProfileSkillsSettingsSection({
                 {updateMutation.isPending ? <Spinner /> : null}
                 <Switch
                   aria-describedby="profile-automations-enabled-description"
-                  aria-label="Automations"
+                  aria-label={t("soul.profiles.behavior.automations")}
                   checked={automationsEnabled}
                   disabled={readOnly}
                   id="profile-automations-enabled"
@@ -79,7 +82,7 @@ export function ProfileSkillsSettingsSection({
                         input: { automationsEnabled },
                         profileId: profile.id,
                       })
-                      .then(() => toast("Saved."))
+                      .then(() => toast(t("soul.profiles.saved")))
                       .catch((error) => toast(formatError(error)));
                   }}
                   size="sm"
@@ -95,7 +98,7 @@ export function ProfileSkillsSettingsSection({
           className="flex flex-col gap-2"
         >
           <h3 className="type-label" id="profile-behavior-groups">
-            Groups
+            {t("soul.profiles.behavior.groups")}
           </h3>
           <Card className="w-full overflow-hidden shadow-none">
             <CardContent className="p-0">
@@ -108,12 +111,14 @@ export function ProfileSkillsSettingsSection({
                     <UserGroupIcon size={18} />
                   </SettingIcon>
                   <span className="min-w-0">
-                    <span className="block">Create groups</span>
+                    <span className="block">
+                      {t("soul.profiles.behavior.createGroups")}
+                    </span>
                     <span
                       className="mt-1 block text-pretty font-normal text-muted-foreground text-xs"
                       id="profile-groups-enabled-description"
                     >
-                      Let this agent create group chats for you.
+                      {t("soul.profiles.behavior.createGroupsDescription")}
                     </span>
                   </span>
                 </label>
@@ -121,7 +126,7 @@ export function ProfileSkillsSettingsSection({
                   {updateMutation.isPending ? <Spinner /> : null}
                   <Switch
                     aria-describedby="profile-groups-enabled-description"
-                    aria-label="Create groups"
+                    aria-label={t("soul.profiles.behavior.createGroups")}
                     checked={groupsEnabled}
                     disabled={readOnly}
                     id="profile-groups-enabled"
@@ -135,7 +140,7 @@ export function ProfileSkillsSettingsSection({
                           input: { groupsEnabled },
                           profileId: profile.id,
                         })
-                        .then(() => toast("Saved."))
+                        .then(() => toast(t("soul.profiles.saved")))
                         .catch((error) => toast(formatError(error)));
                     }}
                     size="sm"
@@ -151,7 +156,7 @@ export function ProfileSkillsSettingsSection({
         className="flex flex-col gap-2"
       >
         <h3 className="type-label" id="profile-behavior-skills">
-          Skill learning
+          {t("soul.profiles.behavior.skillLearning")}
         </h3>
         <Card className="w-full overflow-hidden shadow-none">
           <CardContent className="divide-y divide-border p-0">

@@ -12,6 +12,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useRestartWorker, useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function TelegramQrSetup({
   profileId,
@@ -99,7 +100,7 @@ export function TelegramQrSetup({
   return (
     <div className="space-y-3 px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-medium text-sm">Create with QR</p>
+        <p className="font-medium text-sm">{t("shell2.tgQr.createWithQr")}</p>
         <Button
           disabled={cancel.isPending || apply.isPending}
           onClick={cancelPairing}
@@ -107,14 +108,14 @@ export function TelegramQrSetup({
           type="button"
           variant="outline"
         >
-          Cancel
+          {t("shell2.tgWa.cancel")}
         </Button>
       </div>
       {waiting ? (
         <>
           <div className="flex flex-col items-center gap-2 p-4">
             <span className="rounded-full bg-zinc-800 px-3 py-1 font-semibold text-[10px] text-white uppercase tracking-wider">
-              Scan me
+              {t("shell2.tgQr.scanMe")}
             </span>
             <div className="rounded-2xl border-4 border-zinc-800 bg-white p-3 shadow-[0_4px_0_#27272a]">
               <QRCodeSVG
@@ -133,11 +134,10 @@ export function TelegramQrSetup({
             type="button"
             variant="outline"
           >
-            Open Telegram to Create Bot
+            {t("shell2.tgQr.openTelegram")}
           </Button>
           <p className="text-muted-foreground text-xs">
-            If prompted, press Start, then create your bot. Keep the suggested
-            username.
+            {t("shell2.tgQr.prompt")}
           </p>
         </>
       ) : null}
@@ -147,7 +147,7 @@ export function TelegramQrSetup({
             Bot: <strong>@{status.data?.botUsername}</strong>
           </p>
           <p className="text-muted-foreground text-xs">
-            Owner Telegram ID: {status.data?.ownerUserId}
+            {t("shell2.tgQr.ownerId", { id: status.data?.ownerUserId ?? "" })}
           </p>
           <Button
             disabled={apply.isPending}
@@ -156,21 +156,21 @@ export function TelegramQrSetup({
             type="button"
           >
             {apply.isPending ? <Spinner className="size-3" /> : null}
-            Connect bot
+            {t("shell2.tgQr.connectBot")}
           </Button>
         </div>
       ) : null}
       {expired ? (
-        <p className="text-destructive text-xs">
-          This QR setup expired. Start again.
-        </p>
+        <p className="text-destructive text-xs">{t("shell2.tgQr.expired")}</p>
       ) : null}
       {status.error ? (
         <p className="text-destructive text-xs">{formatError(status.error)}</p>
       ) : null}
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
       <p className="text-muted-foreground text-xs">
-        Expires {new Date(pairing.expiresAt).toLocaleTimeString()}
+        {t("shell2.tgQr.expires", {
+          time: new Date(pairing.expiresAt).toLocaleTimeString(),
+        })}
       </p>
     </div>
   );
@@ -188,21 +188,19 @@ function StartTelegramPairing({
   return (
     <div className="space-y-4 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-medium text-sm">Create with QR</p>
+        <p className="font-medium text-sm">{t("shell2.tgQr.createWithQr")}</p>
         <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
-          Recommended
+          {t("shell2.tgQr.recommended")}
         </span>
       </div>
-      <p className="text-muted-foreground text-sm">
-        Scan a QR code to create your bot in Telegram. No token to copy.
-      </p>
+      <p className="text-muted-foreground text-sm">{t("shell2.tgQr.intro")}</p>
       <Button disabled={pending} onClick={onStart} size="sm" type="button">
         {pending ? (
           <Spinner className="size-3" />
         ) : (
           <QrCodeScanIcon className="size-3.5" />
         )}
-        Create with QR
+        {t("shell2.tgQr.createWithQr")}
       </Button>
       {error ? <p className="mt-2 text-destructive text-xs">{error}</p> : null}
     </div>

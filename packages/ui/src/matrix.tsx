@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { uiText } from "./lib/ui-text";
 import { type Frame, vu } from "./matrix-frames";
 import { cn } from "./utils";
 
@@ -271,7 +272,7 @@ const MatrixDisplay = React.forwardRef<HTMLDivElement, MatrixDisplayProps>(
 
     return (
       <div
-        aria-label={ariaLabel ?? "matrix display"}
+        aria-label={ariaLabel ?? uiText().matrixDisplay}
         aria-live={isAnimating ? "polite" : undefined}
         className={cn("relative inline-block", className)}
         ref={ref}

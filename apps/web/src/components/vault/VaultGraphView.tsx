@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NOTE_TYPE_COLORS } from "@/components/vault/vault-shared";
 import { useVaultGraph } from "@/hooks/use-org-vault";
+import { t } from "@/lib/i18n";
 
 type Props = {
   onSelectNote: (id: string) => void;
@@ -251,7 +252,7 @@ export function VaultGraphView({ onSelectNote }: Props) {
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">
-        Loading graph…
+        {t("soul.vault.loadingGraph")}
       </div>
     );
   }
@@ -259,7 +260,7 @@ export function VaultGraphView({ onSelectNote }: Props) {
   if (!data?.nodes?.length) {
     return (
       <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">
-        No notes yet. Create a note to see the graph.
+        {t("soul.vault.graphEmpty")}
       </div>
     );
   }
@@ -268,9 +269,12 @@ export function VaultGraphView({ onSelectNote }: Props) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-border border-b bg-background px-4 py-2 text-muted-foreground text-xs">
         <span>
-          {data.nodes.length} notes · {data.edges.length} links
+          {t("soul.vault.graphStats", {
+            links: data.edges.length,
+            notes: data.nodes.length,
+          })}
         </span>
-        <span className="opacity-60">Scroll to zoom · drag to pan</span>
+        <span className="opacity-60">{t("soul.vault.graphHint")}</span>
         {Object.entries(NOTE_TYPE_COLORS).map(([type, color]) => (
           <span className="inline-flex items-center gap-1" key={type}>
             <span

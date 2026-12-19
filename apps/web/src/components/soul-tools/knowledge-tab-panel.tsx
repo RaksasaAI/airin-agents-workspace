@@ -9,6 +9,7 @@ import { cn } from "@airin/ui/utils";
 import { Delete02Icon, File01Icon, Upload04Icon } from "hugeicons-react";
 import type { RefObject } from "react";
 import { KnowledgeDocumentPreview } from "@/components/soul-tools/knowledge-document-preview";
+import { t } from "@/lib/i18n";
 import { formatBytes, KNOWLEDGE_BASE_ACCEPT } from "@/lib/knowledge-base-files";
 
 /** Extend icon-sm (28px) to a 40px hit target without overlapping neighbors at gap-3. */
@@ -30,10 +31,12 @@ function formatUploadedAt(value: string): string {
 
 function formatDocumentCount(count: number): string {
   if (count === 0) {
-    return "No documents";
+    return t("soul.knowledge.noDocuments");
   }
 
-  return count === 1 ? "1 document" : `${count} documents`;
+  return count === 1
+    ? t("soul.knowledge.oneDocument")
+    : t("soul.knowledge.documentsCount", { count });
 }
 
 export function KnowledgeZipImportResult({
@@ -51,11 +54,16 @@ export function KnowledgeZipImportResult({
       role="status"
     >
       <p className="font-medium">
-        ZIP import: {result.totals.created} added, {result.totals.duplicate}{" "}
-        duplicates, {result.totals.unsupported} unsupported,{" "}
-        {result.totals.error} errors
+        {t("soul.knowledge.zipImport", {
+          created: result.totals.created,
+          duplicate: result.totals.duplicate,
+          error: result.totals.error,
+          unsupported: result.totals.unsupported,
+        })}
         {result.totals.failedExtraction > 0
-          ? `, ${result.totals.failedExtraction} unreadable`
+          ? t("soul.knowledge.zipUnreadableCount", {
+              count: result.totals.failedExtraction,
+            })
           : ""}
       </p>
       {problemEntries.length > 0 ? (
@@ -63,7 +71,9 @@ export function KnowledgeZipImportResult({
           {problemEntries.map((entry) => (
             <li key={entry.filename}>
               {entry.filename}:{" "}
-              {entry.outcome === "created" ? "unreadable" : entry.outcome}
+              {entry.outcome === "created"
+                ? t("soul.knowledge.unreadable")
+                : entry.outcome}
               {entry.match ? ` (${entry.match.replace("_", " ")})` : ""}
               {entry.reason ? ` — ${entry.reason}` : ""}
             </li>
@@ -99,9 +109,13 @@ export function KnowledgeTabPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 border-border border-b px-4 py-3">
           <p className="text-muted-foreground text-xs tabular-nums">
             {formatDocumentCount(documents.length)}
-            {readyCount === documents.length ? "" : ` · ${readyCount} ready`}
+            {readyCount === documents.length
+              ? ""
+              : ` · ${t("soul.knowledge.readyCount", { count: readyCount })}`}
             {" · "}txt, md, csv, pdf, docx, zip ·{" "}
-            {MAX_KNOWLEDGE_DOCUMENT_BYTES / (1024 * 1024)} MB max
+            {t("soul.knowledge.maxSize", {
+              size: MAX_KNOWLEDGE_DOCUMENT_BYTES / (1024 * 1024),
+            })}
           </p>
 
           <div>
@@ -124,14 +138,14 @@ export function KnowledgeTabPanel({
               ) : (
                 <Upload04Icon aria-hidden className="size-3.5" />
               )}
-              Add document or ZIP
+              {t("soul.knowledge.addDocument")}
             </Button>
           </div>
         </div>
 
         {documents.length === 0 ? (
           <div className="px-4 py-10 text-center text-muted-foreground text-sm">
-            No documents yet.
+            {t("soul.knowledge.noDocumentsYet")}
           </div>
         ) : (
           <ul className="divide-y divide-border">
@@ -151,8 +165,8 @@ export function KnowledgeTabPanel({
                     </p>
                     <p className="text-pretty text-muted-foreground text-xs">
                       {document.scope === "organization"
-                        ? "Shared organization document · "
-                        : "Profile document · "}
+                        ? `${t("soul.knowledge.sharedDocLabel")} · `
+                        : `${t("soul.knowledge.profileDocLabel")} · `}
                       <span className="tabular-nums">
                         {formatBytes(document.sizeBytes)}
                       </span>
@@ -184,7 +198,9 @@ export function KnowledgeTabPanel({
                     profileId={profileId ?? ""}
                   />
                   <Button
-                    aria-label={`Delete ${document.filename}`}
+                    aria-label={t("soul.knowledge.deleteNamed", {
+                      name: document.filename,
+                    })}
                     className={iconActionHitArea}
                     disabled={busy}
                     onClick={() => onDeleteDocument(document)}
@@ -226,15 +242,16 @@ export function SharedKnowledgeDocuments({
   return (
     <section className="mb-4 rounded-md border border-border">
       <div className="border-border border-b px-4 py-3">
-        <h3 className="font-medium text-sm">Shared organization knowledge</h3>
+        <h3 className="font-medium text-sm">
+          {t("soul.knowledge.sharedTitle")}
+        </h3>
         <p className="mt-1 text-muted-foreground text-xs">
-          Attach an organization document to make it available to this profile.
-          Shared documents are managed by organization administrators.
+          {t("soul.knowledge.sharedHint")}
         </p>
       </div>
       {organizationDocuments.length === 0 ? (
         <p className="px-4 py-3 text-muted-foreground text-sm">
-          No shared organization documents yet.
+          {t("soul.knowledge.noShared")}
         </p>
       ) : (
         <ul className="divide-y divide-border">
@@ -251,8 +268,10 @@ export function SharedKnowledgeDocuments({
                     {document.filename}
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    {document.status} · {document.sizeBytes.toLocaleString()}{" "}
-                    bytes
+                    {document.status} ·{" "}
+                    {t("soul.knowledge.bytes", {
+                      count: document.sizeBytes.toLocaleString(),
+                    })}
                   </p>
                 </div>
                 <Button
@@ -262,7 +281,9 @@ export function SharedKnowledgeDocuments({
                   type="button"
                   variant={attached ? "outline" : "secondary"}
                 >
-                  {attached ? "Attached" : "Attach"}
+                  {attached
+                    ? t("soul.knowledge.attached")
+                    : t("soul.knowledge.attach")}
                 </Button>
               </li>
             );

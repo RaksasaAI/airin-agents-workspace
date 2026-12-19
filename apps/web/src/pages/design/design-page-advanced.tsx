@@ -2,6 +2,7 @@ import { Button } from "@airin/ui/button";
 import { Settings01Icon } from "hugeicons-react";
 import type { RefObject } from "react";
 import type { DesignModel, DesignOutputKind } from "@/lib/design/types";
+import { t } from "@/lib/i18n";
 
 export function DesignStudioAdvanced({
   aspectRatio,
@@ -57,7 +58,7 @@ export function DesignStudioAdvanced({
       {showAdvanced ? (
         <div className="design-page__advanced">
           <label>
-            Aspect ratio
+            {t("studio.design.aspectRatio")}
             <select
               onChange={(event) => setAspectRatio(event.target.value)}
               value={aspectRatio}
@@ -72,14 +73,14 @@ export function DesignStudioAdvanced({
 
           {kind === "video" && durationOptions.length > 0 ? (
             <label>
-              Duration (seconds)
+              {t("studio.design.durationSeconds")}
               <select
                 onChange={(event) => setDuration(event.target.value)}
                 value={duration}
               >
                 {durationOptions.map((value) => (
                   <option key={value} value={value}>
-                    {value}s
+                    {t("studio.design.seconds", { value })}
                   </option>
                 ))}
               </select>
@@ -110,11 +111,11 @@ export function DesignStudioAdvanced({
           ))}
 
           <label htmlFor={sourceInputId}>
-            Source image URLs
+            {t("studio.design.sourceImageUrls")}
             <input
               id={sourceInputId}
               onChange={(event) => setSourceUrls(event.target.value)}
-              placeholder="https://… (optional, with local uploads)"
+              placeholder={t("studio.design.sourceUrlsPlaceholder")}
               ref={fileInputRef}
               value={sourceUrls}
             />
@@ -127,7 +128,7 @@ export function DesignStudioAdvanced({
               type="button"
               variant="outline"
             >
-              Hide settings
+              {t("studio.design.hideSettings")}
             </Button>
             <Button
               disabled={busy != null}
@@ -136,7 +137,9 @@ export function DesignStudioAdvanced({
               type="button"
               variant="outline"
             >
-              {busy === "estimate" ? "Estimating…" : "Estimate cost"}
+              {busy === "estimate"
+                ? t("studio.design.estimating")
+                : t("studio.design.estimateCost")}
             </Button>
           </div>
         </div>
@@ -148,7 +151,7 @@ export function DesignStudioAdvanced({
             type="button"
           >
             <Settings01Icon aria-hidden className="size-3.5" />
-            Settings
+            {t("studio.design.settings")}
           </button>
         </div>
       )}
@@ -164,7 +167,7 @@ export function DesignStudioAdvanced({
       {statusNote ? <p className="design-page__note">{statusNote}</p> : null}
       {sourceConnected ? null : (
         <p className="design-page__note">
-          Connect Higgsfield in Settings → MCP to generate.
+          {t("studio.design.connectHiggsfield")}
         </p>
       )}
     </>

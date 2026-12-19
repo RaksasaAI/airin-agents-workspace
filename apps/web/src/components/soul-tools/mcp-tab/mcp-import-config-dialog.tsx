@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@airin/ui/dialog";
 import { Textarea } from "@airin/ui/textarea";
+import { t } from "@/lib/i18n";
 
 export function McpImportConfigDialog({
   open,
@@ -30,10 +31,9 @@ export function McpImportConfigDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="gap-5 p-6 sm:max-w-lg">
         <DialogHeader className="gap-2">
-          <DialogTitle>Import MCP config</DialogTitle>
+          <DialogTitle>{t("soul.mcp.import.title")}</DialogTitle>
           <DialogDescription>
-            Paste JSON from your MCP client config. The first server entry will
-            fill this form.
+            {t("soul.mcp.import.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -69,14 +69,14 @@ export function McpImportConfigDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("soul.mcp.common.cancel")}
           </Button>
           <Button
             disabled={formDisabled || !importDraft.trim()}
             onClick={onApply}
             type="button"
           >
-            Apply to form
+            {t("soul.mcp.import.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

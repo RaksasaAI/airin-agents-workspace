@@ -23,6 +23,7 @@ import {
 } from "@/components/moodstone";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { t } from "@/lib/i18n";
 import {
   type ProfileSaveStatus,
   profilesTagline,
@@ -45,20 +46,24 @@ export function ProfileSaveIndicator({
   if (nameMissing) {
     content = (
       <span className="font-medium text-amber-700 dark:text-amber-300">
-        Name is required
+        {t("workspace.profiles.ui.nameRequired")}
       </span>
     );
   } else if (saveStatus === "pending" || saveStatus === "saving") {
     content = (
       <span className="inline-flex items-center gap-1.5">
         <Spinner className="size-3" />
-        Saving…
+        {t("workspace.profiles.ui.saving")}
       </span>
     );
   } else if (saveStatus === "saved") {
-    content = <span>Saved</span>;
+    content = <span>{t("workspace.profiles.ui.saved")}</span>;
   } else if (saveStatus === "error") {
-    content = <span className="font-medium text-destructive">Save failed</span>;
+    content = (
+      <span className="font-medium text-destructive">
+        {t("workspace.profiles.ui.saveFailed")}
+      </span>
+    );
   }
 
   if (!content) {
@@ -171,7 +176,7 @@ export function EditableProfileAvatar({
         open={open}
       >
         <PopoverTrigger
-          aria-label="Change profile image"
+          aria-label={t("workspace.profiles.ui.changeImage")}
           className={cn(
             "group relative shrink-0 transition-transform duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50",
             square ? "rounded-none" : "rounded-full"
@@ -207,7 +212,7 @@ export function EditableProfileAvatar({
               />
             ) : (
               <img
-                alt="Avatar preview"
+                alt={t("workspace.profiles.ui.avatarPreview")}
                 className="size-20"
                 height={80}
                 src={previewSrc}
@@ -216,7 +221,7 @@ export function EditableProfileAvatar({
             )}
             {previewSrc === null ? null : (
               <Button
-                aria-label="Undo"
+                aria-label={t("workspace.profiles.ui.undo")}
                 className="absolute top-2 left-2 bg-background/85 shadow-xs"
                 onClick={() => setPreviewAvatarIndex(null)}
                 size="icon"
@@ -226,7 +231,7 @@ export function EditableProfileAvatar({
               </Button>
             )}
             <Button
-              aria-label="Shuffle"
+              aria-label={t("workspace.profiles.ui.shuffle")}
               className="absolute top-2 right-2 bg-background/85 shadow-xs"
               onClick={() => {
                 setPreviewAvatarIndex(
@@ -245,7 +250,7 @@ export function EditableProfileAvatar({
           <div className="grid grid-cols-7 gap-0.5 px-1.5 pt-0.5 pb-1">
             {MOODSTONE_CUTS.map((cut, avatarIndex) => (
               <button
-                aria-label={`Preview ${cut} avatar`}
+                aria-label={t("workspace.profiles.ui.previewCut", { cut })}
                 aria-pressed={avatarIndex === previewAvatarIndex}
                 className={cn(
                   "flex h-9 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -269,7 +274,9 @@ export function EditableProfileAvatar({
           <div className="grid grid-cols-12 justify-items-center gap-0.5 px-2 pt-1 pb-2">
             {MOODSTONE_COLORS.map((color, index) => (
               <button
-                aria-label={`${color.name} color`}
+                aria-label={t("workspace.profiles.ui.colorName", {
+                  color: color.name,
+                })}
                 aria-pressed={index === colorIndex}
                 className={cn(
                   "size-4 cursor-pointer rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
@@ -294,7 +301,7 @@ export function EditableProfileAvatar({
               }}
               size="lg"
             >
-              Apply
+              {t("workspace.profiles.ui.apply")}
             </Button>
           )}
           <div className="-mx-1.5 my-0.5 h-px bg-border" />
@@ -308,7 +315,7 @@ export function EditableProfileAvatar({
             variant="ghost"
           >
             <Upload04Icon aria-hidden className="text-muted-foreground" />
-            Upload image…
+            {t("workspace.profiles.ui.uploadImage")}
           </Button>
           {profile.hasAvatar && onRemove ? (
             <Button
@@ -321,18 +328,20 @@ export function EditableProfileAvatar({
               variant="ghost"
             >
               <Delete02Icon aria-hidden />
-              Remove image
+              {t("workspace.profiles.ui.removeImage")}
             </Button>
           ) : null}
         </PopoverContent>
       </Popover>
       {removeOpen && onRemove ? (
         <ConfirmDialog
-          confirmLabel="Remove"
-          description={`Remove the profile image for "${profile.name}"?`}
+          confirmLabel={t("workspace.profiles.ui.remove")}
+          description={t("workspace.profiles.ui.removeImageBody", {
+            name: profile.name,
+          })}
           onClose={() => setRemoveOpen(false)}
           onConfirm={onRemove}
-          title="Remove profile image?"
+          title={t("workspace.profiles.ui.removeImageTitle")}
         />
       ) : null}
     </>
@@ -341,16 +350,16 @@ export function EditableProfileAvatar({
 
 const profileEmptySteps = [
   {
-    description: "Give it a name, avatar, and system prompt.",
-    title: "Create a profile",
+    description: "workspace.profiles.ui.step1Body",
+    title: "workspace.profiles.ui.step1Title",
   },
   {
-    description: "Control which capabilities this bot can use.",
-    title: "Assign tools",
+    description: "workspace.profiles.ui.step2Body",
+    title: "workspace.profiles.ui.step2Title",
   },
   {
-    description: "Set voice, identity, and documents per profile.",
-    title: "Customize soul & knowledge",
+    description: "workspace.profiles.ui.step3Body",
+    title: "workspace.profiles.ui.step3Title",
   },
 ] as const;
 
@@ -386,10 +395,12 @@ export function ProfilesEmptyState({
           className="type-section-title font-medium text-foreground"
           id="profiles-empty-title"
         >
-          {importIsPrimary ? "Import a profile" : "Create your first profile"}
+          {importIsPrimary
+            ? t("workspace.profiles.ui.importTitle")
+            : t("workspace.profiles.ui.createFirstTitle")}
         </p>
         <p className="type-body text-muted-foreground text-sm">
-          {profilesTagline}
+          {t(profilesTagline)}
         </p>
       </div>
 
@@ -397,7 +408,7 @@ export function ProfilesEmptyState({
         {canCreate ? (
           <Button disabled={disabled} onClick={onCreate} type="button">
             <Add01Icon aria-hidden className="size-4" />
-            New profile
+            {t("workspace.profiles.ui.newProfile")}
           </Button>
         ) : null}
         {canImport && onImport ? (
@@ -408,7 +419,7 @@ export function ProfilesEmptyState({
             variant={importIsPrimary ? "default" : "outline"}
           >
             <Upload04Icon aria-hidden className="size-4" />
-            Import profile
+            {t("workspace.profiles.ui.importProfile")}
           </Button>
         ) : null}
         {onAskSuperAirin ? (
@@ -419,7 +430,7 @@ export function ProfilesEmptyState({
             type="button"
             variant="ghost"
           >
-            Ask Airin
+            {t("workspace.profiles.ui.askAirin")}
           </Button>
         ) : null}
       </div>
@@ -435,10 +446,10 @@ export function ProfilesEmptyState({
             </span>
             <div className="min-w-0 pt-0.5">
               <p className="font-medium text-foreground text-sm">
-                {step.title}
+                {t(step.title)}
               </p>
               <p className="mt-0.5 text-muted-foreground text-xs leading-relaxed">
-                {step.description}
+                {t(step.description)}
               </p>
             </div>
           </li>

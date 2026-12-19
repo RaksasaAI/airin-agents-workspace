@@ -24,6 +24,7 @@ import {
 } from "hugeicons-react";
 import { Link, useLocation } from "react-router-dom";
 import { buildChatPath } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 
 export type SessionTarget = { id: string; title: string };
 
@@ -61,25 +62,25 @@ function RecentChatMenuItems({
     <>
       <DropdownMenuItem onClick={() => window.open(url, "_blank", "noopener")}>
         <LinkSquare02Icon aria-hidden="true" className="size-4" />
-        Open in new tab
+        {t("shell2.recents.openNewTab")}
       </DropdownMenuItem>
       <DropdownMenuItem
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url);
-            toast("Link copied");
+            toast(t("shell2.recents.linkCopied"));
           } catch {
-            toast("Could not copy link");
+            toast(t("shell2.recents.copyLinkFailed"));
           }
         }}
       >
         <Link01Icon aria-hidden="true" className="size-4" />
-        Copy link
+        {t("shell2.recents.copyLink")}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onRename({ id, title })}>
         <PencilEdit02Icon aria-hidden="true" className="size-4" />
-        Rename
+        {t("shell2.recents.rename")}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={onTogglePin}>
         {pinned ? (
@@ -87,12 +88,12 @@ function RecentChatMenuItems({
         ) : (
           <PinIcon aria-hidden="true" className="size-4" />
         )}
-        {pinned ? "Unpin" : "Pin"}
+        {pinned ? t("shell2.recents.unpin") : t("shell2.recents.pin")}
       </DropdownMenuItem>
       {onDetach ? (
         <DropdownMenuItem onClick={onDetach}>
           <ArrowMoveUpLeftIcon aria-hidden="true" className="size-4" />
-          Detach from parent
+          {t("shell2.recents.detach")}
         </DropdownMenuItem>
       ) : null}
       {onMove && (canMoveUp || canMoveDown) ? (
@@ -101,13 +102,13 @@ function RecentChatMenuItems({
           {canMoveUp ? (
             <DropdownMenuItem onClick={() => onMove("up")}>
               <ArrowUp02Icon aria-hidden="true" className="size-4" />
-              Move up
+              {t("shell2.recents.moveUp")}
             </DropdownMenuItem>
           ) : null}
           {canMoveDown ? (
             <DropdownMenuItem onClick={() => onMove("down")}>
               <ArrowDown02Icon aria-hidden="true" className="size-4" />
-              Move down
+              {t("shell2.recents.moveDown")}
             </DropdownMenuItem>
           ) : null}
         </>
@@ -118,7 +119,7 @@ function RecentChatMenuItems({
         variant="destructive"
       >
         <Delete02Icon aria-hidden="true" className="size-4" />
-        Delete
+        {t("shell2.recents.delete")}
       </DropdownMenuItem>
     </>
   );
@@ -153,10 +154,12 @@ function RecentChatActions(props: RecentChatMenuProps) {
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={`More actions for ${props.title}`}
+              aria-label={t("shell2.recents.moreActionsFor", {
+                title: props.title,
+              })}
               className="size-7 text-muted-foreground opacity-0 hover:bg-black/10 focus-visible:opacity-100 group-hover/row:opacity-100 aria-expanded:opacity-100 dark:hover:bg-transparent [@media(hover:none)]:opacity-100"
               size="icon-sm"
-              title="More actions"
+              title={t("shell2.recents.moreActions")}
               variant="ghost"
             />
           }
@@ -203,7 +206,7 @@ export function RecentChatRow({
 }) {
   const location = useLocation();
   const href = buildChatPath(profileId, session.id);
-  const title = session.title?.trim() || "Untitled chat";
+  const title = session.title?.trim() || t("shell2.recents.untitled");
 
   const menu = {
     canMoveDown,
@@ -245,7 +248,11 @@ export function RecentChatRow({
           className="sidebar-nav-link min-w-0 flex-1 px-2 py-1.5 group-focus-within/row:pr-9 group-hover/row:pr-9 [@media(hover:none)]:pr-9"
           data-active={location.pathname === href || undefined}
           draggable={false}
-          title={session.active ? `${title} (still responding)` : title}
+          title={
+            session.active
+              ? t("shell2.recents.stillResponding", { title })
+              : title
+          }
           to={href}
         >
           <span className="sidebar-chat-title-clip min-w-0 flex-1 overflow-hidden">

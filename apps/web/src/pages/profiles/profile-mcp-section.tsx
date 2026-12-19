@@ -12,6 +12,7 @@ import { useState } from "react";
 import { McpServerAuthorizeDialog } from "@/components/soul-tools/mcp-tab/McpServerAuthorizeDialog";
 import { useConnectMcpServerMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 import type { RemoveAssignmentTarget } from "@/pages/profiles/profiles-page.shared";
 
@@ -69,18 +70,18 @@ export function ProfileMcpSection({
             <McpServerIcon aria-hidden className="size-6 text-foreground/80" />
           </div>
           <h3 className="font-semibold text-base text-foreground">
-            No custom connectors
+            {t("workspace.profiles.mcp.none")}
           </h3>
           <Button disabled={busy} onClick={onCreateOpen} type="button">
             <Add01Icon aria-hidden className="size-4" />
-            Add custom connector
+            {t("workspace.profiles.mcp.addCustom")}
           </Button>
         </div>
 
         {allMcpServers.length > 0 ? (
           <div className="flex flex-col gap-3">
             <h4 className="font-medium text-muted-foreground text-xs">
-              Or reuse one from this organization
+              {t("workspace.profiles.mcp.reuse")}
             </h4>
             <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
               {allMcpServers.map((server) => (
@@ -93,12 +94,19 @@ export function ProfileMcpSection({
                       {server.name}
                     </p>
                     <p className="mt-0.5 text-muted-foreground text-xs leading-snug">
-                      {server.transport} · {server.toolCount} tool
-                      {server.toolCount === 1 ? "" : "s"}
+                      {server.transport} ·{" "}
+                      {t(
+                        server.toolCount === 1
+                          ? "workspace.profiles.mcp.toolsOne"
+                          : "workspace.profiles.mcp.toolsOther",
+                        { count: server.toolCount }
+                      )}
                     </p>
                   </div>
                   <Button
-                    aria-label={`Add ${server.name}`}
+                    aria-label={t("workspace.profiles.mcp.addNamed", {
+                      name: server.name,
+                    })}
                     className="shrink-0"
                     disabled={busy}
                     onClick={() => onAssign(server.id)}
@@ -106,7 +114,7 @@ export function ProfileMcpSection({
                     type="button"
                     variant="outline"
                   >
-                    Add
+                    {t("workspace.profiles.mcp.add")}
                   </Button>
                 </li>
               ))}
@@ -122,7 +130,7 @@ export function ProfileMcpSection({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h3 className="font-semibold text-foreground text-sm">
-            Custom connectors
+            {t("workspace.profiles.mcp.title")}
           </h3>
           <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
             {detail.mcpServers.length}
@@ -136,7 +144,7 @@ export function ProfileMcpSection({
           variant="outline"
         >
           <Add01Icon aria-hidden className="size-4" />
-          Add custom connector
+          {t("workspace.profiles.mcp.addCustom")}
         </Button>
       </div>
 
@@ -177,14 +185,21 @@ export function ProfileMcpSection({
                 {server.name}
               </p>
               <p className="mt-0.5 text-muted-foreground text-xs leading-snug">
-                {server.transport} · {server.toolCount} tool
-                {server.toolCount === 1 ? "" : "s"}
+                {server.transport} ·{" "}
+                {t(
+                  server.toolCount === 1
+                    ? "workspace.profiles.mcp.toolsOne"
+                    : "workspace.profiles.mcp.toolsOther",
+                  { count: server.toolCount }
+                )}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <Button
                 aria-busy={reconnectingId === server.id}
-                aria-label={`Reconnect ${server.name}`}
+                aria-label={t("workspace.profiles.mcp.reconnectNamed", {
+                  name: server.name,
+                })}
                 className="bg-card"
                 disabled={busy || reconnectingId !== null}
                 onClick={() => void handleReconnect(server.id)}
@@ -200,10 +215,12 @@ export function ProfileMcpSection({
                 ) : (
                   <RefreshIcon aria-hidden className="size-4" />
                 )}
-                Reconnect
+                {t("workspace.profiles.mcp.reconnect")}
               </Button>
               <Button
-                aria-label={`Delete ${server.name}`}
+                aria-label={t("workspace.profiles.deleteNamed", {
+                  name: server.name,
+                })}
                 className="text-muted-foreground hover:text-destructive"
                 disabled={busy}
                 onClick={() =>

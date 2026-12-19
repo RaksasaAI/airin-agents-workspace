@@ -14,6 +14,7 @@ import {
   saveStoredAccountDraft,
 } from "@/components/setup-wizard/setup-wizard.shared";
 import { useAppContext } from "@/context/use-app-context";
+import { t } from "@/lib/i18n";
 import { pathForPage } from "@/lib/navigation";
 
 const NEXT_STEP: Record<SetupStepId, SetupStepId> = {
@@ -93,21 +94,21 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
 
   const heading =
     currentStep === 1
-      ? "Create your admin account"
+      ? t("admin.setup.wizard.headingAccount")
       : currentStep === 2
-        ? "Create your organization"
+        ? t("admin.setup.wizard.headingOrganization")
         : currentStep === 3
-          ? "Welcome to Airin"
-          : "Tell us about yourself";
+          ? t("admin.setup.wizard.headingProvider")
+          : t("admin.setup.wizard.headingAboutYou");
 
   const subtitle =
     currentStep === 1
-      ? "Set up your admin account to secure the dashboard, or restore a backup ZIP from a previous install."
+      ? t("admin.setup.wizard.subtitleAccount")
       : currentStep === 2
-        ? "Every workspace lives inside an organization. Name yours to finish setup."
+        ? t("admin.setup.wizard.subtitleOrganization")
         : currentStep === 3
-          ? "Add an AI provider now, or skip it and add one from Settings later."
-          : "Help the agent understand your preferences. Optional.";
+          ? t("admin.setup.wizard.subtitleProvider")
+          : t("admin.setup.wizard.subtitleAboutYou");
 
   function renderStep(): ReactNode {
     switch (currentStep) {

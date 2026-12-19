@@ -8,13 +8,14 @@ import { SkillsPostTurnReviewOrgCard } from "@/components/settings/SkillsPostTur
 import { SkillsWriteApprovalOrgCard } from "@/components/settings/SkillsWriteApprovalOrgCard";
 import { useAuth } from "@/context/use-auth";
 import { formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 
 type Preset = "off" | "ask" | "auto";
 
 const PRESETS: {
   id: Preset;
-  label: string;
-  hint: string;
+  label: MessageKey;
+  hint: MessageKey;
   patch: {
     skillsPostTurnReview: boolean;
     skillsWriteApproval: boolean;
@@ -23,9 +24,9 @@ const PRESETS: {
   };
 }[] = [
   {
-    hint: "Bots do not save new skills.",
+    hint: "admin.skills.learning.offHint",
     id: "off",
-    label: "Off",
+    label: "admin.common.off",
     patch: {
       skillsCuratorConsolidateEnabled: false,
       skillsCuratorEnabled: false,
@@ -34,9 +35,9 @@ const PRESETS: {
     },
   },
   {
-    hint: "Bots learn from chats. You approve each new skill.",
+    hint: "admin.skills.learning.askHint",
     id: "ask",
-    label: "Ask me first",
+    label: "admin.skills.learning.ask",
     patch: {
       skillsCuratorConsolidateEnabled: false,
       skillsCuratorEnabled: false,
@@ -45,9 +46,9 @@ const PRESETS: {
     },
   },
   {
-    hint: "Bots learn and tidy their skills alone.",
+    hint: "admin.skills.learning.autoHint",
     id: "auto",
-    label: "Automatic",
+    label: "admin.skills.learning.auto",
     patch: {
       skillsCuratorConsolidateEnabled: true,
       skillsCuratorEnabled: true,
@@ -82,7 +83,7 @@ export function SkillsLearningOrgCard() {
 
     try {
       await updateOrg(activeOrg!.id, preset.patch);
-      toast(`Skill learning: ${preset.label}.`);
+      toast(t("admin.skills.learning.toast", { label: t(preset.label) }));
     } catch (err) {
       toast(formatError(err));
     } finally {
@@ -95,11 +96,11 @@ export function SkillsLearningOrgCard() {
       <Card className="w-full overflow-hidden shadow-none">
         <div className="border-border border-b px-4 py-3">
           <p className="font-semibold text-foreground text-sm">
-            How bots learn skills
+            {t("admin.skills.learning.title")}
           </p>
         </div>
         <div
-          aria-label="How bots learn skills"
+          aria-label={t("admin.skills.learning.title")}
           className="grid gap-2 p-4 sm:grid-cols-3"
           role="radiogroup"
         >
@@ -119,10 +120,10 @@ export function SkillsLearningOrgCard() {
               type="button"
             >
               <span className="block font-medium text-foreground text-sm">
-                {preset.label}
+                {t(preset.label)}
               </span>
               <span className="mt-1 block text-muted-foreground text-xs">
-                {preset.hint}
+                {t(preset.hint)}
               </span>
             </button>
           ))}
@@ -134,10 +135,10 @@ export function SkillsLearningOrgCard() {
           type="button"
         >
           <span>
-            Customize
+            {t("admin.skills.learning.customize")}
             {current ? null : (
               <span className="ml-2 text-muted-foreground text-xs">
-                Custom setup
+                {t("admin.skills.learning.customSetup")}
               </span>
             )}
           </span>

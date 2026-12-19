@@ -5,6 +5,7 @@ import {
   filterCapabilityBrowseRows,
 } from "@/components/model-browse-utils";
 import { useFireworksDiscoverModels } from "@/hooks/use-fireworks-discover-models";
+import { t } from "@/lib/i18n";
 
 type FireworksBrowseSelectHandler = (row: CapabilityBrowseRow) => void;
 
@@ -41,7 +42,7 @@ export function FireworksModelsBrowseList({
       filterRows={(rows, search, hideDeprecated) =>
         filterCapabilityBrowseRows(rows, { hideDeprecated, search })
       }
-      idleMessage="Enter an API key to browse Fireworks models."
+      idleMessage={t("shell.modelBrowse.fireworksIdle")}
       isDeprecated={(row) => row.deprecated === true}
       multiSelect={multiSelect}
       onAddMany={onAddMany}
@@ -49,7 +50,7 @@ export function FireworksModelsBrowseList({
       query={{ canFetch, error, isLoading }}
       rows={data?.rows ?? []}
       status={({ filteredCount }) =>
-        `${filteredCount} models${data?.usedFallback ? " · using curated fallback catalog" : ""}`
+        `${t("shell.modelBrowse.modelsCount", { count: filteredCount })}${data?.usedFallback ? t("shell.modelBrowse.curatedFallbackSuffix") : ""}`
       }
       toDisplayRow={capabilityBrowseRowToDisplayRow}
     />

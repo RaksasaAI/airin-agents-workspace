@@ -1,3 +1,142 @@
+// src/i18n.ts
+var en = {
+  actions: "Actions",
+  addMemory: "Add memory",
+  addText: "Add text",
+  agent: "Agent",
+  apiToken: "API token",
+  backToKnowledge: "Back to Knowledge",
+  cancel: "Cancel",
+  checkSavedConnection: "Check saved connection",
+  checkStatus: "Check status",
+  chooseAgent: "Choose agent",
+  chooseTextFile: "Choose a .txt or .md file up to 256 KiB",
+  close: "Close",
+  collection: "Collection",
+  connected: "Connected to saved server",
+  content: "Content",
+  contentUnavailable: "Content is not available yet.",
+  delete: "Delete",
+  deleteDocument: "Delete document?",
+  factToRemember: "Fact to remember",
+  forget: "Forget",
+  forgetMemory: "Forget memory?",
+  knowledge: "Knowledge",
+  knowledgeDocuments: "Knowledge documents",
+  leaveTokenBlank: "Leave the token blank to keep it for the same server.",
+  loading: "Loading…",
+  managedProvider: "Supermemory automatically uses your saved OpenAI provider.",
+  memory: "Memory",
+  name: "Name",
+  next: "Next",
+  noAgents: "No agents available",
+  noDocuments: "No documents yet",
+  noMatches: "No matching results",
+  noMemories: "No memories yet",
+  openWorkers: "Open Workers",
+  page: (page) => `Page ${page}`,
+  preparing: "Preparing Supermemory…",
+  previous: "Previous",
+  ready: "Ready",
+  removalPending: "Removal pending",
+  removeFromAgent: (title, memory) => `${title} will be removed from this agent’s ${memory ? "memory" : "knowledge"}.`,
+  requestFailed: "Request failed",
+  retryRemoval: "Retry removal",
+  save: "Save",
+  saveUnresolved: "Save outcome unresolved. Retry to check the same submission.",
+  saving: "Saving…",
+  search: "Search",
+  searchKnowledge: "Search knowledge",
+  searchMemories: "Search memories",
+  serverUrl: "Server URL",
+  settings: "Settings",
+  settingsTitle: "Supermemory settings",
+  source: "Source",
+  sourceOptional: "Source (optional)",
+  state: (state) => state,
+  status: "Status",
+  stopped: "Supermemory is stopped.",
+  textFile: "Text file",
+  title: "Title",
+  view: "View",
+  viewItem: (title) => `View ${title}`
+};
+var states = new Map([
+  ["error", "galat"],
+  ["failed", "gagal"],
+  ["pending", "tertunda"],
+  ["ready", "siap"],
+  ["starting", "memulai"],
+  ["submitting", "mengirim"],
+  ["unknown", "tidak diketahui"]
+]);
+var id = {
+  actions: "Tindakan",
+  addMemory: "Tambah memory",
+  addText: "Tambah teks",
+  agent: "Agen",
+  apiToken: "Token API",
+  backToKnowledge: "Kembali ke Knowledge",
+  cancel: "Batal",
+  checkSavedConnection: "Periksa koneksi tersimpan",
+  checkStatus: "Periksa status",
+  chooseAgent: "Pilih agen",
+  chooseTextFile: "Pilih file .txt atau .md hingga 256 KiB",
+  close: "Tutup",
+  collection: "Koleksi",
+  connected: "Terhubung ke server tersimpan",
+  content: "Konten",
+  contentUnavailable: "Konten belum tersedia.",
+  delete: "Hapus",
+  deleteDocument: "Hapus dokumen?",
+  factToRemember: "Fakta untuk diingat",
+  forget: "Lupakan",
+  forgetMemory: "Lupakan memory?",
+  knowledge: "Knowledge",
+  knowledgeDocuments: "Dokumen knowledge",
+  leaveTokenBlank: "Kosongkan token untuk tetap memakai token yang sama untuk server ini.",
+  loading: "Memuat…",
+  managedProvider: "Supermemory otomatis memakai penyedia OpenAI yang Anda simpan.",
+  memory: "Memory",
+  name: "Nama",
+  next: "Berikutnya",
+  noAgents: "Tidak ada agen yang tersedia",
+  noDocuments: "Belum ada dokumen",
+  noMatches: "Tidak ada hasil yang cocok",
+  noMemories: "Belum ada memory",
+  openWorkers: "Buka Workers",
+  page: (page) => `Halaman ${page}`,
+  preparing: "Menyiapkan Supermemory…",
+  previous: "Sebelumnya",
+  ready: "Siap",
+  removalPending: "Menunggu penghapusan",
+  removeFromAgent: (title, memory) => `${title} akan dihapus dari ${memory ? "memory" : "knowledge"} agen ini.`,
+  requestFailed: "Permintaan gagal",
+  retryRemoval: "Coba hapus lagi",
+  save: "Simpan",
+  saveUnresolved: "Hasil penyimpanan belum pasti. Coba lagi untuk memeriksa kiriman yang sama.",
+  saving: "Menyimpan…",
+  search: "Cari",
+  searchKnowledge: "Cari knowledge",
+  searchMemories: "Cari memory",
+  serverUrl: "URL server",
+  settings: "Pengaturan",
+  settingsTitle: "Pengaturan Supermemory",
+  source: "Sumber",
+  sourceOptional: "Sumber (opsional)",
+  state: (state) => states.get(state) ?? state,
+  status: "Status",
+  stopped: "Supermemory dihentikan.",
+  textFile: "File teks",
+  title: "Judul",
+  view: "Lihat",
+  viewItem: (title) => `Lihat ${title}`
+};
+function text() {
+  const lang = typeof document === "undefined" ? "" : document.documentElement.lang;
+  return lang === "id" || lang.startsWith("id-") ? id : en;
+}
+
 // src/ui-editor.tsx
 function createEditor(ctx) {
   const React = ctx.React;
@@ -20,27 +159,27 @@ function createEditor(ctx) {
     return /* @__PURE__ */ React.createElement("form", {
       className: "sm-card sm-stack",
       onSubmit: save
-    }, !memory && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "Title", /* @__PURE__ */ React.createElement(Input, {
+    }, !memory && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, text().title, /* @__PURE__ */ React.createElement(Input, {
       disabled: busy,
       maxLength: 200,
       onChange: (event) => setTitle(event.target.value),
       required: true,
       value: title
-    })), /* @__PURE__ */ React.createElement("label", null, "Text file", /* @__PURE__ */ React.createElement(Input, {
+    })), /* @__PURE__ */ React.createElement("label", null, text().textFile, /* @__PURE__ */ React.createElement(Input, {
       accept: ".txt,.md,text/plain,text/markdown",
       disabled: busy,
       onChange: (event) => {
         readFile(event.target.files?.[0]);
       },
       type: "file"
-    }))), /* @__PURE__ */ React.createElement("label", null, memory ? "Fact to remember" : "Content", /* @__PURE__ */ React.createElement(Textarea, {
+    }))), /* @__PURE__ */ React.createElement("label", null, memory ? text().factToRemember : text().content, /* @__PURE__ */ React.createElement(Textarea, {
       disabled: busy,
       maxLength: memory ? 1e4 : 262144,
       onChange: (event) => setContent(event.target.value),
       required: true,
       rows: 6,
       value: content
-    })), /* @__PURE__ */ React.createElement("label", null, "Source (optional)", /* @__PURE__ */ React.createElement(Input, {
+    })), /* @__PURE__ */ React.createElement("label", null, text().sourceOptional, /* @__PURE__ */ React.createElement(Input, {
       disabled: busy,
       maxLength: 2048,
       onChange: (event) => setSource(event.target.value),
@@ -50,12 +189,12 @@ function createEditor(ctx) {
     }, /* @__PURE__ */ React.createElement(Button, {
       disabled: busy || readingFile,
       type: "submit"
-    }, busy ? "Saving…" : "Save"), /* @__PURE__ */ React.createElement(Button, {
+    }, busy ? text().saving : text().save), /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => setEditing(false),
       type: "button",
       variant: "ghost"
-    }, "Close")));
+    }, text().close)));
   };
 }
 
@@ -84,12 +223,12 @@ function createItems(ctx) {
         setDialog("delete");
       },
       variant: "ghost"
-    }, item.state === "deleting" ? "Retry removal" : memory ? "Forget" : "Delete"), ["unknown", "pending", "submitting"].includes(item.state) && /* @__PURE__ */ React.createElement(Button, {
+    }, item.state === "deleting" ? text().retryRemoval : memory ? text().forget : text().delete), ["unknown", "pending", "submitting"].includes(item.state) && /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => {
         act(item, false);
       }
-    }, "Check status"));
+    }, text().checkStatus));
     return /* @__PURE__ */ React.createElement("div", {
       className: "sm-row"
     }, /* @__PURE__ */ React.createElement(Dialog, {
@@ -99,41 +238,41 @@ function createItems(ctx) {
         }
       },
       open: dialog === "delete"
-    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, memory ? "Forget memory?" : "Delete document?"), /* @__PURE__ */ React.createElement(DialogDescription, null, item.title, " will be removed from this agent’s", " ", memory ? "memory" : "knowledge", ".")), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
+    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, memory ? text().forgetMemory : text().deleteDocument), /* @__PURE__ */ React.createElement(DialogDescription, null, text().removeFromAgent(item.title, memory))), /* @__PURE__ */ React.createElement(DialogFooter, null, /* @__PURE__ */ React.createElement(Button, {
       onClick: () => setDialog(null),
       variant: "outline"
-    }, "Cancel"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().cancel), /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => {
         setDialog(null);
         act(item, true);
       },
       variant: "destructive"
-    }, memory ? "Forget" : "Delete")))), !memory && /* @__PURE__ */ React.createElement(Button, {
+    }, memory ? text().forget : text().delete)))), !memory && /* @__PURE__ */ React.createElement(Button, {
       render: /* @__PURE__ */ React.createElement("a", {
-        "aria-label": `View ${item.title}`,
+        "aria-label": text().viewItem(item.title),
         href: `/plugins/supermemory?agent=${encodeURIComponent(model.agentId)}&document=${encodeURIComponent(item.id)}`
       }),
       variant: "outline"
-    }, "View"), controls);
+    }, text().view), controls);
   }
   function DocumentTable({ model }) {
     return /* @__PURE__ */ React.createElement("div", {
       className: "sm-table-wrap"
     }, /* @__PURE__ */ React.createElement("table", {
-      "aria-label": "Knowledge documents",
+      "aria-label": text().knowledgeDocuments,
       className: "sm-table"
     }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Name"), /* @__PURE__ */ React.createElement("th", {
+    }, text().name), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Source"), /* @__PURE__ */ React.createElement("th", {
+    }, text().source), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
-    }, "Status"), /* @__PURE__ */ React.createElement("th", {
+    }, text().status), /* @__PURE__ */ React.createElement("th", {
       scope: "col"
     }, /* @__PURE__ */ React.createElement("span", {
       className: "sr-only"
-    }, "Actions")))), /* @__PURE__ */ React.createElement("tbody", null, model.items.map((item) => /* @__PURE__ */ React.createElement("tr", {
+    }, text().actions)))), /* @__PURE__ */ React.createElement("tbody", null, model.items.map((item) => /* @__PURE__ */ React.createElement("tr", {
       key: item.id
     }, /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("a", {
       className: "sm-document-name",
@@ -145,7 +284,7 @@ function createItems(ctx) {
     }, item.source || "—"), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", {
       className: "sm-document-status",
       "data-state": item.state
-    }, item.state === "deleting" ? "Removal pending" : item.state)), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement(ItemActions, {
+    }, item.state === "deleting" ? text().removalPending : text().state(item.state))), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement(ItemActions, {
       item,
       model
     })))))));
@@ -154,9 +293,9 @@ function createItems(ctx) {
     const { loading, items, activeQuery, memory } = model;
     return loading ? /* @__PURE__ */ React.createElement("p", {
       role: "status"
-    }, "Loading…") : items.length === 0 ? /* @__PURE__ */ React.createElement("p", {
+    }, text().loading) : items.length === 0 ? /* @__PURE__ */ React.createElement("p", {
       className: "sm-empty"
-    }, activeQuery ? "No matching results" : memory ? "No memories yet" : "No documents yet") : memory ? /* @__PURE__ */ React.createElement("ul", {
+    }, activeQuery ? text().noMatches : memory ? text().noMemories : text().noDocuments) : memory ? /* @__PURE__ */ React.createElement("ul", {
       className: "sm-list"
     }, items.map((item) => /* @__PURE__ */ React.createElement("li", {
       className: "sm-item",
@@ -165,7 +304,7 @@ function createItems(ctx) {
       className: "sm-row"
     }, /* @__PURE__ */ React.createElement("strong", {
       className: "sm-title"
-    }, item.title), /* @__PURE__ */ React.createElement("span", null, item.state === "deleting" ? "Removal pending" : item.state)), item.excerpt && /* @__PURE__ */ React.createElement("p", {
+    }, item.title), /* @__PURE__ */ React.createElement("span", null, item.state === "deleting" ? text().removalPending : text().state(item.state))), item.excerpt && /* @__PURE__ */ React.createElement("p", {
       className: "sm-excerpt"
     }, item.excerpt), item.source && /* @__PURE__ */ React.createElement("p", {
       className: "sm-source"
@@ -292,7 +431,7 @@ function useCollection(ctx, agentId, kind) {
       setHasMore(!!result.hasMore);
     }).catch((reason) => {
       if (current) {
-        setError(errorText(reason instanceof Error ? reason : "Request failed"));
+        setError(errorText(reason instanceof Error ? reason : text().requestFailed));
         setItems([]);
       }
     }).finally(() => {
@@ -361,7 +500,7 @@ function useCollection(ctx, agentId, kind) {
         return;
       }
       if (["unknown", "submitting"].includes(result.state)) {
-        setError(result.message ?? "Save outcome unresolved. Retry to check the same submission.");
+        setError(result.message ?? text().saveUnresolved);
       } else {
         setEditing(false);
         setContent("");
@@ -375,7 +514,7 @@ function useCollection(ctx, agentId, kind) {
       setRevision((value) => value + 1);
     } catch (reason) {
       if (alive.current) {
-        setError(errorText(reason instanceof Error ? reason : "Request failed"));
+        setError(errorText(reason instanceof Error ? reason : text().requestFailed));
       }
     } finally {
       if (alive.current) {
@@ -408,7 +547,7 @@ function useCollection(ctx, agentId, kind) {
       }
     } catch (reason) {
       if (alive.current) {
-        setError(errorText(reason instanceof Error ? reason : "Request failed"));
+        setError(errorText(reason instanceof Error ? reason : text().requestFailed));
       }
     } finally {
       if (alive.current) {
@@ -425,7 +564,7 @@ function useCollection(ctx, agentId, kind) {
     setReadingFile(true);
     try {
       if (!/\.(txt|md)$/i.test(file.name) || file.size > 262144) {
-        throw new Error("Choose a .txt or .md file up to 256 KiB");
+        throw new Error(text().chooseTextFile);
       }
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       if (alive.current && generation === fileRead.current) {
@@ -508,7 +647,7 @@ function createCollection(ctx) {
     }, toolbar, /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: () => setEditing(true)
-    }, memory ? "Add memory" : "Add text")), tabs, /* @__PURE__ */ React.createElement("div", {
+    }, memory ? text().addMemory : text().addText)), tabs, /* @__PURE__ */ React.createElement("div", {
       className: "sm-row"
     }, /* @__PURE__ */ React.createElement("form", {
       className: "sm-search",
@@ -519,15 +658,15 @@ function createCollection(ctx) {
         setRevision((value) => value + 1);
       }
     }, /* @__PURE__ */ React.createElement(Input, {
-      "aria-label": memory ? "Search memories" : "Search knowledge",
+      "aria-label": memory ? text().searchMemories : text().searchKnowledge,
       onChange: (event) => setQuery(event.target.value),
-      placeholder: memory ? "Search memories" : "Search knowledge",
+      placeholder: memory ? text().searchMemories : text().searchKnowledge,
       value: query
     }), /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       type: "submit",
       variant: "outline"
-    }, "Search"))), error && /* @__PURE__ */ React.createElement("p", {
+    }, text().search))), error && /* @__PURE__ */ React.createElement("p", {
       role: "alert"
     }, error), editing && /* @__PURE__ */ React.createElement(Editor, {
       model
@@ -539,11 +678,11 @@ function createCollection(ctx) {
       disabled: page === 1 || busy,
       onClick: () => setPage((value) => value - 1),
       variant: "ghost"
-    }, "Previous"), /* @__PURE__ */ React.createElement("span", null, "Page ", page), /* @__PURE__ */ React.createElement(Button, {
+    }, text().previous), /* @__PURE__ */ React.createElement("span", null, text().page(page)), /* @__PURE__ */ React.createElement(Button, {
       disabled: !hasMore || busy,
       onClick: () => setPage((value) => value + 1),
       variant: "ghost"
-    }, "Next")));
+    }, text().next)));
   }
   return Collection;
 }
@@ -583,7 +722,7 @@ function createBrowser(ctx) {
         }
       }).catch((reason) => {
         if (active) {
-          setError(errorText(reason instanceof Error ? reason : "Request failed"));
+          setError(errorText(reason instanceof Error ? reason : text().requestFailed));
         }
       });
       return () => {
@@ -594,11 +733,11 @@ function createBrowser(ctx) {
       className: "sm-stack"
     }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Button, {
       render: /* @__PURE__ */ React.createElement("a", {
-        "aria-label": "Back to Knowledge",
+        "aria-label": text().backToKnowledge,
         href: `/plugins/supermemory?agent=${encodeURIComponent(agentId)}&tab=knowledge`
       }),
       variant: "ghost"
-    }, "← Back to Knowledge")), error ? /* @__PURE__ */ React.createElement("p", {
+    }, "← ", text().backToKnowledge)), error ? /* @__PURE__ */ React.createElement("p", {
       role: "alert"
     }, error) : document2 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h1", {
       style: {
@@ -614,9 +753,9 @@ function createBrowser(ctx) {
         overflowWrap: "anywhere",
         whiteSpace: "pre-wrap"
       }
-    }, document2.content ?? "Content is not available yet.")) : /* @__PURE__ */ React.createElement("p", {
+    }, document2.content ?? text().contentUnavailable)) : /* @__PURE__ */ React.createElement("p", {
       role: "status"
-    }, "Loading…"));
+    }, text().loading));
   }
   return function Browser({
     profiles,
@@ -638,15 +777,15 @@ function createBrowser(ctx) {
       onValueChange: (value) => setAgentId(value ?? ""),
       value: agentId
     }, /* @__PURE__ */ React.createElement(SelectTrigger, {
-      "aria-label": "Agent"
+      "aria-label": text().agent
     }, /* @__PURE__ */ React.createElement(SelectValue, {
-      placeholder: "Choose agent"
+      placeholder: text().chooseAgent
     }, profiles.find((profile) => profile.id === agentId)?.name)), /* @__PURE__ */ React.createElement(SelectContent, null, profiles.map((profile) => /* @__PURE__ */ React.createElement(SelectItem, {
       key: profile.id,
       value: profile.id
     }, profile.name))));
     const tabs = /* @__PURE__ */ React.createElement("div", {
-      "aria-label": "Collection",
+      "aria-label": text().collection,
       className: "sm-tabs",
       role: "group"
     }, /* @__PURE__ */ React.createElement(Button, {
@@ -654,12 +793,12 @@ function createBrowser(ctx) {
       className: "sm-tab",
       onClick: () => setKind("memory"),
       variant: "ghost"
-    }, "Memory"), /* @__PURE__ */ React.createElement(Button, {
+    }, text().memory), /* @__PURE__ */ React.createElement(Button, {
       "aria-pressed": kind === "knowledge",
       className: "sm-tab",
       onClick: () => setKind("knowledge"),
       variant: "ghost"
-    }, "Knowledge"));
+    }, text().knowledge));
     return /* @__PURE__ */ React.createElement(React.Fragment, null, agentId ? /* @__PURE__ */ React.createElement(Collection, {
       agentId,
       key: `${agentId}:${kind}`,
@@ -670,7 +809,7 @@ function createBrowser(ctx) {
       className: "sm-row"
     }, selector, controls), /* @__PURE__ */ React.createElement("p", {
       className: "sm-empty"
-    }, "No agents available")));
+    }, text().noAgents)));
   };
 }
 
@@ -699,7 +838,7 @@ function createSettings(ctx) {
         }
       }).catch((error) => {
         if (alive) {
-          setMessage(errorText(error instanceof Error ? error : "Request failed"));
+          setMessage(errorText(error instanceof Error ? error : text().requestFailed));
         }
       });
       return () => {
@@ -718,7 +857,7 @@ function createSettings(ctx) {
         setToken("");
         saved();
       } catch (error) {
-        setMessage(errorText(error instanceof Error ? error : "Request failed"));
+        setMessage(errorText(error instanceof Error ? error : text().requestFailed));
       } finally {
         setBusy(false);
       }
@@ -728,9 +867,9 @@ function createSettings(ctx) {
       setMessage("");
       try {
         await ctx.host.call("check_connection");
-        setMessage("Connected to saved server");
+        setMessage(text().connected);
       } catch (error) {
-        setMessage(errorText(error instanceof Error ? error : "Request failed"));
+        setMessage(errorText(error instanceof Error ? error : text().requestFailed));
       } finally {
         setBusy(false);
       }
@@ -742,33 +881,33 @@ function createSettings(ctx) {
         }
       },
       open: true
-    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, "Supermemory settings")), loaded ? /* @__PURE__ */ React.createElement("form", {
+    }, /* @__PURE__ */ React.createElement(DialogContent, null, /* @__PURE__ */ React.createElement(DialogHeader, null, /* @__PURE__ */ React.createElement(DialogTitle, null, text().settingsTitle)), loaded ? /* @__PURE__ */ React.createElement("form", {
       className: "sm-stack",
       onSubmit: save
-    }, managed ? /* @__PURE__ */ React.createElement("p", null, "Supermemory automatically uses your saved OpenAI provider.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "Server URL", /* @__PURE__ */ React.createElement(Input, {
+    }, managed ? /* @__PURE__ */ React.createElement("p", null, text().managedProvider) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, text().serverUrl, /* @__PURE__ */ React.createElement(Input, {
       onChange: (event) => setUrl(event.target.value),
       required: true,
       value: url
-    })), /* @__PURE__ */ React.createElement("label", null, "API token", /* @__PURE__ */ React.createElement(Input, {
+    })), /* @__PURE__ */ React.createElement("label", null, text().apiToken, /* @__PURE__ */ React.createElement(Input, {
       autoComplete: "new-password",
       onChange: (event) => setToken(event.target.value),
       type: "password",
       value: token
-    })), /* @__PURE__ */ React.createElement("p", null, "Leave the token blank to keep it for the same server.")), message && /* @__PURE__ */ React.createElement("p", {
+    })), /* @__PURE__ */ React.createElement("p", null, text().leaveTokenBlank)), message && /* @__PURE__ */ React.createElement("p", {
       role: "status"
     }, message), /* @__PURE__ */ React.createElement("div", {
       className: "sm-row"
     }, /* @__PURE__ */ React.createElement(Button, {
       disabled: busy || !loaded || managed,
       type: "submit"
-    }, "Save"), !managed && /* @__PURE__ */ React.createElement(Button, {
+    }, text().save), !managed && /* @__PURE__ */ React.createElement(Button, {
       disabled: busy,
       onClick: check,
       type: "button",
       variant: "outline"
-    }, "Check saved connection"))) : /* @__PURE__ */ React.createElement("p", {
+    }, text().checkSavedConnection))) : /* @__PURE__ */ React.createElement("p", {
       role: "status"
-    }, message || "Loading…")));
+    }, message || text().loading)));
   }
   return Settings;
 }
@@ -815,7 +954,7 @@ function usePage(ctx) {
         setCanConfigure(result.canConfigure === true);
       }).catch((reason) => {
         if (alive) {
-          setError(errorText(reason instanceof Error ? reason : "Request failed"));
+          setError(errorText(reason instanceof Error ? reason : text().requestFailed));
         }
       }).finally(() => {
         inFlight = false;
@@ -864,10 +1003,10 @@ function createPage(ctx) {
       className: "sm-row sm-controls"
     }, configured && /* @__PURE__ */ React.createElement("span", {
       className: "sm-ready"
-    }, "Ready"), canConfigure && /* @__PURE__ */ React.createElement(Button, {
+    }, text().ready), canConfigure && /* @__PURE__ */ React.createElement(Button, {
       onClick: () => setSettings(true),
       variant: "ghost"
-    }, "Settings"));
+    }, text().settings));
     return /* @__PURE__ */ React.createElement("section", {
       "aria-label": "Supermemory",
       className: "sm-page sm-stack"
@@ -875,16 +1014,16 @@ function createPage(ctx) {
       role: "alert"
     }, error), loading ? /* @__PURE__ */ React.createElement("p", {
       role: "status"
-    }, "Loading…") : configured ? /* @__PURE__ */ React.createElement(Browser, {
+    }, text().loading) : configured ? /* @__PURE__ */ React.createElement(Browser, {
       controls,
       profiles
     }) : /* @__PURE__ */ React.createElement("div", {
       className: "sm-stack"
     }, /* @__PURE__ */ React.createElement("p", {
       role: worker?.state === "error" ? "alert" : "status"
-    }, worker?.message || (worker?.state === "stopped" ? "Supermemory is stopped." : "Preparing Supermemory…")), /* @__PURE__ */ React.createElement("a", {
+    }, worker?.message || (worker?.state === "stopped" ? text().stopped : text().preparing)), /* @__PURE__ */ React.createElement("a", {
       href: "/workers"
-    }, "Open Workers")), settings && /* @__PURE__ */ React.createElement(Settings, {
+    }, text().openWorkers)), settings && /* @__PURE__ */ React.createElement(Settings, {
       close: () => setSettings(false),
       saved: () => {
         setConfigured(true);

@@ -5,6 +5,7 @@ import {
   Tick02Icon,
 } from "hugeicons-react";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 
 export interface QueuedComposerMessage {
   attachmentCount: number;
@@ -37,7 +38,7 @@ export function ChatMessageQueuePanel({
 
   return (
     <ol
-      aria-label="Queued messages"
+      aria-label={t("chat.queue.ariaLabel")}
       className="mb-3 flex flex-col items-end gap-2 px-1"
     >
       {messages.map((message) => (
@@ -48,7 +49,13 @@ export function ChatMessageQueuePanel({
 }
 
 function attachmentText(count: number) {
-  return count > 0 ? `${count} attachment${count === 1 ? "" : "s"}` : null;
+  if (count <= 0) {
+    return null;
+  }
+
+  return count === 1
+    ? t("chat.queue.attachmentOne")
+    : t("chat.queue.attachmentOther", { count });
 }
 
 function QueuedBubble({
@@ -92,7 +99,7 @@ function QueuedBubble({
     return (
       <li className="flex w-full max-w-[85%] flex-col items-end gap-0.5">
         <textarea
-          aria-label="Edit queued message"
+          aria-label={t("chat.queue.edit")}
           className="field-sizing-content max-h-40 w-full resize-none rounded-2xl border border-border bg-background px-4 py-2 text-foreground text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -112,10 +119,10 @@ function QueuedBubble({
             onClick={() => setDraft(null)}
             type="button"
           >
-            Cancel
+            {t("chat.queue.cancel")}
           </button>
           <button className={ACTION_CLASS} onClick={saveDraft} type="button">
-            Save
+            {t("chat.queue.save")}
           </button>
         </div>
       </li>
@@ -127,7 +134,7 @@ function QueuedBubble({
       <div className="flex min-w-0 items-center gap-0.5">
         {message.text ? (
           <button
-            aria-label={copied ? "Copied" : "Copy queued message"}
+            aria-label={copied ? t("chat.queue.copied") : t("chat.queue.copy")}
             className={ICON_ACTION_CLASS}
             onClick={async () => {
               try {
@@ -148,7 +155,7 @@ function QueuedBubble({
         ) : null}
         {onEdit ? (
           <button
-            aria-label="Edit queued message"
+            aria-label={t("chat.queue.edit")}
             className={ICON_ACTION_CLASS}
             onClick={() => setDraft(message.text)}
             type="button"
@@ -158,7 +165,7 @@ function QueuedBubble({
         ) : null}
         {onRemove ? (
           <button
-            aria-label="Remove queued message"
+            aria-label={t("chat.queue.remove")}
             className={ICON_ACTION_CLASS}
             onClick={() => onRemove(message.id)}
             type="button"
@@ -176,7 +183,7 @@ function QueuedBubble({
           onClick={() => onSendNow(message.id)}
           type="button"
         >
-          Send now
+          {t("chat.queue.sendNow")}
         </button>
       ) : null}
     </li>

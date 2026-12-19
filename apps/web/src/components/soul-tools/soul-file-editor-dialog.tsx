@@ -11,6 +11,7 @@ import {
 import { Spinner } from "@airin/ui/spinner";
 import { EditorStatus, EditorTextarea } from "@airin/ui/textarea";
 import { File01Icon, Folder01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 
 function SoulFileEditorHeader({
   openFileMeta,
@@ -44,7 +45,7 @@ function SoulFileEditorHeader({
       </DialogTitle>
       <DialogDescription className="min-w-0 truncate text-xs">
         {openFileMeta?.description}
-        {isWritable ? null : " Read-only in the UI."}
+        {isWritable ? null : ` ${t("soul.editor.readOnlyHint")}`}
       </DialogDescription>
     </DialogHeader>
   );
@@ -94,19 +95,18 @@ function SoulFileEditorBody({
 
       {showMissingHint && !dialogLoading ? (
         <p className="shrink-0 border-border border-b bg-muted/40 px-6 py-3 text-muted-foreground text-sm">
-          This file is missing. Start writing — it will be created when you
-          save.
+          {t("soul.editor.missingHint")}
         </p>
       ) : null}
 
       {dialogLoading ? (
         <div className="flex flex-1 items-center justify-center gap-2 text-muted-foreground text-sm">
           <Spinner className="size-4" />
-          Loading file content…
+          {t("soul.editor.loading")}
         </div>
       ) : (
         <EditorTextarea
-          aria-label={openFileMeta?.label ?? "File content"}
+          aria-label={openFileMeta?.label ?? t("soul.editor.fileContent")}
           autoFocus={isWritable}
           disabled={busy}
           onChange={(event) => onEditContentChange(event.target.value)}
@@ -117,8 +117,10 @@ function SoulFileEditorBody({
           }}
           placeholder={
             isWritable
-              ? `Write ${openFileMeta?.label ?? "file"} content…`
-              : "File content is read-only."
+              ? t("soul.editor.writePlaceholder", {
+                  label: openFileMeta?.label ?? t("soul.editor.fileFallback"),
+                })
+              : t("soul.editor.readOnlyPlaceholder")
           }
           readOnly={!isWritable}
           value={editContent}
@@ -150,7 +152,7 @@ function SoulFileEditorFooter({
         {isWritable && isDirty ? (
           <span className="flex items-center gap-1.5 font-medium text-amber-700 text-xs dark:text-amber-300">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
-            Unsaved
+            {t("soul.editor.unsaved")}
           </span>
         ) : null}
       </div>
@@ -158,10 +160,10 @@ function SoulFileEditorFooter({
         <Button
           disabled={busy || dialogLoading || !isDirty}
           onClick={onSave}
-          title="Save (⌘S)"
+          title={t("soul.editor.saveTitle")}
           type="button"
         >
-          {busy ? <Spinner className="size-4" /> : "Save file"}
+          {busy ? <Spinner className="size-4" /> : t("soul.editor.saveFile")}
         </Button>
       ) : null}
     </DialogFooter>

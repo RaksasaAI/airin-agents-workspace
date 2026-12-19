@@ -1,5 +1,6 @@
 import type { SkillSummary } from "@airin/core/contract";
 import uFuzzy from "@leeoniya/ufuzzy";
+import { t } from "@/lib/i18n";
 
 const commandSearch = new uFuzzy({
   compare: () => 0,
@@ -64,11 +65,15 @@ const HIDDEN_SLASH_SKILL_NAMES = new Set<string>([
 /** Composer slash tokens that are not skill names (must not become `/skill …`). */
 const RESERVED_COMPOSER_SLASH_COMMANDS: ReservedSlashCommand[] = [
   {
-    description: "Enable automatic learning after complex turns",
+    get description() {
+      return t("data.composer.enableLearningLoop");
+    },
     name: "enable-learning-loop",
   },
   {
-    description: "Distill a reusable skill from sources",
+    get description() {
+      return t("data.composer.learn");
+    },
     name: "learn",
   },
 ];
@@ -77,29 +82,39 @@ const RESERVED_COMPOSER_SLASH_COMMANDS: ReservedSlashCommand[] = [
 const COMPOSER_ADD_SLASH_COMMANDS: ReservedSlashCommand[] = [
   {
     action: "add-plugin",
-    description: "Enable a plugin for this agent",
+    get description() {
+      return t("data.composer.addPlugin");
+    },
     name: "add-plugin",
   },
   {
     action: "add-tool",
-    description: "Assign a tool to this agent",
+    get description() {
+      return t("data.composer.addTool");
+    },
     name: "add-tool",
   },
   {
     action: "add-mcp",
-    description: "Assign or add an MCP server",
+    get description() {
+      return t("data.composer.addMcp");
+    },
     name: "add-mcp",
   },
   {
     action: "add-skill",
-    description: "Add a skill from GitHub or a ZIP file",
+    get description() {
+      return t("data.composer.addSkill");
+    },
     name: "add-skill",
   },
 ];
 
 /** Opens a side chat next to the page. Shown on the main chat page only. */
 const BTW_SLASH_COMMAND: ReservedSlashCommand = {
-  description: "Ask a side question in a new chat",
+  get description() {
+    return t("data.composer.btw");
+  },
   name: "btw",
 };
 
@@ -107,7 +122,9 @@ const BTW_COMMAND_PATTERN = /^\/btw(?:\s+([\s\S]*))?$/i;
 
 /** Starts a blank chat with the current agent. Client-only; not sent to the model. */
 const NEW_SLASH_COMMAND: ReservedSlashCommand = {
-  description: "Start a new chat (unlocks Simple continuous session)",
+  get description() {
+    return t("data.composer.new");
+  },
   name: "new",
 };
 
@@ -116,7 +133,9 @@ const NEW_COMMAND_PATTERN = /^\/new(?:\s+session)?$/i;
 /** `@` tokens the server acts on (`@image` asks the agent for generate_image). */
 const COMPOSER_MENTIONS: ReservedSlashCommand[] = [
   {
-    description: "Generate an image from your message",
+    get description() {
+      return t("data.composer.image");
+    },
     name: "image",
   },
 ];

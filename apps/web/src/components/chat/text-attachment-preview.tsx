@@ -1,5 +1,6 @@
 import { cn } from "@airin/ui/utils";
 import { Cancel01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 import { wordCountFromPastedFilename } from "@/lib/pasted-text";
 
 interface TextAttachmentPreviewProps {
@@ -27,16 +28,18 @@ export function TextAttachmentPreview({
       )}
     >
       <div className="min-w-0">
-        <p className="font-medium text-foreground text-xs">Pasted text</p>
+        <p className="font-medium text-foreground text-xs">
+          {t("chat.textAttachment.pasted")}
+        </p>
         {resolvedWordCount == null ? null : (
           <p className="text-2xs text-muted-foreground">
-            {resolvedWordCount} words
+            {t("chat.textAttachment.words", { count: resolvedWordCount })}
           </p>
         )}
       </div>
       {onRemove ? (
         <button
-          aria-label={`Remove ${filename}`}
+          aria-label={t("chat.textAttachment.remove", { filename })}
           className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-transparent text-muted-foreground transition-colors hover:text-foreground"
           onClick={onRemove}
           type="button"

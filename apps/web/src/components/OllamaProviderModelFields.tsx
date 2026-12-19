@@ -5,6 +5,7 @@ import {
   type RemoteModelRow,
   RemoteModelsBrowseList,
 } from "@/components/RemoteModelsBrowseList";
+import { t } from "@/lib/i18n";
 
 interface OllamaProviderModelFieldsProps {
   apiKey: string;
@@ -29,7 +30,7 @@ export function OllamaProviderModelFields({
 }: OllamaProviderModelFieldsProps) {
   return (
     <BrowsableModelFields
-      browseLabel="Browse models"
+      browseLabel={t("shell2.modelBrowse.browseModels")}
       customModels={customModels}
       density={density}
       disabled={disabled}

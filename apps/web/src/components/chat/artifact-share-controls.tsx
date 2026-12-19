@@ -2,6 +2,7 @@ import { DropdownMenuItem } from "@airin/ui/dropdown-menu";
 import { Share04Icon } from "hugeicons-react";
 import { ArtifactSharePublishDialog } from "@/components/chat/artifact-share-publish-dialog";
 import type { ArtifactShareControlsState } from "@/components/chat/use-artifact-share-controls";
+import { t } from "@/lib/i18n";
 
 export function ArtifactShareMenuItem({
   share,
@@ -15,7 +16,7 @@ export function ArtifactShareMenuItem({
       onClick={share.handleShareClick}
     >
       <Share04Icon aria-hidden />
-      Share artifact
+      {t("chat.share.shareArtifact")}
     </DropdownMenuItem>
   );
 }

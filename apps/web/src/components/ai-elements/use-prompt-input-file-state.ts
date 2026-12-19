@@ -8,6 +8,7 @@ import { useOptionalPromptInputController } from "@/components/ai-elements/promp
 import type { FileUIPart } from "@/lib/ai-ui-types";
 import { fileMatchesAccept } from "@/lib/chat-images";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 
 type FileErrorCode = "max_files" | "max_file_size" | "accept";
 
@@ -83,7 +84,7 @@ export function usePromptInputFileState({
               message:
                 error instanceof Error
                   ? error.message
-                  : "Could not process the selected files.",
+                  : t("chat.promptInput.processFailed"),
             });
 
             return;
@@ -95,7 +96,7 @@ export function usePromptInputFileState({
         if (incoming.length && accepted.length === 0) {
           onError?.({
             code: "accept",
-            message: "No files match the accepted types.",
+            message: t("chat.promptInput.noAcceptedFiles"),
           });
 
           return;
@@ -109,7 +110,7 @@ export function usePromptInputFileState({
         if (accepted.length > 0 && sized.length === 0) {
           onError?.({
             code: "max_file_size",
-            message: "All files exceed the maximum size.",
+            message: t("chat.promptInput.allTooLarge"),
           });
 
           return;
@@ -131,7 +132,7 @@ export function usePromptInputFileState({
         ) {
           onError?.({
             code: "max_files",
-            message: "Too many files. Some were not added.",
+            message: t("chat.promptInput.tooManyFiles"),
           });
         }
 
@@ -183,7 +184,7 @@ export function usePromptInputFileState({
               message:
                 error instanceof Error
                   ? error.message
-                  : "Could not process the selected files.",
+                  : t("chat.promptInput.processFailed"),
             });
 
             return;
@@ -195,7 +196,7 @@ export function usePromptInputFileState({
         if (incoming.length && accepted.length === 0) {
           onError?.({
             code: "accept",
-            message: "No files match the accepted types.",
+            message: t("chat.promptInput.noAcceptedFiles"),
           });
 
           return;
@@ -209,7 +210,7 @@ export function usePromptInputFileState({
         if (accepted.length > 0 && sized.length === 0) {
           onError?.({
             code: "max_file_size",
-            message: "All files exceed the maximum size.",
+            message: t("chat.promptInput.allTooLarge"),
           });
 
           return;
@@ -228,7 +229,7 @@ export function usePromptInputFileState({
         if (capacity !== undefined && sized.length > capacity) {
           onError?.({
             code: "max_files",
-            message: "Too many files. Some were not added.",
+            message: t("chat.promptInput.tooManyFiles"),
           });
         }
 

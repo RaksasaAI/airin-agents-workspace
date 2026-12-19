@@ -43,6 +43,7 @@ import {
   useParentOrgMembers,
 } from "@/hooks/use-org-members";
 import { formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 import { PAGE_PATHS } from "@/lib/navigation";
 import { canArchiveOrganization } from "@/lib/org-archive";
 import { queryKeys } from "@/lib/query-keys";
@@ -124,7 +125,7 @@ function TeamCreateUserPane({
     const trimmedEmail = email.trim();
 
     if (!(trimmedName && trimmedEmail)) {
-      setError("Name and email are required.");
+      setError(t("pages.teamDetail.nameEmailRequired"));
 
       return;
     }
@@ -158,7 +159,7 @@ function TeamCreateUserPane({
     return (
       <div className="space-y-4">
         <p className="text-muted-foreground text-sm">
-          Share these login details once. They will not be shown again.
+          {t("pages.teamDetail.shareCredentials")}
         </p>
         <p className="text-sm">{credentials.email}</p>
         <code className="block rounded-md border border-border bg-muted/30 px-2 py-1.5 text-xs">
@@ -166,7 +167,7 @@ function TeamCreateUserPane({
         </code>
         <DialogFooter>
           <Button onClick={onClose} type="button">
-            Done
+            {t("pages.teamDetail.done")}
           </Button>
         </DialogFooter>
       </div>
@@ -181,7 +182,7 @@ function TeamCreateUserPane({
             className="mb-1.5 block font-medium text-sm"
             htmlFor="team-create-name"
           >
-            Name
+            {t("pages.teamDetail.name")}
           </label>
           <Input
             className="h-10 rounded-xl"
@@ -197,7 +198,7 @@ function TeamCreateUserPane({
             className="mb-1.5 block font-medium text-sm"
             htmlFor="team-create-email"
           >
-            Email
+            {t("pages.teamDetail.email")}
           </label>
           <Input
             className="h-10 rounded-xl"
@@ -211,7 +212,9 @@ function TeamCreateUserPane({
         </div>
       </div>
       <div>
-        <p className="mb-1.5 font-medium text-sm">Role</p>
+        <p className="mb-1.5 font-medium text-sm">
+          {t("pages.teamDetail.role")}
+        </p>
         <OrgMemberRoleCards onChange={onRoleChange} value={role} />
       </div>
       {error && (
@@ -221,10 +224,12 @@ function TeamCreateUserPane({
       )}
       <DialogFooter>
         <Button onClick={onClose} type="button" variant="outline">
-          Cancel
+          {t("pages.teamDetail.cancel")}
         </Button>
         <Button disabled={addMutation.isPending} type="submit">
-          {addMutation.isPending ? "Creating…" : "Create user"}
+          {addMutation.isPending
+            ? t("pages.teamDetail.creating")
+            : t("pages.teamDetail.createUser")}
         </Button>
       </DialogFooter>
     </form>
@@ -264,7 +269,7 @@ function TeamAddPersonDialog({
     const email = inviteEmail.trim();
 
     if (!email) {
-      setError("Email is required.");
+      setError(t("pages.teamDetail.emailRequired"));
 
       return;
     }
@@ -305,7 +310,7 @@ function TeamAddPersonDialog({
     );
 
     if (!person) {
-      setError("Select a person to add.");
+      setError(t("pages.teamDetail.selectPerson"));
 
       return;
     }
@@ -337,7 +342,7 @@ function TeamAddPersonDialog({
     <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add person</DialogTitle>
+          <DialogTitle>{t("pages.teamDetail.addPerson")}</DialogTitle>
         </DialogHeader>
         {showInvite && (
           <Tabs.Root
@@ -348,14 +353,14 @@ function TeamAddPersonDialog({
             value={tab}
           >
             <Tabs.List
-              aria-label="Add person"
+              aria-label={t("pages.teamDetail.addPerson")}
               className="grid w-fit auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1"
             >
               <Tabs.Tab className={dialogTabClass} value="create">
-                Create user
+                {t("pages.teamDetail.createUser")}
               </Tabs.Tab>
               <Tabs.Tab className={dialogTabClass} value="invite">
-                Invite by email
+                {t("pages.teamDetail.inviteByEmail")}
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.Root>
@@ -394,7 +399,9 @@ function TeamAddPersonDialog({
               value={selected}
             />
             <div>
-              <p className="mb-1.5 font-medium text-sm">Role</p>
+              <p className="mb-1.5 font-medium text-sm">
+                {t("pages.teamDetail.role")}
+              </p>
               <OrgMemberRoleCards onChange={setRole} value={role} />
             </div>
             {(error || candidates.isError) && (
@@ -411,20 +418,22 @@ function TeamAddPersonDialog({
                 type="button"
                 variant="ghost"
               >
-                New user or invite
+                {t("pages.teamDetail.newUserOrInvite")}
               </Button>
               <Button
                 onClick={() => handleOpenChange(false)}
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t("pages.teamDetail.cancel")}
               </Button>
               <Button
                 disabled={addMutation.isPending || !selected}
                 type="submit"
               >
-                {addMutation.isPending ? "Adding…" : "Add person"}
+                {addMutation.isPending
+                  ? t("pages.teamDetail.adding")
+                  : t("pages.teamDetail.addPerson")}
               </Button>
             </DialogFooter>
           </form>
@@ -454,11 +463,15 @@ function ReadinessCard({
       <div className="flex items-center gap-4 px-4 py-3">
         <ProgressRing done={doneCount} total={total} />
         <div className="space-y-0">
-          <h3 className="font-semibold">Get your team ready</h3>
+          <h3 className="font-semibold">{t("pages.teamDetail.getReady")}</h3>
           <p className="text-muted-foreground text-sm">
             {total - doneCount === 0
-              ? "All steps done"
-              : `${total - doneCount} ${total - doneCount === 1 ? "step" : "steps"} left`}
+              ? t("pages.teamDetail.allStepsDone")
+              : total - doneCount === 1
+                ? t("pages.teamDetail.stepsLeftOne")
+                : t("pages.teamDetail.stepsLeftOther", {
+                    count: total - doneCount,
+                  })}
           </p>
         </div>
       </div>
@@ -467,7 +480,9 @@ function ReadinessCard({
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Tick02Icon aria-hidden className="size-3.5" />
           </span>
-          <span className="line-through">Create your team</span>
+          <span className="line-through">
+            {t("pages.teamDetail.createTeam")}
+          </span>
         </li>
         {steps.map((step, index) => {
           const active = step === nextStep;
@@ -543,14 +558,14 @@ function TeamPeopleAndAgents({
     <>
       {canManage && (
         <TeamList
-          action="Add person"
-          empty="No people yet"
+          action={t("pages.teamDetail.addPerson")}
+          empty={t("pages.teamDetail.noPeople")}
           items={membersData?.members.map((member) => ({
             id: member.userId,
             name: member.email,
           }))}
           onAction={onAddPerson}
-          title="People"
+          title={t("pages.teamDetail.people")}
         >
           <OrgMembersTable
             currentUserEmail={user?.email}
@@ -562,8 +577,8 @@ function TeamPeopleAndAgents({
         </TeamList>
       )}
       <TeamList
-        action="Add agent"
-        empty="No agents yet"
+        action={t("pages.teamDetail.addAgent")}
+        empty={t("pages.teamDetail.noAgents")}
         items={agents
           ?.filter((agent) => !agent.isSuper)
           .map((agent) => ({
@@ -578,7 +593,7 @@ function TeamPeopleAndAgents({
             name: agent.name,
           }))}
         onAction={canManage ? onAddAgent : undefined}
-        title="Agents"
+        title={t("pages.teamDetail.agents")}
       />
     </>
   );
@@ -590,20 +605,24 @@ function TeamStats({ usage }: { usage: OrgUsageSummaryResponse }) {
 
   const stats = [
     {
-      detail: `${change >= 0 ? "+" : ""}${change} from last week`,
-      label: "AI calls this week",
-      value: usage.requests7d.toLocaleString(),
+      detail: t("pages.teamDetail.fromLastWeek", {
+        change: `${change >= 0 ? "+" : ""}${change}`,
+      }),
+      label: t("pages.teamDetail.aiCallsThisWeek"),
+      value: usage.requests7d.toLocaleString(intlLocale()),
     },
     {
-      detail: "Approximate",
-      label: "Spent in the last 30 days",
+      detail: t("pages.teamDetail.approximate"),
+      label: t("pages.teamDetail.spent30d"),
       value: `$${usage.costUsd30d.toFixed(2)}`,
     },
     {
       detail: usage.topAgent
-        ? `${usage.topAgent.requestCount.toLocaleString()} AI calls`
-        : "Not used yet",
-      label: "Busiest agent",
+        ? t("pages.teamDetail.aiCalls", {
+            count: usage.topAgent.requestCount.toLocaleString(intlLocale()),
+          })
+        : t("pages.teamDetail.notUsedYet"),
+      label: t("pages.teamDetail.busiestAgent"),
       value: usage.topAgent?.name ?? "-",
     },
   ];
@@ -632,8 +651,14 @@ function TeamStats({ usage }: { usage: OrgUsageSummaryResponse }) {
         </div>
       ) : null}
       <div className="grid divide-border border-border border-t sm:grid-cols-2 sm:divide-x">
-        <TeamLeaderboard leaders={usage.people} title="People" />
-        <TeamLeaderboard leaders={usage.agents} title="Agents" />
+        <TeamLeaderboard
+          leaders={usage.people}
+          title={t("pages.teamDetail.people")}
+        />
+        <TeamLeaderboard
+          leaders={usage.agents}
+          title={t("pages.teamDetail.agents")}
+        />
       </div>
     </Card>
   );
@@ -652,7 +677,9 @@ function TeamLeaderboard({
     <div className="min-w-0 space-y-2 px-4 py-3">
       <h3 className="text-muted-foreground text-xs">{title}</h3>
       {leaders.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Nobody yet</p>
+        <p className="text-muted-foreground text-sm">
+          {t("pages.teamDetail.nobodyYet")}
+        </p>
       ) : (
         <ol className="space-y-2">
           {leaders.map((leader, index) => (
@@ -665,7 +692,9 @@ function TeamLeaderboard({
                   {leader.name}
                 </span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
-                  {leader.requestCount.toLocaleString()} AI calls
+                  {t("pages.teamDetail.aiCalls", {
+                    count: leader.requestCount.toLocaleString(intlLocale()),
+                  })}
                 </span>
               </div>
               <div className="mt-1 h-1 rounded-full bg-muted">
@@ -772,10 +801,9 @@ function DeleteTeamDialog({
     >
       <DialogContent className="gap-6 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
-          <DialogTitle>Delete team?</DialogTitle>
+          <DialogTitle>{t("pages.teamDetail.deleteTitle")}</DialogTitle>
           <DialogDescription>
-            {teamName} will disappear from the switcher and chat. Members,
-            profiles, and files stay on disk. Airin cannot restore it.
+            {t("pages.teamDetail.deleteBody", { name: teamName })}
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -790,7 +818,7 @@ function DeleteTeamDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("pages.teamDetail.cancel")}
           </Button>
           <Button
             disabled={deleting}
@@ -798,7 +826,11 @@ function DeleteTeamDialog({
             type="button"
             variant="destructive"
           >
-            {deleting ? <Spinner className="size-4" /> : "Delete"}
+            {deleting ? (
+              <Spinner className="size-4" />
+            ) : (
+              t("pages.teamDetail.delete")
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -823,12 +855,16 @@ function TeamHeader({
         <TeamBreadcrumb name={team.name} />
         <h2 className="break-words font-semibold text-xl">{team.name}</h2>
         <p className="text-muted-foreground text-sm">
-          {team.memberCount} {team.memberCount === 1 ? "person" : "people"}
+          {team.memberCount === 1
+            ? t("pages.teamDetail.personCountOne", { count: team.memberCount })
+            : t("pages.teamDetail.personCountOther", {
+                count: team.memberCount,
+              })}
         </p>
       </div>
       {showWork && (
         <Button disabled={busy} onClick={onWork} type="button">
-          Work in this team
+          {t("pages.teamDetail.workInTeam")}
         </Button>
       )}
     </div>
@@ -838,7 +874,7 @@ function TeamHeader({
 function TeamBreadcrumb({ name }: { name: string }) {
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t("pages.teamDetail.breadcrumb")}
       className="flex flex-wrap items-center pb-3 text-sm"
     >
       <ol className="flex min-w-0 flex-wrap items-center gap-2">
@@ -847,7 +883,7 @@ function TeamBreadcrumb({ name }: { name: string }) {
             className="text-muted-foreground transition-colors hover:text-foreground"
             to={PAGE_PATHS.organization}
           >
-            Teams
+            {t("pages.teamDetail.teams")}
           </Link>
         </li>
         <li aria-hidden className="text-muted-foreground/60">
@@ -871,10 +907,12 @@ function TeamMissing({ loading }: { loading: boolean }) {
         className="text-muted-foreground text-sm"
         to={PAGE_PATHS.organization}
       >
-        Back to organization
+        {t("pages.teamDetail.backToOrg")}
       </Link>
       <p className="text-muted-foreground text-sm" role="status">
-        {loading ? "Loading team…" : "Team not found"}
+        {loading
+          ? t("pages.teamDetail.loadingTeam")
+          : t("pages.teamDetail.notFound")}
       </p>
     </section>
   );
@@ -911,9 +949,11 @@ function TeamAdminCard({
       <Card className="gap-0 py-0 shadow-none">
         <details className="group">
           <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5">
-            <span className="font-semibold">Technical details</span>
+            <span className="font-semibold">
+              {t("pages.teamDetail.technicalDetails")}
+            </span>
             <span className="flex items-center gap-2 text-muted-foreground text-sm">
-              For admins and support
+              {t("pages.teamDetail.forAdmins")}
               <ArrowDown01Icon
                 aria-hidden
                 className="size-4 transition-transform group-open:rotate-180"
@@ -922,18 +962,24 @@ function TeamAdminCard({
           </summary>
           <dl className="space-y-2 border-border border-t px-4 py-2.5 text-sm">
             <div>
-              <dt className="text-muted-foreground">Team ID</dt>
+              <dt className="text-muted-foreground">
+                {t("pages.teamDetail.teamId")}
+              </dt>
               <dd className="break-all font-mono text-xs">{team.id}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Slug</dt>
+              <dt className="text-muted-foreground">
+                {t("pages.teamDetail.slug")}
+              </dt>
               <dd className="break-words">{team.slug}</dd>
             </div>
           </dl>
         </details>
         {canArchiveOrganization(user?.isPlatformAdmin === true) && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-border border-t px-4 py-2.5">
-            <h3 className="font-semibold">Delete team</h3>
+            <h3 className="font-semibold">
+              {t("pages.teamDetail.deleteTeam")}
+            </h3>
             <Button
               onClick={() => {
                 setDeleteError(null);
@@ -943,7 +989,7 @@ function TeamAdminCard({
               type="button"
               variant="destructive"
             >
-              Delete
+              {t("pages.teamDetail.delete")}
             </Button>
           </div>
         )}
@@ -1015,22 +1061,22 @@ export function TeamDetailPage() {
     ...(canManage
       ? [
           {
-            action: "Add person",
-            description: "So they can work with the team",
+            action: t("pages.teamDetail.addPerson"),
+            description: t("pages.teamDetail.inviteStepBody"),
             done: team.memberCount > 1,
             onOpen: showAddPerson,
-            title: "Invite your teammates",
+            title: t("pages.teamDetail.inviteStepTitle"),
           },
         ]
       : []),
     ...(canManage
       ? [
           {
-            action: "Add agent",
-            description: "An AI helper that does tasks for the team",
+            action: t("pages.teamDetail.addAgent"),
+            description: t("pages.teamDetail.agentStepBody"),
             done: team.localResourceCounts.agents > 0,
             onOpen: showAddAgent,
-            title: "Add your first agent",
+            title: t("pages.teamDetail.agentStepTitle"),
           },
         ]
       : []),

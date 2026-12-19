@@ -5,6 +5,7 @@ import {
   buildGenerateImageToolState,
   shouldRenderGenerateImageToolRow,
 } from "@/lib/chat-stream-image-generation";
+import { t } from "@/lib/i18n";
 
 export function ImageGenerationToolRow({
   message,
@@ -32,7 +33,7 @@ export function ImageGenerationToolRow({
   const error =
     state.error ??
     preview.error ??
-    (missingProfile ? "Image ready, but preview is unavailable." : null);
+    (missingProfile ? t("chat.imageGen.previewUnavailable") : null);
 
   return (
     <div className="w-full max-w-full">

@@ -24,6 +24,7 @@ import { useAuth } from "@/context/use-auth";
 import { useOrgMemory, useUpdateOrgMemory } from "@/hooks/use-org-memory";
 import { useOrgMemoryProposals } from "@/hooks/use-org-memory-proposals";
 import { formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 
 const MAX_BODY_BYTES = 256_000;
 
@@ -38,22 +39,22 @@ function formatUpdatedLabel(timestampMs: number): string {
   const seconds = Math.max(0, Math.round(deltaMs / 1000));
 
   if (seconds < 60) {
-    return "just now";
+    return t("admin.orgMemory.justNow");
   }
 
   const minutes = Math.round(seconds / 60);
 
   if (minutes < 60) {
-    return `${minutes}m ago`;
+    return t("admin.orgMemory.minutesAgo", { count: minutes });
   }
 
   const hours = Math.round(minutes / 60);
 
   if (hours < 24) {
-    return `${hours}h ago`;
+    return t("admin.orgMemory.hoursAgo", { count: hours });
   }
 
-  return new Date(timestampMs).toLocaleDateString();
+  return new Date(timestampMs).toLocaleDateString(intlLocale());
 }
 
 function OrgMemoryTabButton({
@@ -83,7 +84,9 @@ function OrgMemoryTabButton({
 function OrgMemoryPinnedContent({ pinned }: { pinned: string[] }) {
   if (pinned.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">No pinned facts yet.</p>
+      <p className="text-muted-foreground text-sm">
+        {t("admin.orgMemory.noPinned")}
+      </p>
     );
   }
 
@@ -103,7 +106,7 @@ function OrgMemoryPinnedContent({ pinned }: { pinned: string[] }) {
 
       <div className="min-w-0 flex-1 space-y-3 pb-1">
         <p className="font-semibold text-2xs text-muted-foreground uppercase tracking-[0.08em]">
-          PINNED
+          {t("admin.orgMemory.pinnedHeading")}
         </p>
 
         <div className="space-y-3">
@@ -146,7 +149,10 @@ async function saveOrgMemoryDraft(
 
   if (draftBytes > MAX_BODY_BYTES) {
     setFormError(
-      `Content is too large (${draftBytes} bytes; limit ${MAX_BODY_BYTES}).`
+      t("admin.orgMemory.tooLarge", {
+        bytes: draftBytes,
+        limit: MAX_BODY_BYTES,
+      })
     );
 
     return;
@@ -155,7 +161,7 @@ async function saveOrgMemoryDraft(
   try {
     await updateMutation.mutateAsync({ content: draft });
     setEditOpen(false);
-    toast("Org memory saved.");
+    toast(t("admin.orgMemory.savedToast"));
   } catch (err) {
     setFormError(formatError(err));
   }
@@ -260,13 +266,13 @@ function OrgMemoryCardTabs({
           active={activeTab === "live"}
           onClick={() => onTabChange("live")}
         >
-          Live memory
+          {t("admin.orgMemory.tabLive")}
         </OrgMemoryTabButton>
         <OrgMemoryTabButton
           active={activeTab === "proposals"}
           onClick={() => onTabChange("proposals")}
         >
-          Proposals
+          {t("admin.orgMemory.tabProposals")}
           {pendingCount > 0 ? (
             <span className="ml-1 font-normal text-muted-foreground text-xs">
               ({pendingCount > 99 ? "99+" : pendingCount})
@@ -277,7 +283,7 @@ function OrgMemoryCardTabs({
           active={activeTab === "history"}
           onClick={() => onTabChange("history")}
         >
-          History
+          {t("admin.orgMemory.tabHistory")}
         </OrgMemoryTabButton>
       </div>
     </div>
@@ -306,7 +312,9 @@ function OrgMemoryCardPanel({
   return (
     <div className="px-4 py-3">
       {isLoading ? (
-        <p className="text-muted-foreground text-sm">Loading…</p>
+        <p className="text-muted-foreground text-sm">
+          {t("admin.common.loading")}
+        </p>
       ) : (
         <OrgMemoryPinnedContent pinned={pinnedFacts} />
       )}
@@ -341,9 +349,9 @@ function OrgMemoryEditDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="flex max-h-[min(90dvh,85vh)] w-[calc(100%-1.5rem)] flex-col gap-4 p-4 sm:max-w-3xl sm:gap-6 sm:p-6">
         <DialogHeader className="pr-8">
-          <DialogTitle>Edit org memory</DialogTitle>
+          <DialogTitle>{t("admin.orgMemory.editTitle")}</DialogTitle>
           <DialogDescription>
-            Raw Markdown. Keep the ## Org Memory / ## Pinned structure.
+            {t("admin.orgMemory.editDescription")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -368,11 +376,11 @@ function OrgMemoryEditDialog({
           <DialogFooter className="mx-0 mb-0 shrink-0 border-border border-t bg-transparent p-0 pt-4">
             <div className="flex w-full items-center justify-between gap-3">
               <span className="text-muted-foreground text-xs">
-                {draftBytes} bytes
+                {t("admin.orgMemory.bytes", { count: draftBytes })}
               </span>
               <Button disabled={busy || !dirty} size="sm" type="submit">
                 {saving ? <Spinner className="mr-2" /> : null}
-                Save
+                {t("admin.common.save")}
               </Button>
             </div>
           </DialogFooter>
@@ -402,18 +410,17 @@ function OrgMemoryCardForOrg({ org }: { org: AuthContextValue["activeOrg"] }) {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="font-semibold text-foreground text-sm">
-                Org memory
+                {t("admin.orgMemory.title")}
               </p>
               <p className="max-w-prose text-muted-foreground text-xs leading-relaxed">
-                Shared facts for every agent. Review proposals before they go
-                live.
+                {t("admin.orgMemory.description")}
               </p>
             </div>
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
-                    aria-label="Edit org memory"
+                    aria-label={t("admin.orgMemory.editTitle")}
                     className="shrink-0"
                     onClick={() => {
                       card.setFormError(null);
@@ -429,7 +436,7 @@ function OrgMemoryCardForOrg({ org }: { org: AuthContextValue["activeOrg"] }) {
                 }
               />
               <TooltipContent side="top" sideOffset={8}>
-                Edit
+                {t("admin.common.edit")}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -450,8 +457,12 @@ function OrgMemoryCardForOrg({ org }: { org: AuthContextValue["activeOrg"] }) {
 
         {card.showPinnedFooter ? (
           <div className="flex items-center justify-between border-border border-t px-4 py-2 text-muted-foreground text-xs">
-            <span>Pinned</span>
-            <span>Updated {formatUpdatedLabel(card.dataUpdatedAt)}</span>
+            <span>{t("admin.orgMemory.pinned")}</span>
+            <span>
+              {t("admin.orgMemory.updated", {
+                time: formatUpdatedLabel(card.dataUpdatedAt),
+              })}
+            </span>
           </div>
         ) : null}
 

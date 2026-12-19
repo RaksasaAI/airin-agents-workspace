@@ -28,6 +28,7 @@ import {
   useUnassignSkillMutation,
 } from "@/hooks/use-resource-mutations";
 import { client, formatError } from "@/lib/client";
+import { type MessageKey, t } from "@/lib/i18n";
 import { canAccessSystemPage, skillDetailBackTarget } from "@/lib/navigation";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -52,7 +53,7 @@ export function SkillDetailPage() {
   const { data: profile } = useProfileQuery(profileId);
 
   if (authLoading) {
-    return <PageState message="Loading…" />;
+    return <PageState message={t("pages.skillDetail.loading")} />;
   }
 
   if (!canAccess) {
@@ -64,7 +65,7 @@ export function SkillDetailPage() {
   }
 
   if (skillLoading && !skill) {
-    return <PageState message="Loading skill…" />;
+    return <PageState message={t("pages.skillDetail.loadingSkill")} />;
   }
 
   if (skillError && !skill) {
@@ -207,7 +208,7 @@ function SkillDetailPageContent({
             variant="destructive"
           >
             <Delete02Icon aria-hidden className="size-4" />
-            Remove from profile
+            {t("pages.skillDetail.removeFromProfile")}
           </Button>
         ) : null}
       </div>
@@ -217,15 +218,15 @@ function SkillDetailPageContent({
           <h1 className="break-words px-2 py-3 font-semibold text-sm">
             {skill.name}
           </h1>
-          <nav aria-label="Skill files">
+          <nav aria-label={t("pages.skillDetail.skillFiles")}>
             {filesQuery.isLoading && (
               <p className="p-2 text-muted-foreground text-sm" role="status">
-                Loading files…
+                {t("pages.skillDetail.loadingFiles")}
               </p>
             )}
             {filesQuery.error && (
               <Button onClick={() => void filesQuery.refetch()} variant="ghost">
-                Couldn’t load files. Retry
+                {t("pages.skillDetail.filesError")}
               </Button>
             )}
             <SkillFileTree
@@ -238,7 +239,7 @@ function SkillDetailPageContent({
             />
             {filesQuery.data?.truncated && (
               <p className="p-2 text-muted-foreground text-xs">
-                File list truncated.
+                {t("pages.skillDetail.fileListTruncated")}
               </p>
             )}
           </nav>
@@ -415,21 +416,21 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 
-const versionKindLabels: Record<SkillVersion["kind"], string> = {
-  created: "Created",
-  original: "Original",
-  restored: "Restored",
-  updated: "Updated",
+const versionKindLabels: Record<SkillVersion["kind"], MessageKey> = {
+  created: "pages.skillDetail.kind.created",
+  original: "pages.skillDetail.kind.original",
+  restored: "pages.skillDetail.kind.restored",
+  updated: "pages.skillDetail.kind.updated",
 };
 
 const versionSourceLabels: Record<
   NonNullable<SkillVersion["source"]>,
-  string
+  MessageKey
 > = {
-  dashboard: "Dashboard",
-  pack_import: "Pack import",
-  skill_manage: "Agent",
-  super_airin: "Airin",
+  dashboard: "pages.skillDetail.source.dashboard",
+  pack_import: "pages.skillDetail.source.packImport",
+  skill_manage: "owner.agent",
+  super_airin: "pages.skillDetail.source.airin",
 };
 
 function versionAuthor(version: SkillVersion): string {
@@ -438,10 +439,12 @@ function versionAuthor(version: SkillVersion): string {
   }
 
   if (version.kind === "original") {
-    return "Before history";
+    return t("pages.skillDetail.beforeHistory");
   }
 
-  return version.source ? versionSourceLabels[version.source] : "System";
+  return version.source
+    ? t(versionSourceLabels[version.source])
+    : t("pages.skillDetail.system");
 }
 
 function VersionTimelineItem({
@@ -551,7 +554,7 @@ function SkillPythonPackages({
     mutationFn: () => client.installSkillPythonPackages(skillId, orgId),
     onError: (error) => toast(formatError(error)),
     onSuccess: async () => {
-      toast("Python packages installed.");
+      toast(t("pages.skillDetail.packagesInstalled"));
       await invalidateQueries(queryClient, queryKeys.skills.detail(skillId));
     },
   });
@@ -559,7 +562,8 @@ function SkillPythonPackages({
   return (
     <section className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
       <p className="text-muted-foreground">
-        This skill lists Python packages in <code>requirements.txt</code>.
+        {t("pages.skillDetail.packagesBefore")} <code>requirements.txt</code>
+        {t("pages.skillDetail.packagesAfter")}
       </p>
       <Button
         disabled={installMutation.isPending}
@@ -569,8 +573,8 @@ function SkillPythonPackages({
         variant="outline"
       >
         {installMutation.isPending
-          ? "Installing..."
-          : "Install Python packages"}
+          ? t("pages.skillDetail.installing")
+          : t("pages.skillDetail.installPackages")}
       </Button>
     </section>
   );
@@ -623,11 +627,11 @@ function SkillVersionHistory({
         className="border-border border-b px-4 py-3 font-medium text-sm"
         id="skill-version-history"
       >
-        Version history
+        {t("pages.skillDetail.versionHistory")}
       </h2>
       {versionsQuery.isLoading && (
         <p className="px-4 py-3 text-muted-foreground text-sm" role="status">
-          Loading versions…
+          {t("pages.skillDetail.loadingVersions")}
         </p>
       )}
       {versionsQuery.error && (
@@ -639,7 +643,7 @@ function SkillVersionHistory({
             type="button"
             variant="link"
           >
-            Retry
+            {t("pages.skillDetail.retry")}
           </Button>
         </p>
       )}
@@ -647,7 +651,7 @@ function SkillVersionHistory({
         versions.length === 0 &&
         pending.length === 0 && (
           <p className="px-4 py-3 text-muted-foreground text-sm">
-            No changes yet.
+            {t("pages.skillDetail.noChanges")}
           </p>
         )}
       {(versions.length > 0 || pending.length > 0) && (
@@ -656,14 +660,14 @@ function SkillVersionHistory({
             <VersionTimelineItem
               badge={`v${nextVersion + index}`}
               key={proposal.id}
-              label="Suggested"
+              label={t("pages.skillDetail.suggested")}
               last={index === pending.length - 1 && versions.length === 0}
               onToggle={() => toggle(proposal.id)}
               open={openId === proposal.id}
-              pill="Pending review"
+              pill={t("pages.skillDetail.pendingReview")}
               subtitle={
                 <>
-                  {proposal.proposedByName ?? "Agent"}
+                  {proposal.proposedByName ?? t("owner.agent")}
                   {" · "}
                   <RelativeTime value={proposal.createdAt} />
                 </>
@@ -686,11 +690,11 @@ function SkillVersionHistory({
                 badge={`v${version.version}`}
                 current={current}
                 key={version.id}
-                label={versionKindLabels[version.kind]}
+                label={t(versionKindLabels[version.kind])}
                 last={index === versions.length - 1}
                 onToggle={() => toggle(version.id)}
                 open={openId === version.id}
-                pill={current ? "Current" : undefined}
+                pill={current ? t("pages.skillDetail.current") : undefined}
                 subtitle={
                   <>
                     {versionAuthor(version)}
@@ -720,7 +724,7 @@ function SkillVersionHistory({
                     {restoreMutation.isPending ? (
                       <Spinner className="size-4" />
                     ) : (
-                      "Restore this version"
+                      t("pages.skillDetail.restore")
                     )}
                   </Button>
                 )}
@@ -756,14 +760,16 @@ function SkillFilePreview({
   return (
     <div className="space-y-4">
       <h2 className="break-all font-medium text-sm">{selectedFile}</h2>
-      {fileQuery.isLoading && <p role="status">Loading file…</p>}
+      {fileQuery.isLoading && (
+        <p role="status">{t("pages.skillDetail.loadingFile")}</p>
+      )}
       {fileQuery.error && (
         <div role="alert">
           <p className="text-destructive text-sm">
             {formatError(fileQuery.error)}
           </p>
           <Button onClick={() => void fileQuery.refetch()} variant="outline">
-            Retry
+            {t("pages.skillDetail.retry")}
           </Button>
         </div>
       )}

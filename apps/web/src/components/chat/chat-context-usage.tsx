@@ -14,6 +14,7 @@ import {
   formatTokenCountDetailed,
 } from "@/lib/chat-context-usage";
 import { formatChatUsageCost } from "@/lib/chat-usage";
+import { t } from "@/lib/i18n";
 
 /** Match BrainIcon / select chevron visual weight in the composer toolbar. */
 const RING_SIZE = 12;
@@ -108,13 +109,15 @@ export function ChatContextUsageRing({
         side="top"
         sideOffset={8}
       >
-        <PopoverHeader title="Context Usage" />
+        <PopoverHeader title={t("chat.contextUsage.title")} />
 
         <div className="mb-2 flex items-baseline justify-between gap-3 text-muted-foreground text-xs">
-          <span>{percent}% Full</span>
+          <span>{t("chat.contextUsage.percentFull", { percent })}</span>
           <span>
-            ~{formatTokenCountDetailed(usage.usedTokens)} /{" "}
-            {formatTokenCountDetailed(usage.usableContextTokens)} Tokens
+            {t("chat.contextUsage.tokens", {
+              total: formatTokenCountDetailed(usage.usableContextTokens),
+              used: formatTokenCountDetailed(usage.usedTokens),
+            })}
           </span>
         </div>
 
@@ -160,7 +163,7 @@ export function ChatContextUsageRing({
           ))}
           {sessionCost ? (
             <li className="flex items-center justify-between gap-3">
-              <span>Cost</span>
+              <span>{t("chat.usage.cost")}</span>
               <span className="text-muted-foreground tabular-nums">
                 {sessionCost}
               </span>
@@ -170,7 +173,7 @@ export function ChatContextUsageRing({
 
         {usage.source === "estimate" ? (
           <div className="mt-3 space-y-1 text-muted-foreground text-xs">
-            <p>Estimated from prompt size</p>
+            <p>{t("chat.contextUsage.estimated")}</p>
           </div>
         ) : null}
       </PopoverContent>

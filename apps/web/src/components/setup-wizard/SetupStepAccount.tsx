@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SetupStepBackupImport } from "@/components/setup-wizard/SetupStepBackupImport";
 import type { SetupAccountDraft } from "@/components/setup-wizard/setup-wizard.shared";
+import { t } from "@/lib/i18n";
 
 interface SetupStepAccountProps {
   initialDraft?: Partial<SetupAccountDraft> | null;
@@ -71,13 +72,13 @@ export function SetupStepAccount({
     setError(null);
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t("admin.setup.account.passwordMismatch"));
 
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+      setError(t("admin.setup.account.passwordTooShort"));
 
       return;
     }
@@ -98,7 +99,7 @@ export function SetupStepAccount({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-name"
           >
-            Your name
+            {t("admin.setup.account.name")}
           </label>
           <Input
             id="setup-name"
@@ -113,7 +114,7 @@ export function SetupStepAccount({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-email"
           >
-            Email
+            {t("admin.setup.account.email")}
           </label>
           <Input
             id="setup-email"
@@ -129,9 +130,9 @@ export function SetupStepAccount({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-phone"
           >
-            Phone{" "}
+            {t("admin.setup.account.phone")}{" "}
             <span className="font-normal text-muted-foreground">
-              (optional)
+              {t("admin.setup.account.optional")}
             </span>
           </label>
           <Input
@@ -147,7 +148,7 @@ export function SetupStepAccount({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-password"
           >
-            Password
+            {t("admin.setup.account.password")}
           </label>
           <InputGroup>
             <InputGroupInput
@@ -162,7 +163,11 @@ export function SetupStepAccount({
             />
             <InputGroupAddon align="inline-end">
               <InputGroupButton
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={
+                  showPassword
+                    ? t("admin.setup.account.hidePassword")
+                    : t("admin.setup.account.showPassword")
+                }
                 onClick={() => setShowPassword(!showPassword)}
                 size="icon-sm"
               >
@@ -176,7 +181,7 @@ export function SetupStepAccount({
             className="mb-1 block font-medium text-sm"
             htmlFor="setup-confirm"
           >
-            Confirm Password
+            {t("admin.setup.account.confirmPassword")}
           </label>
           <InputGroup>
             <InputGroupInput
@@ -192,8 +197,8 @@ export function SetupStepAccount({
               <InputGroupButton
                 aria-label={
                   showConfirmPassword
-                    ? "Hide confirm password"
-                    : "Show confirm password"
+                    ? t("admin.setup.account.hideConfirmPassword")
+                    : t("admin.setup.account.showConfirmPassword")
                 }
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 size="icon-sm"
@@ -209,12 +214,12 @@ export function SetupStepAccount({
           </div>
         )}
         <Button className="w-full" type="submit">
-          Continue
+          {t("admin.setup.continue")}
         </Button>
         <div className="flex justify-center border-border border-t pt-4">
           <input
             accept=".zip,application/zip"
-            aria-label="Choose a backup file"
+            aria-label={t("admin.setup.account.chooseBackup")}
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0] ?? null;
@@ -236,7 +241,8 @@ export function SetupStepAccount({
             type="button"
             variant="ghost"
           >
-            <Upload04Icon aria-hidden className="size-3.5" />I have a backup
+            <Upload04Icon aria-hidden className="size-3.5" />
+            {t("admin.setup.account.haveBackup")}
           </Button>
         </div>
       </form>

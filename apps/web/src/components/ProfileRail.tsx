@@ -21,6 +21,7 @@ import {
   useToggleRailPin,
 } from "@/hooks/use-agent-groups";
 import { useSelectProfile } from "@/hooks/use-select-profile";
+import { t as tr } from "@/lib/i18n";
 import {
   groupPath,
   groupRouteFromPath,
@@ -143,7 +144,7 @@ export function ProfileRail({ onNavigate }: { onNavigate?: () => void } = {}) {
 
   return (
     <div
-      aria-label="Profiles"
+      aria-label={t("shell2.profileRail.ariaLabel")}
       className="flex h-full w-14 shrink-0 flex-col items-center gap-2 border-border/50 border-r bg-sidebar/60 py-3"
     >
       <Link
@@ -206,7 +207,9 @@ export function ProfileRail({ onNavigate }: { onNavigate?: () => void } = {}) {
       ) : null}
       {deletingGroup ? (
         <ConfirmDialog
-          description={`Delete "${deletingGroup.name}" with all its chats? This cannot be undone.`}
+          description={t("shell2.profileRail.deleteGroupBody", {
+            name: deletingGroup.name,
+          })}
           onClose={() => setDeletingGroup(null)}
           onConfirm={async () => {
             await deleteGroup.mutateAsync(deletingGroup.id);
@@ -215,7 +218,7 @@ export function ProfileRail({ onNavigate }: { onNavigate?: () => void } = {}) {
               navigate(PAGE_PATHS.groups);
             }
           }}
-          title="Delete group?"
+          title={t("shell2.profileRail.deleteGroupTitle")}
         />
       ) : null}
     </div>
@@ -237,12 +240,21 @@ function ProfileRailCreateButton({
   const location = useLocation();
 
   if (!isPlatformAdmin) {
-    return <ProfileAdminPlusButton label="New agent" onClick={onCreateAgent} />;
+    return (
+      <ProfileAdminPlusButton
+        label={tr("shell2.ownerCreateAgent.title")}
+        onClick={onCreateAgent}
+      />
+    );
   }
 
   return (
     <ProfileAdminPlusButton
-      label={onProfilesPage ? "New profile" : "Manage profiles"}
+      label={
+        onProfilesPage
+          ? tr("shell2.profileRail.newProfile")
+          : tr("shell2.profileRail.manageProfiles")
+      }
       onClick={() => {
         onNavigate?.();
 

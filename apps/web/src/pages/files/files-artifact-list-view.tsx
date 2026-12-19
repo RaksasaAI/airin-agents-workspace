@@ -4,6 +4,7 @@ import { Folder01Icon, PinIcon, PinOffIcon } from "hugeicons-react";
 import { type ReactNode, useContext } from "react";
 import { useArtifactAttachmentPreviewPanel } from "@/components/chat/use-artifact-attachment-preview-panel";
 import type { FilesViewMode } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 import {
   type ArtifactFolderEntry,
@@ -42,7 +43,7 @@ export function FileEntriesLayout({
         <thead className="border-border border-b bg-muted/30 text-muted-foreground text-xs">
           <tr>
             <th className="px-4 py-2 font-medium" scope="col">
-              Name
+              {t("studio.files.colName")}
             </th>
             {compact ? null : (
               <>
@@ -50,13 +51,13 @@ export function FileEntriesLayout({
                   className="hidden w-28 px-4 py-2 font-medium md:table-cell"
                   scope="col"
                 >
-                  Type
+                  {t("studio.files.colType")}
                 </th>
                 <th
                   className="hidden w-24 px-4 py-2 font-medium sm:table-cell"
                   scope="col"
                 >
-                  Size
+                  {t("studio.files.colSize")}
                 </th>
               </>
             )}
@@ -65,7 +66,7 @@ export function FileEntriesLayout({
                 className="hidden w-40 px-4 py-2 font-medium lg:table-cell"
                 scope="col"
               >
-                Created by
+                {t("studio.files.colCreatedBy")}
               </th>
             ) : null}
             <th
@@ -76,11 +77,11 @@ export function FileEntriesLayout({
               }
               scope="col"
             >
-              Modified
+              {t("studio.files.colModified")}
             </th>
             {compact ? null : (
               <th className="w-24" scope="col">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t("studio.files.colActions")}</span>
               </th>
             )}
           </tr>
@@ -127,9 +128,9 @@ export function FileEntry({
   const modified = modifiedLabel(updatedAt);
 
   const type = directory
-    ? "Folder"
+    ? t("studio.files.typeFolder")
     : artifactBasename(filename).split(".").slice(1).pop()?.toUpperCase() ||
-      "File";
+      t("studio.files.typeFile");
 
   const icon = entryIcon({ directory, filename, mimeType, viewMode });
 
@@ -421,7 +422,9 @@ function artifactCreatorLabel(artifact: ArtifactFile): string | null {
   const channel = creator.channel;
 
   return channel
-    ? `${channel[0]?.toUpperCase()}${channel.slice(1)} user`
+    ? t("studio.files.channelUser", {
+        channel: `${channel[0]?.toUpperCase()}${channel.slice(1)}`,
+      })
     : null;
 }
 
@@ -438,13 +441,16 @@ function FilePinButton({
 
   return (
     <Button
-      aria-label={`${pinned ? "Unpin" : "Pin"} ${filename}`}
+      aria-label={t(
+        pinned ? "studio.files.unpinFile" : "studio.files.pinFile",
+        { name: filename }
+      )}
       aria-pressed={pinned}
       className="size-9 opacity-0 group-focus-within/file:opacity-100 group-hover/file:opacity-100 [@media(hover:none)]:opacity-100"
       disabled={pins.pending}
       onClick={() => pins.toggle(path, !pinned)}
       size="icon-sm"
-      title={pinned ? "Unpin" : "Pin"}
+      title={t(pinned ? "studio.files.unpin" : "studio.files.pin")}
       type="button"
       variant={pinned ? "secondary" : "ghost"}
     >

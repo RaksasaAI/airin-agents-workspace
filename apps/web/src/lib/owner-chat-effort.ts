@@ -1,4 +1,5 @@
 import type { ThinkingEffort } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 import { encodeModelSelection } from "@/lib/models";
 
 export type OwnerChatEffort = "low" | "medium" | "ultra";
@@ -12,9 +13,15 @@ export const OWNER_CHAT_EFFORTS: readonly OwnerChatEffort[] = [
 ] as const;
 
 export const OWNER_CHAT_EFFORT_LABELS: Record<OwnerChatEffort, string> = {
-  low: "Low",
-  medium: "Medium",
-  ultra: "Ultra",
+  get low() {
+    return t("data.effort.low");
+  },
+  get medium() {
+    return t("data.effort.medium");
+  },
+  get ultra() {
+    return t("data.effort.ultra");
+  },
 };
 
 export type OwnerEffortModelRef = {

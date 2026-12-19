@@ -6,6 +6,7 @@
 import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon, GlobeIcon } from "hugeicons-react";
 import type { ReactNode } from "react";
+import { t } from "@/lib/i18n";
 import styles from "./WebSearch.module.css";
 import type {
   WebSearchSiteState,
@@ -176,10 +177,14 @@ function webSearchHeaderLabel(
   isComplete: boolean
 ): string {
   if (mode === "fetch") {
-    return isComplete ? "Fetched" : "Fetching";
+    return isComplete
+      ? t("chat.webSearch.fetched")
+      : t("chat.webSearch.fetching");
   }
 
-  return isComplete ? "Searched" : "Searching";
+  return isComplete
+    ? t("chat.webSearch.searched")
+    : t("chat.webSearch.searching");
 }
 
 function WebSourceCardHeaderContent({
@@ -316,7 +321,7 @@ function WebSourceCardToggle({
     return (
       <button
         aria-expanded={open}
-        aria-label="Toggle results"
+        aria-label={t("chat.webSearch.toggleResults")}
         className={styles.wsRowButton}
         onClick={() => onOpenChange(!open)}
         type="button"

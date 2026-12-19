@@ -3,6 +3,7 @@ import { useAuth } from "@/context/use-auth";
 import { useAutomationsQuery } from "@/hooks/use-automations";
 import { useOrgMemoryProposals } from "@/hooks/use-org-memory-proposals";
 import { useSkillProposals } from "@/hooks/use-skill-proposals";
+import { t } from "@/lib/i18n";
 import { orgSkillProposalsPath, PAGE_PATHS } from "@/lib/navigation";
 
 type NotificationKind =
@@ -71,12 +72,12 @@ export function useNotifications(): {
           createdAt: automation.lastRunAt ?? undefined,
           description:
             count === 1
-              ? "1 unread automation run"
-              : `${count} unread automation runs`,
+              ? t("data.notifications.unreadRunOne")
+              : t("data.notifications.unreadRunOther", { count }),
           href: `${PAGE_PATHS.automations}?automation=${encodeURIComponent(automation.id)}`,
           id: `automation-${automation.id}`,
           kind: "automation-run",
-          kindLabel: "Automation",
+          kindLabel: t("data.notifications.automation"),
           profileId: automation.profileId,
           title: automation.name,
         });
@@ -90,8 +91,8 @@ export function useNotifications(): {
           href: `${PAGE_PATHS.organization}?orgMemory=proposals`,
           id: `org-memory-${proposal.id}`,
           kind: "org-memory-proposal",
-          kindLabel: "Org memory",
-          title: "Memory proposal awaiting review",
+          kindLabel: t("data.notifications.orgMemory"),
+          title: t("data.notifications.memoryProposalTitle"),
         });
       }
 
@@ -99,11 +100,11 @@ export function useNotifications(): {
         skillProposalItems.push({
           count: 1,
           createdAt: proposal.createdAt,
-          description: "Skill change awaiting admin approval",
+          description: t("data.notifications.skillChangeAwaiting"),
           href: orgSkillProposalsPath(proposal.profileId),
           id: `skill-proposal-${proposal.id}`,
           kind: "skill-proposal",
-          kindLabel: "Skill proposal",
+          kindLabel: t("data.notifications.skillProposal"),
           title: `${proposal.action} · ${proposal.skillName}`,
         });
       }

@@ -3,6 +3,7 @@ import { Button } from "@airin/ui/button";
 import { useState } from "react";
 import { formatError } from "@/lib/client";
 import type { FilesViewMode } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 import { ArtifactFolderCard } from "@/pages/files/files-artifact-folder-card";
 import type { ArtifactFolderEntry } from "@/pages/files/files-artifact-folders";
 import { ArtifactGridCard } from "@/pages/files/files-artifact-grid-card";
@@ -137,7 +138,7 @@ function FilesArtifactViewsBody({
   if (artifacts.length === 0) {
     return (
       <div className="px-4 py-10 text-center text-muted-foreground text-sm">
-        No artifacts yet.
+        {t("studio.files.noArtifacts")}
       </div>
     );
   }
@@ -236,7 +237,7 @@ export function FilesArtifactViews({
             type="button"
             variant="outline"
           >
-            Show more · {remainingCount} remaining
+            {t("studio.files.showMore", { count: remainingCount })}
           </Button>
         </div>
       ) : null}

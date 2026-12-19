@@ -8,6 +8,7 @@ import {
   ARTIFACT_HTML_IFRAME_SANDBOX,
   htmlForArtifactPreview,
 } from "@/lib/artifact-html-preview";
+import { t } from "@/lib/i18n";
 
 const artifactHeightMessageSchema = z.object({
   airinArtifactHeight: z.number(),
@@ -74,7 +75,7 @@ export function InlineHtmlFrame({
         sandbox={ARTIFACT_HTML_IFRAME_SANDBOX}
         src={ARTIFACT_FRAME_URL}
         style={{ height }}
-        title="Interactive result"
+        title={t("chat.inlineHtml.title")}
       />
     </div>
   );

@@ -3,6 +3,7 @@
  * Production use requires a valid AIcss license per https://www.aicss.dev/pricing
  */
 import { cn } from "@airin/ui/utils";
+import { t } from "@/lib/i18n";
 import styles from "./ImageGeneration.module.css";
 
 export type ImageGenerationAspect = "square" | "portrait" | "landscape";
@@ -21,7 +22,7 @@ export interface ImageGenerationProps {
 }
 
 export function ImageGeneration({
-  prompt = "a calm mountain lake at dawn",
+  prompt = t("chat.imageGen.defaultPrompt"),
   resolution = "1024 × 1024",
   aspect = "square",
   imageUrl = null,
@@ -43,10 +44,10 @@ export function ImageGeneration({
       <div
         aria-label={
           isFailed
-            ? "Image generation failed"
+            ? t("chat.imageGen.failedAria")
             : isComplete
-              ? "Generated image"
-              : "Generating image"
+              ? t("chat.imageGen.generated")
+              : t("chat.imageGen.generating")
         }
         className={canvasClass}
         role="img"
@@ -61,12 +62,16 @@ export function ImageGeneration({
       </div>
       <div className={styles.igMeta}>
         {isFailed ? (
-          <span className={styles.igFailedLabel}>Generation failed</span>
+          <span className={styles.igFailedLabel}>
+            {t("chat.imageGen.failed")}
+          </span>
         ) : isComplete ? (
-          <span className={styles.igPrompt}>Generated image</span>
+          <span className={styles.igPrompt}>
+            {t("chat.imageGen.generated")}
+          </span>
         ) : (
           <span className={cn(styles.igLabel, "ai-rainbow-text")}>
-            Generating image
+            {t("chat.imageGen.generating")}
           </span>
         )}
         <span className={styles.igPrompt}>“{prompt}”</span>

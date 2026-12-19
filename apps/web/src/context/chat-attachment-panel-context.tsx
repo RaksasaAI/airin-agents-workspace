@@ -15,6 +15,7 @@ import {
   type ChatAttachmentPanelConfig,
   ChatAttachmentPanelContext,
 } from "@/context/chat-attachment-panel-context-shared";
+import { t } from "@/lib/i18n";
 
 const DEFAULT_PANEL_WIDTH = 448;
 
@@ -435,7 +436,7 @@ export function ChatAttachmentPanelProvider({
     <>
       {overlay && !fullscreen ? (
         <button
-          aria-label="Close artifact preview"
+          aria-label={t("data.panel.closePreview")}
           className="fade-in-0 absolute inset-0 z-20 animate-in bg-background/50 transition-none duration-200"
           onClick={handlePanelClose}
           type="button"

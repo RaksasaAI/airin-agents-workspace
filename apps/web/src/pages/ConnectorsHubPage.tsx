@@ -23,6 +23,7 @@ import {
   searchToolkitRows,
   type ToolkitRowModel,
 } from "@/lib/composio-toolkit-rows";
+import { t } from "@/lib/i18n";
 import { PAGE_PATHS } from "@/lib/navigation";
 
 function composioStatus(row: ToolkitRowModel): ConnectorStatus {
@@ -153,10 +154,10 @@ export function ConnectorsHubPage() {
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Search connectors"
+              aria-label={t("pages.connectorsHub.search")}
               className="pl-9"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search connectors"
+              placeholder={t("pages.connectorsHub.search")}
               value={search}
             />
           </div>
@@ -169,7 +170,7 @@ export function ConnectorsHubPage() {
               variant="outline"
             >
               <Add01Icon aria-hidden className="size-4" />
-              Custom connector
+              {t("pages.connectorsHub.customConnector")}
             </Button>
           ) : null}
         </>
@@ -188,14 +189,14 @@ export function ConnectorsHubPage() {
         {tapinallStatus.isLoading ? (
           <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <Spinner className="size-4" />
-            Loading Airin Library…
+            {t("pages.connectorsHub.loadingLibrary")}
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <li>
               <ConnectorAppCard
-                badge="Library"
-                description="Built-in data connectors for research, sheets, and more."
+                badge={t("pages.connectorsHub.libraryBadge")}
+                description={t("pages.connectorsHub.libraryDescription")}
                 logoUrl={null}
                 name="Airin Library"
                 status={libraryConfigured ? "connected" : "not_connected"}
@@ -204,8 +205,10 @@ export function ConnectorsHubPage() {
             {libraryApps.map((app) => (
               <li key={app.id}>
                 <ConnectorAppCard
-                  badge="Library"
-                  description={`Use ${app.label} through Airin Library.`}
+                  badge={t("pages.connectorsHub.libraryBadge")}
+                  description={t("pages.connectorsHub.libraryAppDescription", {
+                    app: app.label,
+                  })}
                   logoUrl={
                     logoByKey.get(normalizeKey(app.id)) ??
                     logoByKey.get(normalizeKey(app.label)) ??
@@ -221,15 +224,19 @@ export function ConnectorsHubPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-medium text-muted-foreground text-sm">Apps</h2>
+        <h2 className="font-medium text-muted-foreground text-sm">
+          {t("pages.connectorsHub.apps")}
+        </h2>
         {toolkits.isLoading && rows.length === 0 ? (
           <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <Spinner className="size-4" />
-            Loading apps…
+            {t("pages.connectorsHub.loadingApps")}
           </div>
         ) : null}
         {visible.length === 0 && !toolkits.isLoading ? (
-          <p className="text-muted-foreground text-sm">No apps match.</p>
+          <p className="text-muted-foreground text-sm">
+            {t("pages.connectorsHub.noAppsMatch")}
+          </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((row) => {
@@ -241,7 +248,9 @@ export function ConnectorsHubPage() {
                   <ConnectorAppCard
                     description={
                       row.catalog.description?.trim() ||
-                      `Connect ${row.catalog.name} to your agents.`
+                      t("pages.connectorsHub.connectAppDescription", {
+                        app: row.catalog.name,
+                      })
                     }
                     disabled={busy}
                     logoUrl={row.catalog.logoUrl}
@@ -264,17 +273,17 @@ export function ConnectorsHubPage() {
 
       <section className="space-y-3">
         <h2 className="font-medium text-muted-foreground text-sm">
-          Custom connectors
+          {t("pages.connectorsHub.customConnectors")}
         </h2>
         {mcp.isLoading ? (
           <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <Spinner className="size-4" />
-            Loading…
+            {t("pages.connectorsHub.loading")}
           </div>
         ) : null}
         {customConnectors.length === 0 && !mcp.isLoading ? (
           <p className="text-muted-foreground text-sm">
-            No custom connectors yet.
+            {t("pages.connectorsHub.noCustomConnectors")}
           </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -296,8 +305,13 @@ export function ConnectorsHubPage() {
               return (
                 <li key={server.id}>
                   <ConnectorAppCard
-                    badge="Custom"
-                    description={`${server.toolCount} tool${server.toolCount === 1 ? "" : "s"} available to assigned agents.`}
+                    badge={t("pages.connectorsHub.customBadge")}
+                    description={t(
+                      server.toolCount === 1
+                        ? "pages.connectorsHub.toolsAvailableOne"
+                        : "pages.connectorsHub.toolsAvailableOther",
+                      { count: server.toolCount }
+                    )}
                     logoUrl={logoByKey.get(normalizeKey(server.name)) ?? null}
                     name={name}
                     onConnect={() => {

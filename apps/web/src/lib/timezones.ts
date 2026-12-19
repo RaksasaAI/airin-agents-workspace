@@ -2,6 +2,7 @@ import type {
   ListTimezonesResponse,
   TimezoneCatalogEntry,
 } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 export function getBrowserTimezone(): string {
   try {
@@ -75,7 +76,7 @@ export function searchTimezoneEntries(
 
 export function getTimezoneDisplay(
   value: string | undefined,
-  emptyLabel = "Select timezone",
+  emptyLabel = t("data.timezone.select"),
   response?: ListTimezonesResponse
 ): string {
   const trimmed = value?.trim();

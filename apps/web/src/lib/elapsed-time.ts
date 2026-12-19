@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 
 function elapsedSecondsSince(anchorMs: number, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - anchorMs) / 1000));
@@ -6,20 +7,24 @@ function elapsedSecondsSince(anchorMs: number, nowMs: number): number {
 
 export function formatElapsedSeconds(totalSeconds: number): string {
   if (totalSeconds < 60) {
-    return `${totalSeconds}s`;
+    return t("data.elapsed.seconds", { seconds: totalSeconds });
   }
 
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
 
   if (minutes < 60) {
-    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+    return seconds > 0
+      ? t("data.elapsed.minutesSeconds", { minutes, seconds })
+      : t("data.elapsed.minutes", { minutes });
   }
 
   const hours = Math.floor(minutes / 60);
   const remainderMinutes = minutes % 60;
 
-  return remainderMinutes > 0 ? `${hours}h ${remainderMinutes}m` : `${hours}h`;
+  return remainderMinutes > 0
+    ? t("data.elapsed.hoursMinutes", { hours, minutes: remainderMinutes })
+    : t("data.elapsed.hours", { hours });
 }
 
 export function useElapsedSeconds(active: boolean, startedAt?: string): number {

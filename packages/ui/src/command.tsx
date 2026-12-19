@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "./dialog";
 import { InputGroup, InputGroupAddon } from "./input-group";
+import { uiText } from "./lib/ui-text";
 import { cn } from "./utils";
 
 function Command({
@@ -28,8 +29,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = uiText().commandPalette,
+  description = uiText().commandSearch,
   children,
   className,
   showCloseButton = false,

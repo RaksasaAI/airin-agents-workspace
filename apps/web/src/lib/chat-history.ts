@@ -20,6 +20,7 @@ import {
 } from "@/lib/chat-stream-web-search";
 import { addChatUsage } from "@/lib/chat-usage";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 import type { DisplayDocument } from "@/lib/pasted-text";
 
 export interface RequestedChatSession {
@@ -869,7 +870,7 @@ export function formatSessionTimestamp(value: string): string {
 
   if (Number.isNaN(date.getTime())) {
     // Never echo unparsed input into the UI (session startedAt is API-controlled).
-    return "Unknown time";
+    return t("data.history.unknownTime");
   }
 
   return date.toLocaleString(undefined, {
@@ -892,7 +893,7 @@ function formatRelativeTime(value: string, tense: "past" | "future"): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Unknown time";
+    return t("data.history.unknownTime");
   }
 
   const deltaMs =
@@ -907,25 +908,33 @@ function formatRelativeTime(value: string, tense: "past" | "future"): string {
   const seconds = Math.max(0, Math.round(deltaMs / 1000));
 
   if (seconds < 60) {
-    return tense === "future" ? "in less than a minute" : "just now";
+    return tense === "future"
+      ? t("data.history.inLessThanMinute")
+      : t("data.history.justNow");
   }
 
   const minutes = Math.round(seconds / 60);
 
   if (minutes < 60) {
-    return tense === "future" ? `in ${minutes}m` : `${minutes}m ago`;
+    return tense === "future"
+      ? t("data.history.inMinutes", { count: minutes })
+      : t("data.history.minutesAgo", { count: minutes });
   }
 
   const hours = Math.round(minutes / 60);
 
   if (hours < 24) {
-    return tense === "future" ? `in ${hours}h` : `${hours}h ago`;
+    return tense === "future"
+      ? t("data.history.inHours", { count: hours })
+      : t("data.history.hoursAgo", { count: hours });
   }
 
   const days = Math.round(hours / 24);
 
   if (days < 7) {
-    return tense === "future" ? `in ${days}d` : `${days}d ago`;
+    return tense === "future"
+      ? t("data.history.inDays", { count: days })
+      : t("data.history.daysAgo", { count: days });
   }
 
   return formatSessionTimestamp(value);
@@ -951,7 +960,7 @@ const OS_PATTERNS: [RegExp, string][] = [
 /** "Chrome on macOS" from a User-Agent, so two sessions can be told apart. */
 export function describeDevice(userAgent: string | null): string {
   if (!userAgent) {
-    return "Unknown browser";
+    return t("data.history.unknownBrowser");
   }
 
   const browser = BROWSER_PATTERNS.find(([pattern]) =>
@@ -961,8 +970,8 @@ export function describeDevice(userAgent: string | null): string {
   const os = OS_PATTERNS.find(([pattern]) => pattern.test(userAgent))?.[1];
 
   if (browser && os) {
-    return `${browser} on ${os}`;
+    return t("data.history.deviceOn", { browser, os });
   }
 
-  return browser ?? os ?? "Unknown browser";
+  return browser ?? os ?? t("data.history.unknownBrowser");
 }

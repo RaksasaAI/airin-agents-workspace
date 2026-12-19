@@ -31,6 +31,7 @@ import {
   getStoredFilesViewMode,
   setStoredFilesViewMode,
 } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 import { ArtifactFolderBreadcrumb } from "@/pages/files/files-artifact-folder-breadcrumb";
 import { artifactBasename } from "@/pages/files/files-artifact-folders";
@@ -105,7 +106,9 @@ export function GroupThreadPanel({
       headerClassName="px-3"
       onClose={onClose}
       onWidthChange={setWidth}
-      title={`Thread with ${agent?.name ?? "agent"}`}
+      title={t("soul.groups.thread.title", {
+        name: agent?.name ?? t("soul.groups.thread.agent"),
+      })}
       width={width}
     >
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
@@ -162,8 +165,8 @@ export function GroupThreadPanel({
                 className="text-sm"
                 label={
                   data.run.stopping
-                    ? "Stopping after this reply"
-                    : data.run.activity || "Working…"
+                    ? t("soul.groups.typing.stopping")
+                    : data.run.activity || t("soul.groups.typing.working")
                 }
               />
             </div>
@@ -177,7 +180,9 @@ export function GroupThreadPanel({
           busy={data?.run != null}
           onSend={send}
           onStop={stop}
-          placeholder={`Reply to ${agent?.name ?? "agent"}`}
+          placeholder={t("soul.groups.thread.replyTo", {
+            name: agent?.name ?? t("soul.groups.thread.agent"),
+          })}
           roster={NO_ROSTER}
           stopping={data?.run?.stopping ?? false}
         />
@@ -222,7 +227,11 @@ export function GroupLivePanel({
       headerClassName="px-3"
       onClose={onClose}
       onWidthChange={setWidth}
-      title={agent ? `${agent.name} live` : "Live"}
+      title={
+        agent
+          ? t("soul.groups.thread.nameLive", { name: agent.name })
+          : t("soul.groups.thread.live")
+      }
       width={width}
     >
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
@@ -241,12 +250,14 @@ export function GroupLivePanel({
             className="text-sm"
             label={
               run.stopping
-                ? "Stopping after this reply"
-                : run.activity?.trim() || "Working…"
+                ? t("soul.groups.typing.stopping")
+                : run.activity?.trim() || t("soul.groups.typing.working")
             }
           />
         ) : (
-          <p className="text-muted-foreground text-sm">Done</p>
+          <p className="text-muted-foreground text-sm">
+            {t("soul.groups.thread.done")}
+          </p>
         )}
         <div ref={bottomRef} />
       </div>
@@ -312,7 +323,7 @@ export function GroupFilesPanel({
       headerClassName="px-3"
       onClose={onClose}
       onWidthChange={setWidth}
-      title="Files"
+      title={t("soul.groups.actions.files")}
       width={width}
     >
       {selected ? (
@@ -393,7 +404,7 @@ function GroupFilesList({
         <FilesSearchRow
           onSearchQueryChange={setSearch}
           onTypeFilterChange={setTypeFilter}
-          searchLabel="Search current folder"
+          searchLabel={t("soul.groups.files.search")}
           searchQuery={search}
           typeFilter={typeFilter}
           typeOptions={typeOptions}
@@ -404,7 +415,9 @@ function GroupFilesList({
         <p className="text-destructive text-sm">{formatError(error)}</p>
       ) : isLoading ? null : entries.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          {search ? "No matching files." : "No files yet."}
+          {search
+            ? t("soul.groups.files.noMatch")
+            : t("soul.groups.files.empty")}
         </p>
       ) : (
         <FileEntriesLayout compact viewMode={viewMode}>

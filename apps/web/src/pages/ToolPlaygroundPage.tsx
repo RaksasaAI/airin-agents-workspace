@@ -14,6 +14,7 @@ import { useToolPlaygroundRun } from "@/components/tools/use-tool-playground-run
 import { useAuth } from "@/context/use-auth";
 import { useProfilesQuery, useToolQuery } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   canAccessSystemPage,
   canUseToolPlayground,
@@ -47,7 +48,7 @@ export function ToolPlaygroundPage() {
   const superAirinProfileId = findSuperAirinProfile(profiles)?.id ?? null;
 
   if (authLoading) {
-    return <PageState message="Loading…" />;
+    return <PageState message={t("pages.toolPlayground.loading")} />;
   }
 
   if (!(canAccess && canUsePlayground)) {
@@ -59,7 +60,7 @@ export function ToolPlaygroundPage() {
   }
 
   if (toolLoading && !tool) {
-    return <PageState message="Loading tool…" />;
+    return <PageState message={t("pages.toolPlayground.loadingTool")} />;
   }
 
   if (toolError && !tool) {
@@ -123,7 +124,7 @@ function ToolPlaygroundPageContent({
             {isCustomTool ? (
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div
-                  aria-label="Tool playground"
+                  aria-label={t("pages.toolPlayground.label")}
                   className="flex shrink-0 border-border border-b px-4 sm:px-5"
                   role="tablist"
                 >
@@ -133,7 +134,7 @@ function ToolPlaygroundPageContent({
                     id="tool-playground-tab-output"
                     onSelect={() => setMainTab("output")}
                   >
-                    Run output
+                    {t("pages.toolPlayground.runOutput")}
                     {run.running ? <Spinner className="size-3.5" /> : null}
                   </PlaygroundTab>
                   <PlaygroundTab
@@ -142,7 +143,7 @@ function ToolPlaygroundPageContent({
                     id="tool-playground-tab-detail"
                     onSelect={() => setMainTab("detail")}
                   >
-                    Tool detail
+                    {t("pages.toolPlayground.toolDetail")}
                   </PlaygroundTab>
                 </div>
 
@@ -175,13 +176,14 @@ function ToolPlaygroundPageContent({
                   className="rounded-md border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-amber-800 text-sm dark:text-amber-200"
                   role="status"
                 >
-                  Playground is available for custom JavaScript or Python tools
-                  only. Built-in and MCP tools cannot be run here.{" "}
+                  {t("pages.toolPlayground.customOnly")}{" "}
                   <Link
                     className="font-medium underline underline-offset-2"
                     to={back.href}
                   >
-                    Back to {back.label.toLowerCase()}
+                    {t("pages.toolPlayground.backTo", {
+                      label: back.label.toLowerCase(),
+                    })}
                   </Link>
                 </p>
                 <ToolDetailSections showHeader tool={tool} />

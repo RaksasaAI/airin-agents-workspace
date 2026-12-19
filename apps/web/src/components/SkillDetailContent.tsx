@@ -13,25 +13,26 @@ import { cn } from "@airin/ui/utils";
 import { Link } from "react-router-dom";
 import { isPluginOwned } from "@/hooks/use-plugins";
 import { formatSessionRelativeTime } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import { pluginManagementPath } from "@/lib/navigation";
 
 const bundledSkillNames = new Set<string>(BUNDLED_SKILL_NAMES);
 
 function formatCreatedByLabel(value: SkillCreatedBy): string {
   if (value === "agent") {
-    return "Agent";
+    return t("shell2.skillDetail.createdByAgent");
   }
 
   if (value === "human") {
-    return "Human";
+    return t("shell2.skillDetail.createdByHuman");
   }
 
-  return "Bundled";
+  return t("shell2.skillDetail.createdByBundled");
 }
 
 function formatUsageTimestamp(value: string | null | undefined): string {
   if (!value) {
-    return "Never";
+    return t("shell2.skillDetail.never");
   }
 
   return formatSessionRelativeTime(value);
@@ -47,11 +48,11 @@ function formatSkillMeta(
   }
 
   if (skill.hasTool) {
-    parts.push("includes tool");
+    parts.push(t("shell2.skillDetail.includesTool"));
   }
 
   if (skill.disableModelInvocation) {
-    parts.push("explicit invoke only");
+    parts.push(t("shell2.skillDetail.explicitInvokeOnly"));
   }
 
   return parts;
@@ -78,14 +79,22 @@ function formatInlineMetaLine({
 
   if (usageSummary) {
     if (usageSummary.useCount === 0 && !usageSummary.lastUsedAt) {
-      parts.push("never matched");
+      parts.push(t("shell2.skillDetail.neverMatched"));
     } else {
-      const matchLabel = usageSummary.useCount === 1 ? "match" : "matches";
-      parts.push(`${usageSummary.useCount} ${matchLabel}`);
+      parts.push(
+        t(
+          usageSummary.useCount === 1
+            ? "shell2.skillDetail.matchesOne"
+            : "shell2.skillDetail.matchesOther",
+          { count: usageSummary.useCount }
+        )
+      );
 
       if (usageSummary.lastUsedAt) {
         parts.push(
-          `last matched ${formatUsageTimestamp(usageSummary.lastUsedAt)}`
+          t("shell2.skillDetail.lastMatched", {
+            time: formatUsageTimestamp(usageSummary.lastUsedAt),
+          })
         );
       }
     }
@@ -156,17 +165,19 @@ export function SkillDetailContent({
             className="inline-block text-xs underline underline-offset-2"
             to={pluginManagementPath()}
           >
-            Edit in {skill.pluginId}
+            {t("shell2.skillDetail.editIn", { plugin: skill.pluginId })}
           </Link>
         ) : null}
       </header>
 
       {skill.scriptIssues.length > 0 ? (
         <section
-          aria-label="Script issues"
+          aria-label={t("shell2.skillDetail.scriptIssues")}
           className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
         >
-          <h2 className="font-medium text-destructive">Script issues</h2>
+          <h2 className="font-medium text-destructive">
+            {t("shell2.skillDetail.scriptIssues")}
+          </h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {skill.scriptIssues.map((issue) => (
               <li key={issue.path}>
@@ -191,7 +202,7 @@ export function SkillDetailContent({
                 type="button"
                 variant="outline"
               >
-                Cancel
+                {t("shell2.skill.cancel")}
               </Button>
               <Button
                 disabled={saveBusy}
@@ -199,7 +210,11 @@ export function SkillDetailContent({
                 size="sm"
                 type="button"
               >
-                {saveBusy ? <Spinner className="size-4" /> : "Save"}
+                {saveBusy ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  t("shell2.skill.save")
+                )}
               </Button>
             </div>
           </div>
@@ -214,11 +229,11 @@ export function SkillDetailContent({
           />
           <div className="border-border border-t p-2">
             <Input
-              aria-label="Change note"
+              aria-label={t("shell2.skillDetail.changeNote")}
               disabled={saveBusy}
               maxLength={200}
               onChange={(event) => onEditNoteChange?.(event.target.value)}
-              placeholder="Change note (optional)"
+              placeholder={t("shell2.skillDetail.changeNotePlaceholder")}
               value={editNote}
             />
           </div>
@@ -235,7 +250,7 @@ export function SkillDetailContent({
       ) : editable ? (
         <div className="space-y-3 rounded-lg border border-border border-dashed px-4 py-6 text-center">
           <p className="text-muted-foreground text-sm">
-            No skill body content.
+            {t("shell2.skillDetail.noBody")}
           </p>
           <Button
             onClick={onStartEdit}
@@ -243,12 +258,12 @@ export function SkillDetailContent({
             type="button"
             variant="outline"
           >
-            Add instructions
+            {t("shell2.skillDetail.addInstructions")}
           </Button>
         </div>
       ) : (
         <p className="rounded-lg border border-border border-dashed px-4 py-6 text-center text-muted-foreground text-sm">
-          No skill body content.
+          {t("shell2.skillDetail.noBody")}
         </p>
       )}
 

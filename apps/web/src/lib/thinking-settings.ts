@@ -4,6 +4,7 @@ import type {
   ThinkingSettings,
 } from "@airin/core/contract";
 import { extraThinkingEfforts } from "@airin/core/thinking-effort";
+import { t } from "@/lib/i18n";
 
 export const DEFAULT_THINKING_EFFORT: ThinkingEffort = "medium";
 
@@ -11,12 +12,34 @@ export const THINKING_EFFORT_OPTIONS: Array<{
   value: ThinkingEffort;
   label: string;
 }> = [
-  { label: "Low", value: "low" },
-  { label: "Medium", value: "medium" },
-  { label: "High", value: "high" },
+  {
+    get label() {
+      return t("data.effort.low");
+    },
+    value: "low",
+  },
+  {
+    get label() {
+      return t("data.effort.medium");
+    },
+    value: "medium",
+  },
+  {
+    get label() {
+      return t("data.effort.high");
+    },
+    value: "high",
+  },
 ];
 
-const EXTRA_THINKING_EFFORT_LABELS = { max: "Max", xhigh: "X-High" };
+const EXTRA_THINKING_EFFORT_LABELS = {
+  get max() {
+    return t("data.effort.max");
+  },
+  get xhigh() {
+    return t("data.effort.xhigh");
+  },
+};
 
 /** Low/medium/high plus the higher levels the active model accepts. */
 export function thinkingEffortOptionsFor(

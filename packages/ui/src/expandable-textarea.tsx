@@ -10,6 +10,7 @@ import {
   DialogSheetContent,
   DialogTitle,
 } from "./dialog";
+import { uiText } from "./lib/ui-text";
 import { Spinner } from "./spinner";
 import { EditorStatus, EditorTextarea } from "./textarea";
 import { cn } from "./utils";
@@ -47,7 +48,7 @@ function ExpandableTextarea({
   dialogTitle,
   dialogDescription,
   placeholder,
-  emptyLabel = "Click to edit…",
+  emptyLabel = uiText().clickToEdit,
 }: ExpandableTextareaProps) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,11 +98,11 @@ function ExpandableTextarea({
             variant="ghost"
           >
             <Edit03Icon aria-hidden className="size-3.5" />
-            Edit
+            {uiText().edit}
           </Button>
         </div>
         <button
-          aria-label={`Edit ${label.toLowerCase()}`}
+          aria-label={uiText().editLabel(label)}
           className={cn(
             "w-full rounded-lg border border-input px-2.5 py-2 text-left text-xs leading-relaxed outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out",
             "hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -148,10 +149,10 @@ function ExpandableTextarea({
             <Button
               disabled={disabled || saving}
               onClick={() => void handleSave()}
-              title="Save (⌘S)"
+              title={uiText().saveShortcut}
               type="button"
             >
-              {saving ? <Spinner className="size-4" /> : "Save"}
+              {saving ? <Spinner className="size-4" /> : uiText().save}
             </Button>
           </DialogFooter>
         </DialogSheetContent>

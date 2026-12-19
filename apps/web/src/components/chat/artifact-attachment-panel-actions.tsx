@@ -12,6 +12,7 @@ import {
   CheckmarkCircle01Icon,
   Download04Icon,
 } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 
 export function ArtifactAttachmentPanelActions({
   copied,
@@ -53,10 +54,10 @@ export function ArtifactAttachmentPanelActions({
                 aria-hidden
                 className="size-3.5 text-emerald-600 dark:text-emerald-400"
               />
-              Copied
+              {t("chat.artifactActions.copied")}
             </span>
           ) : (
-            "Copy"
+            t("chat.artifactActions.copy")
           )}
         </button>
         <div aria-hidden className="w-px self-stretch bg-border" />
@@ -64,7 +65,7 @@ export function ArtifactAttachmentPanelActions({
           <DropdownMenuTrigger
             render={
               <button
-                aria-label="More artifact actions"
+                aria-label={t("chat.artifactActions.more")}
                 className="inline-flex items-center justify-center px-1.5 text-foreground transition-colors hover:bg-muted/80"
                 type="button"
               />
@@ -94,10 +95,18 @@ export function ArtifactAttachmentPanelActions({
       </div>
 
       <Button
-        aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+        aria-label={
+          fullscreen
+            ? t("chat.artifactActions.exitFullscreen")
+            : t("chat.artifactActions.enterFullscreen")
+        }
         onClick={onToggleFullscreen}
         size="icon-sm"
-        title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+        title={
+          fullscreen
+            ? t("chat.artifactActions.exitFullscreen")
+            : t("chat.artifactActions.fullscreen")
+        }
         type="button"
         variant="ghost"
       >

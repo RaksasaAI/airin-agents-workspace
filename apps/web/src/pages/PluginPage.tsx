@@ -9,6 +9,7 @@ import {
   resolvePluginPageView,
   useOrgPlugin,
 } from "@/hooks/use-plugins";
+import { t } from "@/lib/i18n";
 import {
   canAccessSystemPage,
   PAGE_PATHS,
@@ -56,7 +57,7 @@ export function PluginView({
       <PluginSurface
         fallback={
           <p className="p-6" role="status">
-            Loading plugin
+            {t("pages.plugin.loading")}
           </p>
         }
         inlineHeaderActions={inlineHeaderActions}
@@ -83,7 +84,7 @@ export function PluginPageState({
         className="text-sm underline underline-offset-2"
         to={canManage ? pluginManagementPath() : PAGE_PATHS.chat}
       >
-        {canManage ? "Plugins" : "Chat"}
+        {canManage ? t("pages.plugin.plugins") : t("pages.plugin.chat")}
       </Link>
     </div>
   );

@@ -10,6 +10,7 @@ import { cn } from "@airin/ui/utils";
 import { ArrowDown01Icon } from "hugeicons-react";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { composerIconButtonClass } from "@/lib/chat-stream";
+import { t } from "@/lib/i18n";
 
 function profileLabel(profile: ProfileSummary): string {
   return profile.isSuper ? `${profile.name} (super)` : profile.name;
@@ -33,8 +34,8 @@ export function ChatProfileSwitcher({
   className?: string;
 }) {
   const switchLabel = activeProfile
-    ? `Switch profile (${activeProfile.name})`
-    : "Switch profile";
+    ? t("chat.profileSwitcher.switchNamed", { name: activeProfile.name })
+    : t("chat.profileSwitcher.switch");
 
   return (
     <DropdownMenu>
@@ -49,7 +50,7 @@ export function ChatProfileSwitcher({
               )}
               disabled={disabled}
               size="sm"
-              title={activeProfile?.name ?? "Switch profile"}
+              title={activeProfile?.name ?? t("chat.profileSwitcher.switch")}
               type="button"
               variant="ghost"
             />
@@ -59,7 +60,7 @@ export function ChatProfileSwitcher({
               className={cn(composerIconButtonClass, "p-0", className)}
               disabled={disabled}
               size="icon-sm"
-              title={activeProfile?.name ?? "Switch profile"}
+              title={activeProfile?.name ?? t("chat.profileSwitcher.switch")}
               type="button"
               variant="ghost"
             />
@@ -81,7 +82,9 @@ export function ChatProfileSwitcher({
               </span>
             )}
             <span className="max-w-[10rem] truncate">
-              {activeProfile ? profileLabel(activeProfile) : "Select agent"}
+              {activeProfile
+                ? profileLabel(activeProfile)
+                : t("chat.profileSwitcher.selectAgent")}
             </span>
             <ArrowDown01Icon
               aria-hidden

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { formatProviderLabel, type SelectedProvider } from "@/lib/models";
 
 type KeyCheck = { key: string; status: "checking" | "ok" };
@@ -23,7 +24,9 @@ export function useApiKeyCheck(onRejected: (message: string) => void) {
         if (status === "rejected") {
           setKeyCheck(null);
           onRejected(
-            `${formatProviderLabel(type)} rejected this API key. Check the key and try again.`
+            t("data.provider.keyRejected", {
+              provider: formatProviderLabel(type),
+            })
           );
 
           return;

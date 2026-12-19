@@ -9,6 +9,7 @@ import { cn } from "@airin/ui/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/use-auth";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 function formatUsd(value: number): string {
@@ -65,15 +66,17 @@ export function ChatPlanUsageBand({ className }: { className?: string }) {
 
   const label =
     usage.budgetUsd == null
-      ? `${formatUsd(usage.spentUsd)} used`
-      : `${formatUsd(usage.remainingUsd ?? 0)} left`;
+      ? t("chat.planUsage.used", { amount: formatUsd(usage.spentUsd) })
+      : t("chat.planUsage.left", {
+          amount: formatUsd(usage.remainingUsd ?? 0),
+        });
 
   return (
     <Popover>
       <PopoverTrigger
         render={
           <button
-            aria-label={`Plan usage: ${label}`}
+            aria-label={t("chat.planUsage.aria", { label })}
             className={cn(
               "flex h-7 min-w-[5.5rem] max-w-[9rem] flex-col justify-center gap-1 rounded-md px-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               className
@@ -104,16 +107,16 @@ export function ChatPlanUsageBand({ className }: { className?: string }) {
         side="top"
         sideOffset={8}
       >
-        <PopoverHeader title="Chat plan" />
+        <PopoverHeader title={t("chat.planUsage.title")} />
         <ul className="mt-2 flex flex-col gap-2 text-sm">
           <li className="flex justify-between gap-3">
-            <span>Plan</span>
+            <span>{t("chat.planUsage.plan")}</span>
             <span className="text-muted-foreground tabular-nums">
               {usage.planName ?? "—"}
             </span>
           </li>
           <li className="flex justify-between gap-3">
-            <span>Used ({usage.month})</span>
+            <span>{t("chat.planUsage.usedMonth", { month: usage.month })}</span>
             <span className="text-muted-foreground tabular-nums">
               {formatUsd(usage.spentUsd)}
               {usage.budgetUsd == null
@@ -123,7 +126,7 @@ export function ChatPlanUsageBand({ className }: { className?: string }) {
           </li>
           {usage.remainingUsd == null ? null : (
             <li className="flex justify-between gap-3">
-              <span>Left</span>
+              <span>{t("chat.planUsage.leftLabel")}</span>
               <span className="text-muted-foreground tabular-nums">
                 {formatUsd(usage.remainingUsd)}
               </span>

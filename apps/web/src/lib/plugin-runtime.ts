@@ -2,6 +2,7 @@ import { AirinApiError } from "@airin/core/api-error";
 import type { OrgPluginDetail } from "@airin/core/contract";
 import * as ui from "@airin/ui";
 import * as React from "react";
+import { t } from "@/lib/i18n";
 
 export interface PluginToolProps {
   action: string;
@@ -164,7 +165,7 @@ export async function activatePlugin(
             const delay = BUSY_RETRY_DELAYS_MS[attempt];
 
             if (delay === undefined) {
-              throw new Error("This plugin is busy. Try again in a moment.", {
+              throw new Error(t("data.plugins.busy"), {
                 cause: error,
               });
             }

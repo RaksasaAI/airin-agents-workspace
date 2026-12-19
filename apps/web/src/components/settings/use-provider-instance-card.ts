@@ -18,6 +18,7 @@ import type { ModelListRow } from "@/components/ModelListEditor";
 import { normalizeModelListRows } from "@/components/model-list-editor.shared";
 import { isShortlistBrowseProvider } from "@/components/shortlist-browse-providers.shared";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   defaultOllamaSetupBaseUrl,
   type SelectedProvider,
@@ -210,11 +211,11 @@ export function useProviderInstanceCard({
         .then(({ status }) =>
           toast(
             status === "ok"
-              ? `Key saved. ${instance.label} accepted it.`
-              : "Key saved."
+              ? t("admin.provider.keySavedAccepted", { label: instance.label })
+              : t("admin.provider.keySaved")
           )
         )
-        .catch(() => toast("Key saved."));
+        .catch(() => toast(t("admin.provider.keySaved")));
     });
   };
 
@@ -237,19 +238,25 @@ export function useProviderInstanceCard({
         pending = false;
         window.removeEventListener("pagehide", clearNow);
         onManage(instance.id, "clear")
-          .then(() => toast(`${instance.label} key cleared.`))
+          .then(() =>
+            toast(t("admin.provider.keyCleared", { label: instance.label }))
+          )
           .catch((error) => onError(formatError(error)));
       };
 
       setReplaceKeyOpen(false);
       window.addEventListener("pagehide", clearNow);
-      toast(`Clearing the ${instance.label} key.`, CLEAR_KEY_UNDO_MS, {
-        label: "Undo",
-        onClick: () => {
-          pending = false;
-          window.removeEventListener("pagehide", clearNow);
-        },
-      });
+      toast(
+        t("admin.provider.keyClearing", { label: instance.label }),
+        CLEAR_KEY_UNDO_MS,
+        {
+          label: t("admin.provider.undo"),
+          onClick: () => {
+            pending = false;
+            window.removeEventListener("pagehide", clearNow);
+          },
+        }
+      );
       setTimeout(clearNow, CLEAR_KEY_UNDO_MS);
 
       return;
@@ -447,10 +454,12 @@ function modelChangeSummary(before: ModelListRow[], after: ModelListRow[]) {
     (rows.find((row) => row.default) ?? rows[0])?.id.trim();
 
   const parts = [
-    added ? `${added} added` : null,
-    removed ? `${removed} removed` : null,
-    defaultOf(before) === defaultOf(after) ? null : "default changed",
+    added ? t("admin.provider.summaryAdded", { count: added }) : null,
+    removed ? t("admin.provider.summaryRemoved", { count: removed }) : null,
+    defaultOf(before) === defaultOf(after)
+      ? null
+      : t("admin.provider.summaryDefaultChanged"),
   ].filter(Boolean);
 
-  return parts.length ? parts.join(" · ") : "Unsaved changes";
+  return parts.length ? parts.join(" · ") : t("admin.provider.summaryUnsaved");
 }

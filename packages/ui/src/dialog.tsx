@@ -5,6 +5,7 @@ import { Cancel01Icon } from "hugeicons-react";
 import type * as React from "react";
 import { useRef, useState } from "react";
 import { Button } from "./button";
+import { uiText } from "./lib/ui-text";
 import { Spinner } from "./spinner";
 import { cn } from "./utils";
 
@@ -74,7 +75,7 @@ function DialogContent({
             }
           >
             <Cancel01Icon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{uiText().close}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -86,7 +87,7 @@ function DialogContent({
 function DialogSheetContent({
   className,
   children,
-  closeLabel = "Close",
+  closeLabel = uiText().close,
   ...props
 }: DialogPrimitive.Popup.Props & { closeLabel?: string }) {
   return (
@@ -149,7 +150,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
+          {uiText().close}
         </DialogPrimitive.Close>
       )}
     </div>
@@ -188,7 +189,7 @@ function DialogDescription({
 function ConfirmDialog({
   title,
   description,
-  confirmLabel = "Delete",
+  confirmLabel = uiText().delete,
   onConfirm,
   onClose,
 }: {
@@ -246,7 +247,7 @@ function ConfirmDialog({
             type="button"
             variant="outline"
           >
-            Cancel
+            {uiText().cancel}
           </Button>
           <Button
             disabled={pending}

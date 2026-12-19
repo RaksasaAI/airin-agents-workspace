@@ -2,6 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 import type { ReactNode } from "react";
+import { text } from "./i18n";
 import type { Context } from "./ui-context";
 import { createEditor } from "./ui-editor";
 import { createItems } from "./ui-items";
@@ -47,7 +48,7 @@ export function createCollection(ctx: Context) {
         <div className="sm-row sm-toolbar">
           {toolbar}
           <Button disabled={busy} onClick={() => setEditing(true)}>
-            {memory ? "Add memory" : "Add text"}
+            {memory ? text().addMemory : text().addText}
           </Button>
         </div>
         {tabs}
@@ -62,13 +63,17 @@ export function createCollection(ctx: Context) {
             }}
           >
             <Input
-              aria-label={memory ? "Search memories" : "Search knowledge"}
+              aria-label={
+                memory ? text().searchMemories : text().searchKnowledge
+              }
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={memory ? "Search memories" : "Search knowledge"}
+              placeholder={
+                memory ? text().searchMemories : text().searchKnowledge
+              }
               value={query}
             />
             <Button disabled={busy} type="submit" variant="outline">
-              Search
+              {text().search}
             </Button>
           </form>
         </div>
@@ -82,15 +87,15 @@ export function createCollection(ctx: Context) {
               onClick={() => setPage((value) => value - 1)}
               variant="ghost"
             >
-              Previous
+              {text().previous}
             </Button>
-            <span>Page {page}</span>
+            <span>{text().page(page)}</span>
             <Button
               disabled={!hasMore || busy}
               onClick={() => setPage((value) => value + 1)}
               variant="ghost"
             >
-              Next
+              {text().next}
             </Button>
           </div>
         )}

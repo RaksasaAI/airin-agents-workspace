@@ -14,45 +14,48 @@ import { cn } from "@airin/ui/utils";
 import { Tick02Icon } from "hugeicons-react";
 import { type ChangeEvent, type RefObject, useState } from "react";
 import { AgentCharacterPicker } from "@/components/AgentCharacterPicker";
+import { type MessageKey, t } from "@/lib/i18n";
 
 /** Select items cannot be empty strings, so the built-in chat uses a sentinel. */
 export const BUILT_IN_AGENT = "builtin";
 
-const PROMPT_SUGGESTIONS = [
+const PROMPT_SUGGESTIONS: { label: MessageKey; prompt: string }[] = [
   {
-    label: "Research a topic",
+    label: "shell2.profileCreateForm.suggestResearch",
     prompt:
       "Research a topic I give you on the web and summarize what matters, with sources.",
   },
   {
-    label: "Draft emails",
+    label: "shell2.profileCreateForm.suggestEmails",
     prompt:
       "Draft clear, short emails from my notes. Match my tone and keep each one under 150 words.",
   },
   {
-    label: "Answer from our documents",
+    label: "shell2.profileCreateForm.suggestDocs",
     prompt:
       "Answer questions using our documents. Say when the answer is not in them.",
   },
   {
-    label: "Write reports",
+    label: "shell2.profileCreateForm.suggestReports",
     prompt:
       "Write a weekly report from the notes and files I share. Use short sections and bullet points.",
   },
 ];
 
-const TOOL_LABELS = new Map([
-  ["bash", "Run commands"],
-  ["email", "Send email"],
-  ["knowledge_base_search", "Search our documents"],
-  ["read_file", "Read files"],
-  ["web_fetch", "Open web pages"],
-  ["web_search", "Search the web"],
-  ["write_file", "Write files"],
+const TOOL_LABELS = new Map<string, MessageKey>([
+  ["bash", "shell2.profileCreateForm.toolBash"],
+  ["email", "shell2.profileCreateForm.toolEmail"],
+  ["knowledge_base_search", "shell2.profileCreateForm.toolKbSearch"],
+  ["read_file", "shell2.profileCreateForm.toolReadFile"],
+  ["web_fetch", "shell2.profileCreateForm.toolWebFetch"],
+  ["web_search", "shell2.profileCreateForm.toolWebSearch"],
+  ["write_file", "shell2.profileCreateForm.toolWriteFile"],
 ]);
 
 function toolLabel(tool: ToolSummary) {
-  return TOOL_LABELS.get(tool.id) ?? tool.name;
+  const key = TOOL_LABELS.get(tool.id);
+
+  return key ? t(key) : tool.name;
 }
 
 export function ProfileCreateDialogForm({
@@ -126,17 +129,19 @@ export function ProfileCreateDialogForm({
       ) : null}
 
       <Textarea
-        aria-label="What do you need help with?"
+        aria-label={t("shell2.profileCreate.title")}
         autoFocus
         className="min-h-28 resize-none rounded-2xl px-4 py-3 text-base"
         disabled={busy}
         onChange={(event) => onPromptChange(event.target.value)}
-        placeholder="Example: Every Monday, summarize what our competitors posted last week."
+        placeholder={t("shell2.profileCreateForm.promptPlaceholder")}
         value={prompt}
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground text-sm">Try:</span>
+        <span className="text-muted-foreground text-sm">
+          {t("shell2.profileCreateForm.try")}
+        </span>
         {PROMPT_SUGGESTIONS.map((suggestion) => (
           <button
             className="rounded-full border border-border px-3 py-1.5 text-sm transition-colors hover:bg-muted disabled:opacity-50"
@@ -145,21 +150,25 @@ export function ProfileCreateDialogForm({
             onClick={() => onPromptChange(suggestion.prompt)}
             type="button"
           >
-            {suggestion.label}
+            {t(suggestion.label)}
           </button>
         ))}
       </div>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-sm">We will let it</h3>
+          <h3 className="font-semibold text-sm">
+            {t("shell2.profileCreateForm.weWillLetIt")}
+          </h3>
           <button
             aria-expanded={changing}
             className="font-medium text-primary text-sm underline underline-offset-2"
             onClick={() => setChanging((value) => !value)}
             type="button"
           >
-            {changing ? "Done" : "Change"}
+            {changing
+              ? t("shell2.profileCreateForm.done")
+              : t("shell2.profileCreateForm.change")}
           </button>
         </div>
 
@@ -176,12 +185,14 @@ export function ProfileCreateDialogForm({
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground text-sm">Nothing yet.</p>
+          <p className="text-muted-foreground text-sm">
+            {t("shell2.profileCreateForm.nothingYet")}
+          </p>
         )}
 
         {canActOutside ? null : (
           <p className="text-muted-foreground text-sm">
-            It will not send email or run commands.
+            {t("shell2.profileCreateForm.noOutside")}
           </p>
         )}
 
@@ -221,13 +232,13 @@ export function ProfileCreateDialogForm({
 
       <div className="flex items-center gap-3">
         <label className="font-semibold text-sm" htmlFor="create-profile-name">
-          Name
+          {t("shell2.ownerCommon.name")}
         </label>
         <Input
           disabled={busy}
           id="create-profile-name"
           onChange={(event) => onNameChange(event.target.value)}
-          placeholder="Optional. We will name it."
+          placeholder={t("shell2.profileCreateForm.namePlaceholder")}
           value={name}
         />
       </div>
@@ -266,7 +277,7 @@ function AvatarPicker({
     <div className="flex items-center gap-3">
       {avatarPreview ? (
         <img
-          alt="Avatar preview"
+          alt={t("shell2.profileCreateForm.avatarPreview")}
           className="size-10 shrink-0 rounded-md border border-border object-cover"
           src={avatarPreview}
         />
@@ -286,7 +297,9 @@ function AvatarPicker({
         type="button"
         variant="outline"
       >
-        {avatarPreview ? "Change avatar" : "Choose avatar"}
+        {avatarPreview
+          ? t("shell2.profileCreateForm.changeAvatar")
+          : t("shell2.profileCreateForm.chooseAvatar")}
       </Button>
       {avatarPreview ? (
         <Button
@@ -296,7 +309,7 @@ function AvatarPicker({
           type="button"
           variant="ghost"
         >
-          Remove
+          {t("shell2.profileCreateForm.remove")}
         </Button>
       ) : null}
     </div>
@@ -328,7 +341,7 @@ function AgentFields({
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-1.5">
         <label className="font-medium text-sm" htmlFor="create-profile-id">
-          Agent id
+          {t("shell2.profileCreateForm.agentId")}
         </label>
         <Input
           aria-describedby="create-profile-id-help"
@@ -344,7 +357,7 @@ function AgentFields({
 
       <div className="flex min-w-0 flex-col gap-1.5">
         <label className="font-medium text-sm" htmlFor="create-profile-agent">
-          Agent
+          {t("owner.agent")}
         </label>
         <Select
           disabled={busy}
@@ -391,7 +404,11 @@ function ToolChecklist({
   onToolsChange: (toolIds: string[]) => void;
 }) {
   if (tools.length === 0) {
-    return <p className="text-muted-foreground text-sm">No tools available.</p>;
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("shell2.profileCreateForm.noTools")}
+      </p>
+    );
   }
 
   const selectedCount = tools.filter((tool) =>
@@ -407,7 +424,7 @@ function ToolChecklist({
       disabled={busy}
       id="create-profile-tool-list"
     >
-      <legend className="sr-only">Tools</legend>
+      <legend className="sr-only">{t("shell2.profileCreateForm.tools")}</legend>
       <label className="flex cursor-pointer items-center gap-3 border-border border-b px-3 py-2.5 font-medium text-sm">
         <input
           checked={allSelected}
@@ -422,9 +439,9 @@ function ToolChecklist({
           }}
           type="checkbox"
         />
-        Tools
+        {t("shell2.profileCreateForm.tools")}
         <span className="ml-auto font-normal text-muted-foreground text-xs">
-          {overMcp ? "Over MCP · " : ""}
+          {overMcp ? t("shell2.profileCreateForm.overMcp") : ""}
           {selectedCount}/{tools.length}
         </span>
       </label>

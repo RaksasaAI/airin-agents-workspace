@@ -11,6 +11,7 @@ import {
   isMarkdownArtifactMimeType,
   isVideoArtifactMimeType,
 } from "@/lib/chat-artifacts";
+import { t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 
 /** HTML artifacts and plugin pages are full layouts; give them room. */
@@ -173,7 +174,7 @@ function artifactPanelSubtitle({
   const parts = [mimeType];
 
   if (streaming) {
-    parts.push("Writing…");
+    parts.push(t("chat.artifactPanel.writing"));
   } else if (sizeBytes > 0) {
     parts.push(formatBytes(sizeBytes));
   }
@@ -183,15 +184,15 @@ function artifactPanelSubtitle({
 
 export function downloadActionLabel(mimeType: string): string {
   if (isHtmlArtifactMimeType(mimeType)) {
-    return "Download as HTML";
+    return t("chat.artifactPanel.downloadHtml");
   }
 
   if (isDocxFile("", mimeType) || isLegacyDocFile("", mimeType)) {
-    return "Download as Word";
+    return t("chat.artifactPanel.downloadWord");
   }
 
   if (isMarkdownArtifactMimeType(mimeType)) {
-    return "Download as Markdown";
+    return t("chat.artifactPanel.downloadMarkdown");
   }
 
   if (
@@ -200,21 +201,21 @@ export function downloadActionLabel(mimeType: string): string {
     mimeType === "text/tab-separated-values"
   ) {
     return mimeType === "text/tab-separated-values"
-      ? "Download as TSV"
-      : "Download as CSV";
+      ? t("chat.artifactPanel.downloadTsv")
+      : t("chat.artifactPanel.downloadCsv");
   }
 
   if (isImageArtifactMimeType(mimeType)) {
-    return "Download image";
+    return t("chat.artifactPanel.downloadImage");
   }
 
   if (isVideoArtifactMimeType(mimeType)) {
-    return "Download video";
+    return t("chat.artifactPanel.downloadVideo");
   }
 
   if (mimeType === "application/json") {
-    return "Download as JSON";
+    return t("chat.artifactPanel.downloadJson");
   }
 
-  return "Download";
+  return t("chat.artifactPanel.download");
 }

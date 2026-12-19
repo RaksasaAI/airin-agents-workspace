@@ -103,6 +103,7 @@ import {
 import { isRunWorkflowTool } from "@/lib/chat-stream-workflow";
 import { client, formatError } from "@/lib/client";
 import { formatElapsedSeconds, useElapsedSeconds } from "@/lib/elapsed-time";
+import { t } from "@/lib/i18n";
 import { splitInlineHtmlBlocks } from "@/lib/inline-html-blocks";
 import { groupPath } from "@/lib/navigation";
 import { findPluginTool } from "@/lib/plugin-runtime";
@@ -189,11 +190,10 @@ function FailedTurnNotice({
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
           <p className="font-medium text-sm">
-            The reply stopped before it finished
+            {t("chat.toolGroup.replyStopped")}
           </p>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Something went wrong while writing the reply. Retry, or switch to
-            another model.
+            {t("chat.toolGroup.replyStoppedBody")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -205,7 +205,7 @@ function FailedTurnNotice({
               type="button"
             >
               <Rotate02Icon aria-hidden className="size-3.5" />
-              Retry
+              {t("chat.toolGroup.retry")}
             </Button>
           ) : null}
           {onSwitchModel ? (
@@ -216,7 +216,7 @@ function FailedTurnNotice({
               type="button"
               variant="outline"
             >
-              Switch model
+              {t("chat.toolGroup.switchModel")}
             </Button>
           ) : null}
           <Button
@@ -226,7 +226,7 @@ function FailedTurnNotice({
             type="button"
             variant="ghost"
           >
-            Details
+            {t("chat.toolGroup.details")}
             <ArrowDown01Icon
               aria-hidden
               className={cn(
@@ -238,11 +238,15 @@ function FailedTurnNotice({
         </div>
         {detailsOpen ? (
           <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-[13px] leading-normal">
-            <dt className="text-muted-foreground">Error</dt>
+            <dt className="text-muted-foreground">
+              {t("chat.toolGroup.error")}
+            </dt>
             <dd className="break-words font-mono">{error}</dd>
             {modelLabel ? (
               <>
-                <dt className="text-muted-foreground">Model</dt>
+                <dt className="text-muted-foreground">
+                  {t("chat.toolGroup.model")}
+                </dt>
                 <dd>{modelLabel}</dd>
               </>
             ) : null}
@@ -317,7 +321,7 @@ function AssistantTextContent({
   if (message.failed) {
     return (
       <FailedTurnNotice
-        error={content || "The model did not respond."}
+        error={content || t("chat.toolGroup.noResponse")}
         modelLabel={modelLabel}
         onRetry={onRetry}
         onSwitchModel={onSwitchModel}
@@ -415,7 +419,7 @@ export function LocalCitationPreview({
   if (error || data) {
     return (
       <p className="text-destructive text-sm" role="alert">
-        {error ? formatError(error) : "File not found."}
+        {error ? formatError(error) : t("chat.toolGroup.fileNotFound")}
       </p>
     );
   }
@@ -434,12 +438,12 @@ function LocalCitationFooter({
 
   return (
     <div
-      aria-label="Sources"
+      aria-label={t("chat.toolGroup.sources")}
       className="mt-3 flex flex-wrap gap-1.5 border-border/60 border-t pt-2 text-xs"
     >
       {citations.map(({ href, label, number, path }) => (
         <a
-          aria-label={`Open ${label} in file preview`}
+          aria-label={t("chat.toolGroup.openInPreview", { label })}
           className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
           href={href}
           key={path}
@@ -496,11 +500,11 @@ function ToolResultImage({
   return (
     <Dialog>
       <DialogTrigger
-        aria-label="Zoom image"
+        aria-label={t("chat.toolGroup.zoomImage")}
         className="max-w-full cursor-zoom-in rounded-md"
       >
         <img
-          alt="Tool result"
+          alt={t("chat.toolGroup.toolResult")}
           className={cn(
             "max-w-full rounded-md border border-border",
             className
@@ -512,9 +516,11 @@ function ToolResultImage({
         className="data-closed:zoom-out-100 data-open:zoom-in-100 w-[min(90vw,1600px)] max-w-[calc(100vw-2rem)] bg-transparent p-0 ring-0 sm:max-w-[calc(100vw-2rem)]"
         overlayClassName="bg-black/70 supports-backdrop-filter:backdrop-blur-none"
       >
-        <DialogTitle className="sr-only">Tool result image</DialogTitle>
+        <DialogTitle className="sr-only">
+          {t("chat.toolGroup.toolResultImage")}
+        </DialogTitle>
         <img
-          alt="Tool result"
+          alt={t("chat.toolGroup.toolResult")}
           className="h-auto max-h-[calc(100dvh-4rem)] w-full rounded-lg object-contain"
           src={src}
         />
@@ -705,19 +711,19 @@ function QuietToolOutput({ message }: { message: ChatListItem }) {
 function toolActivityLabel(tool: string | undefined): string {
   switch (tool) {
     case "web_search":
-      return "Searching the web…";
+      return t("chat.toolGroup.activityWebSearch");
     case "web_fetch":
-      return "Reading webpage…";
+      return t("chat.toolGroup.activityWebFetch");
     case "knowledge_base_search":
-      return "Searching knowledge base…";
+      return t("chat.toolGroup.activityKnowledgeBase");
     case "search_files":
-      return "Searching files…";
+      return t("chat.toolGroup.activitySearchFiles");
     case "read_file":
-      return "Reading file…";
+      return t("chat.toolGroup.activityReadFile");
     case "bash":
-      return "Running command…";
+      return t("chat.toolGroup.activityBash");
     default:
-      return "Using tool…";
+      return t("chat.toolGroup.activityDefault");
   }
 }
 
@@ -745,7 +751,12 @@ function ToolOnlyWorkGroup({
 
   const done = !isWorkActive;
   const expanded = open;
-  const toolLabel = `${tools.length} ${tools.length === 1 ? "step" : "steps"}`;
+
+  const toolLabel =
+    tools.length === 1
+      ? t("chat.thinking.stepOne")
+      : t("chat.thinking.stepOther", { count: tools.length });
+
   const [only] = tools;
   const quietOnly = done && tools.length === 1 && only && isQuietTool(only);
   const runningTool = tools.findLast((tool) => tool.toolStatus === "running");
@@ -754,7 +765,7 @@ function ToolOnlyWorkGroup({
     <div className={cn(thinkingStyles.root, "w-full max-w-full")}>
       <button
         aria-expanded={expanded}
-        aria-label="Toggle activity"
+        aria-label={t("chat.thinking.toggleActivity")}
         className={cn(
           thinkingStyles.header,
           thinkingStyles.headerClickable,
@@ -777,10 +788,10 @@ function ToolOnlyWorkGroup({
         ) : (
           <span className={cn(thinkingStyles.label, thinkingStyles.shimmer)}>
             {ownerSimple
-              ? "Working…"
+              ? t("chat.toolGroup.working")
               : runningTool
                 ? toolActivityLabel(runningTool.tool)
-                : "Working…"}
+                : t("chat.toolGroup.working")}
             {ownerSimple
               ? null
               : ` · ${toolLabel}${elapsedSeconds === null ? "" : ` · ${formatElapsedSeconds(elapsedSeconds)}`}`}
@@ -878,14 +889,20 @@ function ToolStepList({
 
 function fileGroupVerb(tool: string | undefined, isRunning: boolean) {
   if (tool === "write_file") {
-    return isRunning ? "Writing" : "Wrote";
+    return isRunning
+      ? t("chat.toolGroup.verbWriting")
+      : t("chat.toolGroup.verbWrote");
   }
 
   if (tool === "edit_file") {
-    return isRunning ? "Editing" : "Edited";
+    return isRunning
+      ? t("chat.toolGroup.verbEditing")
+      : t("chat.toolGroup.verbEdited");
   }
 
-  return isRunning ? "Reading" : "Read";
+  return isRunning
+    ? t("chat.toolGroup.verbReading")
+    : t("chat.toolGroup.verbRead");
 }
 
 function FileGroupRow({ tools }: { tools: ChatListItem[] }) {
@@ -904,7 +921,7 @@ function FileGroupRow({ tools }: { tools: ChatListItem[] }) {
     <div>
       <CollapsibleTrigger
         className="pl-0"
-        label={`${verb} ${tools.length} files${failed ? `, ${failed} failed` : ""}`}
+        label={`${t("chat.toolGroup.fileGroup", { count: tools.length, verb })}${failed ? t("chat.toolGroup.fileGroupFailed", { count: failed }) : ""}`}
         labelClassName={failed ? "text-red-600 dark:text-red-400" : undefined}
         onToggle={() => setOpen((current) => !current)}
         open={open}
@@ -1063,7 +1080,7 @@ export function ProfileCreatedCard({
         type="button"
         variant="outline"
       >
-        Start conversation
+        {t("chat.toolGroup.startConversation")}
         <ArrowRight01Icon aria-hidden className="size-4" />
       </Button>
     </div>
@@ -1087,7 +1104,7 @@ export function GroupCreatedCard({
         type="button"
         variant="outline"
       >
-        Open group
+        {t("chat.toolGroup.openGroup")}
         <ArrowRight01Icon aria-hidden className="size-4" />
       </Button>
     </div>
@@ -1165,7 +1182,7 @@ function SubAgentRunningFooter({
     <div className="flex items-center gap-2 pl-6 text-muted-foreground text-xs tabular-nums">
       {activity ? null : (
         <span className="todo-shimmer-text text-muted-foreground text-sm">
-          Waiting for subagent
+          {t("chat.toolGroup.waitingSubagent")}
         </span>
       )}
       <span>{formatElapsedSeconds(elapsedSeconds)}</span>
@@ -1194,7 +1211,9 @@ function SubAgentOutputSection({
           type="button"
         >
           <span className="min-w-0 flex-1">
-            {expanded ? "Hide full output" : "Show full output"}
+            {expanded
+              ? t("chat.toolGroup.hideOutput")
+              : t("chat.toolGroup.showOutput")}
           </span>
           <ArrowDown01Icon
             aria-hidden
@@ -1205,7 +1224,11 @@ function SubAgentOutputSection({
           />
         </button>
         {expanded && output ? (
-          <DetailBlock content={output} label="Output" tone="output" />
+          <DetailBlock
+            content={output}
+            label={t("chat.toolGroup.output")}
+            tone="output"
+          />
         ) : null}
       </div>
     );
@@ -1214,7 +1237,11 @@ function SubAgentOutputSection({
   if (output) {
     return (
       <div className="pl-6">
-        <DetailBlock content={output} label="Output" tone="output" />
+        <DetailBlock
+          content={output}
+          label={t("chat.toolGroup.output")}
+          tone="output"
+        />
       </div>
     );
   }
@@ -1252,12 +1279,14 @@ function SubAgentChatLink({
         type="button"
         variant="outline"
       >
-        Open chat
+        {t("chat.toolGroup.openChat")}
         <ArrowRight01Icon aria-hidden className="size-4" />
       </Button>
       {data ? (
         <span className="text-muted-foreground text-sm">
-          {data.active ? "Answering…" : "Finished"}
+          {data.active
+            ? t("chat.toolGroup.answering")
+            : t("chat.toolGroup.finished")}
         </span>
       ) : null}
     </div>
@@ -1426,7 +1455,7 @@ function ToolTimelineOutput({
   if (isRunning) {
     return (
       <p className="font-mono text-muted-foreground text-xs">
-        Waiting for output…
+        {t("chat.toolGroup.waitingOutput")}
       </p>
     );
   }
@@ -1435,7 +1464,7 @@ function ToolTimelineOutput({
     return (
       <DetailBlock
         content={output}
-        label={isError ? "Error" : "Output"}
+        label={isError ? t("chat.toolGroup.error") : t("chat.toolGroup.output")}
         tone={isError ? "error" : "output"}
       />
     );
@@ -1447,7 +1476,7 @@ function ToolTimelineOutput({
 
   return (
     <p className="font-mono text-muted-foreground text-xs">
-      No output returned.
+      {t("chat.toolGroup.noOutput")}
     </p>
   );
 }
@@ -1470,10 +1499,18 @@ function ToolTimelineDetails({
   return (
     <div className="mt-2 space-y-2 pl-5">
       {command ? (
-        <DetailBlock content={command} label="Command" tone="command" />
+        <DetailBlock
+          content={command}
+          label={t("chat.toolGroup.command")}
+          tone="command"
+        />
       ) : null}
       {query ? (
-        <DetailBlock content={query} label="Query" tone="command" />
+        <DetailBlock
+          content={query}
+          label={t("chat.toolGroup.query")}
+          tone="command"
+        />
       ) : null}
       {images.map((image) => (
         <ToolResultImage className="max-h-96" key={image} src={image} />
@@ -1583,7 +1620,7 @@ function ToolTimelineItem({
                   type="button"
                 >
                   <img
-                    alt="Tool result"
+                    alt={t("chat.toolGroup.toolResult")}
                     className="h-8 w-12 rounded border border-border object-cover"
                     src={images[0]}
                   />
@@ -1595,7 +1632,7 @@ function ToolTimelineItem({
               side="left"
             >
               <img
-                alt="Tool result preview"
+                alt={t("chat.toolGroup.toolResultPreview")}
                 className="max-h-80 w-96 max-w-[60vw] rounded-md border border-border bg-background object-contain shadow-lg"
                 src={images[0]}
               />

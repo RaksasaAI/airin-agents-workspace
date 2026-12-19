@@ -25,6 +25,7 @@ import {
   isMarkdownArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function buildKnowledgeDocumentContentUrl(
   profileId: string,
@@ -267,12 +268,14 @@ export function KnowledgeDocumentPreview({
       <TooltipTrigger
         render={
           <Button
-            aria-label={`View ${document.filename}`}
+            aria-label={t("soul.knowledge.viewNamed", {
+              name: document.filename,
+            })}
             className={className}
             disabled={!canPreview}
             onClick={openPanel}
             size="icon-sm"
-            title="View"
+            title={t("soul.knowledge.view")}
             type="button"
             variant="ghost"
           >
@@ -281,7 +284,9 @@ export function KnowledgeDocumentPreview({
         }
       />
       <TooltipContent side="top" sideOffset={8}>
-        {canPreview ? "View" : "Preview unavailable"}
+        {canPreview
+          ? t("soul.knowledge.view")
+          : t("soul.knowledge.previewUnavailable")}
       </TooltipContent>
     </Tooltip>
   );

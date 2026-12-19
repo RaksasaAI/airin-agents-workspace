@@ -9,6 +9,7 @@ import { Delete02Icon } from "hugeicons-react";
 import { useMemo } from "react";
 import { useAuth } from "@/context/use-auth";
 import { formatSessionRelativeTime } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import type { RemoveAssignmentTarget } from "@/pages/profiles/profiles-page.shared";
 
 const bundledSkillNames = new Set<string>(BUNDLED_SKILL_NAMES);
@@ -40,16 +41,19 @@ function formatSkillUsageHint(skill: SkillSummary): string | null {
   }
 
   if (usage.useCount === 0 && !usage.lastUsedAt) {
-    return "Never matched";
+    return t("workspace.profiles.skills.neverMatched");
   }
 
   const lastLabel = usage.lastUsedAt
     ? formatSessionRelativeTime(usage.lastUsedAt)
-    : "never";
+    : t("workspace.profiles.skills.never");
 
-  const useLabel = usage.useCount === 1 ? "use" : "uses";
-
-  return `Last matched ${lastLabel} · ${usage.useCount} ${useLabel}`;
+  return t(
+    usage.useCount === 1
+      ? "workspace.profiles.skills.lastMatchedOne"
+      : "workspace.profiles.skills.lastMatchedOther",
+    { count: usage.useCount, last: lastLabel }
+  );
 }
 
 function isSkillUnused(skill: SkillSummary, staleAfterDays: number): boolean {
@@ -92,7 +96,7 @@ function SkillStatusBadge({
 
   return (
     <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 font-medium text-2xs text-muted-foreground uppercase tracking-wide">
-      Unused
+      {t("workspace.profiles.skills.unused")}
     </span>
   );
 }
@@ -115,7 +119,9 @@ function ProfileSkillRow({
   return (
     <li className="group flex items-center justify-between gap-2 px-4 py-3 hover:bg-muted/40">
       <button
-        aria-label={`View details for ${skill.name}`}
+        aria-label={t("workspace.profiles.skills.viewDetails", {
+          name: skill.name,
+        })}
         className="min-w-0 flex-1 text-left disabled:opacity-50"
         disabled={busy}
         onClick={() => onViewDetail(skill.id)}
@@ -139,7 +145,7 @@ function ProfileSkillRow({
         ) : null}
       </button>
       <Button
-        aria-label={`Delete ${skill.name}`}
+        aria-label={t("workspace.profiles.deleteNamed", { name: skill.name })}
         className="shrink-0 text-muted-foreground hover:text-destructive"
         disabled={busy}
         onClick={() =>
@@ -177,9 +183,13 @@ function ProfileSkillsToolbar({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 className="font-medium text-muted-foreground text-sm">Skills</h3>
+        <h3 className="font-medium text-muted-foreground text-sm">
+          {t("workspace.profiles.skills.title")}
+        </h3>
         {assignedCount > 0 ? (
-          <p className="type-body mt-1 text-xs">{assignedCount} assigned</p>
+          <p className="type-body mt-1 text-xs">
+            {t("workspace.profiles.assignedCount", { count: assignedCount })}
+          </p>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +200,7 @@ function ProfileSkillsToolbar({
           type="button"
           variant="outline"
         >
-          Create skill
+          {t("workspace.profiles.skills.create")}
         </Button>
         <Button
           disabled={busy}
@@ -199,7 +209,7 @@ function ProfileSkillsToolbar({
           type="button"
           variant="outline"
         >
-          Add skill
+          {t("workspace.profiles.skills.add")}
         </Button>
       </div>
     </div>
@@ -227,7 +237,9 @@ function AssignedSkillsLists({
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       {customSkills.length > 0 ? (
         <ul className="divide-y divide-border">
-          {showGroupHeaders ? <SkillGroupHeader label="Your skills" /> : null}
+          {showGroupHeaders ? (
+            <SkillGroupHeader label={t("workspace.profiles.skills.yours")} />
+          ) : null}
           {customSkills.map((skill) => (
             <ProfileSkillRow
               busy={busy}
@@ -249,7 +261,7 @@ function AssignedSkillsLists({
           }
         >
           {showGroupHeaders || customSkills.length === 0 ? (
-            <SkillGroupHeader label="Built-in skills" />
+            <SkillGroupHeader label={t("workspace.profiles.skills.builtIn")} />
           ) : null}
           {bundledSkills.map((skill) => (
             <ProfileSkillRow
@@ -289,9 +301,11 @@ function ProfileSkillsContent({
   if (allSkillsEmpty) {
     return (
       <p className="type-body text-muted-foreground text-xs">
-        Create one above, or add{" "}
-        <code className="rounded bg-muted px-1 py-0.5">SKILL.md</code> folders
-        to <code className="rounded bg-muted px-1 py-0.5">agent/skills</code>.
+        {t("workspace.profiles.skills.emptyBefore")}{" "}
+        <code className="rounded bg-muted px-1 py-0.5">SKILL.md</code>{" "}
+        {t("workspace.profiles.skills.emptyMiddle")}{" "}
+        <code className="rounded bg-muted px-1 py-0.5">agent/skills</code>
+        {t("workspace.profiles.skills.emptyAfter")}
       </p>
     );
   }

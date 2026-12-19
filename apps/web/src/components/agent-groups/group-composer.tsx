@@ -39,6 +39,7 @@ import {
   composerHitTargetClass,
   composerInputGroupClass,
 } from "@/lib/chat-stream";
+import { intlLocale, t } from "@/lib/i18n";
 import {
   isPastedTextDocument,
   LONG_PASTE_WORD_THRESHOLD,
@@ -105,7 +106,7 @@ function GroupComposerForm({
   busy,
   onSend,
   onStop,
-  placeholder = "Message the group, @mention an agent or @all",
+  placeholder = t("soul.groups.composer.placeholder"),
   roster,
   stopping,
 }: GroupComposerProps) {
@@ -190,7 +191,7 @@ function GroupComposerForm({
                 ) : null}
                 <span className="font-medium">
                   {id === ALL_MEMBERS_ID
-                    ? "Everyone"
+                    ? t("soul.groups.composer.everyone")
                     : (member?.name ?? handle)}
                 </span>
                 <span className="truncate text-muted-foreground">
@@ -257,7 +258,7 @@ function GroupComposerForm({
               value={draft}
             />
             <PromptInputTextarea
-              aria-label="Message"
+              aria-label={t("soul.groups.composer.message")}
               className={cn(
                 FULL_TEXTAREA_CLASS,
                 "text-transparent caret-foreground"
@@ -297,11 +298,11 @@ function GroupComposerForm({
         <PromptInputFooter className="w-auto shrink-0 flex-nowrap items-center justify-end gap-1.5 border-0 p-0">
           {allowDocuments ? (
             <Button
-              aria-label="Add file"
+              aria-label={t("soul.groups.composer.addFile")}
               className="size-8 shrink-0 rounded-full"
               onClick={attachments.openFileDialog}
               size="icon-sm"
-              title="Add file"
+              title={t("soul.groups.composer.addFile")}
               type="button"
               variant="ghost"
             >
@@ -311,19 +312,23 @@ function GroupComposerForm({
           {/* One button at a time: Stop while agents reply, Send once you type. */}
           {busy && !canSend ? (
             <Button
-              aria-label="Stop after this reply"
+              aria-label={t("soul.groups.composer.stop")}
               className={composerSubmitButtonClassName}
               disabled={stopping}
               onClick={onStop}
               size="icon-sm"
-              title="Stop after this reply"
+              title={t("soul.groups.composer.stop")}
               type="button"
             >
               <StopIcon />
             </Button>
           ) : (
             <PromptInputSubmit
-              aria-label={busy ? "Add to the conversation" : "Send message"}
+              aria-label={
+                busy
+                  ? t("soul.groups.composer.addToConversation")
+                  : t("soul.groups.composer.send")
+              }
               className={composerSubmitButtonClassName}
               disabled={!canSend}
             >
@@ -342,7 +347,7 @@ function GroupAttachmentSummary() {
   const [filesOpen, setFilesOpen] = useState(false);
 
   const files = attachments.files.map((file) => {
-    const filename = file.filename ?? "Document";
+    const filename = file.filename ?? t("soul.groups.composer.document");
 
     const words = isPastedTextDocument(filename, file.mediaType ?? "")
       ? wordCountFromPastedFilename(filename)
@@ -354,7 +359,9 @@ function GroupAttachmentSummary() {
       label:
         words === null
           ? filename
-          : `Pasted text, ${words.toLocaleString()} words`,
+          : t("soul.groups.composer.pastedText", {
+              words: words.toLocaleString(intlLocale()),
+            }),
       words,
     };
   });
@@ -367,8 +374,11 @@ function GroupAttachmentSummary() {
     files.length === 1
       ? files[0]!.label
       : pastedWords === null
-        ? `${files.length} attachments`
-        : `${files.length} pasted texts · ${pastedWords.toLocaleString()} words`;
+        ? t("soul.groups.composer.attachments", { count: files.length })
+        : t("soul.groups.composer.pastedTexts", {
+            count: files.length,
+            words: pastedWords.toLocaleString(intlLocale()),
+          });
 
   if (files.length === 0) {
     return null;
@@ -387,7 +397,9 @@ function GroupAttachmentSummary() {
           >
             <span className="flex-1 truncate font-medium">{summary}</span>
             <span className="text-muted-foreground">
-              {filesOpen ? "Hide" : "Show"}
+              {filesOpen
+                ? t("soul.groups.composer.hide")
+                : t("soul.groups.composer.show")}
             </span>
             <ArrowDown01Icon
               aria-hidden
@@ -398,7 +410,9 @@ function GroupAttachmentSummary() {
           <>
             <span className="flex-1 truncate py-1 font-medium">{summary}</span>
             <button
-              aria-label={`Remove ${files[0]!.filename}`}
+              aria-label={t("soul.groups.composer.remove", {
+                name: files[0]!.filename,
+              })}
               className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground"
               onClick={() => attachments.remove(files[0]!.id)}
               type="button"
@@ -419,7 +433,9 @@ function GroupAttachmentSummary() {
                 {index + 1}. {file.label}
               </span>
               <button
-                aria-label={`Remove ${file.filename}`}
+                aria-label={t("soul.groups.composer.remove", {
+                  name: file.filename,
+                })}
                 className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                 onClick={() => attachments.remove(file.id)}
                 type="button"

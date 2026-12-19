@@ -2,6 +2,7 @@ import { Button } from "@airin/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@airin/ui/tooltip";
 import { cn } from "@airin/ui/utils";
 import { IncognitoIcon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 
 export function ChatCognitoControl({
   cognito,
@@ -14,7 +15,7 @@ export function ChatCognitoControl({
 }) {
   return (
     <div
-      aria-label="Cognito mode"
+      aria-label={t("chat.cognito.mode")}
       className="flex items-center gap-1.5"
       role="group"
     >
@@ -22,7 +23,9 @@ export function ChatCognitoControl({
         <TooltipTrigger
           render={
             <Button
-              aria-label={cognito ? "Turn off cognito" : "Turn on cognito"}
+              aria-label={
+                cognito ? t("chat.cognito.turnOff") : t("chat.cognito.turnOn")
+              }
               aria-pressed={cognito}
               className={cn(
                 // Off it still needs a visible target, so it keeps a muted
@@ -45,9 +48,7 @@ export function ChatCognitoControl({
           }
         />
         <TooltipContent side="bottom">
-          {cognito
-            ? "Cognito is on. This chat is not saved and never written to memory."
-            : "Cognito: a chat that is not saved and never written to memory"}
+          {cognito ? t("chat.cognito.onHint") : t("chat.cognito.offHint")}
         </TooltipContent>
       </Tooltip>
     </div>

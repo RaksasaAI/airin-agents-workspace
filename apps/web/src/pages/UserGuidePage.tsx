@@ -8,9 +8,10 @@ import { MessageResponse } from "@/components/ai-elements/message";
 import {
   adjacentUserGuideChapters,
   findUserGuideChapter,
-  USER_GUIDE_CHAPTERS,
+  getUserGuideChapters,
   userGuidePath,
 } from "@/content/user-guide/catalog";
+import { t } from "@/lib/i18n";
 
 /**
  * In-app user guide (login required). GitBook-style: TOC + article + prev/next.
@@ -18,6 +19,7 @@ import {
 export function UserGuidePage() {
   const navigate = useNavigate();
   const { slug } = useParams<{ slug?: string }>();
+  const chapters = getUserGuideChapters();
   const chapter = findUserGuideChapter(slug);
   const { next, previous } = adjacentUserGuideChapters(chapter.id);
   const [query, setQuery] = useState("");
@@ -26,15 +28,15 @@ export function UserGuidePage() {
     const needle = query.trim().toLowerCase();
 
     if (!needle) {
-      return USER_GUIDE_CHAPTERS;
+      return chapters;
     }
 
-    return USER_GUIDE_CHAPTERS.filter(
+    return chapters.filter(
       (item) =>
         item.title.toLowerCase().includes(needle) ||
         item.id.toLowerCase().includes(needle)
     );
-  }, [query]);
+  }, [chapters, query]);
 
   return (
     <div className="flex h-full min-h-0 w-full bg-background">
@@ -43,9 +45,11 @@ export function UserGuidePage() {
           <div className="mb-3 flex items-center gap-2">
             <BookOpen01Icon aria-hidden className="size-5 text-primary" />
             <div>
-              <p className="font-semibold text-sm tracking-tight">Panduan</p>
+              <p className="font-semibold text-sm tracking-tight">
+                {t("pages.userGuide.title")}
+              </p>
               <p className="text-2xs text-muted-foreground">
-                Airin · User guide
+                {t("pages.userGuide.subtitle")}
               </p>
             </div>
           </div>
@@ -55,17 +59,17 @@ export function UserGuidePage() {
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Cari bab"
+              aria-label={t("pages.userGuide.searchLabel")}
               className="h-9 bg-background pl-8 text-sm"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari bab…"
+              placeholder={t("pages.userGuide.searchPlaceholder")}
               value={query}
             />
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
           <nav
-            aria-label="Daftar isi panduan"
+            aria-label={t("pages.userGuide.tocLabel")}
             className="flex flex-col gap-0.5"
           >
             {filtered.map((item, index) => {
@@ -100,7 +104,7 @@ export function UserGuidePage() {
             })}
             {filtered.length === 0 ? (
               <p className="px-3 py-2 text-muted-foreground text-sm">
-                Tidak ada bab yang cocok.
+                {t("pages.userGuide.noMatch")}
               </p>
             ) : null}
           </nav>
@@ -115,21 +119,21 @@ export function UserGuidePage() {
           />
           <div className="min-w-0 flex-1">
             <p className="text-2xs text-muted-foreground uppercase tracking-wider">
-              Panduan pengguna
+              {t("pages.userGuide.eyebrow")}
             </p>
             <h1 className="truncate font-semibold text-base tracking-tight md:text-lg">
               {chapter.title}
             </h1>
           </div>
           <select
-            aria-label="Pilih bab"
+            aria-label={t("pages.userGuide.pickChapter")}
             className="max-w-[50%] rounded-lg border border-border bg-background px-2 py-1.5 text-sm md:hidden"
             onChange={(event) => {
               navigate(userGuidePath(event.target.value));
             }}
             value={chapter.id}
           >
-            {USER_GUIDE_CHAPTERS.map((item) => (
+            {chapters.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title}
               </option>
@@ -157,7 +161,7 @@ export function UserGuidePage() {
             </MessageResponse>
 
             <nav
-              aria-label="Bab sebelumnya dan berikutnya"
+              aria-label={t("pages.userGuide.prevNextLabel")}
               className="mt-12 flex flex-col gap-3 border-border border-t pt-6 sm:flex-row sm:justify-between"
             >
               {previous ? (
@@ -168,7 +172,7 @@ export function UserGuidePage() {
                   variant="outline"
                 >
                   <span className="block text-2xs text-muted-foreground uppercase tracking-wide">
-                    Sebelumnya
+                    {t("pages.userGuide.previous")}
                   </span>
                   <span className="font-medium text-sm">{previous.title}</span>
                 </Button>
@@ -183,7 +187,7 @@ export function UserGuidePage() {
                   variant="outline"
                 >
                   <span className="block text-2xs text-muted-foreground uppercase tracking-wide">
-                    Berikutnya
+                    {t("pages.userGuide.next")}
                   </span>
                   <span className="font-medium text-sm">{next.title}</span>
                 </Button>

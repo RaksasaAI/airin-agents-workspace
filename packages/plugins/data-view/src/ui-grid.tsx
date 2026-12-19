@@ -5,6 +5,7 @@
 import type * as UI from "@airin/ui";
 import type * as ReactType from "react";
 import type { JsonValue } from "./actions";
+import { text } from "./i18n";
 
 export type Summary = {
   id: string;
@@ -243,7 +244,7 @@ export function createSheetGrid(ctx: Context) {
             fx
           </span>
           <input
-            aria-label="Cell value"
+            aria-label={text().cellValue}
             defaultValue={value}
             key={`${selected.row}:${selected.column}:${value}`}
             onBlur={(event) => {

@@ -26,6 +26,7 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function shortenId(value: string): string {
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
@@ -58,7 +59,7 @@ function proposalPreview(proposal: SkillProposal): string {
       try {
         return `\n\n--- ${file.path} ---\n${new TextDecoder("utf-8", { fatal: true }).decode(bytes)}`;
       } catch {
-        return `\n\n--- ${file.path} (binary, ${bytes.length} bytes) ---`;
+        return `\n\n--- ${t("soul.profiles.proposals.binaryFile", { bytes: bytes.length, path: file.path })} ---`;
       }
     });
 
@@ -70,50 +71,55 @@ function proposalPreview(proposal: SkillProposal): string {
   }
 
   if (proposal.action === "patch") {
-    return `Replace:\n${proposal.patchOldString ?? ""}\n\nWith:\n${proposal.patchNewString ?? ""}`;
+    return `${t("soul.profiles.proposals.replace")}\n${proposal.patchOldString ?? ""}\n\n${t("soul.profiles.proposals.with")}\n${proposal.patchNewString ?? ""}`;
   }
 
   if (proposal.action === "write_file") {
-    return `Write ${proposal.relativePath ?? "?"}:\n${proposal.content ?? ""}`;
+    return `${t("soul.profiles.proposals.write", { path: proposal.relativePath ?? "?" })}\n${proposal.content ?? ""}`;
   }
 
   if (proposal.action === "approve_code") {
-    return `Review ${proposal.relativePath ?? "?"}:\n${proposal.content ?? ""}`;
+    return `${t("soul.profiles.proposals.reviewPath", { path: proposal.relativePath ?? "?" })}\n${proposal.content ?? ""}`;
   }
 
   if (proposal.action === "remove_file") {
-    return `Remove supporting file "${proposal.relativePath ?? "?"}" from skill "${proposal.skillName}"`;
+    return t("soul.profiles.proposals.removeFile", {
+      path: proposal.relativePath ?? "?",
+      skill: proposal.skillName,
+    });
   }
 
-  return `Delete skill "${proposal.skillName}"`;
+  return t("soul.profiles.proposals.deleteSkill", {
+    skill: proposal.skillName,
+  });
 }
 
 function actionLabel(action: SkillProposal["action"]): string {
   if (action === "create") {
-    return "Create";
+    return t("soul.profiles.proposals.action.create");
   }
 
   if (action === "patch") {
-    return "Patch";
+    return t("soul.profiles.proposals.action.patch");
   }
 
   if (action === "edit") {
-    return "Edit";
+    return t("soul.profiles.proposals.action.edit");
   }
 
   if (action === "write_file") {
-    return "Write file";
+    return t("soul.profiles.proposals.action.writeFile");
   }
 
   if (action === "approve_code") {
-    return "Review code";
+    return t("soul.profiles.proposals.action.reviewCode");
   }
 
   if (action === "remove_file") {
-    return "Remove file";
+    return t("soul.profiles.proposals.action.removeFile");
   }
 
-  return "Delete";
+  return t("soul.profiles.proposals.action.delete");
 }
 
 function ProposalReviewDialog({
@@ -138,7 +144,10 @@ function ProposalReviewDialog({
     try {
       await approveMutation.mutateAsync(proposal.id);
       toast(
-        `Approved ${actionLabel(proposal.action).toLowerCase()} for "${proposal.skillName}".`
+        t("soul.profiles.proposals.approved", {
+          action: actionLabel(proposal.action).toLowerCase(),
+          skill: proposal.skillName,
+        })
       );
       onOpenChange(false);
     } catch (err) {
@@ -149,7 +158,7 @@ function ProposalReviewDialog({
   async function handleReject() {
     try {
       await rejectMutation.mutateAsync(proposal.id);
-      toast("Proposal rejected.");
+      toast(t("soul.profiles.proposals.rejected"));
       onOpenChange(false);
     } catch (err) {
       toast(formatError(err));
@@ -161,8 +170,10 @@ function ProposalReviewDialog({
       <DialogContent className="gap-4 overflow-hidden p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader className="pr-8">
           <DialogTitle>
-            {actionLabel(proposal.action)} skill &ldquo;{proposal.skillName}
-            &rdquo;?
+            {t("soul.profiles.proposals.dialogTitle", {
+              action: actionLabel(proposal.action),
+              skill: proposal.skillName,
+            })}
           </DialogTitle>
         </DialogHeader>
 
@@ -197,7 +208,7 @@ function ProposalReviewDialog({
             variant="outline"
           >
             {rejectMutation.isPending ? <Spinner className="mr-2" /> : null}
-            Reject
+            {t("soul.profiles.proposals.reject")}
           </Button>
           <Button
             disabled={busy}
@@ -206,7 +217,7 @@ function ProposalReviewDialog({
             type="button"
           >
             {approveMutation.isPending ? <Spinner className="mr-2" /> : null}
-            Approve
+            {t("soul.profiles.proposals.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -250,7 +261,9 @@ function ProposalRow({
           </p>
           {proposal.warnings && proposal.warnings.length > 0 ? (
             <p className="text-amber-600 text-xs dark:text-amber-400">
-              Warning: {proposal.warnings.join(" ")}
+              {t("soul.profiles.proposals.warning", {
+                warnings: proposal.warnings.join(" "),
+              })}
             </p>
           ) : null}
           <p className="text-muted-foreground text-xs">
@@ -271,7 +284,7 @@ function ProposalRow({
           type="button"
           variant="outline"
         >
-          Review
+          {t("soul.profiles.proposals.review")}
         </Button>
       </div>
 
@@ -308,7 +321,7 @@ export function SkillProposalsPanel({
   if (isLoading) {
     return (
       <p className="px-4 py-2 text-muted-foreground text-xs">
-        Loading proposals…
+        {t("soul.profiles.proposals.loading")}
       </p>
     );
   }
@@ -324,7 +337,7 @@ export function SkillProposalsPanel({
   if (proposals.length === 0) {
     return (
       <p className="px-4 py-2 text-muted-foreground text-xs">
-        No pending skill proposals.
+        {t("soul.profiles.proposals.empty")}
       </p>
     );
   }
@@ -344,7 +357,7 @@ export function SkillProposalsPanel({
           proposer={
             proposal.consolidateLoserSkillNames !== null &&
             proposal.consolidateLoserSkillNames !== undefined
-              ? "Skill curator"
+              ? t("soul.profiles.proposals.curator")
               : resolveProposer(proposal.proposedByUserId, members)
           }
         />

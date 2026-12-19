@@ -18,6 +18,7 @@ import {
 } from "@/components/soul-tools/mcp-tab/shared";
 import { useMcpServerDetailQuery } from "@/hooks/use-app-queries";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   type ParsedMcpServerImport,
   parseMcpConfigJson,
@@ -245,8 +246,13 @@ function mcpConnectionTestResult(result: {
     return {
       message:
         result.toolCount === 0
-          ? "Connected, but no tools were returned."
-          : `Connected. Found ${result.toolCount} tool${result.toolCount === 1 ? "" : "s"}.`,
+          ? t("soul.mcp.test.noTools")
+          : t(
+              result.toolCount === 1
+                ? "soul.mcp.test.foundOne"
+                : "soul.mcp.test.foundOther",
+              { count: result.toolCount }
+            ),
       ok: true,
       requiresAuthorization: false,
       toolCount: result.toolCount,
@@ -255,7 +261,7 @@ function mcpConnectionTestResult(result: {
   }
 
   return {
-    message: result.error ?? "Connection test failed.",
+    message: result.error ?? t("soul.mcp.tab.testFailed"),
     ok: false,
     requiresAuthorization: result.requiresAuthorization === true,
     toolCount: 0,
@@ -283,7 +289,7 @@ function tryImportMcpJson(
   const result = parseMcpConfigJson(text);
 
   if (result === null) {
-    return "Not a valid MCP server JSON config.";
+    return t("soul.mcp.import.invalid");
   }
 
   if (!result.ok) {
@@ -291,7 +297,10 @@ function tryImportMcpJson(
   }
 
   if (isEdit && result.server.transport !== transport) {
-    return `Imported config uses ${result.server.transport}, but this server uses ${transport}.`;
+    return t("soul.mcp.import.transportMismatch", {
+      imported: result.server.transport,
+      transport,
+    });
   }
 
   applyImportedServer(result.server, setters);

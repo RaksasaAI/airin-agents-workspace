@@ -4,6 +4,7 @@ import type {
   AcpSessionSetting,
   ProviderModelOption,
 } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 /** A stable empty list, so hooks that depend on the presets do not re-run every render. */
 export const NO_ACP_AGENT_PRESETS: AcpAgentPresetSummary[] = [];
@@ -58,7 +59,7 @@ export function acpAgentSettingsKey(
 /** Provider id for models an ACP agent reports. Never a real provider instance. */
 export const ACP_PROVIDER_ID = "acp";
 
-const ACP_PROVIDER_LABEL = "ACP agent";
+const acpProviderLabel = (): string => t("data.models.acpAgent");
 
 /**
  * Shows the agent's model list as one provider group, so the composer's model
@@ -80,10 +81,10 @@ export function acpModelGroups(model: AcpSessionSetting | undefined): Array<{
         name: option.name,
         provider: ACP_PROVIDER_ID,
         providerId: ACP_PROVIDER_ID,
-        providerLabel: ACP_PROVIDER_LABEL,
+        providerLabel: acpProviderLabel(),
       })),
       providerId: ACP_PROVIDER_ID,
-      providerLabel: ACP_PROVIDER_LABEL,
+      providerLabel: acpProviderLabel(),
     },
   ];
 }

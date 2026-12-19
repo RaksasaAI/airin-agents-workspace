@@ -18,6 +18,7 @@ import {
 import { cn } from "@airin/ui/utils";
 import { CheckmarkCircle02Icon, UserGroupIcon } from "hugeicons-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 interface ComposioProfileAssignPickerProps {
   assignedProfileIds: string[];
@@ -52,25 +53,32 @@ export function ComposioProfileAssignPicker({
         variant="outline"
       >
         <UserGroupIcon aria-hidden className="size-4" />
-        {assigned.size === 1 ? "1 profile" : `${assigned.size} profiles`}
+        {assigned.size === 1
+          ? t("shell.composioPicker.profileOne")
+          : t("shell.composioPicker.profileOther", { count: assigned.size })}
       </Button>
 
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
           <DialogHeader className="gap-1 border-border border-b px-6 py-4 text-left">
-            <DialogTitle>Profiles for {toolkitName}</DialogTitle>
+            <DialogTitle>
+              {t("shell.composioPicker.profilesFor", { name: toolkitName })}
+            </DialogTitle>
             <DialogDescription>
-              Pick which agents can use it. Changes save as you click, so the
-              dialog stays open.
+              {t("shell.composioPicker.profilesHint")}
             </DialogDescription>
           </DialogHeader>
 
           <Command className="rounded-none bg-transparent">
             <div className="border-border/60 border-b px-2 py-2 [&_[data-slot=command-input-wrapper]]:p-0">
-              <CommandInput placeholder="Search profiles…" />
+              <CommandInput
+                placeholder={t("shell.composioPicker.searchProfiles")}
+              />
             </div>
             <CommandList className="max-h-72 p-1">
-              <CommandEmpty>No profiles found.</CommandEmpty>
+              <CommandEmpty>
+                {t("shell.composioPicker.noProfiles")}
+              </CommandEmpty>
               <CommandGroup>
                 {profiles.map((profile) => {
                   const isAssigned = assigned.has(profile.id);
@@ -95,8 +103,12 @@ export function ComposioProfileAssignPicker({
                           {profile.name}
                         </p>
                         <p className="mt-0.5 text-muted-foreground text-xs leading-snug">
-                          {isAssigned ? "Can use this toolkit" : "Not assigned"}
-                          {profile.isSuper ? " · runs bash" : ""}
+                          {isAssigned
+                            ? t("shell.composioPicker.canUse")
+                            : t("shell.composioPicker.notAssigned")}
+                          {profile.isSuper
+                            ? t("shell.composioPicker.runsBash")
+                            : ""}
                         </p>
                       </div>
                     </CommandItem>

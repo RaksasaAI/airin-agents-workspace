@@ -7,6 +7,7 @@ import {
   type WebSearchSource,
 } from "@/components/chat/web-search.shared";
 import type { ChatListItem } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 
 function formatDisplayUrlFromHref(url: string): string {
   try {
@@ -229,14 +230,14 @@ export function parseWebFetchSourcesFromResult(
 
 function formatWebFetchHeaderText(urls: string[]): string {
   if (urls.length === 0) {
-    return "page";
+    return t("data.webFetch.page");
   }
 
   if (urls.length === 1) {
     return formatDisplayUrlFromHref(urls[0]!);
   }
 
-  return `${urls.length} pages`;
+  return t("data.webFetch.pages", { count: urls.length });
 }
 
 export function buildWebFetchToolState(item: ChatListItem): WebFetchToolState {

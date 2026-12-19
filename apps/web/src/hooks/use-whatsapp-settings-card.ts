@@ -10,6 +10,7 @@ import {
 import { useSystemStatusQuery } from "@/hooks/use-system-status";
 import { useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -17,10 +18,12 @@ const NO_PHONE_DETAILS = {};
 
 function formatAllowedPhoneSummary(count: number): string {
   if (count === 0) {
-    return "None";
+    return t("data.whatsapp.none");
   }
 
-  return `${count} number${count === 1 ? "" : "s"}`;
+  return count === 1
+    ? t("data.whatsapp.numberOne", { count })
+    : t("data.whatsapp.numberOther", { count });
 }
 
 function resolveWhatsAppStatusLine(
@@ -99,18 +102,18 @@ function hintForSavedSettings(
   configured: boolean
 ): string {
   if (saved.pairedJid) {
-    return "Saved.";
+    return t("data.whatsapp.saved");
   }
 
   if (saved.pairingCode) {
-    return "Saved. Use the pairing code in WhatsApp.";
+    return t("data.whatsapp.savedPairing");
   }
 
   if (configured) {
-    return "Saved.";
+    return t("data.whatsapp.saved");
   }
 
-  return "WhatsApp enabled. Preparing the QR code.";
+  return t("data.whatsapp.enabledPreparingQr");
 }
 
 export function useWhatsAppSettingsCard({
@@ -248,7 +251,7 @@ export function useWhatsAppSettingsCard({
         copyTimeoutRef.current = null;
       }, 2000);
     } catch {
-      setHint("Copy the code manually.");
+      setHint(t("data.whatsapp.copyManually"));
     }
   }
 
@@ -273,13 +276,13 @@ export function useWhatsAppSettingsCard({
             return;
           }
 
-          setHint("Starting WhatsApp…");
+          setHint(t("data.whatsapp.starting"));
           startWorkerMutation.mutate("whatsapp", {
             onError: (error) => {
               setFormError(formatError(error));
             },
             onSuccess: () => {
-              setHint("WhatsApp is ready. Scan the QR code.");
+              setHint(t("data.whatsapp.readyScan"));
               onSaveSuccess?.();
             },
           });
@@ -296,7 +299,7 @@ export function useWhatsAppSettingsCard({
         setFormError(formatError(error));
       },
       onSuccess: () => {
-        setHint("New code ready.");
+        setHint(t("data.whatsapp.newCodeReady"));
       },
     });
   }
@@ -310,7 +313,7 @@ export function useWhatsAppSettingsCard({
         setFormError(formatError(error));
       },
       onSuccess: () => {
-        setHint("Scan the new QR code when it appears.");
+        setHint(t("data.whatsapp.scanNewQr"));
       },
     });
   }
@@ -332,7 +335,7 @@ export function useWhatsAppSettingsCard({
           setFormError(formatError(error));
         },
         onSuccess: () => {
-          setHint("Group mention setting saved.");
+          setHint(t("data.whatsapp.mentionSaved"));
         },
       }
     );
@@ -355,7 +358,7 @@ export function useWhatsAppSettingsCard({
           setFormError(formatError(error));
         },
         onSuccess: () => {
-          setHint("Group access setting saved.");
+          setHint(t("data.whatsapp.accessSaved"));
         },
       }
     );
@@ -363,7 +366,10 @@ export function useWhatsAppSettingsCard({
 
   return {
     actionLabel:
-      submitLabel ?? (configured ? "Save changes" : "Connect WhatsApp"),
+      submitLabel ??
+      (configured
+        ? t("data.whatsapp.saveChanges")
+        : t("data.whatsapp.connect")),
     allowedPhoneDetails: settings?.allowedPhoneDetails ?? NO_PHONE_DETAILS,
     allowedPhoneSummary: formatAllowedPhoneSummary(allowedPhones.length),
     allowedPhones,
@@ -394,7 +400,7 @@ export function useWhatsAppSettingsCard({
     onRequireGroupMentionChange: handleRequireGroupMentionChange,
     onSave: handleSave,
     onSavedAllowedPhones: () => {
-      setHint("Allowed numbers saved.");
+      setHint(t("data.whatsapp.allowedSaved"));
       setFormError(null);
     },
     paired,

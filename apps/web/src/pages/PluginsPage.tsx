@@ -19,6 +19,7 @@ import {
   usePluginAgentAccess,
 } from "@/hooks/use-plugins";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { canAccessSystemPage, canManagePluginReleases } from "@/lib/navigation";
 import { LocalPluginInstaller } from "@/pages/plugins/local-plugin-installer";
 import { PluginAgentAccessDialog } from "@/pages/plugins/plugin-agent-access-dialog";
@@ -310,14 +311,16 @@ function PluginEmptyState({
   filtered?: boolean;
   loading: boolean;
 }) {
-  let message = detail ? "Plugin not found." : "No plugins available.";
+  let message = detail
+    ? t("pages.plugins.notFound")
+    : t("pages.plugins.noneAvailable");
 
   if (filtered && !detail) {
-    message = "No plugins match.";
+    message = t("pages.plugins.noneMatch");
   }
 
   if (loading) {
-    message = "Loading plugins…";
+    message = t("pages.plugins.loading");
   }
 
   return (
@@ -353,7 +356,7 @@ function PluginPageHeader({
           className="block w-fit text-muted-foreground text-sm hover:text-foreground"
           to="/settings/plugins"
         >
-          ← Back to plugins
+          {t("pages.plugins.back")}
         </Link>
         {error ? (
           <p
@@ -376,10 +379,10 @@ function PluginPageHeader({
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label="Search plugins"
+            aria-label={t("pages.plugins.search")}
             className="pl-9"
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search plugins"
+            placeholder={t("pages.plugins.search")}
             type="search"
             value={query}
           />
@@ -390,15 +393,15 @@ function PluginPageHeader({
               render={<Button disabled={busy} ref={installRef} />}
             >
               <Add01Icon aria-hidden="true" className="size-4" />
-              Add plugin
+              {t("pages.plugins.add")}
               <ArrowDown01Icon aria-hidden="true" className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem onClick={onInstallFromFolder}>
-                Made by an agent
+                {t("pages.plugins.madeByAgent")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onInstall(installRef.current)}>
-                From npm package
+                {t("pages.plugins.fromNpm")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

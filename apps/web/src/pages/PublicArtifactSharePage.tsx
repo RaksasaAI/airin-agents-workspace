@@ -19,6 +19,7 @@ import {
   resolveArtifactMimeType,
 } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { buildPublicArtifactShareUrl } from "@/lib/public-artifact-share-url";
 
 function publicShareError(
@@ -26,7 +27,7 @@ function publicShareError(
   loadError: string | null
 ): string | null {
   if (!token) {
-    return "Share link not found.";
+    return t("pages.publicArtifact.notFound");
   }
 
   if (loadError) {
@@ -100,7 +101,7 @@ function PublicArtifactShareHeader({
             href={downloadUrl}
           >
             <Download04Icon className="h-3 w-3" />
-            Download
+            {t("pages.publicArtifact.download")}
           </a>
         ) : null}
       </div>
@@ -228,7 +229,11 @@ function PublicArtifactShareMain({
   preview: SharePreview;
 }) {
   if (loading) {
-    return <p className="text-muted-foreground text-sm">Loading…</p>;
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("pages.publicArtifact.loading")}
+      </p>
+    );
   }
 
   if (error) {
@@ -248,10 +253,10 @@ function PublicArtifactShareMain({
 
   return (
     <div className="space-y-3 text-muted-foreground text-sm">
-      <p>This file is available for download.</p>
+      <p>{t("pages.publicArtifact.availableForDownload")}</p>
       {downloadUrl ? (
         <a className="font-medium text-foreground underline" href={downloadUrl}>
-          Download {filename}
+          {t("pages.publicArtifact.downloadFile", { filename: filename ?? "" })}
         </a>
       ) : null}
     </div>
@@ -318,7 +323,9 @@ export function PublicArtifactSharePage() {
     >
       <PublicArtifactShareHeader
         downloadUrl={downloadUrl}
-        filename={metadata?.filename ?? "Shared artifact"}
+        filename={
+          metadata?.filename ?? t("pages.publicArtifact.sharedArtifact")
+        }
         token={token}
       />
 

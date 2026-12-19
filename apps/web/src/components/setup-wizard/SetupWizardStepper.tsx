@@ -3,6 +3,7 @@ import {
   SETUP_STEPS,
   type SetupStepId,
 } from "@/components/setup-wizard/setup-wizard.shared";
+import { t } from "@/lib/i18n";
 
 interface SetupWizardStepperProps {
   currentStep: SetupStepId;
@@ -12,12 +13,15 @@ export function SetupWizardStepper({ currentStep }: SetupWizardStepperProps) {
   const current = SETUP_STEPS.find((step) => step.id === currentStep)!;
 
   return (
-    <nav aria-label="Setup progress" className="space-y-2">
+    <nav aria-label={t("admin.setup.stepper.progress")} className="space-y-2">
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <p className="text-muted-foreground">
-          Step {currentStep} of {SETUP_STEPS.length}
+          {t("admin.setup.stepper.stepOf", {
+            current: currentStep,
+            total: SETUP_STEPS.length,
+          })}
         </p>
-        <p className="font-medium text-foreground">{current.label}</p>
+        <p className="font-medium text-foreground">{t(current.label)}</p>
       </div>
 
       <ol className="flex items-center gap-1">
@@ -41,12 +45,12 @@ export function SetupWizardStepper({ currentStep }: SetupWizardStepperProps) {
                 )}
               />
               <span className="sr-only">
-                {step.label}
+                {t(step.label)}
                 {isCompleted
-                  ? ", completed"
+                  ? t("admin.setup.stepper.completed")
                   : isCurrent
-                    ? ", current"
-                    : ", upcoming"}
+                    ? t("admin.setup.stepper.current")
+                    : t("admin.setup.stepper.upcoming")}
               </span>
             </li>
           );

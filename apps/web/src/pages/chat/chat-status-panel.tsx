@@ -21,6 +21,7 @@ import {
   formatTokenCountDetailed,
 } from "@/lib/chat-context-usage";
 import { formatSessionChannelLabel } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import { canManageAgent } from "@/lib/profiles";
 import {
   ChatStatusOutputsSection,
@@ -53,7 +54,7 @@ export function ChatStatusButton() {
 
   return (
     <Button
-      aria-label="Chat status"
+      aria-label={t("workspace.status.chatStatus")}
       aria-pressed={open}
       className={cn(
         "text-muted-foreground",
@@ -67,7 +68,7 @@ export function ChatStatusButton() {
               content: <ChatStatusBody />,
               fixedWidth: 340,
               id: CHAT_STATUS_PANEL_ID,
-              title: "Status",
+              title: t("workspace.status.title"),
             })
       }
       size="icon-sm"
@@ -130,10 +131,12 @@ function ChatStatusConnectors({ profileId }: { profileId: string }) {
   );
 
   return (
-    <ChatStatusSection title="Connectors">
+    <ChatStatusSection title={t("workspace.status.connectors")}>
       {servers.length === 0 && apps.length === 0 ? (
         <li className="text-muted-foreground text-sm">
-          {detail.isPending ? "Loading…" : "No connectors"}
+          {detail.isPending
+            ? t("workspace.status.loading")
+            : t("workspace.status.noConnectors")}
         </li>
       ) : null}
       {apps.map((app) => (
@@ -157,7 +160,11 @@ function ChatStatusConnectors({ profileId }: { profileId: string }) {
                 "size-2 shrink-0 rounded-full",
                 app.connected ? "bg-emerald-500" : "bg-muted-foreground/40"
               )}
-              title={app.connected ? "connected" : "not connected"}
+              title={
+                app.connected
+                  ? t("workspace.status.connected")
+                  : t("workspace.status.notConnected")
+              }
             />
           }
         >
@@ -176,7 +183,11 @@ function ChatStatusConnectors({ profileId }: { profileId: string }) {
                     "size-2 shrink-0 rounded-full",
                     mcpStatusDotClass(server)
                   )}
-                  title={server.enabled ? server.status : "disabled"}
+                  title={
+                    server.enabled
+                      ? server.status
+                      : t("workspace.status.disabled")
+                  }
                 />
               }
             >
@@ -197,11 +208,11 @@ function ChatStatusBody() {
 
   return (
     <>
-      <ChatStatusSection title="Environment">
+      <ChatStatusSection title={t("workspace.status.environment")}>
         <ChatStatusRow
           icon={profile ? <ProfileAvatar profile={profile} size="xxs" /> : null}
         >
-          {profile?.name ?? "Agent"}
+          {profile?.name ?? t("owner.agent")}
         </ChatStatusRow>
         <ChatStatusRow icon={<AiBrain01Icon aria-hidden className="size-4" />}>
           {modelLabel}
@@ -235,7 +246,7 @@ function ChatStatusBody() {
             </span>
           }
           defaultOpen={false}
-          title="Context"
+          title={t("workspace.status.context")}
         >
           {contextUsageSegments(contextUsage).map((segment) => (
             <ChatStatusRow

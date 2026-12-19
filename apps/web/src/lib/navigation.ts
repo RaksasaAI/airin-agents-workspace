@@ -21,6 +21,7 @@ import {
   UserSquareIcon,
   WorkflowSquare01Icon,
 } from "hugeicons-react";
+import { type MessageKey, t } from "@/lib/i18n";
 
 type NavIcon = typeof SharedWifiIcon;
 
@@ -67,14 +68,18 @@ export interface NavGroup {
 
 const navItem = (
   id: PageId,
-  label: string,
-  description: string,
+  label: MessageKey,
+  description: MessageKey,
   icon: NavIcon
 ): NavItem => ({
-  description,
+  get description() {
+    return t(description);
+  },
   icon,
   id,
-  label,
+  get label() {
+    return t(label);
+  },
 });
 
 const NAV_GROUPS: NavGroup[] = [
@@ -83,105 +88,123 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       navItem(
         "chat",
-        "New chat",
-        "Start a new conversation",
+        "owner.newChat",
+        "data.nav.chatDescription",
         PlusSignSquareIcon
       ),
       navItem(
         "profiles",
-        "Agent",
-        "Manage bot configs and tool allowlists",
+        "owner.agent",
+        "data.nav.profilesDescription",
         UserSquareIcon
       ),
       navItem(
         "groups",
-        "Groups",
-        "Group chats where agents talk to each other",
+        "owner.groups",
+        "data.nav.groupsDescription",
         UserGroupIcon
       ),
       navItem(
         "google-meet",
-        "Google Meet",
-        "Capture and read meeting transcripts",
+        "data.nav.googleMeet",
+        "data.nav.googleMeetDescription",
         SharedWifiIcon
       ),
       navItem(
         "composio",
-        "Plugins",
-        "Plugins, skills, and connectors",
+        "data.nav.plugins",
+        "data.nav.pluginsDescription",
         PuzzleIcon
       ),
       navItem(
         "design",
-        "Design",
-        "Generate images and videos from prompts",
+        "data.nav.design",
+        "data.nav.designDescription",
         Image01Icon
       ),
     ],
-    label: "Chat",
+    get label() {
+      return t("data.nav.chat");
+    },
   },
   {
     id: "agent",
     items: [
       navItem(
         "automations",
-        "Automations",
-        "Manage scheduled automations",
+        "owner.automations",
+        "data.nav.automationsDescription",
         SharedWifiIcon
       ),
       navItem(
         "customize",
-        "Settings",
-        "Manage Airin settings, tools, and integrations",
+        "owner.settings",
+        "data.nav.customizeDescription",
         SlidersHorizontalIcon
       ),
     ],
-    label: "Agent",
+    get label() {
+      return t("owner.agent");
+    },
   },
   {
     id: "organization",
     items: [
       navItem(
         "organization",
-        "Organization",
-        "Members, memory, and org settings",
+        "owner.organization",
+        "data.nav.organizationDescription",
         Building03Icon
       ),
     ],
-    label: "Organization",
+    get label() {
+      return t("owner.organization");
+    },
   },
   {
     collapsible: true,
     id: "system",
     items: [
-      navItem("usage", "Usage", "View token usage and costs", Coins01Icon),
+      navItem(
+        "usage",
+        "data.nav.usage",
+        "data.nav.usageDescription",
+        Coins01Icon
+      ),
       navItem(
         "files",
-        "Browse Files",
-        "Manage profile artifacts",
+        "data.nav.files",
+        "data.nav.filesDescription",
         Folder01Icon
       ),
       navItem(
         "workers",
-        "Workers",
-        "Automation and channel workers",
+        "data.nav.workers",
+        "data.nav.workersDescription",
         DashboardSquare01Icon
       ),
-      navItem("tools", "Tools", "Manage agent tools", LayoutGridIcon),
+      navItem(
+        "tools",
+        "data.nav.tools",
+        "data.nav.toolsDescription",
+        LayoutGridIcon
+      ),
       navItem(
         "providers",
-        "AI Providers",
-        "Manage provider API keys and models",
+        "data.nav.providers",
+        "data.nav.providersDescription",
         BrainIcon
       ),
       navItem(
         "settings",
-        "Preferences",
-        "Appearance and preferences",
+        "data.nav.preferences",
+        "data.nav.preferencesDescription",
         Settings01Icon
       ),
     ],
-    label: "System",
+    get label() {
+      return t("data.nav.system");
+    },
   },
 ];
 
@@ -215,23 +238,28 @@ export function sidebarPageId(page: PageId): PageId {
 }
 
 export const STANDALONE_PAGES: Partial<Record<PageId, NavItem>> = {
-  guide: navItem("guide", "Guide", "How to use Airin", BookOpen01Icon),
+  guide: navItem(
+    "guide",
+    "owner.guide",
+    "data.nav.guideDescription",
+    BookOpen01Icon
+  ),
   marketplace: navItem(
     "marketplace",
-    "Marketplace",
-    "Install ready-made AI agents for your team",
+    "owner.marketplace",
+    "data.nav.marketplaceDescription",
     PackageIcon
   ),
   notifications: navItem(
     "notifications",
-    "Notifications",
-    "Automation runs and org memory proposals",
+    "settings.notifications",
+    "data.nav.notificationsDescription",
     Notification01Icon
   ),
   vault: navItem(
     "vault",
-    "Company Vault",
-    "Second brain — notes, wikilinks, and graph",
+    "owner.vault",
+    "data.nav.vaultDescription",
     BookOpen01Icon
   ),
 };
@@ -658,22 +686,30 @@ const INTEGRATION_SECTIONS = [
   {
     icon: Notification01Icon,
     id: "notifications",
-    label: "Notifications",
+    get label() {
+      return t("settings.notifications");
+    },
   },
   {
     icon: Plug01Icon,
     id: "composio",
-    label: "Connectors",
+    get label() {
+      return t("data.nav.connectors");
+    },
   },
   {
     icon: CodeIcon,
     id: "coding-agents",
-    label: "Coding agents",
+    get label() {
+      return t("data.nav.codingAgents");
+    },
   },
   {
     icon: Bug01Icon,
     id: "error-tracking",
-    label: "Error tracking",
+    get label() {
+      return t("data.nav.errorTracking");
+    },
   },
 ] as const;
 

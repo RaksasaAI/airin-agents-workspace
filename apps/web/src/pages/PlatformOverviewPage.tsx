@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatUsd } from "@/lib/chat-usage";
 import { client, formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 import { PAGE_PATHS } from "@/lib/navigation";
 
 /** Platform-admin install overview: orgs, users, LLM rollup. */
@@ -39,7 +40,7 @@ export function PlatformOverviewPage() {
           {formatError(error)}
         </p>
         <Button onClick={() => void refetch()} type="button" variant="outline">
-          Try again
+          {t("pages.platformOverview.tryAgain")}
         </Button>
       </div>
     );
@@ -54,24 +55,32 @@ export function PlatformOverviewPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-semibold text-foreground text-xl">Platform</h1>
+        <h1 className="font-semibold text-foreground text-xl">
+          {t("pages.platformOverview.title")}
+        </h1>
         <Link
           className={cn(buttonVariants({ size: "sm", variant: "outline" }))}
           to={PAGE_PATHS.workers}
         >
-          Workers & LLM detail
+          {t("pages.platformOverview.workersLink")}
         </Link>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Organizations"
+          label={t("pages.platformOverview.organizations")}
           value={String(totals.organizationCount)}
         />
-        <StatCard label="Users" value={String(totals.userCount)} />
-        <StatCard label="Tokens" value={totals.totalTokens.toLocaleString()} />
         <StatCard
-          label="Est. cost"
+          label={t("pages.platformOverview.users")}
+          value={String(totals.userCount)}
+        />
+        <StatCard
+          label={t("pages.platformOverview.tokens")}
+          value={totals.totalTokens.toLocaleString(intlLocale())}
+        />
+        <StatCard
+          label={t("pages.platformOverview.estCost")}
           value={formatUsd(totals.estimatedCostUsd)}
         />
       </div>
@@ -80,7 +89,7 @@ export function PlatformOverviewPage() {
         <CardContent className="divide-y divide-border p-0">
           {organizations.length === 0 ? (
             <p className="px-4 py-6 text-muted-foreground text-sm">
-              No organizations yet.
+              {t("pages.platformOverview.noOrgs")}
             </p>
           ) : (
             organizations.map((org) => (
@@ -97,7 +106,11 @@ export function PlatformOverviewPage() {
                   </p>
                 </div>
                 <div className="text-right text-muted-foreground text-xs">
-                  <p>{org.totalTokens.toLocaleString()} tokens</p>
+                  <p>
+                    {t("pages.platformOverview.orgTokens", {
+                      count: org.totalTokens.toLocaleString(intlLocale()),
+                    })}
+                  </p>
                   <p>{formatUsd(org.estimatedCostUsd)}</p>
                 </div>
               </div>
@@ -141,10 +154,13 @@ function PlatformBillingSettings() {
   return (
     <section aria-labelledby="platform-billing-heading" className="space-y-3">
       <h2 className="font-semibold text-lg" id="platform-billing-heading">
-        Trial days
+        {t("pages.platformOverview.trialDays")}
       </h2>
       {isLoading && !data ? (
-        <Spinner aria-label="Loading billing settings" className="size-5" />
+        <Spinner
+          aria-label={t("pages.platformOverview.loadingBilling")}
+          className="size-5"
+        />
       ) : null}
       {error ? (
         <p className="text-destructive text-sm" role="alert">
@@ -160,7 +176,9 @@ function PlatformBillingSettings() {
           }}
         >
           <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground text-xs">Days</span>
+            <span className="text-muted-foreground text-xs">
+              {t("pages.platformOverview.days")}
+            </span>
             <Input
               className="w-28"
               inputMode="numeric"
@@ -174,7 +192,7 @@ function PlatformBillingSettings() {
             />
           </label>
           <Button disabled={save.isPending} size="sm" type="submit">
-            Save
+            {t("pages.platformOverview.save")}
           </Button>
           {save.error ? (
             <p className="text-destructive text-sm" role="alert">
@@ -203,7 +221,7 @@ function PlatformWaitlist() {
     <section aria-labelledby="platform-waitlist-heading" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold text-lg" id="platform-waitlist-heading">
-          Waitlist
+          {t("pages.platformOverview.waitlist")}
         </h2>
         <Button
           disabled={isFetching}
@@ -212,11 +230,14 @@ function PlatformWaitlist() {
           type="button"
           variant="outline"
         >
-          Refresh
+          {t("pages.platformOverview.refresh")}
         </Button>
       </div>
       {isLoading && (
-        <Spinner aria-label="Loading waitlist" className="size-5" />
+        <Spinner
+          aria-label={t("pages.platformOverview.loadingWaitlist")}
+          className="size-5"
+        />
       )}
       {error && (
         <p className="text-destructive text-sm" role="alert">
@@ -229,7 +250,7 @@ function PlatformWaitlist() {
             <CardContent className="divide-y divide-border p-0">
               {data.entries.length === 0 ? (
                 <p className="px-4 py-6 text-muted-foreground text-sm">
-                  No waitlist entries yet.
+                  {t("pages.platformOverview.noWaitlist")}
                 </p>
               ) : (
                 <ul className="divide-y divide-border">
@@ -254,7 +275,7 @@ function PlatformWaitlist() {
                         className="text-muted-foreground"
                         dateTime={entry.createdAt}
                       >
-                        {new Date(entry.createdAt).toLocaleString()}
+                        {new Date(entry.createdAt).toLocaleString(intlLocale())}
                       </time>
                     </li>
                   ))}
@@ -271,7 +292,7 @@ function PlatformWaitlist() {
                 type="button"
                 variant="outline"
               >
-                Previous
+                {t("pages.platformOverview.previous")}
               </Button>
               <Button
                 disabled={nextCursor == null || isFetching}
@@ -284,7 +305,7 @@ function PlatformWaitlist() {
                 type="button"
                 variant="outline"
               >
-                Next
+                {t("pages.platformOverview.next")}
               </Button>
             </div>
           )}

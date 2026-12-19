@@ -1,6 +1,7 @@
 import { cn } from "@airin/ui/utils";
 import { Plug01Icon } from "hugeicons-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 interface ComposioToolkitLogoProps {
   className?: string;
@@ -44,12 +45,9 @@ export function ComposioCustomAuthSteps({ name }: { name: string }) {
   return (
     <>
       <ol className="list-decimal space-y-2 pl-5 text-sm">
-        <li>Open the Composio project for this API key.</li>
-        <li>
-          Create a custom auth config for {name}. Enter the credentials that
-          Composio requests.
-        </li>
-        <li>Return here and try Connect again.</li>
+        <li>{t("shell.composioAuthSteps.openProject")}</li>
+        <li>{t("shell.composioAuthSteps.createConfig", { name })}</li>
+        <li>{t("shell.composioAuthSteps.returnHere")}</li>
       </ol>
       <a
         className="text-sm underline underline-offset-3"
@@ -57,7 +55,7 @@ export function ComposioCustomAuthSteps({ name }: { name: string }) {
         rel="noreferrer"
         target="_blank"
       >
-        View setup guide
+        {t("shell.composioAuthSteps.viewGuide")}
       </a>
     </>
   );

@@ -1,5 +1,6 @@
-import { afterAll } from "bun:test";
+import { afterAll, beforeEach } from "bun:test";
 import { Window } from "happy-dom";
+import { setCurrentLocale } from "../src/lib/i18n";
 
 // Base UI chooses its layout hook at import time, before individual tests run.
 const dom = new Window({ url: "http://localhost" });
@@ -38,6 +39,17 @@ for (const [key, value] of Object.entries(globals)) {
     writable: true,
   });
 }
+
+// Tests assert English text. The app defaults to Indonesian; a test that
+// checks Indonesian sets the locale itself.
+dom.localStorage.setItem("airin-locale", "en");
+
+// A test that switches the language must not leak it into the next one.
+beforeEach(() => {
+  dom.localStorage.setItem("airin-locale", "en");
+  dom.document.documentElement.lang = "en";
+  setCurrentLocale("en");
+});
 
 afterAll(() => {
   dom.happyDOM.abort();

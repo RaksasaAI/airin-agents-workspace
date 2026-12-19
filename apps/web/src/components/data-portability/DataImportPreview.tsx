@@ -5,6 +5,7 @@ import { cn } from "@airin/ui/utils";
 import { Alert02Icon, Archive01Icon, Rotate02Icon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import { formatDataPortabilityBytes } from "@/hooks/use-data-portability";
+import { t } from "@/lib/i18n";
 
 interface DataImportPreviewProps {
   fileName: string;
@@ -30,7 +31,9 @@ export function DataImportPreview({
 }: DataImportPreviewProps) {
   const actionLabel =
     restoreLabel ??
-    (preview?.willReplaceRoot ? "Replace with this backup" : "Use this backup");
+    (preview?.willReplaceRoot
+      ? t("shell.dataImport.replaceWithBackup")
+      : t("shell.dataImport.useBackup"));
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-background">
@@ -46,12 +49,18 @@ export function DataImportPreview({
             {fileName}
           </p>
           {inspecting ? (
-            <p className="text-muted-foreground text-xs">Checking file…</p>
+            <p className="text-muted-foreground text-xs">
+              {t("shell.dataImport.checking")}
+            </p>
           ) : preview ? (
             <p className="text-pretty text-muted-foreground text-xs tabular-nums">
-              Saved {formatDate(preview.manifest.createdAt)}
+              {t("shell.dataImport.savedAt", {
+                date: formatDate(preview.manifest.createdAt),
+              })}
               <MetaSep />
-              {preview.archiveFileCount} files
+              {t("shell.dataImport.fileCount", {
+                count: preview.archiveFileCount,
+              })}
               <MetaSep />
               {formatDataPortabilityBytes(preview.archiveTotalBytes)}
             </p>
@@ -71,7 +80,7 @@ export function DataImportPreview({
             >
               <Alert02Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span className="text-pretty">
-                This replaces everything already set up here.
+                {t("shell.dataImport.replacesEverything")}
               </span>
             </div>
           ) : null}

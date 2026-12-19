@@ -13,6 +13,7 @@ import {
 } from "@/hooks/use-plugins";
 import { useSkillProposals } from "@/hooks/use-skill-proposals";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { pluginIcon } from "@/lib/navigation";
 import { ProfileComposioSection } from "@/pages/profiles/profile-composio-section";
 import { ProfileToolsSection } from "@/pages/profiles/profile-tools-section";
@@ -29,17 +30,23 @@ function ProfileCapabilityTabs({
 }) {
   return (
     <Tabs.List
-      aria-label="Profile capabilities"
+      aria-label={t("workspace.profiles.assign.capabilities")}
       className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto"
     >
       {[
-        { label: "Tools", value: "tools" },
-        { label: "Plugins", value: "plugins" },
-        ...(appsConfigured ? [{ label: "Apps", value: "apps" }] : []),
+        { label: t("workspace.profiles.assign.tools"), value: "tools" },
+        { label: t("workspace.profiles.assign.plugins"), value: "plugins" },
+        ...(appsConfigured
+          ? [{ label: t("workspace.profiles.assign.apps"), value: "apps" }]
+          : []),
         ...(isOrgAdmin
           ? [
               {
-                label: `Proposals${pendingCount ? ` (${pendingCount})` : ""}`,
+                label: pendingCount
+                  ? t("workspace.profiles.assign.proposalsCount", {
+                      count: pendingCount,
+                    })
+                  : t("workspace.profiles.assign.proposals"),
                 value: "proposals",
               },
             ]
@@ -117,7 +124,7 @@ export function ProfileConfigAssignmentsSection({
         />
         {activeCapability === "tools" && toolsToAdd.length > 0 ? (
           <Button
-            aria-label="Add tool"
+            aria-label={t("workspace.profiles.assign.addTool")}
             className="shrink-0"
             disabled={readOnly}
             onClick={() => setToolAssignOpen(true)}
@@ -181,7 +188,9 @@ function ProfilePluginsSection({ state }: { state: ProfilesPageState }) {
 
   if (plugins.isLoading) {
     return (
-      <p className="py-5 text-muted-foreground text-sm">Loading plugins…</p>
+      <p className="py-5 text-muted-foreground text-sm">
+        {t("workspace.profiles.assign.loadingPlugins")}
+      </p>
     );
   }
 
@@ -203,7 +212,9 @@ function ProfilePluginsSection({ state }: { state: ProfilesPageState }) {
         </p>
       ) : null}
       {installed.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No plugins installed.</p>
+        <p className="text-muted-foreground text-sm">
+          {t("workspace.profiles.assign.noPlugins")}
+        </p>
       ) : null}
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card empty:hidden">
         {installed.map((plugin) => {
@@ -224,17 +235,20 @@ function ProfilePluginsSection({ state }: { state: ProfilesPageState }) {
                 <p className="font-medium text-sm">{plugin.name}</p>
                 {plugin.lifecycleState === "enabled" ? null : (
                   <p className="text-muted-foreground text-xs">
-                    Disabled in this organization
+                    {t("workspace.profiles.assign.disabledInOrg")}
                   </p>
                 )}
                 {access.assigned > 0 && !access.full ? (
                   <p className="text-muted-foreground text-xs">
-                    Partially enabled
+                    {t("workspace.profiles.assign.partiallyEnabled")}
                   </p>
                 ) : null}
               </div>
               <Switch
-                aria-label={`Enable ${plugin.name} for ${detail.name}`}
+                aria-label={t("workspace.profiles.assign.enableFor", {
+                  agent: detail.name,
+                  plugin: plugin.name,
+                })}
                 checked={access.full}
                 disabled={
                   busy ||

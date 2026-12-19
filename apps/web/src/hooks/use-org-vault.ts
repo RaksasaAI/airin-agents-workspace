@@ -6,6 +6,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/use-auth";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 export function useVaultNotes(query?: string) {
@@ -70,7 +71,7 @@ export function useCreateVaultNote() {
   return useMutation({
     mutationFn: async (request: CreateVaultNoteRequest) => {
       if (!orgId) {
-        throw new Error("No active organization");
+        throw new Error(t("data.vault.noActiveOrg"));
       }
 
       return client.createVaultNote(orgId, request);
@@ -101,7 +102,7 @@ export function useUpdateVaultNote() {
       request: UpdateVaultNoteRequest;
     }) => {
       if (!orgId) {
-        throw new Error("No active organization");
+        throw new Error(t("data.vault.noActiveOrg"));
       }
 
       return client.updateVaultNote(orgId, noteId, request);
@@ -129,7 +130,7 @@ export function useDeleteVaultNote() {
   return useMutation({
     mutationFn: async (noteId: string) => {
       if (!orgId) {
-        throw new Error("No active organization");
+        throw new Error(t("data.vault.noActiveOrg"));
       }
 
       return client.deleteVaultNote(orgId, noteId);

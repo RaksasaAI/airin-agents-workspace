@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useCreateAutomationWebhookSecretMutation } from "@/hooks/use-automations";
 import { formatFutureRelativeTime } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { buildNotificationWebhookUrl } from "@/lib/notification-destinations";
 import {
   ListSkeleton,
@@ -91,7 +92,7 @@ function AutomationSummaryCard({
 
   const nextRun = selected.nextRunAt
     ? formatFutureRelativeTime(selected.nextRunAt)
-    : "Not scheduled";
+    : t("studio.automations.notScheduled");
 
   return (
     <Card className="overflow-hidden shadow-none">
@@ -109,9 +110,11 @@ function AutomationSummaryCard({
               ) : null}
             </div>
             <label className="flex shrink-0 items-center gap-2 font-medium text-sm">
-              {selected.enabled ? "On" : "Off"}
+              {selected.enabled
+                ? t("studio.automations.on")
+                : t("studio.automations.off")}
               <Switch
-                aria-label="Automation on"
+                aria-label={t("studio.automations.automationOn")}
                 checked={selected.enabled}
                 disabled={busy}
                 onCheckedChange={(enabled) =>
@@ -122,19 +125,30 @@ function AutomationSummaryCard({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Fact label="Runs" note={schedule.note} value={schedule.label} />
             <Fact
-              label="Next run"
+              label={t("studio.automations.factRuns")}
+              note={schedule.note}
+              value={schedule.label}
+            />
+            <Fact
+              label={t("studio.automations.factNextRun")}
               value={nextRun.charAt(0).toUpperCase() + nextRun.slice(1)}
             />
             <Fact
-              label="Results"
-              note={failed > 0 ? `${failed} had problems` : undefined}
+              label={t("studio.automations.factResults")}
+              note={
+                failed > 0
+                  ? t("studio.automations.hadProblems", { count: failed })
+                  : undefined
+              }
               noteClassName="text-amber-700 dark:text-amber-400"
               value={
                 runCount === 0
-                  ? "No runs yet"
-                  : `${completed} of ${runCount} worked`
+                  ? t("studio.automations.noRunsYet")
+                  : t("studio.automations.workedCount", {
+                      completed,
+                      total: runCount,
+                    })
               }
             />
           </div>
@@ -150,7 +164,7 @@ function AutomationSummaryCard({
             variant="outline"
           >
             <PencilEdit02Icon aria-hidden className="size-4" />
-            Edit
+            {t("studio.automations.edit")}
           </Button>
           <Button
             className="px-3.5"
@@ -164,15 +178,17 @@ function AutomationSummaryCard({
             ) : (
               <PlayIcon aria-hidden className="size-4" />
             )}
-            Run now
+            {t("studio.automations.runNow")}
           </Button>
           <div className="ml-auto flex items-center gap-2">
             <p className="text-muted-foreground text-sm">
-              Done by{" "}
+              {t("studio.automations.doneBy")}{" "}
               <span className="font-medium text-foreground">
                 {selectedProfileName}
               </span>
-              {selected.toolLimit ? " · Limited tools" : null}
+              {selected.toolLimit
+                ? ` · ${t("studio.automations.limitedTools")}`
+                : null}
             </p>
             <Button
               className="px-3.5 text-destructive hover:text-destructive"
@@ -182,7 +198,7 @@ function AutomationSummaryCard({
               type="button"
               variant="ghost"
             >
-              Delete
+              {t("studio.automations.delete")}
             </Button>
           </div>
         </div>
@@ -218,10 +234,10 @@ function CopyValue({ value }: { value: string }) {
       >
         <Copy01Icon aria-hidden className="size-4" />
         {status === "copied"
-          ? "Copied"
+          ? t("studio.automations.copied")
           : status === "failed"
-            ? "Copy failed"
-            : "Copy"}
+            ? t("studio.automations.copyFailed")
+            : t("studio.automations.copy")}
       </Button>
     </div>
   );
@@ -258,7 +274,9 @@ function WebhookCard({
     <Card className="shadow-none">
       <CardContent className="space-y-3 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-medium text-sm">Webhook</h3>
+          <h3 className="font-medium text-sm">
+            {t("studio.automations.webhook")}
+          </h3>
           <Button
             disabled={createSecret.isPending}
             onClick={() => setConfirmOpen(true)}
@@ -267,7 +285,7 @@ function WebhookCard({
             variant="outline"
           >
             <RefreshIcon aria-hidden className="size-3.5" />
-            New secret
+            {t("studio.automations.newSecret")}
           </Button>
         </div>
         <CopyValue value={url} />
@@ -277,18 +295,18 @@ function WebhookCard({
               className="text-emerald-700 text-xs dark:text-emerald-300"
               role="status"
             >
-              Copy it now. It will not be shown again.
+              {t("studio.automations.copyNow")}
             </p>
             <CopyValue value={secret} />
           </div>
         ) : null}
         {confirmOpen ? (
           <ConfirmDialog
-            confirmLabel="Make secret"
-            description="Any old secret stops working at once."
+            confirmLabel={t("studio.automations.makeSecret")}
+            description={t("studio.automations.oldSecretStops")}
             onClose={() => setConfirmOpen(false)}
             onConfirm={handleCreate}
-            title="Make a new webhook secret?"
+            title={t("studio.automations.makeSecretTitle")}
           />
         ) : null}
       </CardContent>
@@ -340,14 +358,19 @@ export function AutomationDetailPanel(state: DetailState) {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-medium text-muted-foreground text-sm">
-            Run history
+            {t("studio.automations.runHistory")}
           </h3>
           <p className="type-body text-xs">
             {runsLoading
-              ? "Loading runs…"
+              ? t("studio.automations.loadingRuns")
               : runs.length === 0
-                ? "No runs yet"
-                : `${runs.length} run${runs.length === 1 ? "" : "s"}`}
+                ? t("studio.automations.noRunsYet")
+                : t(
+                    runs.length === 1
+                      ? "studio.automations.runsCountOne"
+                      : "studio.automations.runsCountOther",
+                    { count: runs.length }
+                  )}
           </p>
         </div>
 
@@ -356,7 +379,7 @@ export function AutomationDetailPanel(state: DetailState) {
         ) : runs.length === 0 ? (
           <Card className="min-h-[10rem] items-center justify-center shadow-none">
             <p className="type-body text-muted-foreground text-xs">
-              No runs yet.
+              {t("studio.automations.noRunsYetDot")}
             </p>
           </Card>
         ) : (

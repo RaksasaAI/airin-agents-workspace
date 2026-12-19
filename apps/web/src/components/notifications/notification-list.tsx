@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useActiveChatProfile } from "@/context/use-active-chat-profile";
 import type { NotificationItem } from "@/hooks/use-notifications";
 import { formatSessionRelativeTime } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 
 function NotificationIcon({ kind }: { kind: NotificationItem["kind"] }) {
   const Icon = kind === "automation-run" ? SharedWifiIcon : BrainIcon;
@@ -119,7 +120,7 @@ export function NotificationList({
   items,
   compact = false,
   onNavigate,
-  emptyMessage = "You're all caught up.",
+  emptyMessage,
 }: {
   items: NotificationItem[];
   compact?: boolean;
@@ -127,7 +128,11 @@ export function NotificationList({
   emptyMessage?: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-muted-foreground text-sm">{emptyMessage}</p>;
+    return (
+      <p className="text-muted-foreground text-sm">
+        {emptyMessage ?? t("shell2.notifList.empty")}
+      </p>
+    );
   }
 
   return (

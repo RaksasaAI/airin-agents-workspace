@@ -8,12 +8,7 @@ import {
 } from "@airin/ui/input-group";
 import { Spinner } from "@airin/ui/spinner";
 import { cn } from "@airin/ui/utils";
-import {
-  Copy01Icon,
-  RefreshIcon,
-  ViewIcon,
-  ViewOffIcon,
-} from "hugeicons-react";
+import { Copy01Icon, RefreshIcon } from "hugeicons-react";
 import { type ReactNode, useState } from "react";
 import {
   ChannelConnectionStep,
@@ -23,32 +18,38 @@ import {
   SettingsRow,
 } from "@/components/integration-settings.shared";
 import { TelegramQrSetup } from "@/components/telegram-qr-setup";
+import {
+  BotFatherLink,
+  TelegramBotTokenRow,
+  TelegramSetupHelp,
+} from "@/components/telegram-settings-help";
 import { WorkerActionBar } from "@/components/WorkerActionBar";
 import {
   useResolveTelegramAccessRequest,
   useTelegramAccessRequests,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 function pairingCodeDescription(
   pairingCode: string | null,
   isPaired: boolean
 ): string {
   if (pairingCode) {
-    return "Send this code to your bot in Telegram. It works for 10 minutes.";
+    return t("shell2.tgContent.codeDescActive");
   }
 
   if (isPaired) {
-    return "Make a code, then send it to your bot in Telegram.";
+    return t("shell2.tgContent.codeDescMake");
   }
 
-  return "Make a code, then send it to your bot in Telegram.";
+  return t("shell2.tgContent.codeDescMake");
 }
 
 function pairingRowLabel(pairingCode: string | null, isPaired: boolean) {
   return isPaired || pairingCode
-    ? "Add someone with a code"
-    : "Link your Telegram";
+    ? t("shell2.tgContent.addWithCode")
+    : t("shell2.tgContent.linkTelegram");
 }
 
 function TelegramPairingCodeControls({
@@ -79,7 +80,7 @@ function TelegramPairingCodeControls({
           variant="outline"
         >
           <Copy01Icon className="size-4" />
-          Copy
+          {t("shell2.tgWa.copy")}
         </Button>
         <Button
           disabled={regeneratePending || savePending}
@@ -93,7 +94,7 @@ function TelegramPairingCodeControls({
           ) : (
             <>
               <RefreshIcon aria-hidden="true" className="size-3.5" />
-              Make a new code
+              {t("shell2.tgContent.makeNewCode")}
             </>
           )}
         </Button>
@@ -110,7 +111,7 @@ function TelegramPairingCodeControls({
         type="button"
         variant="outline"
       >
-        {regeneratePending ? <Spinner /> : "Make a code"}
+        {regeneratePending ? <Spinner /> : t("shell2.tgContent.makeCode")}
       </Button>
     );
   }
@@ -125,10 +126,10 @@ function TelegramPairingCodeControls({
       {regeneratePending ? (
         <>
           <Spinner className="size-3" />
-          Making code…
+          {t("shell2.tgContent.makingCode")}
         </>
       ) : (
-        "Make a code"
+        t("shell2.tgContent.makeCode")
       )}
     </Button>
   );
@@ -136,22 +137,29 @@ function TelegramPairingCodeControls({
 
 function formatUptime(seconds: number | null | undefined): string {
   if (!seconds) {
-    return "Just started";
+    return t("shell2.tgContent.justStarted");
   }
 
   const minutes = Math.floor(seconds / 60);
 
   if (minutes < 60) {
-    return `Running for ${Math.max(minutes, 1)} min`;
+    return t("shell2.tgContent.runningMin", { count: Math.max(minutes, 1) });
   }
 
   const hours = Math.floor(minutes / 60);
 
   if (hours < 48) {
-    return `Running for ${hours} hour${hours === 1 ? "" : "s"}`;
+    return t(
+      hours === 1
+        ? "shell2.tgContent.runningHourOne"
+        : "shell2.tgContent.runningHourOther",
+      { count: hours }
+    );
   }
 
-  return `Running for ${Math.floor(hours / 24)} days`;
+  return t("shell2.tgContent.runningDays", {
+    count: Math.floor(hours / 24),
+  });
 }
 
 function TelegramInviteLink() {
@@ -174,10 +182,12 @@ function TelegramInviteLink() {
 
   return (
     <div className="space-y-3 p-4">
-      <h3 className="font-medium text-sm">Invite someone</h3>
+      <h3 className="font-medium text-sm">
+        {t("shell2.tgContent.inviteSomeone")}
+      </h3>
       <InputGroup>
         <InputGroupInput
-          aria-label="Bot link"
+          aria-label={t("shell2.tgContent.botLink")}
           className="font-mono text-sm"
           readOnly
           value={link}
@@ -190,7 +200,7 @@ function TelegramInviteLink() {
             variant="ghost"
           >
             <Copy01Icon aria-hidden />
-            {copied ? "Copied" : "Copy link"}
+            {copied ? t("shell2.tgWa.copied") : t("shell2.tgContent.copyLink")}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
@@ -209,7 +219,9 @@ function TelegramAccessRequests() {
 
   return (
     <div className="divide-y divide-border">
-      <h3 className="px-4 py-3 font-medium text-sm">Asking for access</h3>
+      <h3 className="px-4 py-3 font-medium text-sm">
+        {t("shell2.tgContent.askingAccess")}
+      </h3>
       {requests.map((request) => (
         <div
           className="flex items-center justify-between gap-3 px-4 py-3"
@@ -235,7 +247,7 @@ function TelegramAccessRequests() {
               type="button"
               variant="outline"
             >
-              Decline
+              {t("shell2.tgContent.decline")}
             </Button>
             <Button
               disabled={resolve.isPending}
@@ -248,7 +260,7 @@ function TelegramAccessRequests() {
               size="sm"
               type="button"
             >
-              Allow
+              {t("shell2.tgContent.allow")}
             </Button>
           </div>
         </div>
@@ -259,196 +271,6 @@ function TelegramAccessRequests() {
         </p>
       ) : null}
     </div>
-  );
-}
-
-function TelegramBotTokenRow({
-  botToken,
-  configured,
-  onBotTokenChange,
-  onBotTokenPaste,
-  onToggleShowBotToken,
-  paneItemClass,
-  savePending,
-  settings,
-  showBotToken,
-}: {
-  botToken: string;
-  configured: boolean;
-  onBotTokenChange: (value: string) => void;
-  onBotTokenPaste: (value: string) => void;
-  onToggleShowBotToken: () => void;
-  paneItemClass: string | undefined;
-  savePending: boolean;
-  settings: { botTokenMasked?: string | null } | null | undefined;
-  showBotToken: boolean;
-}) {
-  return (
-    <SettingsRow className={paneItemClass} label="Bot key" layout="stacked">
-      <details className={configured ? "hidden" : "mb-3 text-sm"}>
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground focus-visible:outline-ring">
-          How to get your bot token
-        </summary>
-        <ol className="list-decimal space-y-2 pt-3 pl-5 text-muted-foreground">
-          <li>
-            <a
-              className="font-medium text-primary hover:underline"
-              href="https://t.me/BotFather"
-              rel="noreferrer"
-              target="_blank"
-            >
-              Open @BotFather ↗
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>{" "}
-            in Telegram.
-          </li>
-          <li>
-            Send <strong>/newbot</strong> and follow the instructions to choose
-            a name and username.
-          </li>
-          <li>Copy the token BotFather sends you, then paste it below.</li>
-        </ol>
-      </details>
-      <InputGroup className="w-full">
-        <InputGroupInput
-          aria-label="Bot key"
-          autoComplete="off"
-          disabled={savePending}
-          id="telegram-bot-token"
-          onChange={(event) => onBotTokenChange(event.target.value)}
-          onPaste={(event) => {
-            if (configured) {
-              return;
-            }
-
-            const token = event.clipboardData.getData("text").trim();
-
-            if (token) {
-              event.preventDefault();
-              onBotTokenPaste(token);
-            }
-          }}
-          placeholder={
-            configured && settings?.botTokenMasked
-              ? `Saved (${settings.botTokenMasked})`
-              : "Paste token from @BotFather"
-          }
-          type={showBotToken ? "text" : "password"}
-          value={botToken}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            aria-label={showBotToken ? "Hide token" : "Show token"}
-            onClick={onToggleShowBotToken}
-            size="icon-xs"
-            type="button"
-          >
-            {showBotToken ? (
-              <ViewOffIcon className="size-4" />
-            ) : (
-              <ViewIcon className="size-4" />
-            )}
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-    </SettingsRow>
-  );
-}
-
-function BotFatherLink() {
-  return (
-    <a
-      className="font-medium text-primary underline-offset-2 hover:underline"
-      href="https://t.me/BotFather"
-      rel="noreferrer"
-      target="_blank"
-    >
-      @BotFather
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  );
-}
-
-function SetupHelpList({
-  items,
-  title,
-}: {
-  items: { content: ReactNode; id: string }[];
-  title: string;
-}) {
-  return (
-    <div>
-      <p className="mb-2 font-medium text-foreground text-xs">{title}</p>
-      <ol className="list-decimal space-y-1.5 pl-4.5">
-        {items.map((item) => (
-          <li key={item.id}>{item.content}</li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function TelegramSetupHelp() {
-  return (
-    <details className="px-4 py-3 text-sm">
-      <summary className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground">
-        Setup help
-      </summary>
-      <div className="grid gap-6 pt-3 text-muted-foreground text-xs leading-relaxed sm:grid-cols-2">
-        <div className="space-y-4">
-          <SetupHelpList
-            items={[
-              {
-                content: (
-                  <>
-                    Open <BotFatherLink /> in Telegram.
-                  </>
-                ),
-                id: "open-botfather",
-              },
-              { content: "Send /newbot and pick a name.", id: "newbot" },
-              { content: "Copy the key it sends you.", id: "copy-token" },
-            ]}
-            title="Bot key"
-          />
-          <SetupHelpList
-            items={[
-              {
-                content: "Open a private chat with your bot.",
-                id: "open-chat",
-              },
-              { content: "Send the pairing code.", id: "send-code" },
-            ]}
-            title="Link an account"
-          />
-        </div>
-        <SetupHelpList
-          items={[
-            {
-              content: "Link your account in a private chat first.",
-              id: "link-first",
-            },
-            {
-              content: (
-                <>
-                  In <BotFatherLink />, turn off Group Privacy.
-                </>
-              ),
-              id: "group-privacy",
-            },
-            {
-              content: "Remove the bot from the group, then add it again.",
-              id: "re-add-bot",
-            },
-            {
-              content: "@mention the bot, reply to it, or use a slash command.",
-              id: "mention-bot",
-            },
-          ]}
-          title="Use in a group"
-        />
-      </div>
-    </details>
   );
 }
 
@@ -478,12 +300,12 @@ function TelegramConnectionStatus({
         />
         <div>
           <p className="font-semibold text-sm">
-            {running ? "Connected" : "Offline"}
+            {running ? t("shell2.tgWa.connected") : t("shell2.tgWa.offline")}
           </p>
           <p className="text-muted-foreground text-xs">
             {running
               ? formatUptime(uptimeSeconds)
-              : "Messages are not being answered"}
+              : t("shell2.tgContent.notAnswered")}
           </p>
         </div>
       </div>
@@ -515,9 +337,13 @@ function TelegramSetupSteps({
 }) {
   return (
     <ChannelSetupChecklist
-      label="Telegram setup progress"
+      label={t("shell2.tgContent.stepsLabel")}
       step={step}
-      steps={["Add bot", "Start connection", "Link account"]}
+      steps={[
+        t("shell2.tgContent.stepAddBot"),
+        t("shell2.tgContent.stepStart"),
+        t("shell2.tgContent.stepLink"),
+      ]}
     >
       {step === 0 ? (
         <div className="grid gap-4 px-4 pb-3 md:grid-cols-2">
@@ -676,8 +502,8 @@ export function TelegramSettingsCardContent({
         />
         {pairingCode ? (
           <p className="mt-3 text-muted-foreground text-xs">
-            Want to use the bot in a group? Link here first. Then turn off Group
-            Privacy in <BotFatherLink />, and add the bot to the group again.
+            {t("shell2.tgContent.groupNoteBefore")} <BotFatherLink />
+            {t("shell2.tgContent.groupNoteAfter")}
           </p>
         ) : null}
       </SettingsRow>
@@ -701,7 +527,7 @@ export function TelegramSettingsCardContent({
       savePending={savePending}
       showSave={canSave || savePending || !configured}
       statusLine={statusLine}
-      submitLabel={configured ? submitLabel : "Continue"}
+      submitLabel={configured ? submitLabel : t("shell2.tgContent.continue")}
     />
   );
 
@@ -737,10 +563,10 @@ export function TelegramSettingsCardContent({
         </CardContent>
       </Card>
       <ChannelSettings>
-        <SettingsRow label="Bot key">
+        <SettingsRow label={t("shell2.tgContent.botKey")}>
           <div className="flex items-center gap-3">
             <code className="text-muted-foreground text-xs">
-              {settings?.botTokenMasked ?? "Saved"}
+              {settings?.botTokenMasked ?? t("settings.saved")}
             </code>
             <Button
               onClick={() => {
@@ -754,7 +580,9 @@ export function TelegramSettingsCardContent({
               type="button"
               variant="outline"
             >
-              {replacingToken ? "Cancel" : "Change"}
+              {replacingToken
+                ? t("shell2.tgWa.cancel")
+                : t("shell2.tgContent.change")}
             </Button>
           </div>
         </SettingsRow>

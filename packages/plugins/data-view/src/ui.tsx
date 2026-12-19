@@ -5,6 +5,7 @@
 import type * as ReactType from "react";
 import css from "../ui/style.css" with { type: "text" };
 import type { JsonValue } from "./actions";
+import { text } from "./i18n";
 import {
   type Cell,
   type Context,
@@ -280,7 +281,7 @@ export function apply(ctx: Context) {
               ? Number(result.written)
               : 0;
 
-          setNotice(`Synced ${written} cells to Google Sheets.`);
+          setNotice(text().syncedCells(written));
         });
       }
     };
@@ -296,13 +297,13 @@ export function apply(ctx: Context) {
     const addForm = (
       <form className="dv-add" onSubmit={add}>
         <Input
-          aria-label="Google Sheets link"
+          aria-label={text().sheetsLink}
           onChange={(event) => setUrl(event.currentTarget.value)}
-          placeholder="Paste a Google Sheets link"
+          placeholder={text().pasteLink}
           value={url}
         />
         <Button disabled={!url.trim() || Boolean(busy)} type="submit">
-          {busy === "add" ? <Spinner /> : "Add"}
+          {busy === "add" ? <Spinner /> : text().add}
         </Button>
       </form>
     );
@@ -315,7 +316,7 @@ export function apply(ctx: Context) {
               render={<button className="dv-picker-trigger" type="button" />}
             >
               <Icon kind="sheet" />
-              <span>{sheet?.title ?? "Add a sheet"}</span>
+              <span>{sheet?.title ?? text().addSheet}</span>
               <Icon kind="chevron" />
             </PopoverTrigger>
             <PopoverContent align="start" className="dv-picker">
@@ -323,12 +324,12 @@ export function apply(ctx: Context) {
                 <Command>
                   {sheets.length > SEARCH_AFTER ? (
                     <CommandInput
-                      aria-label="Search sheets"
-                      placeholder="Search sheets"
+                      aria-label={text().searchSheets}
+                      placeholder={text().searchSheets}
                     />
                   ) : null}
                   <CommandList>
-                    <CommandEmpty>No sheets found</CommandEmpty>
+                    <CommandEmpty>{text().noSheets}</CommandEmpty>
                     {sheets.map((entry) => (
                       <CommandItem
                         data-current={entry.id === sheet?.id || undefined}
@@ -357,14 +358,14 @@ export function apply(ctx: Context) {
           >
             {sheet
               ? sheet.pendingEdits
-                ? `${sheet.pendingEdits} unsynced`
-                : "Synced"
+                ? text().unsynced(sheet.pendingEdits)
+                : text().synced
               : null}
           </span>
           {sheet ? (
             <>
               <Button
-                aria-label="Refresh"
+                aria-label={text().refresh}
                 disabled={Boolean(busy)}
                 onClick={() =>
                   sheet.pendingEdits
@@ -372,7 +373,7 @@ export function apply(ctx: Context) {
                     : run("refresh", () => refresh(false))
                 }
                 size="icon-sm"
-                title="Refresh"
+                title={text().refresh}
                 variant="ghost"
               >
                 {busy === "refresh" ? <Spinner /> : <Icon kind="refresh" />}
@@ -382,14 +383,14 @@ export function apply(ctx: Context) {
                 onClick={sync}
                 size="sm"
               >
-                {busy === "sync" ? <Spinner /> : "Sync"}
+                {busy === "sync" ? <Spinner /> : text().sync}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   disabled={Boolean(busy)}
                   render={
                     <Button
-                      aria-label="More actions"
+                      aria-label={text().moreActions}
                       size="icon-sm"
                       type="button"
                       variant="ghost"
@@ -399,19 +400,21 @@ export function apply(ctx: Context) {
                   <Icon kind="more" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={addRow}>Add row</DropdownMenuItem>
+                  <DropdownMenuItem onClick={addRow}>
+                    {text().addRow}
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() =>
                       window.open(sheet.url, "_blank", "noopener,noreferrer")
                     }
                   >
-                    Open in Google Sheets
+                    {text().openInSheets}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setConfirming("remove")}
                     variant="destructive"
                   >
-                    Remove
+                    {text().remove}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -433,20 +436,20 @@ export function apply(ctx: Context) {
             <SheetGrid onEdit={edit} sheet={sheet} />
             {confirming === "refresh" ? (
               <ConfirmDialog
-                confirmLabel="Discard and refresh"
-                description={`${sheet.pendingEdits} unsynced edits will be lost.`}
+                confirmLabel={text().discardAndRefresh}
+                description={text().editsLost(sheet.pendingEdits)}
                 onClose={() => setConfirming(null)}
                 onConfirm={() => refresh(true)}
-                title="Discard unsynced edits?"
+                title={text().discardTitle}
               />
             ) : null}
             {confirming === "remove" ? (
               <ConfirmDialog
-                confirmLabel="Remove"
-                description={`${sheet.title} leaves Data View. Google Sheets does not change.`}
+                confirmLabel={text().remove}
+                description={text().removeDescription(sheet.title)}
                 onClose={() => setConfirming(null)}
                 onConfirm={remove}
-                title="Remove sheet?"
+                title={text().removeTitle}
               />
             ) : null}
           </>

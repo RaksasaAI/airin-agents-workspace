@@ -12,6 +12,7 @@ import {
 import { OpenCodeGoModelsBrowseList } from "@/components/OpenCodeGoModelsBrowseList";
 import { useModelsQuery } from "@/hooks/use-app-queries";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { filterModelsByProvider, formatProviderLabel } from "@/lib/models";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -167,7 +168,9 @@ export function CatalogProviderModelFields({
 
   const footerError =
     modelsError ??
-    (remoteError ? `Could not load models from ${providerLabel}.` : null);
+    (remoteError
+      ? t("shell.modelFields.loadFailed", { provider: providerLabel })
+      : null);
 
   return (
     <FormField
@@ -180,7 +183,7 @@ export function CatalogProviderModelFields({
         ) : null
       }
       id={`${provider}-provider-models`}
-      label="Models"
+      label={t("shell.modelFields.models")}
     >
       {showBrowse ? (
         <div className="space-y-2">
@@ -207,7 +210,7 @@ export function CatalogProviderModelFields({
               type="button"
               variant="outline"
             >
-              Add all
+              {t("shell.modelFields.addAll")}
             </Button>
             {customModels.length > 0 ? (
               <Button
@@ -217,7 +220,7 @@ export function CatalogProviderModelFields({
                 type="button"
                 variant="outline"
               >
-                Back
+                {t("shell.modelFields.back")}
               </Button>
             ) : null}
           </div>
@@ -225,7 +228,7 @@ export function CatalogProviderModelFields({
       ) : (
         <ModelListEditor
           browse={{
-            label: "Browse models",
+            label: t("shell.modelFields.browseModels"),
             onClick: () => setIsBrowsing(true),
           }}
           disabled={disabled}

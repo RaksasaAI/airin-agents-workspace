@@ -18,6 +18,7 @@ import {
 import { type ComponentType, type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "@/context/use-theme";
+import { type MessageKey, t } from "@/lib/i18n";
 import { submitLaundryInnovationSummitWaitlist } from "@/lib/laundry-innovation-summit-waitlist";
 import { markLogoSrc } from "@/lib/theme";
 
@@ -32,25 +33,25 @@ function formatIdr(amount: number): string {
 }
 
 const SUMMIT_PLANS: Array<{
-  detail: string;
+  detail: MessageKey;
   id: PaidPlanId;
   name: string;
   price: string;
 }> = [
   {
-    detail: "1 akun · 2 perangkat · token ≈ $10",
+    detail: "pages.laundrySummit.planLite",
     id: "lite",
     name: PAID_PLANS.lite.name,
     price: formatIdr(PAID_PLANS.lite.priceIdrPerMonth),
   },
   {
-    detail: "3 akun · token ≈ $60 · setup dari 3 bulan",
+    detail: "pages.laundrySummit.planPlus",
     id: "plus",
     name: PAID_PLANS.plus.name,
     price: formatIdr(PAID_PLANS.plus.priceIdrPerMonth),
   },
   {
-    detail: "10 akun · token ≈ $150 · dedicated support",
+    detail: "pages.laundrySummit.planPro",
     id: "pro",
     name: PAID_PLANS.pro.name,
     price: formatIdr(PAID_PLANS.pro.priceIdrPerMonth),
@@ -58,41 +59,36 @@ const SUMMIT_PLANS: Array<{
 ];
 
 type Capability = {
-  description: string;
+  description: MessageKey;
   icon: ComponentType<{ className?: string }>;
-  title: string;
+  title: MessageKey;
 };
 
 const CAPABILITIES: Capability[] = [
   {
-    description:
-      "Rencana konten mingguan, ide posting, dan teks siap salin untuk Instagram & TikTok.",
+    description: "pages.laundrySummit.capSocialBody",
     icon: Image01Icon,
-    title: "Media sosial",
+    title: "pages.laundrySummit.capSocialTitle",
   },
   {
-    description:
-      "Jawab pertanyaan pelanggan lewat WhatsApp: jam buka, harga, status pesanan.",
+    description: "pages.laundrySummit.capWhatsAppBody",
     icon: Message01Icon,
-    title: "Layanan WhatsApp",
+    title: "pages.laundrySummit.capWhatsAppTitle",
   },
   {
-    description:
-      "Ramalan permintaan, laporan singkat, dan ide promo saat cuaca mendukung.",
+    description: "pages.laundrySummit.capAnalystBody",
     icon: Analytics01Icon,
-    title: "Analis data",
+    title: "pages.laundrySummit.capAnalystTitle",
   },
   {
-    description:
-      "Bantu catat pemasukan, pengeluaran, dan stok lewat Google Sheets.",
+    description: "pages.laundrySummit.capFinanceBody",
     icon: TableIcon,
-    title: "Keuangan & stok",
+    title: "pages.laundrySummit.capFinanceTitle",
   },
   {
-    description:
-      "Ringkas ulasan & listing laundry di Google Maps (lewat alat riset web).",
+    description: "pages.laundrySummit.capVisibilityBody",
     icon: Location01Icon,
-    title: "Visibilitas lokasi",
+    title: "pages.laundrySummit.capVisibilityTitle",
   },
 ];
 
@@ -123,7 +119,7 @@ export function LaundryInnovationSummitPage() {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Gagal mengirim. Coba lagi sebentar."
+          : t("pages.laundrySummit.submitFailed")
       );
     } finally {
       setSubmitting(false);
@@ -148,7 +144,7 @@ export function LaundryInnovationSummitPage() {
             className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
             to="/login"
           >
-            Masuk
+            {t("pages.laundrySummit.login")}
           </Link>
         </div>
       </header>
@@ -159,13 +155,12 @@ export function LaundryInnovationSummitPage() {
             Laundry Innovation Summit
           </p>
           <h1 className="text-balance font-semibold text-3xl tracking-tight sm:text-4xl">
-            Agen AI untuk bisnis laundry Anda
+            {t("pages.laundrySummit.heroTitle")}
           </h1>
           <p className="mx-auto max-w-xl text-pretty text-base text-muted-foreground leading-relaxed sm:text-lg">
-            Airin adalah sistem agen AI yang membantu owner laundry menjalankan
-            pemasaran, layanan pelanggan, dan laporan harian—{" "}
+            {t("pages.laundrySummit.heroBody")}{" "}
             <span className="text-foreground">
-              tanpa menambah karyawan baru
+              {t("pages.laundrySummit.heroHighlight")}
             </span>
             .
           </p>
@@ -179,7 +174,7 @@ export function LaundryInnovationSummitPage() {
             className="text-center font-medium text-foreground text-lg"
             id="capability-heading"
           >
-            Yang bisa Anda lihat di demo
+            {t("pages.laundrySummit.capabilityHeading")}
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2">
             {CAPABILITIES.map(({ description, icon: Icon, title }) => (
@@ -190,9 +185,9 @@ export function LaundryInnovationSummitPage() {
                 <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-muted text-foreground">
                   <Icon aria-hidden className="size-5" />
                 </div>
-                <h3 className="font-medium text-base">{title}</h3>
+                <h3 className="font-medium text-base">{t(title)}</h3>
                 <p className="mt-1.5 text-muted-foreground text-sm leading-relaxed">
-                  {description}
+                  {t(description)}
                 </p>
               </li>
             ))}
@@ -209,10 +204,10 @@ export function LaundryInnovationSummitPage() {
               className="font-medium text-foreground text-lg"
               id="summit-pricing-heading"
             >
-              Harga
+              {t("pages.laundrySummit.pricingHeading")}
             </h2>
             <p className="text-muted-foreground text-sm">
-              Pembayaran sementara lewat WhatsApp. Trial 14 hari.
+              {t("pages.laundrySummit.pricingHint")}
             </p>
           </div>
           <ul className="grid gap-3 sm:grid-cols-3">
@@ -226,11 +221,11 @@ export function LaundryInnovationSummitPage() {
                   {plan.price}
                   <span className="font-normal text-muted-foreground text-xs">
                     {" "}
-                    / bulan
+                    {t("pages.laundrySummit.perMonth")}
                   </span>
                 </p>
                 <p className="mt-2 text-muted-foreground text-xs leading-relaxed">
-                  {plan.detail}
+                  {t(plan.detail)}
                 </p>
                 <a
                   className="mt-3 inline-block text-foreground text-xs underline underline-offset-4"
@@ -238,7 +233,7 @@ export function LaundryInnovationSummitPage() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Chat WhatsApp
+                  {t("pages.laundrySummit.chatWhatsApp")}
                 </a>
               </li>
             ))}
@@ -251,14 +246,14 @@ export function LaundryInnovationSummitPage() {
               rel="noreferrer"
               target="_blank"
             >
-              chat WhatsApp
+              {t("pages.laundrySummit.chatWhatsAppLower")}
             </a>
             {" · "}
             <Link
               className="underline underline-offset-4 hover:text-foreground"
               to="/#harga"
             >
-              detail lengkap
+              {t("pages.laundrySummit.fullDetails")}
             </Link>
           </p>
         </section>
@@ -271,15 +266,13 @@ export function LaundryInnovationSummitPage() {
           <div className="mb-6 space-y-2 text-center">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-muted-foreground text-xs">
               <SparklesIcon aria-hidden className="size-3.5" />
-              Daftar tunggu
+              {t("pages.laundrySummit.waitlistBadge")}
             </div>
             <h2 className="font-semibold text-xl" id="waitlist-heading">
-              Tertarik mencoba Airin?
+              {t("pages.laundrySummit.waitlistHeading")}
             </h2>
             <p className="text-muted-foreground text-sm">
-              Isi formulir ini. Tim kami akan menghubungi Anda lewat WhatsApp
-              atau email. Belum ada pembayaran atau pembuatan akun di halaman
-              ini.
+              {t("pages.laundrySummit.waitlistBody")}
             </p>
           </div>
 
@@ -288,8 +281,7 @@ export function LaundryInnovationSummitPage() {
               className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-6 text-center text-emerald-900 text-sm dark:text-emerald-100"
               role="status"
             >
-              Terima kasih. Data Anda sudah kami terima. Kami akan menghubungi
-              Anda setelah acara summit.
+              {t("pages.laundrySummit.thanks")}
             </p>
           ) : (
             <form
@@ -299,7 +291,7 @@ export function LaundryInnovationSummitPage() {
               <Field
                 autoComplete="name"
                 id="lis-name"
-                label="Nama Anda"
+                label={t("pages.laundrySummit.fieldName")}
                 onChange={(value) =>
                   setForm((prev) => ({ ...prev, name: value }))
                 }
@@ -309,7 +301,7 @@ export function LaundryInnovationSummitPage() {
               <Field
                 autoComplete="organization"
                 id="lis-business"
-                label="Nama bisnis laundry"
+                label={t("pages.laundrySummit.fieldBusiness")}
                 onChange={(value) =>
                   setForm((prev) => ({ ...prev, businessName: value }))
                 }
@@ -320,7 +312,7 @@ export function LaundryInnovationSummitPage() {
                 autoComplete="tel"
                 id="lis-whatsapp"
                 inputMode="tel"
-                label="Nomor WhatsApp"
+                label={t("pages.laundrySummit.fieldWhatsApp")}
                 onChange={(value) =>
                   setForm((prev) => ({ ...prev, whatsapp: value }))
                 }
@@ -331,7 +323,7 @@ export function LaundryInnovationSummitPage() {
               <Field
                 autoComplete="email"
                 id="lis-email"
-                label="Email"
+                label={t("pages.laundrySummit.fieldEmail")}
                 onChange={(value) =>
                   setForm((prev) => ({ ...prev, email: value }))
                 }
@@ -350,14 +342,16 @@ export function LaundryInnovationSummitPage() {
                 size="lg"
                 type="submit"
               >
-                {submitting ? "Mengirim…" : "Gabung daftar tunggu"}
+                {submitting
+                  ? t("pages.laundrySummit.sending")
+                  : t("pages.laundrySummit.joinWaitlist")}
               </Button>
             </form>
           )}
         </section>
 
         <p className="mt-10 text-center text-muted-foreground text-xs leading-relaxed">
-          Demo Laundry Innovation Summit · Airin
+          {t("pages.laundrySummit.footer")}
         </p>
       </main>
     </div>

@@ -49,6 +49,7 @@ import { useChatUsageVisible } from "@/hooks/use-chat-usage-visible";
 import { useSaveUserLanguage, useUserLanguage } from "@/hooks/use-language";
 import { useSaveUserTimezone, useUserTimezone } from "@/hooks/use-timezones";
 import { formatError } from "@/lib/client";
+import { t as tr } from "@/lib/i18n";
 import type { AppLocale } from "@/lib/locale";
 import { needsMfaEnrollment } from "@/lib/mfa";
 import { PAGE_PATHS } from "@/lib/navigation";
@@ -100,10 +101,9 @@ export function SettingsPage() {
         {mfaRequiredNotice ? (
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Multi-factor authentication required</DialogTitle>
+              <DialogTitle>{t("pages.settings.mfaRequiredTitle")}</DialogTitle>
               <DialogDescription>
-                Your platform requires multi-factor authentication. Set up an
-                authenticator app below to continue using Airin.
+                {t("pages.settings.mfaRequiredBody")}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -114,7 +114,7 @@ export function SettingsPage() {
                 }}
                 type="button"
               >
-                Set up authentication
+                {t("pages.settings.setUpAuth")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -126,8 +126,7 @@ export function SettingsPage() {
             <Card className="w-full shadow-none">
               <CardContent className="px-4 py-3">
                 <p className="text-foreground text-sm">
-                  Multi-factor authentication is required on this platform. Set
-                  up a passkey or authenticator app below to continue.
+                  {t("pages.settings.mfaPendingNote")}
                 </p>
               </CardContent>
             </Card>
@@ -382,7 +381,7 @@ export function TimezoneSettingsRow() {
         ) : null}
         <TimezoneSelect
           className="w-44 min-w-0 sm:w-52"
-          emptyLabel="Select timezone"
+          emptyLabel={t("pages.settings.selectTimezone")}
           id="timezone"
           onValueChange={(nextTimezone) => {
             if (
@@ -431,12 +430,14 @@ function InstanceSettings({
 
           {isPlatformAdmin ? (
             <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <p className="text-foreground text-sm">Platform overview</p>
+              <p className="text-foreground text-sm">
+                {t("pages.settings.platformOverview")}
+              </p>
               <Link
                 className="text-primary text-sm underline-offset-4 hover:underline"
                 to="/platform"
               >
-                Open
+                {t("pages.settings.open")}
               </Link>
             </div>
           ) : null}
@@ -515,17 +516,17 @@ export function LlmProvidersPage() {
           className="font-semibold text-foreground text-sm"
           id="routing-heading"
         >
-          Routing
+          {tr("pages.settings.routing")}
         </h2>
         <div className="overflow-hidden rounded-xl border border-border">
           <div
             aria-hidden
             className="flex justify-between gap-3 bg-muted/40 px-4 py-2.5 text-muted-foreground text-xs"
           >
-            <span>Task</span>
+            <span>{tr("pages.settings.task")}</span>
             <span className="hidden gap-2 sm:grid sm:w-[25rem] sm:grid-cols-2">
-              <span>Provider</span>
-              <span>Model</span>
+              <span>{tr("pages.settings.provider")}</span>
+              <span>{tr("pages.settings.model")}</span>
             </span>
           </div>
           <div className="divide-y divide-border border-border border-t">

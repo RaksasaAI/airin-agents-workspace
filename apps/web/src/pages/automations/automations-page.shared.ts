@@ -5,6 +5,7 @@ import type {
 } from "@airin/core/contract";
 import { Cron } from "croner";
 import { type ChatListItem, chatMessagesToListItems } from "@/lib/chat-history";
+import { intlLocale, t } from "@/lib/i18n";
 
 export function automationRunMessages(
   run: AutomationRunRecord
@@ -75,22 +76,36 @@ export function describeTrigger(
   trigger: AutomationTrigger
 ): TriggerDescription {
   if (trigger.type === "manual") {
-    return { label: "Manual only", note: "Starts when you press Run now" };
+    return {
+      label: t("studio.automations.manualOnly"),
+      note: t("studio.automations.manualNote"),
+    };
   }
 
   if (trigger.type === "runAt") {
-    return { label: `Once, ${trigger.at}`, note: trigger.timezone };
+    return {
+      label: t("studio.automations.onceAt", { at: trigger.at }),
+      note: trigger.timezone,
+    };
   }
 
   if (trigger.type === "webhook") {
-    return { label: "On webhook" };
+    return { label: t("studio.automations.onWebhook") };
   }
 
   const preset = readSchedulePreset(trigger);
 
   if (preset?.frequency === "hourly") {
     return {
-      label: `${preset.everyHours === "1" ? "Every hour" : `Every ${preset.everyHours} hours`} at :${preset.minute.padStart(2, "0")}`,
+      label:
+        preset.everyHours === "1"
+          ? t("studio.automations.everyHourAt", {
+              minute: preset.minute.padStart(2, "0"),
+            })
+          : t("studio.automations.everyHoursAt", {
+              hours: preset.everyHours,
+              minute: preset.minute.padStart(2, "0"),
+            }),
       note: trigger.timezone,
     };
   }
@@ -101,13 +116,18 @@ export function describeTrigger(
     const time = new Date(2000, 0, 1, Number(daily[2]), Number(daily[1]));
 
     return {
-      label: `Every day, ${time.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`,
+      label: t("studio.automations.everyDayAt", {
+        time: time.toLocaleTimeString(intlLocale(), {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      }),
       note: trigger.timezone,
     };
   }
 
   return {
-    label: "Custom schedule",
+    label: t("studio.automations.customSchedule"),
     note: [trigger.cron, trigger.timezone].filter(Boolean).join(" · "),
   };
 }
@@ -116,18 +136,18 @@ export function summarizeAutomationListMeta(
   automation: StoredAutomation
 ): string {
   if (automation.trigger.type === "manual") {
-    return "Manual run";
+    return t("studio.automations.metaManual");
   }
 
   if (automation.trigger.type === "runAt") {
-    return "One-time run";
+    return t("studio.automations.metaOnce");
   }
 
   if (automation.trigger.type === "webhook") {
-    return "Webhook automation";
+    return t("studio.automations.metaWebhook");
   }
 
-  return "Scheduled automation";
+  return t("studio.automations.metaScheduled");
 }
 
 export function runPreviewText(run: AutomationRunRecord): string | null {
@@ -190,7 +210,7 @@ export function formatRunDuration(
   const seconds = Math.max(0, Math.round((endMs - startMs) / 1000));
 
   if (seconds < 60) {
-    return `${seconds}s`;
+    return t("studio.automations.durSeconds", { s: seconds });
   }
 
   const minutes = Math.floor(seconds / 60);
@@ -199,13 +219,18 @@ export function formatRunDuration(
     const hourMinutes = minutes % 60;
 
     return hourMinutes > 0
-      ? `${Math.floor(minutes / 60)}h ${hourMinutes}m`
-      : `${Math.floor(minutes / 60)}h`;
+      ? t("studio.automations.durHoursMinutes", {
+          h: Math.floor(minutes / 60),
+          m: hourMinutes,
+        })
+      : t("studio.automations.durHours", { h: Math.floor(minutes / 60) });
   }
 
   const remainder = seconds % 60;
 
-  return remainder > 0 ? `${minutes}m ${remainder}s` : `${minutes}m`;
+  return remainder > 0
+    ? t("studio.automations.durMinutesSeconds", { m: minutes, s: remainder })
+    : t("studio.automations.durMinutes", { m: minutes });
 }
 
 // Steps that divide 24, so the gap across midnight matches the others.
@@ -341,17 +366,17 @@ export function previewAutomationSchedule(
 
     const day =
       dayDifference === 0
-        ? "Today"
+        ? t("studio.automations.today")
         : dayDifference === 1
-          ? "Tomorrow"
-          : next.toLocaleDateString("en-US", {
+          ? t("studio.automations.tomorrow")
+          : next.toLocaleDateString(intlLocale(), {
               day: "numeric",
               month: "short",
               timeZone: timezone,
               weekday: "short",
             });
 
-    const time = next.toLocaleTimeString("en-US", {
+    const time = next.toLocaleTimeString(intlLocale(), {
       hour: "numeric",
       minute: "2-digit",
       timeZone: timezone,

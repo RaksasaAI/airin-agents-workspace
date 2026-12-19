@@ -24,6 +24,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useClearWorkerLogs, useWorkerLogs } from "@/hooks/use-worker-logs";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { collapseRepeats, parseWorkerLog } from "@/pages/worker-logs.shared";
 
 interface WorkerLogDrawerProps {
@@ -204,17 +205,17 @@ function WorkerLogToolbar({
         ))}
       </div>
       <Input
-        aria-label="Filter logs"
+        aria-label={t("shell2.workerLog.filterLabel")}
         className="min-w-0 flex-1"
         onChange={(event) => onFilterChange(event.target.value)}
-        placeholder="Filter"
+        placeholder={t("shell2.workerLog.filterPlaceholder")}
         value={filter}
       />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label="Log actions"
+              aria-label={t("shell2.workerLog.actions")}
               size="icon"
               type="button"
               variant="outline"
@@ -236,14 +237,14 @@ function WorkerLogToolbar({
             ) : (
               <Copy01Icon aria-hidden className="size-3.5" />
             )}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("shell2.workerLog.copied") : t("shell2.workerLog.copy")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={isLoading || clearPending}
             onClick={onRefresh}
           >
             <Refresh01Icon aria-hidden className="size-3.5" />
-            Refresh
+            {t("shell2.workerLog.refresh")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
@@ -252,7 +253,9 @@ function WorkerLogToolbar({
             onClick={onClear}
           >
             <Delete02Icon aria-hidden className="size-3.5" />
-            {confirmClear ? "Confirm?" : "Clear"}
+            {confirmClear
+              ? t("shell2.workerLog.confirmClear")
+              : t("shell2.workerLog.clear")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -270,9 +273,9 @@ function LevelChips({
   value: LogLevelFilter;
 }) {
   const chips: { id: LogLevelFilter; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "info", label: "Info" },
-    { id: "other", label: "Other" },
+    { id: "all", label: t("shell2.workerLog.levelAll") },
+    { id: "info", label: t("shell2.workerLog.levelInfo") },
+    { id: "other", label: t("shell2.workerLog.levelOther") },
   ];
 
   return (
@@ -328,10 +331,10 @@ function WorkerLogPane({
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3">
         <p className="text-destructive text-sm">
-          Failed to load logs: {errorMessage}
+          {t("shell2.workerLog.loadFailed", { error: errorMessage })}
         </p>
         <Button onClick={onRetry} size="sm" type="button" variant="outline">
-          Try again
+          {t("shell2.workerLog.tryAgain")}
         </Button>
       </div>
     );
@@ -341,10 +344,10 @@ function WorkerLogPane({
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-md border border-border border-dashed bg-muted/15 px-4 py-3">
         <p className="font-medium text-muted-foreground text-sm">
-          No log output
+          {t("shell2.workerLog.empty")}
         </p>
         <p className="text-muted-foreground text-xs">
-          The log file is empty or the worker has not produced any output yet.
+          {t("shell2.workerLog.emptyHint")}
         </p>
       </div>
     );
@@ -366,7 +369,9 @@ function WorkerLogPane({
   return (
     <div className="min-h-64 flex-1 overflow-auto">
       {rows.length === 0 ? (
-        <p className="p-4 text-muted-foreground text-sm">No matching lines</p>
+        <p className="p-4 text-muted-foreground text-sm">
+          {t("shell2.workerLog.noMatches")}
+        </p>
       ) : null}
       {rows.map((row) => {
         const identity = JSON.stringify([row.time, row.level, row.message]);
@@ -433,7 +438,7 @@ export function WorkerLogDrawer({
           <div className="flex items-center gap-2">
             <File01Icon aria-hidden className="size-4 text-muted-foreground" />
             <DialogTitle className="text-base">
-              {workerName} worker logs
+              {t("shell2.workerLog.title", { name: workerName })}
             </DialogTitle>
           </div>
         </DialogHeader>
@@ -460,7 +465,9 @@ export function WorkerLogDrawer({
 
         {log.clearErrorMessage ? (
           <div className="flex items-center justify-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2 text-destructive text-sm">
-            Failed to clear logs: {log.clearErrorMessage}
+            {t("shell2.workerLog.clearFailed", {
+              error: log.clearErrorMessage,
+            })}
           </div>
         ) : null}
 

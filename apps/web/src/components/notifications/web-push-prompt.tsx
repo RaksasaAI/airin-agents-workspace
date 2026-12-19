@@ -7,6 +7,7 @@ import {
   useWebPush,
   webPushSupported,
 } from "@/hooks/use-web-push";
+import { t } from "@/lib/i18n";
 
 const DISMISSED_KEY = "airin.webPushPrompt.dismissed";
 
@@ -55,7 +56,7 @@ export function WebPushPrompt() {
 
   return (
     <div
-      aria-label="Reply notifications"
+      aria-label={t("shell2.webPush.label")}
       className="pointer-events-auto fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-lg sm:inset-x-auto sm:right-4 sm:w-80"
       id="web-push-prompt"
       role="status"
@@ -67,7 +68,7 @@ export function WebPushPrompt() {
         />
         <div className="min-w-0">
           <p className="font-medium text-foreground text-sm">
-            Get notified when a reply is ready?
+            {t("shell2.webPush.question")}
           </p>
           {error ? (
             <p className="mt-1 text-destructive text-xs leading-snug">
@@ -84,7 +85,7 @@ export function WebPushPrompt() {
           type="button"
           variant="ghost"
         >
-          No thanks
+          {t("shell2.webPush.noThanks")}
         </Button>
         <Button
           disabled={busy}
@@ -94,7 +95,7 @@ export function WebPushPrompt() {
           size="sm"
           type="button"
         >
-          Turn on
+          {t("shell2.webPush.turnOn")}
         </Button>
       </div>
     </div>

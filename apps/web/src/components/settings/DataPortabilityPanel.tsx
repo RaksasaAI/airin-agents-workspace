@@ -20,6 +20,7 @@ import {
   useRestoreDataImport,
 } from "@/hooks/use-data-portability";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 type SaveFilePicker = (options: {
   suggestedName?: string;
@@ -93,7 +94,7 @@ export function DataPortabilityPanel() {
         types: [
           {
             accept: { "application/zip": [".zip"] },
-            description: "ZIP archive",
+            description: t("admin.dataPortability.zipArchive"),
           },
         ],
       });
@@ -101,11 +102,13 @@ export function DataPortabilityPanel() {
       const response = await client.exportDataResponse();
 
       if (!response.ok) {
-        throw new Error(`Export failed with status ${response.status}.`);
+        throw new Error(
+          t("admin.dataPortability.exportFailed", { status: response.status })
+        );
       }
 
       if (!response.body) {
-        throw new Error("Export returned no data.");
+        throw new Error(t("admin.dataPortability.exportEmpty"));
       }
 
       const writable = await handle.createWritable();
@@ -117,7 +120,7 @@ export function DataPortabilityPanel() {
         throw err;
       }
 
-      toast("Export ready.");
+      toast(t("admin.dataPortability.exportReady"));
     } catch (err) {
       setError(formatError(err));
     } finally {
@@ -134,15 +137,15 @@ export function DataPortabilityPanel() {
       return;
     }
 
-    upload.begin("Uploading the backup");
+    upload.begin(t("admin.dataPortability.uploading"));
 
     try {
       setPreview(
         await previewMutation.mutateAsync({
           file,
           onProgress: upload.track(
-            "Uploading the backup",
-            "Checking the backup"
+            t("admin.dataPortability.uploading"),
+            t("admin.dataPortability.checking")
           ),
         })
       );
@@ -159,15 +162,18 @@ export function DataPortabilityPanel() {
     }
 
     setError(null);
-    upload.begin("Uploading the backup");
+    upload.begin(t("admin.dataPortability.uploading"));
 
     try {
       await restoreMutation.mutateAsync({
         confirm: true,
         file: selectedFile,
-        onProgress: upload.track("Uploading the backup", "Restoring the files"),
+        onProgress: upload.track(
+          t("admin.dataPortability.uploading"),
+          t("admin.dataPortability.restoring")
+        ),
       });
-      toast("Backup restored.");
+      toast(t("admin.dataPortability.restored"));
       setPreview(null);
       setSelectedFile(null);
 
@@ -185,17 +191,18 @@ export function DataPortabilityPanel() {
     <div className="min-w-0 divide-y divide-border">
       {lastBackupError ? (
         <PanelError>
-          Last scheduled backup failed on{" "}
-          {new Date(lastBackupError.at).toLocaleString()}:{" "}
-          {lastBackupError.message}
+          {t("admin.dataPortability.lastBackupFailed", {
+            date: new Date(lastBackupError.at).toLocaleString(),
+            message: lastBackupError.message,
+          })}
         </PanelError>
       ) : null}
       {backupStatus.isError ? (
-        <PanelError>Cannot check the last scheduled backup.</PanelError>
+        <PanelError>{t("admin.dataPortability.cannotCheck")}</PanelError>
       ) : null}
       <section className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="text-balance font-medium text-foreground text-sm">
-          Download backup
+          {t("admin.dataPortability.downloadBackup")}
         </p>
         <Button
           disabled={isBusy}
@@ -205,14 +212,14 @@ export function DataPortabilityPanel() {
           variant="outline"
         >
           <PendingIcon idle={DownloadIcon} pending={exporting} />
-          Download
+          {t("admin.dataPortability.download")}
         </Button>
       </section>
 
       <section className="space-y-3 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-balance font-medium text-foreground text-sm">
-            Restore from backup
+            {t("admin.dataPortability.restoreFromBackup")}
           </p>
           <Button
             disabled={isBusy}
@@ -225,11 +232,13 @@ export function DataPortabilityPanel() {
               idle={UploadIcon}
               pending={previewMutation.isPending}
             />
-            {selectedFile ? "Choose a different file" : "Choose backup file"}
+            {selectedFile
+              ? t("admin.dataPortability.chooseDifferent")
+              : t("admin.dataPortability.chooseBackup")}
           </Button>
           <input
             accept=".zip,.enc,application/zip"
-            aria-label="Choose a backup file"
+            aria-label={t("admin.dataPortability.chooseBackupLabel")}
             className="sr-only"
             disabled={isBusy}
             onChange={(event) =>

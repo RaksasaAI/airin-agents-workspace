@@ -6,6 +6,7 @@ import {
   syncMutedAgentsToCache,
 } from "@/lib/agent-chat-prefs";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 /** Fired after this device's subscription changes, so every switch re-reads it. */
 const WEB_PUSH_CHANGED = "airin:web-push-changed";
@@ -143,7 +144,7 @@ export function notifyReplyReady(message: {
     body:
       body.length > 180
         ? `${body.slice(0, 179).join("")}…`
-        : body.join("") || "Reply ready",
+        : body.join("") || t("data.push.replyReady"),
     tag: message.tag,
   });
 
@@ -165,7 +166,7 @@ function toStoredSubscription(subscription: PushSubscription) {
   const { endpoint, keys } = subscription.toJSON();
 
   if (!(endpoint && keys?.auth && keys.p256dh)) {
-    throw new Error("The browser returned an incomplete push subscription.");
+    throw new Error(t("data.push.incompleteSubscription"));
   }
 
   return { endpoint, keys: { auth: keys.auth, p256dh: keys.p256dh } };
@@ -202,10 +203,7 @@ async function subscribeThisDevice(
       };
 
       if (await brave?.isBrave().catch(() => false)) {
-        throw new Error(
-          "Brave could not start push messaging. In brave://settings/privacy, check that “Use Google services for push messaging” is on. If you turn it on, restart Brave and try again.",
-          { cause: error }
-        );
+        throw new Error(t("data.push.braveBlocked"), { cause: error });
       }
     }
 
@@ -357,9 +355,7 @@ export function useWebPush() {
     try {
       // First, while the tap still counts: Safari only asks inside a user gesture.
       if (next && (await Notification.requestPermission()) !== "granted") {
-        setError(
-          "Notifications are blocked for this site. Allow them in the browser settings."
-        );
+        setError(t("data.push.blocked"));
         setEnabled(false);
 
         return;

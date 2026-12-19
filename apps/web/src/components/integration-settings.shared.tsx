@@ -6,6 +6,7 @@ import { CheckmarkCircle01Icon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import { useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function IntegrationCardShell({
   embedded,
@@ -195,12 +196,12 @@ export function ChannelAccessSettings({
         <IntegrationStatusHeader
           actions={actions}
           configured={configured}
-          connected={statusBadge === "Connected"}
+          connected={statusBadge === t("shell.common.connected")}
           statusBadge={statusBadge}
-          title="Connection"
+          title={t("shell.integration.connection")}
         />
         {configured ? (
-          <SettingsRow label="Who can message this agent?">
+          <SettingsRow label={t("shell.integration.whoCanMessage")}>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="text-muted-foreground text-xs">{summary}</span>
               <Button
@@ -210,7 +211,7 @@ export function ChannelAccessSettings({
                 type="button"
                 variant="outline"
               >
-                Edit
+                {t("shell.common.edit")}
               </Button>
             </div>
           </SettingsRow>
@@ -273,7 +274,7 @@ export function IntegrationSettingsFooter({
           {savePending ? (
             <>
               <Spinner className="size-3" />
-              Saving…
+              {t("shell.common.saving")}
             </>
           ) : (
             submitLabel
@@ -329,7 +330,9 @@ export function ChannelSetupChecklist({
             >
               {label}
             </h2>
-            {index < step ? <span className="sr-only">Complete</span> : null}
+            {index < step ? (
+              <span className="sr-only">{t("shell.integration.complete")}</span>
+            ) : null}
           </div>
           {index === step ? (
             <div aria-label={label} className="pb-2" role="region">
@@ -361,18 +364,20 @@ export function ChannelConnectionStep({
     <div className="space-y-4 px-4 py-3">
       <p className="text-muted-foreground text-sm">
         {running || starting
-          ? "Connecting…"
-          : "Start the connection so your agent can receive messages."}
+          ? t("shell.common.connecting")
+          : t("shell.integration.startHint")}
       </p>
       {running || starting ? (
-        <Spinner aria-label="Connecting" />
+        <Spinner aria-label={t("shell.integration.connectingLabel")} />
       ) : (
         <Button
           disabled={start.isPending || !managed}
           onClick={() => start.mutate(platform)}
           size="sm"
         >
-          {start.isPending ? "Starting…" : "Start connection"}
+          {start.isPending
+            ? t("shell.integration.starting")
+            : t("shell.integration.startConnection")}
         </Button>
       )}
       {start.error ? (
@@ -382,7 +387,7 @@ export function ChannelConnectionStep({
       ) : null}
       <details>
         <summary className="cursor-pointer text-muted-foreground text-sm">
-          Having trouble?
+          {t("shell.integration.havingTrouble")}
         </summary>
         <div className="space-y-4 pt-3">{children}</div>
       </details>
@@ -395,12 +400,12 @@ export function ChannelSettings({ children }: { children: ReactNode }) {
     <details className="group overflow-hidden rounded-xl border border-border bg-card">
       <summary className="cursor-pointer list-none px-4 py-3 font-medium text-sm outline-none marker:hidden focus-visible:ring-2 focus-visible:ring-ring">
         <span className="flex items-center justify-between gap-3">
-          Settings
+          {t("owner.settings")}
           <span className="text-muted-foreground text-xs group-open:hidden">
-            Show
+            {t("shell.integration.show")}
           </span>
           <span className="hidden text-muted-foreground text-xs group-open:inline">
-            Hide
+            {t("shell.integration.hide")}
           </span>
         </span>
       </summary>

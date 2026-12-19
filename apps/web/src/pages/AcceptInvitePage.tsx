@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/use-auth";
 import { useTheme } from "@/context/use-theme";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { markLogoSrc } from "@/lib/theme";
 
 export function AcceptInvitePage() {
@@ -55,7 +56,7 @@ export function AcceptInvitePage() {
             src={markLogoSrc(resolvedTheme)}
           />
           <h1 className="font-semibold text-xl tracking-tight">
-            Accept invitation
+            {t("pages.acceptInvite.title")}
           </h1>
         </div>
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -64,7 +65,7 @@ export function AcceptInvitePage() {
               className="mb-1 block font-medium text-sm"
               htmlFor="password"
             >
-              Password
+              {t("pages.acceptInvite.password")}
             </label>
             <Input
               autoComplete="current-password"
@@ -76,8 +77,7 @@ export function AcceptInvitePage() {
               value={password}
             />
             <p className="mt-1 text-muted-foreground text-xs">
-              Use your existing password, or choose one if this is your first
-              time joining.
+              {t("pages.acceptInvite.passwordHint")}
             </p>
           </div>
           {error ? (
@@ -89,7 +89,9 @@ export function AcceptInvitePage() {
             </div>
           ) : null}
           <Button className="w-full" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Joining..." : "Join organization"}
+            {isSubmitting
+              ? t("pages.acceptInvite.joining")
+              : t("pages.acceptInvite.join")}
           </Button>
         </form>
       </div>

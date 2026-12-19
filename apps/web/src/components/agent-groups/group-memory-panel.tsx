@@ -9,6 +9,7 @@ import { useLocation } from "react-router-dom";
 import { useGroupPanelWidth } from "@/components/agent-groups/group-thread-panel";
 import { AttachmentDetailPanel } from "@/components/chat/attachment-detail-panel";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 /** The group's memory: every agent reads it each turn, the user edits it here. */
@@ -28,7 +29,7 @@ export function GroupMemoryPanel({
       headerClassName="px-3"
       onClose={onClose}
       onWidthChange={setWidth}
-      title="Memory"
+      title={t("soul.groups.actions.memory")}
       width={width}
     >
       <GroupMemoryEditor groupId={group.id} />
@@ -116,9 +117,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
         saveError instanceof AirinApiError && saveError.status === 409;
 
       toast(
-        changed
-          ? "An agent changed the memory while you edited it. It is reloaded, so make your edit again."
-          : formatError(saveError)
+        changed ? t("soul.groups.memory.conflict") : formatError(saveError)
       );
 
       if (changed) {
@@ -141,7 +140,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
   if (!data) {
     return (
       <p className="p-4 text-muted-foreground text-sm">
-        {error ? formatError(error) : "Memory not found"}
+        {error ? formatError(error) : t("soul.groups.memory.notFound")}
       </p>
     );
   }
@@ -152,7 +151,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4" id="group-memory">
       <Textarea
-        aria-label="Group memory"
+        aria-label={t("soul.groups.memory.label")}
         className="min-h-40 flex-1 resize-none font-mono text-sm"
         id="group-memory-input"
         onChange={(event) =>
@@ -161,7 +160,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
             text: event.target.value,
           })
         }
-        placeholder="- The genre is noir"
+        placeholder={t("soul.groups.memory.placeholder")}
         ref={textareaRef}
         value={content}
       />
@@ -170,7 +169,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
           className={`text-xs ${over ? "text-destructive" : "text-muted-foreground"}`}
         >
           {over
-            ? `Agents see only the first ${data.limit} characters`
+            ? t("soul.groups.memory.overLimit", { limit: data.limit })
             : `${content.length} / ${data.limit}`}
         </span>
         <Button
@@ -181,7 +180,7 @@ function GroupMemoryEditor({ groupId }: { groupId: string }) {
           size="sm"
           type="button"
         >
-          Save
+          {t("soul.groups.dialog.save")}
         </Button>
       </div>
     </div>

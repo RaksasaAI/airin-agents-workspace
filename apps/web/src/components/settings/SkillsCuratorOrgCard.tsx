@@ -17,6 +17,7 @@ import {
 import type { AuthContextValue } from "@/context/auth-context-shared";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
+import { intlLocale, t } from "@/lib/i18n";
 
 function parseIntegerInput(value: string): number | undefined {
   const parsed = Number(value);
@@ -26,16 +27,16 @@ function parseIntegerInput(value: string): number | undefined {
 
 function formatRunTime(value: string | null | undefined): string {
   if (!value) {
-    return "Never";
+    return t("admin.skills.curator.never");
   }
 
   const time = Date.parse(value);
 
   if (Number.isNaN(time)) {
-    return "Never";
+    return t("admin.skills.curator.never");
   }
 
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(intlLocale());
 }
 
 type SkillsCuratorRunState = {
@@ -233,12 +234,14 @@ function SkillsCuratorFreshnessFields({
 }) {
   return (
     <div className="border-border border-b px-4 py-3">
-      <p className="font-medium text-foreground text-sm">Unused skills</p>
+      <p className="font-medium text-foreground text-sm">
+        {t("admin.skills.curator.unusedSkills")}
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <label className="grid gap-1 text-muted-foreground text-xs">
-          Mark unused after (days)
+          {t("admin.skills.curator.markUnusedAfter")}
           <input
-            aria-label="Stale after days"
+            aria-label={t("admin.skills.curator.staleAfterAria")}
             className="h-8 rounded-md border border-input bg-background px-2 text-foreground text-sm"
             defaultValue={staleAfterDays}
             disabled={busy}
@@ -254,9 +257,9 @@ function SkillsCuratorFreshnessFields({
           />
         </label>
         <label className="grid gap-1 text-muted-foreground text-xs">
-          Hide after (days)
+          {t("admin.skills.curator.hideAfter")}
           <input
-            aria-label="Archive after days"
+            aria-label={t("admin.skills.curator.archiveAfterAria")}
             className="h-8 rounded-md border border-input bg-background px-2 text-foreground text-sm"
             defaultValue={archiveAfterDays}
             disabled={busy}
@@ -291,9 +294,9 @@ function SkillsCuratorPollIntervalField({
   return (
     <div className="border-border border-b px-4 py-3">
       <label className="grid gap-1 text-muted-foreground text-xs">
-        Check for work every (minutes)
+        {t("admin.skills.curator.pollEvery")}
         <input
-          aria-label="Automation worker poll interval minutes"
+          aria-label={t("admin.skills.curator.pollAria")}
           className="h-8 rounded-md border border-input bg-background px-2 text-foreground text-sm"
           disabled={busy || pollIntervalMinutes === null}
           max={1440}
@@ -334,20 +337,24 @@ function SkillsCuratorRunSection({
   return (
     <div className="flex flex-col gap-3 px-4 py-3">
       <p className="text-muted-foreground text-xs tabular-nums">
-        {latest?.dryRun ? "Preview · " : null}
-        Last clean-up: {lastRunLabel}
+        {latest?.dryRun ? t("admin.skills.curator.previewPrefix") : null}
+        {t("admin.skills.curator.lastRun", { time: lastRunLabel })}
       </p>
       {latest ? (
         <p className="text-muted-foreground text-xs tabular-nums">
-          Stale {latest.stale} · Archived {latest.archived} · Skipped{" "}
-          {latest.skippedBundled +
-            latest.skippedAutomation +
-            latest.skippedTooNew +
-            latest.skippedError}{" "}
-          · Merged {latest.consolidateMerged ?? 0} · Deslop{" "}
-          {latest.consolidateDeslopified ?? 0} · Staged{" "}
-          {latest.consolidateStaged ?? 0} · Applied{" "}
-          {latest.consolidateApplied ?? 0}
+          {t("admin.skills.curator.stats", {
+            applied: latest.consolidateApplied ?? 0,
+            archived: latest.archived,
+            deslop: latest.consolidateDeslopified ?? 0,
+            merged: latest.consolidateMerged ?? 0,
+            skipped:
+              latest.skippedBundled +
+              latest.skippedAutomation +
+              latest.skippedTooNew +
+              latest.skippedError,
+            staged: latest.consolidateStaged ?? 0,
+            stale: latest.stale,
+          })}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -357,10 +364,10 @@ function SkillsCuratorRunSection({
           size="sm"
           variant="outline"
         >
-          Preview changes
+          {t("admin.skills.curator.previewChanges")}
         </Button>
         <Button disabled={running} onClick={() => onRun(false)} size="sm">
-          Run now
+          {t("admin.skills.curator.runNow")}
         </Button>
         {running ? <Spinner /> : null}
       </div>
@@ -399,13 +406,13 @@ export function SkillsCuratorOrgCard() {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="font-medium text-foreground text-sm">
-              Auto clean-up of skills
+              {t("admin.skills.curator.title")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2 pt-0.5">
             {busy ? <Spinner /> : null}
             <Switch
-              aria-label="Auto clean-up of skills"
+              aria-label={t("admin.skills.curator.title")}
               checked={enabled}
               disabled={busy}
               onCheckedChange={(checked) =>
@@ -425,11 +432,13 @@ export function SkillsCuratorOrgCard() {
       </div>
       <div className="border-border border-b px-4 py-3">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-foreground text-sm">Merge similar skills</p>
+          <p className="text-foreground text-sm">
+            {t("admin.skills.curator.merge")}
+          </p>
           <div className="flex shrink-0 items-center gap-2">
             {busy ? <Spinner /> : null}
             <Switch
-              aria-label="Merge similar skills"
+              aria-label={t("admin.skills.curator.merge")}
               checked={consolidateEnabled}
               disabled={busy || !enabled}
               onCheckedChange={(checked) =>

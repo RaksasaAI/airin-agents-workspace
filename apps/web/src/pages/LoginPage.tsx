@@ -14,6 +14,7 @@ import { useAppContext } from "@/context/use-app-context";
 import { useAuth } from "@/context/use-auth";
 import { useTheme } from "@/context/use-theme";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { SETUP_PATH } from "@/lib/navigation";
 import { getPasskey } from "@/lib/passkey";
 import { markLogoSrc } from "@/lib/theme";
@@ -61,7 +62,7 @@ function LoginMfaFields({
     <div className="space-y-3 p-0">
       <div className="relative flex items-center">
         <Button
-          aria-label="Back to sign in"
+          aria-label={t("pages.login.backToSignIn")}
           className="absolute -left-8"
           onClick={onBack}
           size="icon"
@@ -71,7 +72,7 @@ function LoginMfaFields({
           <ArrowLeft02Icon aria-hidden className="size-4" />
         </Button>
         <span className="font-medium text-sm">
-          {email ? "Email" : "Sign in"}
+          {email ? t("pages.login.email") : t("pages.login.signIn")}
         </span>
       </div>
       {email ? <p className="text-muted-foreground text-sm">{email}</p> : null}
@@ -81,12 +82,12 @@ function LoginMfaFields({
             className="mb-1 block font-medium text-sm"
             htmlFor="login-backup-code"
           >
-            Backup code
+            {t("pages.login.backupCode")}
           </label>
           <Input
             id="login-backup-code"
             onChange={(event) => onBackupCodeChange(event.target.value)}
-            placeholder="Enter a backup code"
+            placeholder={t("pages.login.backupCodePlaceholder")}
             value={backupCode}
           />
         </div>
@@ -96,7 +97,7 @@ function LoginMfaFields({
             className="mb-1 block font-medium text-sm"
             htmlFor="login-mfa-code"
           >
-            Authentication code
+            {t("pages.login.authCode")}
           </label>
           <MfaCodeInput
             id="login-mfa-code"
@@ -108,8 +109,8 @@ function LoginMfaFields({
       {totpEnabled ? (
         <Button onClick={onToggleMethod} type="button" variant="link">
           {useBackupCode
-            ? "Use authenticator instead"
-            : "Use a backup code instead"}
+            ? t("pages.login.useAuthenticator")
+            : t("pages.login.useBackupCode")}
         </Button>
       ) : null}
     </div>
@@ -136,22 +137,26 @@ function LoginHeader({
       />
       <h1 className="font-semibold text-xl tracking-tight">
         {mfaRequired || passkeyRequired
-          ? "Verify your identity"
-          : "Sign in to Airin"}
+          ? t("pages.login.verifyIdentity")
+          : t("pages.login.title")}
       </h1>
       {mfaRequired || passkeyRequired || demoLogin ? null : (
         <p className="text-muted-foreground text-sm">
-          Enter your credentials to access your account.
+          {t("pages.login.subtitle")}
         </p>
       )}
       {demoLogin && !mfaRequired && !passkeyRequired ? (
         <div className="space-y-2 rounded-md border bg-muted/40 px-3 py-3 text-sm">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-muted-foreground">Email</span>
+            <span className="text-muted-foreground">
+              {t("pages.login.email")}
+            </span>
             <span className="text-right font-mono">{DEMO_LOGIN_EMAIL}</span>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-muted-foreground">Password</span>
+            <span className="text-muted-foreground">
+              {t("pages.login.password")}
+            </span>
             <span className="text-right font-mono">{DEMO_LOGIN_PASSWORD}</span>
           </div>
         </div>
@@ -205,7 +210,7 @@ function LoginFormFields({
         <>
           <div>
             <label className="mb-1 block font-medium text-sm" htmlFor="email">
-              Email
+              {t("pages.login.email")}
             </label>
             <Input
               id="email"
@@ -221,7 +226,7 @@ function LoginFormFields({
               className="mb-1 block font-medium text-sm"
               htmlFor="password"
             >
-              Password
+              {t("pages.login.password")}
             </label>
             <Input
               id="password"
@@ -250,7 +255,7 @@ function LoginFormFields({
         <div className="space-y-3 p-0">
           <div className="relative flex items-center">
             <Button
-              aria-label="Back to sign in"
+              aria-label={t("pages.login.backToSignIn")}
               className="absolute -left-8"
               onClick={onBackFromPasskey}
               size="icon"
@@ -259,17 +264,19 @@ function LoginFormFields({
             >
               <ArrowLeft02Icon aria-hidden className="size-4" />
             </Button>
-            <span className="font-medium text-sm">Passkey</span>
+            <span className="font-medium text-sm">
+              {t("pages.login.passkey")}
+            </span>
           </div>
           <div className="space-y-3">
             <p className="text-muted-foreground text-sm">
-              Approve the passkey prompt to continue.
+              {t("pages.login.approvePasskey")}
             </p>
             {passkeyFallbackAvailable ? (
               <Button onClick={onUseMfaFallback} type="button" variant="link">
                 {passkeyTotpEnabled
-                  ? "Use authenticator instead"
-                  : "Use a recovery code"}
+                  ? t("pages.login.useAuthenticator")
+                  : t("pages.login.useRecoveryCode")}
               </Button>
             ) : null}
           </div>
@@ -303,14 +310,18 @@ function LoginFormActions({
       ) : null}
       {passkeyRequired ? null : (
         <Button className="w-full" disabled={isSubmitting} type="submit">
-          {isSubmitting ? "Verifying..." : mfaRequired ? "Verify" : "Sign in"}
+          {isSubmitting
+            ? t("pages.login.verifying")
+            : mfaRequired
+              ? t("pages.login.verify")
+              : t("pages.login.signIn")}
         </Button>
       )}
       {mfaRequired || passkeyRequired || demoLogin ? null : (
         <>
           <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase">
             <span className="h-px flex-1 bg-border" />
-            <span>or</span>
+            <span>{t("pages.login.or")}</span>
             <span className="h-px flex-1 bg-border" />
           </div>
           <Button
@@ -319,7 +330,7 @@ function LoginFormActions({
             type="button"
             variant="outline"
           >
-            Sign in with a passkey
+            {t("pages.login.passkeySignIn")}
           </Button>
         </>
       )}
@@ -328,7 +339,7 @@ function LoginFormActions({
           className="block text-center font-medium text-primary text-sm hover:underline"
           to="/reset-password"
         >
-          Forgot password?
+          {t("pages.login.forgotPassword")}
         </Link>
       )}
     </>
@@ -386,7 +397,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Passkey verification failed."
+        err instanceof Error ? err.message : t("pages.login.passkeyFailed")
       );
     }
   }
@@ -428,7 +439,8 @@ export function LoginPage() {
         navigate(resolvePostAuthPath(from), { replace: true });
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Login failed";
+      const message =
+        err instanceof Error ? err.message : t("pages.login.loginFailed");
 
       if (
         err instanceof AirinApiError &&
@@ -450,7 +462,7 @@ export function LoginPage() {
 
       setError(
         message === "MFA verification required."
-          ? "Authentication code required."
+          ? t("pages.login.authCodeRequired")
           : message
       );
     } finally {

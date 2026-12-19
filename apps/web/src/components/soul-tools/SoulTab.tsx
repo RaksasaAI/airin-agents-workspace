@@ -17,6 +17,7 @@ import {
   useWriteSoulFileMutation,
 } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { findDefaultProfile, resolveInitialProfileId } from "@/lib/profiles";
 
 const sectionClass = "rounded-md border border-border bg-card";
@@ -173,7 +174,7 @@ function renderSoulTabGate({
   if (!embedded && profilesLength === 0 && !profilesFetching) {
     return (
       <div className={cn(sectionClass, "p-8 text-muted-foreground text-sm")}>
-        Create a profile first to configure prompt files.
+        {t("soul.soulTab.createProfileFirst")}
       </div>
     );
   }
@@ -181,14 +182,17 @@ function renderSoulTabGate({
   if (embedded && !profileId) {
     return (
       <p className="text-muted-foreground text-sm">
-        Select a profile to edit prompt files.
+        {t("soul.soulTab.selectProfile")}
       </p>
     );
   }
 
   if (loading && !status) {
     return (
-      <SoulTabPageState embedded={embedded} message="Loading prompt stack…" />
+      <SoulTabPageState
+        embedded={embedded}
+        message={t("soul.soulTab.loading")}
+      />
     );
   }
 

@@ -12,35 +12,28 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@airin/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@airin/ui/select";
 import { Spinner } from "@airin/ui/spinner";
 import { ViewIcon, ViewOffIcon } from "hugeicons-react";
-import { type ReactNode, useState } from "react";
-import { CatalogProviderModelFields } from "@/components/CatalogProviderModelFields";
+import type { ReactNode } from "react";
 import {
   ChatgptSignInPanel,
   XaiSignInPanel,
 } from "@/components/ChatgptSignInPanel";
 import { CustomProviderFields } from "@/components/CustomProviderFields";
-import {
-  type CatalogShortlistProvider,
-  isCatalogShortlistProvider,
-} from "@/components/catalog-provider-model-fields.shared";
+import { isCatalogShortlistProvider } from "@/components/catalog-provider-model-fields.shared";
 import { OllamaProviderModelFields } from "@/components/OllamaProviderModelFields";
 import { OllamaProviderSetupFields } from "@/components/OllamaProviderSetupFields";
 import { OpenRouterProviderModelFields } from "@/components/OpenRouterProviderModelFields";
 import { ProviderSelect } from "@/components/ProviderSelect";
+import {
+  CatalogModelsStep,
+  DefaultModelSelectField,
+} from "@/components/provider-setup-model-steps";
 import { ShortlistBrowseProviderModelFields } from "@/components/ShortlistBrowseProviderModelFields";
 import { DiscardChangesConfirm } from "@/components/settings/provider-instance-dialogs";
 import { isShortlistBrowseProvider } from "@/components/shortlist-browse-providers.shared";
-import { focusModelsField } from "@/hooks/focus-models-field";
 import { useProviderSetupForm } from "@/hooks/use-provider-setup-form";
+import { t } from "@/lib/i18n";
 import { apiKeyPlaceholder, isLocalBaseUrl } from "@/lib/models";
 
 interface DiscardPrompt {
@@ -74,7 +67,7 @@ export function ProviderSetupForm({
 /** The form for a caller that owns its state, such as a dialog that asks before it drops typed work. */
 export function ProviderSetupFormBody({
   form,
-  submitLabel = "Save & continue",
+  submitLabel = t("shell2.providerSetup.saveContinue"),
   showHeading = true,
   showModelPicker = true,
   density = "default",
@@ -108,12 +101,16 @@ export function ProviderSetupFormBody({
       {showHeading ? (
         <div>
           <h3 className="font-medium text-foreground text-sm">
-            Connect a provider
+            {t("shell2.providerSetup.connect")}
           </h3>
         </div>
       ) : null}
 
-      <FormField density={density} id="provider" label="Provider">
+      <FormField
+        density={density}
+        id="provider"
+        label={t("shell2.providerSetup.provider")}
+      >
         <ProviderSelect
           configuredTypes={form.configuredTypes}
           disabled={form.busy}
@@ -164,7 +161,9 @@ function ApiKeyFieldFooter({
       }
       role="status"
     >
-      {form.keyCheck.status === "ok" ? "Key works" : "Checking key…"}
+      {form.keyCheck.status === "ok"
+        ? t("shell2.providerSetup.keyWorks")
+        : t("shell2.providerSetup.checkingKey")}
     </p>
   );
 }
@@ -189,10 +188,12 @@ function ProviderSetupApiKeyField({
       id="api-key"
       label={
         apiKeyOptional && !hostedCustomEndpoint
-          ? "API key (optional)"
+          ? t("shell2.providerSetup.apiKeyOptional")
           : hostedCustomEndpoint && form.displayName.trim()
-            ? `API key for ${form.displayName.trim()}`
-            : "API key"
+            ? t("shell2.providerSetup.apiKeyFor", {
+                name: form.displayName.trim(),
+              })
+            : t("shell2.providerSelect.apiKey")
       }
     >
       <InputGroup>
@@ -215,7 +216,11 @@ function ProviderSetupApiKeyField({
         />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            aria-label={form.showApiKey ? "Hide API key" : "Show API key"}
+            aria-label={
+              form.showApiKey
+                ? t("shell2.providerSetup.hideKey")
+                : t("shell2.providerSetup.showKey")
+            }
             onClick={() => form.setShowApiKey((current) => !current)}
             size="icon-sm"
           >
@@ -249,7 +254,7 @@ function CloudflareAccountIdField({
         ) : null
       }
       id="cloudflare-account-id"
-      label="Account ID"
+      label={t("shell2.providerSetup.accountId")}
     >
       <Input
         aria-invalid={form.baseUrlError != null}
@@ -355,105 +360,6 @@ function ShortlistModelFields({
       onCustomModelsChange={form.handleShortlistModelsChange}
       provider={form.selectedProvider}
     />
-  );
-}
-
-function DefaultModelSelectField({
-  density,
-  form,
-}: {
-  density: "default" | "compact";
-  form: ReturnType<typeof useProviderSetupForm>;
-}) {
-  return (
-    <FormField density={density} id="model" label="Model">
-      <Select
-        disabled={form.busy || form.filteredModels.length === 0}
-        onValueChange={(value) =>
-          form.setSelectedModel(value == null ? "" : String(value))
-        }
-        value={form.selectedModel}
-      >
-        <SelectTrigger className="w-full" id="model">
-          <SelectValue placeholder="Select a model" />
-        </SelectTrigger>
-        <SelectContent>
-          {form.filteredModels.map((model) => (
-            <SelectItem key={model.id} value={model.id}>
-              {model.name}
-              {model.default ? " (default)" : ""}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
-  );
-}
-
-// Most people keep the catalog list, so Add shows one line until asked.
-function CatalogModelsStep({
-  density,
-  form,
-  provider,
-}: {
-  density: "default" | "compact";
-  form: ReturnType<typeof useProviderSetupForm>;
-  provider: CatalogShortlistProvider;
-}) {
-  const [open, setOpen] = useState(false);
-  const rows = form.catalogModelRows;
-  const defaultRow = rows.find((row) => row.default) ?? rows[0];
-
-  if (!(open || form.modelsError)) {
-    return (
-      <FormField density={density} id="catalog-models-edit" label="Models">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-          <span>
-            {rows.length} model{rows.length === 1 ? "" : "s"}
-            {defaultRow ? ` · default ${defaultRow.name || defaultRow.id}` : ""}
-          </span>
-          <Button
-            aria-label="Edit models"
-            disabled={form.busy}
-            id="catalog-models-edit"
-            onClick={() => {
-              setOpen(true);
-              // The button goes away; focus moves into the list it opens.
-              setTimeout(focusModelsField, 0);
-            }}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Edit models
-          </Button>
-        </div>
-      </FormField>
-    );
-  }
-
-  return (
-    <>
-      <CatalogProviderModelFields
-        catalogModels={form.filteredModels}
-        customModels={rows}
-        density={density}
-        disabled={form.busy}
-        modelsError={form.modelsError}
-        onCustomModelsChange={form.handleCatalogModelsChange}
-        provider={provider}
-      />
-      {form.modelsError ? null : (
-        <Button
-          onClick={() => setOpen(false)}
-          size="sm"
-          type="button"
-          variant="ghost"
-        >
-          Close model list
-        </Button>
-      )}
-    </>
   );
 }
 
@@ -601,7 +507,7 @@ function ProviderSetupActions({
       {busy ? (
         <>
           <Spinner className="mr-2" />
-          Saving…
+          {t("shell2.providerSetup.saving")}
         </>
       ) : (
         submitLabel
@@ -632,7 +538,7 @@ function ProviderSetupActions({
         type="button"
         variant="outline"
       >
-        Cancel
+        {t("shell2.providerSetup.cancel")}
       </Button>
       {submit}
     </DialogFooter>

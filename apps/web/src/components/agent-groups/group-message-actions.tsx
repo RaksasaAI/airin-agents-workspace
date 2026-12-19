@@ -1,5 +1,6 @@
 import { Chat01Icon, CheckmarkCircle01Icon, Copy01Icon } from "hugeicons-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 const ACTION_BUTTON =
   "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -23,10 +24,18 @@ export function MessageActions({
   return (
     <div className="absolute top-0 right-3 flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
       <button
-        aria-label={copied ? "Copied" : "Copy response"}
+        aria-label={
+          copied
+            ? t("soul.groups.message.copied")
+            : t("soul.groups.message.copy")
+        }
         className={ACTION_BUTTON}
         onClick={copy}
-        title={copied ? "Copied" : "Copy response"}
+        title={
+          copied
+            ? t("soul.groups.message.copied")
+            : t("soul.groups.message.copy")
+        }
         type="button"
       >
         {copied ? (
@@ -36,10 +45,10 @@ export function MessageActions({
         )}
       </button>
       <button
-        aria-label="Reply in thread"
+        aria-label={t("soul.groups.message.replyInThread")}
         className={ACTION_BUTTON}
         onClick={onReply}
-        title="Reply in thread"
+        title={t("soul.groups.message.replyInThread")}
         type="button"
       >
         <Chat01Icon aria-hidden className="size-4" />
@@ -69,8 +78,13 @@ export function ThreadLink({
       type="button"
     >
       {replying
-        ? "Replying in thread…"
-        : `${replies} ${replies === 1 ? "reply" : "replies"} in thread`}
+        ? t("soul.groups.message.replyingInThread")
+        : t(
+            replies === 1
+              ? "soul.groups.message.repliesOne"
+              : "soul.groups.message.repliesOther",
+            { count: replies }
+          )}
     </button>
   );
 }

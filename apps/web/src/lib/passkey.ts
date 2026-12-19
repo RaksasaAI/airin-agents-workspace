@@ -4,6 +4,7 @@ import {
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
+import { t } from "@/lib/i18n";
 
 type AuthenticationOptions = Parameters<
   typeof startAuthentication
@@ -16,7 +17,7 @@ export async function createPasskey(
   options: Record<string, unknown>
 ): Promise<PasskeyCredentialResponse> {
   if (!browserSupportsWebAuthn()) {
-    throw new Error("Passkeys are not supported by this browser.");
+    throw new Error(t("data.passkey.unsupported"));
   }
 
   // SAFETY: The server returns creation options in SimpleWebAuthn's JSON format.
@@ -32,7 +33,7 @@ export async function getPasskey(
   options: Record<string, unknown>
 ): Promise<PasskeyCredentialResponse> {
   if (!browserSupportsWebAuthn()) {
-    throw new Error("Passkeys are not supported by this browser.");
+    throw new Error(t("data.passkey.unsupported"));
   }
 
   // SAFETY: The server returns request options in SimpleWebAuthn's JSON format.

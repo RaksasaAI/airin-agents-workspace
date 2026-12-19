@@ -1,4 +1,5 @@
 import { type Unzipped, unzip } from "fflate";
+import { intlLocale, t } from "@/lib/i18n";
 
 export const XLSX_PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
 
@@ -33,13 +34,13 @@ function nodes(root: Document | Element, name: string): Element[] {
 
 function xml(bytes: Uint8Array | undefined): Document {
   if (!bytes) {
-    throw new Error("The workbook is missing a required XML part.");
+    throw new Error(t("data.office.missingPart"));
   }
 
   const source = new TextDecoder().decode(bytes);
 
   if (/<!DOCTYPE|<!ENTITY/i.test(source)) {
-    throw new Error("Unsupported workbook XML declarations.");
+    throw new Error(t("data.office.unsupportedDeclarations"));
   }
 
   const document = new window.DOMParser().parseFromString(
@@ -48,7 +49,7 @@ function xml(bytes: Uint8Array | undefined): Document {
   );
 
   if (nodes(document, "parsererror").length) {
-    throw new Error("The workbook contains invalid XML.");
+    throw new Error(t("data.office.invalidXml"));
   }
 
   return document;
@@ -136,11 +137,12 @@ function displayNumber(
   const percent = format.includes("%");
 
   const grouping = format.includes(",");
-  const key = `${precision}:${percent}:${grouping}`;
+  const locale = intlLocale();
+  const key = `${locale}:${precision}:${percent}:${grouping}`;
   let formatter = numberFormatters.get(key);
 
   if (!formatter) {
-    formatter = new Intl.NumberFormat("en-US", {
+    formatter = new Intl.NumberFormat(locale, {
       maximumFractionDigits: precision,
       minimumFractionDigits: precision,
       style: percent ? "percent" : "decimal",
@@ -157,9 +159,7 @@ export async function parseXlsxPreview(
   data: ArrayBuffer
 ): Promise<WorkbookPreview> {
   if (data.byteLength > XLSX_PREVIEW_MAX_BYTES) {
-    throw new Error(
-      "This workbook exceeds the 8 MB preview limit. Download it to view all data."
-    );
+    throw new Error(t("data.office.tooLarge"));
   }
 
   let expandedBytes = 0;
@@ -180,9 +180,7 @@ export async function parseXlsxPreview(
           expandedBytes += file.originalSize;
 
           if (expandedBytes > 24 * 1024 * 1024) {
-            throw new Error(
-              "The expanded workbook exceeds the preview limit. Download it instead."
-            );
+            throw new Error(t("data.office.expandedTooLarge"));
           }
 
           return true;
@@ -262,9 +260,7 @@ export async function parseXlsxPreview(
   const definitions = nodes(workbook, "sheet");
 
   if (!definitions.length || definitions.length > 32) {
-    throw new Error(
-      "Preview supports workbooks with 1–32 sheets. Download this file instead."
-    );
+    throw new Error(t("data.office.sheetCount"));
   }
 
   const sheets = definitions
@@ -287,7 +283,7 @@ export async function parseXlsxPreview(
       }
 
       if (!/^xl\/worksheets\/[^/]+\.xml$/.test(filename)) {
-        throw new Error("Unsupported worksheet location.");
+        throw new Error(t("data.office.worksheetLocation"));
       }
 
       const source = xml(files[filename]);
@@ -373,7 +369,8 @@ export async function parseXlsxPreview(
               : false,
             color: font ? rgb(nodes(font, "color")[0]) : undefined,
             formula: formula ? `=${formula}` : undefined,
-            value: formula && raw === "" ? "Not calculated" : value,
+            value:
+              formula && raw === "" ? t("data.office.notCalculated") : value,
           };
         }
       }
@@ -388,7 +385,7 @@ export async function parseXlsxPreview(
     .filter((sheet): sheet is WorkbookSheet => sheet !== null);
 
   if (sheets.length === 0) {
-    throw new Error("This workbook has no worksheets to preview.");
+    throw new Error(t("data.office.noWorksheets"));
   }
 
   return { sheets };

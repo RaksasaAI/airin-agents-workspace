@@ -3,6 +3,7 @@ import type {
   McpStdioConfig,
   McpTransport,
 } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 export type ParsedMcpServerImport = {
   name: string;
@@ -26,12 +27,12 @@ export function parseMcpConfigJson(text: string): ParseMcpConfigResult | null {
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return { error: "Invalid JSON.", ok: false };
+    return { error: t("data.mcpImport.invalidJson"), ok: false };
   }
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
   if (typeof parsed !== "object" || parsed === null) {
-    return { error: "Expected a JSON object.", ok: false };
+    return { error: t("data.mcpImport.expectedObject"), ok: false };
   }
 
   // SAFETY: The enclosing parser checks the value before this conversion.
@@ -40,20 +41,20 @@ export function parseMcpConfigJson(text: string): ParseMcpConfigResult | null {
   const entries = readServerEntries(record);
 
   if (!entries) {
-    return { error: "No MCP server config found in JSON.", ok: false };
+    return { error: t("data.mcpImport.noConfig"), ok: false };
   }
 
   const first = entries[0];
 
   if (!first) {
-    return { error: "mcpServers is empty.", ok: false };
+    return { error: t("data.mcpImport.emptyServers"), ok: false };
   }
 
   const [name, serverConfig] = first;
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This guard validates decoded external data before the caller uses the domain value.
   if (typeof serverConfig !== "object" || serverConfig === null) {
-    return { error: "Invalid server config.", ok: false };
+    return { error: t("data.mcpImport.invalidServer"), ok: false };
   }
 
   // SAFETY: The enclosing parser checks the value before this conversion.
@@ -115,7 +116,7 @@ export function parseMcpConfigJson(text: string): ParseMcpConfigResult | null {
     };
   }
 
-  return { error: "Server config needs command or url.", ok: false };
+  return { error: t("data.mcpImport.needsCommand"), ok: false };
 }
 
 function readServerEntries(

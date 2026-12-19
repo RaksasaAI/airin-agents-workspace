@@ -20,6 +20,7 @@ import { useApiKeyCheck } from "@/hooks/use-api-key-check";
 import { useModelsQuery, useProvidersQuery } from "@/hooks/use-app-queries";
 import { useCatalogModelRows } from "@/hooks/use-catalog-model-rows";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   buildCreateProviderRequest,
   defaultModelForProvider,
@@ -439,7 +440,7 @@ export function useProviderSetupForm(
           : selectedProvider === "cloudflare"
             ? resolveCloudflareAccountInput(baseUrl)
               ? null
-              : "Enter a Cloudflare account ID or Workers AI URL."
+              : t("data.provider.cloudflareInput")
             : null;
 
       const nextModelsError =
@@ -504,19 +505,19 @@ export function useProviderSetupForm(
       }
 
       if (isProviderTypeAlreadyConfigured(selectedProvider, configuredTypes)) {
-        setFormError("This provider is already added.");
+        setFormError(t("data.provider.alreadyAdded"));
 
         return;
       }
 
       if (selectedProvider === "xai_oauth" && !xaiOAuth) {
-        setFormError("Sign in with Grok before saving.");
+        setFormError(t("data.provider.signInGrok"));
 
         return;
       }
 
       if (selectedProvider === "chatgpt" && !chatgptOAuth) {
-        setFormError("Sign in with ChatGPT before saving.");
+        setFormError(t("data.provider.signInChatgpt"));
 
         return;
       }
@@ -649,7 +650,10 @@ export function useProviderSetupForm(
     displayNameError,
     filteredModels,
     formatSuccessMessage: (result: CreateProviderResponse) =>
-      `${result.provider.label} connected with ${getModelDisplayName(catalog, result.initialModel)}.`,
+      t("data.provider.connectedWith", {
+        model: getModelDisplayName(catalog, result.initialModel),
+        provider: result.provider.label,
+      }),
     formError,
     handleApiKeyBlur,
     handleApiKeyChange,

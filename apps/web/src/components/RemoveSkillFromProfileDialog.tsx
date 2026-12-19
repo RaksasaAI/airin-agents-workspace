@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@airin/ui/dialog";
 import { Spinner } from "@airin/ui/spinner";
+import { t } from "@/lib/i18n";
 
 export function RemoveSkillFromProfileDialog({
   open,
@@ -27,10 +28,9 @@ export function RemoveSkillFromProfileDialog({
       {open ? (
         <DialogContent className="gap-6 p-6 sm:max-w-md">
           <DialogHeader className="gap-3">
-            <DialogTitle>Delete skill?</DialogTitle>
+            <DialogTitle>{t("shell2.skillRemove.title")}</DialogTitle>
             <DialogDescription>
-              Delete &quot;{skillName}&quot; from this profile? The skill stays
-              available to assign again.
+              {t("shell2.skillRemove.body", { name: skillName })}
             </DialogDescription>
           </DialogHeader>
 
@@ -41,7 +41,7 @@ export function RemoveSkillFromProfileDialog({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("shell2.skill.cancel")}
             </Button>
             <Button
               disabled={busy}
@@ -49,7 +49,7 @@ export function RemoveSkillFromProfileDialog({
               type="button"
               variant="destructive"
             >
-              {busy ? <Spinner className="size-4" /> : "Delete"}
+              {busy ? <Spinner className="size-4" /> : t("shell2.skill.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

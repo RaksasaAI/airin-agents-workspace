@@ -27,6 +27,7 @@ import {
   chatProfileIdFromPath,
   resolveRecentChatsProfileId,
 } from "@/lib/chat-history";
+import { t } from "@/lib/i18n";
 import { navHrefForPage } from "@/lib/navigation";
 import { sessionSearchQuery } from "@/lib/session-list";
 import {
@@ -39,7 +40,7 @@ const SKELETON_ROW_WIDTHS = ["w-3/4", "w-1/2", "w-2/3"] as const;
 function SessionRowSkeletons() {
   return (
     <div role="status">
-      <span className="sr-only">Loading chats…</span>
+      <span className="sr-only">{t("shell2.recents.loadingChats")}</span>
       {SKELETON_ROW_WIDTHS.map((width) => (
         <div aria-hidden="true" className="px-2 py-2" key={width}>
           <div className={cn("skeleton-shimmer h-4 rounded", width)} />
@@ -64,7 +65,7 @@ function RecentChatSearch({
     >
       {search ? (
         <button
-          aria-label="Clear search"
+          aria-label={t("shell2.recents.clearSearch")}
           className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground"
           onClick={() => onChange("")}
           type="button"
@@ -78,7 +79,7 @@ function RecentChatSearch({
         />
       )}
       <Input
-        aria-label="Search chats"
+        aria-label={t("shell2.recents.searchChats")}
         className="border-border/60 bg-white pr-8 pl-2 shadow-none focus-visible:border-border/60 focus-visible:ring-0"
         maxLength={MAX_SESSION_SEARCH_LENGTH}
         onChange={(event) => onChange(event.target.value)}
@@ -87,7 +88,7 @@ function RecentChatSearch({
             onChange("");
           }
         }}
-        placeholder="Search chats"
+        placeholder={t("shell2.recents.searchChats")}
         type="text"
         value={search}
       />
@@ -116,7 +117,7 @@ function PinnedChats({
           onClick={togglePinned}
           type="button"
         >
-          <span>Pinned</span>
+          <span>{t("shell2.recents.pinned")}</span>
           <ArrowDown01Icon
             aria-hidden="true"
             className={cn(
@@ -226,8 +227,8 @@ export function RecentChats() {
       {list.error && (
         <p className="px-3 py-2 text-muted-foreground text-xs" role="status">
           {searchQuery
-            ? "Couldn’t search chats."
-            : "Couldn’t load recent chats."}
+            ? t("shell2.recents.searchFailed")
+            : t("shell2.recents.loadFailed")}
         </p>
       )}
       {!(list.isLoading || list.error) && rows.length === 0 && emptyText && (
@@ -238,7 +239,7 @@ export function RecentChats() {
         : rows.map((session) => renderSession(session))}
       {orderError && (
         <p className="px-3 text-destructive text-xs" role="status">
-          Couldn’t save chat order.
+          {t("shell2.recents.orderFailed")}
         </p>
       )}
       {isFetchingNextPage && <SessionRowSkeletons />}
@@ -256,7 +257,7 @@ export function RecentChats() {
           onClick={toggle}
           type="button"
         >
-          <span>Recents</span>
+          <span>{t("shell2.recents.recents")}</span>
           <ArrowDown01Icon
             aria-hidden="true"
             className={cn(
@@ -268,12 +269,12 @@ export function RecentChats() {
         </button>
         <div className="ml-auto flex items-center gap-1">
           <Button
-            aria-label="New chat"
+            aria-label={t("owner.newChat")}
             className="text-muted-foreground/55 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
             nativeButton={false}
             render={<Link to={navHrefForPage("chat", profileId)} />}
             size="icon-sm"
-            title="New chat"
+            title={t("owner.newChat")}
             variant="ghost"
           >
             <PencilEdit02Icon
@@ -294,12 +295,12 @@ export function RecentChats() {
       {!collapsed && searchQuery
         ? renderList(
             results.data.filter((session) => !session.pinned),
-            results.data.length === 0 ? "No chats match" : null
+            results.data.length === 0 ? t("shell2.recents.noMatch") : null
           )
         : null}
       {searchQuery || collapsed
         ? null
-        : renderList(orderedRecent, "No recent chats")}
+        : renderList(orderedRecent, t("shell2.recents.empty"))}
       <RecentChatsDialogs
         deleteTarget={deleteTarget}
         onDelete={async () => {

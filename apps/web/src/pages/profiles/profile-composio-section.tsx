@@ -1,6 +1,7 @@
 import { Button } from "@airin/ui/button";
 import { Delete02Icon } from "hugeicons-react";
 import { ComposioToolkitAssignPicker } from "@/components/ComposioToolkitAssignPicker";
+import { t } from "@/lib/i18n";
 import type { RemoveAssignmentTarget } from "@/pages/profiles/profiles-page.shared";
 import type { ProfilesPageState } from "@/pages/profiles/use-profiles-page";
 
@@ -28,16 +29,18 @@ export function ProfileComposioSection({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-medium text-muted-foreground text-sm">
-            Composio toolkits
+            {t("workspace.profiles.composio.title")}
           </h3>
           {assignedComposioToolkits.length > 0 ? (
             <p className="type-body mt-1 text-xs">
-              {assignedComposioToolkits.length} assigned
+              {t("workspace.profiles.assignedCount", {
+                count: assignedComposioToolkits.length,
+              })}
             </p>
           ) : null}
         </div>
         <ComposioToolkitAssignPicker
-          buttonLabel="Assign toolkit"
+          buttonLabel={t("workspace.profiles.composio.assign")}
           disabled={busy}
           onAssign={onAssign}
           toolkits={availableComposioToolkits}
@@ -46,7 +49,7 @@ export function ProfileComposioSection({
 
       {composioToolkitsData.orgToolkits.length === 0 ? (
         <p className="type-body text-muted-foreground text-xs">
-          Ask an org admin to enable apps on Integrations first.
+          {t("workspace.profiles.composio.askAdmin")}
         </p>
       ) : assignedComposioToolkits.length === 0 ? null : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
@@ -61,23 +64,34 @@ export function ProfileComposioSection({
                     {toolkit.displayName}
                   </p>
                   <p className="mt-0.5 text-muted-foreground text-xs leading-snug">
-                    Org: {toolkit.status}
+                    {t("workspace.profiles.composio.org", {
+                      status: toolkit.status,
+                    })}
                     {userConnection?.status === "connected"
-                      ? " · You: connected"
-                      : " · You: not connected — connect on Integrations"}
+                      ? t("workspace.profiles.composio.youConnected")
+                      : t("workspace.profiles.composio.youNotConnected")}
                     {toolkit.cachedTools.length > 0
-                      ? ` · ${toolkit.cachedTools.length} action${toolkit.cachedTools.length === 1 ? "" : "s"}`
+                      ? t(
+                          toolkit.cachedTools.length === 1
+                            ? "workspace.profiles.composio.actionsOne"
+                            : "workspace.profiles.composio.actionsOther",
+                          { count: toolkit.cachedTools.length }
+                        )
                       : ""}
                     {assignment.allowedActions &&
                     assignment.allowedActions.length > 0
-                      ? ` · ${assignment.allowedActions.length} allowed`
+                      ? t("workspace.profiles.composio.allowed", {
+                          count: assignment.allowedActions.length,
+                        })
                       : toolkit.cachedTools.length > 0
-                        ? " · all actions searchable"
+                        ? t("workspace.profiles.composio.allSearchable")
                         : ""}
                   </p>
                 </div>
                 <Button
-                  aria-label={`Remove ${toolkit.displayName}`}
+                  aria-label={t("workspace.profiles.removeNamed", {
+                    name: toolkit.displayName,
+                  })}
                   className="shrink-0 text-muted-foreground hover:text-destructive"
                   disabled={busy}
                   onClick={() =>

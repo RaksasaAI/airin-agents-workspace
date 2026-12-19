@@ -20,6 +20,7 @@ import {
   useTelegramAccessRequests,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   type AllowedTelegramUser,
   parseAllowedTelegramUsers,
@@ -124,14 +125,14 @@ export function TelegramAllowedUsers({
   function displayName(user: AllowedTelegramUser): string {
     const username = user.username ?? access?.allowedUsernames?.[user.id];
 
-    return username ? `@${username}` : "Telegram user";
+    return username ? `@${username}` : t("shell2.tgUsers.unknownUser");
   }
 
   return (
     <>
       <div className="divide-y divide-border">
         <h3 className="px-4 py-3 font-medium text-sm">
-          People with access{" "}
+          {t("shell2.tgUsers.peopleWithAccess")}{" "}
           <span className="font-normal text-muted-foreground">
             {allowedUsers.length}
           </span>
@@ -148,7 +149,9 @@ export function TelegramAllowedUsers({
               </p>
             </div>
             <Button
-              aria-label={`Remove ${displayName(user)}`}
+              aria-label={t("shell2.tgWa.removeName", {
+                name: displayName(user),
+              })}
               disabled={saveMutation.isPending}
               onClick={() => setRemoveTarget(user)}
               size="icon-sm"
@@ -168,13 +171,13 @@ export function TelegramAllowedUsers({
             variant="outline"
           >
             <Add01Icon aria-hidden className="size-4" />
-            Add by Telegram ID
+            {t("shell2.tgUsers.addById")}
           </Button>
           {addOpen ? (
             <div className="mt-3">
               <InputGroup>
                 <InputGroupInput
-                  aria-label="Telegram ID"
+                  aria-label={t("shell2.tgUsers.idLabel")}
                   className="font-mono text-sm"
                   disabled={saveMutation.isPending}
                   onChange={(event) => {
@@ -184,7 +187,7 @@ export function TelegramAllowedUsers({
                       setFormError(null);
                     }
                   }}
-                  placeholder="e.g. 213193924"
+                  placeholder={t("shell2.tgUsers.idPlaceholder")}
                   value={newAllowedUserInput}
                 />
                 <InputGroupAddon align="inline-end">
@@ -197,12 +200,12 @@ export function TelegramAllowedUsers({
                     type="button"
                     variant="ghost"
                   >
-                    Add
+                    {t("shell2.tgUsers.add")}
                   </InputGroupButton>
                 </InputGroupAddon>
               </InputGroup>
               <p className="mt-2 text-muted-foreground text-xs">
-                To find an ID, message{" "}
+                {t("shell2.tgUsers.findIdBefore")}{" "}
                 <a
                   className="font-medium text-primary hover:underline"
                   href="https://t.me/userinfobot"
@@ -210,9 +213,9 @@ export function TelegramAllowedUsers({
                   target="_blank"
                 >
                   @userinfobot
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  <span className="sr-only">{t("shell2.tgWa.newTab")}</span>
                 </a>{" "}
-                in Telegram.
+                {t("shell2.tgWa.inTelegram")}
               </p>
               {formError ? (
                 <p
@@ -233,10 +236,13 @@ export function TelegramAllowedUsers({
       >
         <DialogContent className="gap-5 p-6 sm:max-w-lg">
           <DialogHeader className="gap-2">
-            <DialogTitle>Remove access?</DialogTitle>
+            <DialogTitle>{t("shell2.tgUsers.removeTitle")}</DialogTitle>
             <DialogDescription>
-              {removeTarget ? displayName(removeTarget) : null} will no longer
-              be able to message this agent.
+              {removeTarget
+                ? t("shell2.tgUsers.removeBody", {
+                    name: displayName(removeTarget),
+                  })
+                : null}
             </DialogDescription>
           </DialogHeader>
 
@@ -246,7 +252,7 @@ export function TelegramAllowedUsers({
               type="button"
               variant="outline"
             >
-              Cancel
+              {t("shell2.tgWa.cancel")}
             </Button>
             <Button
               disabled={saveMutation.isPending}
@@ -254,7 +260,7 @@ export function TelegramAllowedUsers({
               type="button"
               variant="destructive"
             >
-              Remove
+              {t("shell2.tgWa.remove")}
             </Button>
           </DialogFooter>
         </DialogContent>

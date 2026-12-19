@@ -51,6 +51,7 @@ test("LanguageToggle selects EN", async () => {
     en?.click();
   });
 
-  expect(en?.getAttribute("aria-pressed")).toBe("true");
+  // A new language remounts the tree: read the button again.
+  expect(tile("EN")?.getAttribute("aria-pressed")).toBe("true");
   expect(document.documentElement.lang).toBe("en");
 });

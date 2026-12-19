@@ -1,4 +1,5 @@
 import type * as ReactType from "react";
+import { text } from "./i18n";
 import {
   type Context,
   errorText,
@@ -91,7 +92,7 @@ export function useCollection(
       .catch((reason) => {
         if (current) {
           setError(
-            errorText(reason instanceof Error ? reason : "Request failed")
+            errorText(reason instanceof Error ? reason : text().requestFailed)
           );
           setItems([]);
         }
@@ -186,10 +187,7 @@ export function useCollection(
       }
 
       if (["unknown", "submitting"].includes(result.state)) {
-        setError(
-          result.message ??
-            "Save outcome unresolved. Retry to check the same submission."
-        );
+        setError(result.message ?? text().saveUnresolved);
       } else {
         setEditing(false);
         setContent("");
@@ -205,7 +203,7 @@ export function useCollection(
     } catch (reason) {
       if (alive.current) {
         setError(
-          errorText(reason instanceof Error ? reason : "Request failed")
+          errorText(reason instanceof Error ? reason : text().requestFailed)
         );
       }
     } finally {
@@ -259,7 +257,7 @@ export function useCollection(
     } catch (reason) {
       if (alive.current) {
         setError(
-          errorText(reason instanceof Error ? reason : "Request failed")
+          errorText(reason instanceof Error ? reason : text().requestFailed)
         );
       }
     } finally {
@@ -282,7 +280,7 @@ export function useCollection(
 
     try {
       if (!/\.(txt|md)$/i.test(file.name) || file.size > 262_144) {
-        throw new Error("Choose a .txt or .md file up to 256 KiB");
+        throw new Error(text().chooseTextFile);
       }
 
       const text = new TextDecoder("utf-8", { fatal: true }).decode(

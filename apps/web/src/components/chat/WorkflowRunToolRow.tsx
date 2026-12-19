@@ -14,6 +14,7 @@ import {
   type WorkflowStepView,
 } from "@/lib/chat-stream-workflow";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 const cardSurface =
@@ -33,7 +34,9 @@ export function WorkflowRunToolRow({ message }: { message: ChatListItem }) {
         </p>
       </header>
       {views.length === 0 ? (
-        <p className="text-pretty text-muted-foreground text-sm">Starting…</p>
+        <p className="text-pretty text-muted-foreground text-sm">
+          {t("chat.workflowRun.starting")}
+        </p>
       ) : (
         <ol className="flex flex-col gap-3">
           {views.map((step) => (

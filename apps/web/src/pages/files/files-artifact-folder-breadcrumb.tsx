@@ -1,5 +1,6 @@
 import { Button } from "@airin/ui/button";
 import { ArrowRight01Icon } from "hugeicons-react";
+import { t } from "@/lib/i18n";
 import { artifactFolderSegments } from "@/pages/files/files-artifact-folders";
 
 export function ArtifactFolderBreadcrumb({
@@ -17,7 +18,7 @@ export function ArtifactFolderBreadcrumb({
 
   return (
     <nav
-      aria-label="Folder"
+      aria-label={t("studio.files.folderNav")}
       className="flex min-w-0 flex-wrap items-center gap-0.5 text-sm"
     >
       <Button
@@ -27,7 +28,7 @@ export function ArtifactFolderBreadcrumb({
         type="button"
         variant="ghost"
       >
-        Home
+        {t("studio.files.home")}
       </Button>
       {segments.map((segment, index) => {
         const isCurrent = index === segments.length - 1;

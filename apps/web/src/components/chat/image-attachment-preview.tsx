@@ -2,6 +2,7 @@ import { cn } from "@airin/ui/utils";
 import { Cancel01Icon, Image01Icon } from "hugeicons-react";
 import { useEffect, useId } from "react";
 import { useOptionalChatAttachmentPanel } from "@/context/use-chat-attachment-panel";
+import { t } from "@/lib/i18n";
 
 interface ImageAttachmentPreviewProps {
   caption?: string | null;
@@ -64,7 +65,7 @@ export function ImageAttachmentPreview({
           {caption?.trim() ? (
             <section className="space-y-1">
               <h3 className="font-medium text-muted-foreground text-xs">
-                Message
+                {t("chat.imageAttachment.message")}
               </h3>
               <p className="whitespace-pre-wrap text-foreground text-sm">
                 {caption.trim()}
@@ -74,7 +75,7 @@ export function ImageAttachmentPreview({
           {description?.trim() ? (
             <section className="space-y-1">
               <h3 className="font-medium text-muted-foreground text-xs">
-                Description
+                {t("chat.imageAttachment.description")}
               </h3>
               <p className="whitespace-pre-wrap text-foreground text-sm">
                 {description.trim()}
@@ -84,7 +85,7 @@ export function ImageAttachmentPreview({
         </div>
       ),
       id: panelId,
-      title: "Image",
+      title: t("chat.fileCard.typeImage"),
     });
   }
 
@@ -128,7 +129,7 @@ export function ImageAttachmentPreview({
 
   const removeButton = onRemove ? (
     <button
-      aria-label="Remove image"
+      aria-label={t("chat.imageAttachment.remove")}
       className="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background"
       onClick={onRemove}
       type="button"

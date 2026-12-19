@@ -29,6 +29,7 @@ import {
   formatSessionTimestamp,
 } from "@/lib/chat-history";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function ErrorTrackingSettingsCard() {
   const {
@@ -46,7 +47,7 @@ export function ErrorTrackingSettingsCard() {
 
   if (isLoading) {
     return (
-      <IntegrationCardShell busyLabel="Loading error tracking settings">
+      <IntegrationCardShell busyLabel={t("shell.errorTracking.loading")}>
         <div className="space-y-2 p-5">
           <div className="h-4 w-40 rounded bg-muted" />
           <div className="h-9 w-full rounded bg-muted" />
@@ -190,10 +191,10 @@ function TestFailedBanner({
       </div>
       <div className="min-w-0 flex-[1_1_16rem] space-y-1">
         <p className="font-medium text-foreground text-sm">
-          Test event not delivered
+          {t("shell.errorTracking.notDelivered")}
         </p>
         <p className="text-muted-foreground text-sm [text-wrap:pretty]">
-          The ingest rejected the event or could not be reached. Check the DSN.
+          {t("shell.errorTracking.notDeliveredBody")}
         </p>
       </div>
       <Button
@@ -207,7 +208,7 @@ function TestFailedBanner({
         {pendingLabel ?? (
           <>
             <RefreshIcon aria-hidden className="size-4" />
-            Send again
+            {t("shell.errorTracking.sendAgain")}
           </>
         )}
       </Button>
@@ -220,7 +221,7 @@ const DSN_HELP_URL = "https://docs.sentry.io/concepts/key-terms/dsn-explainer/";
 function DsnHelp() {
   return (
     <p className="text-muted-foreground text-sm [text-wrap:pretty]">
-      Works with Sentry, GlitchTip, Bugsink, Rustrak. Find it in{" "}
+      {t("shell.errorTracking.worksWith")}{" "}
       <a
         className="font-medium text-primary hover:underline"
         href={DSN_HELP_URL}
@@ -238,10 +239,14 @@ function SetupSteps({ editor }: { editor: ReactNode }) {
     <ol className="divide-y divide-border">
       <SetupStep number={1}>{editor}</SetupStep>
       <SetupStep muted number={2}>
-        <p className="font-medium text-sm">Send a test event</p>
+        <p className="font-medium text-sm">
+          {t("shell.errorTracking.stepSendTest")}
+        </p>
       </SetupStep>
       <SetupStep muted number={3}>
-        <p className="font-medium text-sm">See it in your dashboard</p>
+        <p className="font-medium text-sm">
+          {t("shell.errorTracking.stepSeeDashboard")}
+        </p>
       </SetupStep>
     </ol>
   );
@@ -300,7 +305,7 @@ function DsnEditor({
         className="block font-medium text-foreground text-sm"
         htmlFor="error-tracking-dsn"
       >
-        Sentry-compatible DSN
+        {t("shell.errorTracking.dsnLabel")}
       </label>
 
       <div className="flex items-center gap-2">
@@ -316,7 +321,11 @@ function DsnEditor({
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
-              aria-label={showDsn ? "Hide DSN" : "Show DSN"}
+              aria-label={
+                showDsn
+                  ? t("shell.errorTracking.hideDsn")
+                  : t("shell.errorTracking.showDsn")
+              }
               className="relative before:absolute before:-inset-2 before:content-['']"
               onClick={onToggleShow}
               size="icon-xs"
@@ -337,7 +346,7 @@ function DsnEditor({
           size="sm"
           type="button"
         >
-          {saving ? <Spinner className="size-4" /> : "Save"}
+          {saving ? <Spinner className="size-4" /> : t("shell.common.save")}
         </Button>
         {onCancel ? (
           <Button
@@ -348,7 +357,7 @@ function DsnEditor({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("shell.common.cancel")}
           </Button>
         ) : null}
       </div>
@@ -373,13 +382,13 @@ function DsnSummary({
     <div className="space-y-2 p-5">
       <div className="flex items-center justify-between gap-4">
         <p className="font-medium text-foreground text-sm">
-          Sentry-compatible DSN
+          {t("shell.errorTracking.dsnLabel")}
         </p>
         <div className="flex items-center gap-2 text-foreground text-sm">
           {saving ? <Spinner className="size-4" /> : null}
-          <span>On</span>
+          <span>{t("shell.errorTracking.on")}</span>
           <Switch
-            aria-label="Error tracking"
+            aria-label={t("shell.errorTracking.title")}
             checked
             disabled={saving}
             onCheckedChange={(next) => {
@@ -401,7 +410,7 @@ function DsnSummary({
           type="button"
           variant="outline"
         >
-          Replace
+          {t("shell.common.replace")}
         </Button>
       </div>
       <DsnHelp />
@@ -430,13 +439,15 @@ function DsnFooter({
     <div className="flex flex-wrap items-center justify-between gap-4 border-border border-t bg-muted/40 px-5 py-4">
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
         <div className="space-y-0.5">
-          <dt className="text-muted-foreground">Saved</dt>
+          <dt className="text-muted-foreground">{t("settings.saved")}</dt>
           <dd className="font-medium text-foreground">
             {savedAt ? formatSessionTimestamp(savedAt) : "—"}
           </dd>
         </div>
         <div className="space-y-0.5">
-          <dt className="text-muted-foreground">Last test</dt>
+          <dt className="text-muted-foreground">
+            {t("shell.errorTracking.lastTest")}
+          </dt>
           <dd
             className={cn(
               "font-medium",
@@ -448,8 +459,8 @@ function DsnFooter({
             )}
           >
             {lastTest
-              ? `${lastTest.delivered ? "Delivered" : "Failed"} · ${formatSessionRelativeTime(lastTest.at)}`
-              : "Not sent yet"}
+              ? `${lastTest.delivered ? t("shell.errorTracking.delivered") : t("shell.errorTracking.failed")} · ${formatSessionRelativeTime(lastTest.at)}`
+              : t("shell.errorTracking.notSentYet")}
           </dd>
         </div>
       </dl>
@@ -461,14 +472,14 @@ function DsnFooter({
             rel="noreferrer"
             target="_blank"
           >
-            Open dashboard
+            {t("shell.errorTracking.openDashboard")}
             <LinkSquare02Icon aria-hidden className="size-4" />
           </a>
         ) : null}
         {/* The failure banner carries its own retry, so the test button hides then. */}
         {testFailed ? null : (
           <Button disabled={testing} onClick={onTest} size="sm" type="button">
-            {testingLabel ?? "Send test event"}
+            {testingLabel ?? t("shell.errorTracking.sendTestEvent")}
           </Button>
         )}
       </div>

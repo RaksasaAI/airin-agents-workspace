@@ -17,6 +17,7 @@ import {
 import { parseSpreadsheetText } from "@/lib/artifact-spreadsheet";
 import type { ChatArtifactRef } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { extractMarkdownHeadings } from "@/lib/markdown-toc";
 
 const MessageResponse = lazy(async () => ({
@@ -167,7 +168,7 @@ function LoadingState({ compact = false }: { compact?: boolean }) {
       }
     >
       <Spinner className="size-4" />
-      Loading preview…
+      {t("chat.artifactPanel.loadingPreview")}
     </div>
   );
 }
@@ -181,8 +182,7 @@ function UnavailablePreview({ padded }: { padded: boolean }) {
           : "text-muted-foreground text-sm"
       }
     >
-      Preview is not available for this file type. Download the artifact
-      instead.
+      {t("chat.artifactPanel.unavailable")}
     </p>
   );
 }
@@ -522,8 +522,7 @@ function ArtifactSpreadsheetPreview({
           className="border-border border-t px-3 py-2 text-muted-foreground text-xs"
           role="status"
         >
-          Preview limited to 500 rows and 50 columns. Download the file for all
-          data.
+          {t("chat.artifactPanel.limitedFile")}
         </p>
       ) : null}
     </div>
@@ -586,7 +585,7 @@ export function ArtifactAttachmentPanelBody(
               type="application/pdf"
             >
               <a download={props.artifact.filename} href={props.pdfPreviewUrl}>
-                Download PDF
+                {t("chat.artifactPanel.downloadPdf")}
               </a>
             </object>
           ) : null}

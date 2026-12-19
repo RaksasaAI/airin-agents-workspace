@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { useDesignPageController } from "@/pages/design/design-page-controller";
 import {
   DesignLibraryPanel,
@@ -13,12 +14,15 @@ export function DesignPage() {
     <div className="design-page">
       <div className="design-page__scroll">
         <div className="design-page__inner">
-          <nav aria-label="Design sections" className="design-page__tabs">
+          <nav
+            aria-label={t("pages.design.sections")}
+            className="design-page__tabs"
+          >
             {(
               [
-                { id: "studio", label: "Design" },
-                { id: "library", label: "Library" },
-                { id: "results", label: "Results" },
+                { id: "studio", label: "pages.design.tabDesign" },
+                { id: "library", label: "pages.design.tabLibrary" },
+                { id: "results", label: "pages.design.tabResults" },
               ] as const
             ).map((item) => (
               <button
@@ -28,7 +32,7 @@ export function DesignPage() {
                 onClick={() => page.setTab(item.id)}
                 type="button"
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </nav>

@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Cancel01Icon } from "hugeicons-react";
 import { Button } from "./button";
+import { uiText } from "./lib/ui-text";
 import { cn } from "./utils";
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
@@ -63,7 +64,7 @@ function PopoverHeader({ title }: { title: string }) {
         }
       >
         <Cancel01Icon className="size-3.5" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">{uiText().close}</span>
       </PopoverClose>
     </div>
   );

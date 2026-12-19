@@ -26,6 +26,7 @@ import {
 } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
 import { canPreviewWorkspaceEntry } from "@/lib/files-page.shared";
+import { t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 import { artifactBasename } from "@/pages/files/files-artifact-folders";
 import { ArtifactIcon } from "@/pages/files/files-artifact-icon";
@@ -300,7 +301,7 @@ export function GroupFileViewer({
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
         <Button onClick={onBack} size="sm" type="button" variant="ghost">
           <ArrowLeft01Icon aria-hidden className="size-4" />
-          Back
+          {t("chat.workspacePreview.back")}
         </Button>
         <span className="min-w-0 flex-1 truncate font-medium text-sm">
           {artifactBasename(entry.filename)}
@@ -315,7 +316,9 @@ export function GroupFileViewer({
           nativeButton={false}
           render={
             <a
-              aria-label={`Download ${artifactBasename(entry.filename)}`}
+              aria-label={t("chat.fileCard.downloadFile", {
+                filename: artifactBasename(entry.filename),
+              })}
               download={artifactBasename(entry.filename)}
               href={downloadUrl}
             />
@@ -377,7 +380,9 @@ function WorkspacePreviewBody({
               mimeType={entry.mimeType}
             />
           </div>
-          <h3 className="font-medium text-sm">Preview unavailable</h3>
+          <h3 className="font-medium text-sm">
+            {t("chat.workspacePreview.unavailable")}
+          </h3>
           <p className="mt-2 max-w-full break-all text-muted-foreground text-sm">
             {artifactBasename(entry.filename)}
           </p>
@@ -389,14 +394,16 @@ function WorkspacePreviewBody({
             nativeButton={false}
             render={
               <a
-                aria-label={`Download ${artifactBasename(entry.filename)}`}
+                aria-label={t("chat.fileCard.downloadFile", {
+                  filename: artifactBasename(entry.filename),
+                })}
                 download={artifactBasename(entry.filename)}
                 href={downloadUrl}
               />
             }
           >
             <Download04Icon aria-hidden className="size-4" />
-            Download file
+            {t("chat.workspacePreview.downloadFile")}
           </Button>
         </div>
       </div>

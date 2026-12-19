@@ -9,8 +9,8 @@ import {
   type OrgMemberAddCredentials,
   OrgMemberAddDialog,
   OrgMemberEditDialog,
-  OrgMemberRemoveDialog,
 } from "@/components/settings/org-member-dialogs";
+import { OrgMemberRemoveDialog } from "@/components/settings/org-member-remove-dialog";
 import {
   OrgIdRow,
   OrgMembersActions,
@@ -29,6 +29,7 @@ import {
   useUpdateOrgMember,
 } from "@/hooks/use-org-members";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 type OrgMembersState = {
   inviteOpen: boolean;
@@ -147,12 +148,12 @@ function useOrgMemberActions(
     value: string,
     key: "secretHint" | "addCopyHint"
   ) {
-    let hint = "Copied to clipboard.";
+    let hint = t("admin.members.card.copiedToClipboard");
 
     try {
       await navigator.clipboard.writeText(value);
     } catch {
-      hint = "Could not copy — select and copy manually.";
+      hint = t("admin.members.card.copyFailed");
     }
 
     dispatch({ type: "patch", values: { [key]: hint } });
@@ -166,7 +167,10 @@ function useOrgMemberActions(
     const email = state.inviteEmail.trim();
 
     if (!email) {
-      dispatch({ type: "patch", values: { formError: "Email is required." } });
+      dispatch({
+        type: "patch",
+        values: { formError: t("admin.members.card.emailRequired") },
+      });
 
       return;
     }
@@ -178,7 +182,7 @@ function useOrgMemberActions(
           dispatch({ type: "patch", values: { formError: formatError(err) } }),
         onSuccess: (result) => {
           if (result.delivered) {
-            toast(`Invitation sent to ${email}.`);
+            toast(t("admin.members.card.invitationSent", { email }));
           }
 
           dispatch({
@@ -186,7 +190,7 @@ function useOrgMemberActions(
             values: {
               inviteOpen: false,
               secretHint: result.token
-                ? "Email delivery failed. Share this invite token manually."
+                ? t("admin.members.card.deliveryFailed")
                 : null,
               secretValue: result.token,
             },
@@ -209,7 +213,7 @@ function useOrgMemberActions(
     if (!(name && email)) {
       dispatch({
         type: "patch",
-        values: { formError: "Name and email are required." },
+        values: { formError: t("admin.members.card.nameEmailRequired") },
       });
 
       return;
@@ -324,7 +328,7 @@ function OrgMembersToolbar({
 }) {
   return (
     <div
-      aria-label="Organization sections"
+      aria-label={t("admin.members.card.sections")}
       className="flex items-center justify-between gap-3 px-4 py-2"
       role="tablist"
     >
@@ -527,9 +531,12 @@ function PendingInvites({ orgId }: { orgId: string }) {
   }
 
   return (
-    <section aria-label="Pending invites" className="border-border border-t">
+    <section
+      aria-label={t("admin.members.card.pendingInvites")}
+      className="border-border border-t"
+    >
       <h3 className="bg-muted/40 px-4 py-2.5 text-muted-foreground text-sm">
-        Pending invites
+        {t("admin.members.card.pendingInvites")}
       </h3>
       <ul className="divide-y divide-border border-border border-t text-sm">
         {invites.map((invite) => (
@@ -540,11 +547,15 @@ function PendingInvites({ orgId }: { orgId: string }) {
             <p className="min-w-0 truncate">
               {invite.email}
               <span className="ml-1.5 text-muted-foreground capitalize">
-                {invite.role}
+                {invite.role === "admin"
+                  ? t("admin.members.role.admin")
+                  : t("admin.members.role.member")}
               </span>
             </p>
             <Button
-              aria-label={`Revoke invite for ${invite.email}`}
+              aria-label={t("admin.members.card.revokeFor", {
+                email: invite.email,
+              })}
               disabled={revoke.isPending}
               onClick={() =>
                 revoke.mutate(invite.id, {
@@ -555,7 +566,7 @@ function PendingInvites({ orgId }: { orgId: string }) {
               type="button"
               variant="ghost"
             >
-              Revoke
+              {t("admin.members.card.revoke")}
             </Button>
           </li>
         ))}
@@ -575,8 +586,8 @@ function OrgMembersTabs({
     <div className="flex gap-1">
       {(
         [
-          ["members", "Members"],
-          ["settings", "Settings"],
+          ["members", "admin.members.card.tabMembers"],
+          ["settings", "admin.members.card.tabSettings"],
         ] as const
       ).map(([tab, label]) => (
         <Button
@@ -589,7 +600,7 @@ function OrgMembersTabs({
           type="button"
           variant={value === tab ? "secondary" : "ghost"}
         >
-          {label}
+          {t(label)}
         </Button>
       ))}
     </div>
@@ -613,7 +624,7 @@ function InviteDomainsForm({
 
     try {
       await onSave(next);
-      toast("Invite settings saved.");
+      toast(t("admin.members.card.inviteSettingsSaved"));
 
       return true;
     } catch (err) {
@@ -643,18 +654,22 @@ function InviteDomainsForm({
   return (
     <div className="space-y-2 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-medium text-foreground text-sm">Who can join</p>
+        <p className="font-medium text-foreground text-sm">
+          {t("admin.members.card.whoCanJoin")}
+        </p>
         {allowedDomains.length > 0 && (
           <span className="text-muted-foreground text-sm tabular-nums">
             {allowedDomains.length}{" "}
-            {allowedDomains.length === 1 ? "domain" : "domains"}
+            {allowedDomains.length === 1
+              ? t("admin.members.card.domainOne")
+              : t("admin.members.card.domainOther")}
           </span>
         )}
       </div>
       <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
         {allowedDomains.length === 0 && (
           <p className="px-4 py-3 text-muted-foreground text-sm">
-            Anyone can be invited
+            {t("admin.members.card.anyoneInvited")}
           </p>
         )}
         {allowedDomains.map((domain) => (
@@ -664,7 +679,7 @@ function InviteDomainsForm({
           >
             <span className="min-w-0 break-all">{domain}</span>
             <Button
-              aria-label={`Remove ${domain}`}
+              aria-label={t("admin.members.card.removeDomain", { domain })}
               disabled={saving}
               onClick={() =>
                 void save(allowedDomains.filter((entry) => entry !== domain))
@@ -679,7 +694,7 @@ function InviteDomainsForm({
         ))}
         <div className="flex items-center gap-2 bg-background p-2">
           <Input
-            aria-label="Add email domain"
+            aria-label={t("admin.members.card.addDomainLabel")}
             className="min-w-0 flex-1"
             disabled={saving}
             onChange={(event) => setDraft(event.target.value)}
@@ -689,7 +704,7 @@ function InviteDomainsForm({
                 void addDraft();
               }
             }}
-            placeholder="Add a domain, e.g. acme.com"
+            placeholder={t("admin.members.card.addDomainPlaceholder")}
             value={draft}
           />
           <Button
@@ -697,7 +712,7 @@ function InviteDomainsForm({
             onClick={() => void addDraft()}
             type="button"
           >
-            Add
+            {t("admin.members.card.add")}
           </Button>
         </div>
       </div>

@@ -1,0 +1,111 @@
+import { defineMessages } from "../../define";
+
+/** WhatsApp linking section (`shell2.waLink.*`). */
+export default defineMessages({
+  en: {
+    "shell2.waLink.agentNumber": "agent’s WhatsApp number",
+    "shell2.waLink.badgeGettingQr": "Getting QR code",
+    "shell2.waLink.badgeLinking": "Linking",
+    "shell2.waLink.badgeNotLinked": "Not linked",
+    "shell2.waLink.badgeNotSetUp": "Not set up",
+    "shell2.waLink.badgeWaiting": "Waiting for scan",
+    "shell2.waLink.chatFromOwn": "Chat from your own WhatsApp",
+    "shell2.waLink.codeDescActive":
+      "The code works for 10 minutes and replaces the phone paired before.",
+    "shell2.waLink.codeDescIdle": "Use this when the agent has its own number.",
+    "shell2.waLink.connectIntro":
+      "Connect WhatsApp to let people message this agent.",
+    "shell2.waLink.couldNotLink": "Could not link this number",
+    "shell2.waLink.generating": "Generating…",
+    "shell2.waLink.getPairingCode": "Get pairing code",
+    "shell2.waLink.getQr": "Get a QR code",
+    "shell2.waLink.gettingQr": "Getting a QR code…",
+    "shell2.waLink.goTo": "Go to",
+    "shell2.waLink.linkADevice": "Link a device",
+    "shell2.waLink.linkedDevicesPath": "Settings › Linked devices",
+    "shell2.waLink.linkingAccount": "Linking your account…",
+    "shell2.waLink.linkStatus": "Link status",
+    "shell2.waLink.linkStatusLabel": "WhatsApp link status",
+    "shell2.waLink.newCode": "New code",
+    "shell2.waLink.noQrYet": "No QR code yet.",
+    "shell2.waLink.onPhoneYouChatFrom": "on the phone you chat from",
+    "shell2.waLink.ownerAfter":
+      "already uses this number. Scan with a different number, or unlink it from {agentName} first.",
+    "shell2.waLink.ownerIn": "in",
+    "shell2.waLink.pairStepsLabel": "Steps to pair your WhatsApp",
+    "shell2.waLink.qrTitle": "WhatsApp QR code",
+    "shell2.waLink.reconnect": "Reconnect",
+    "shell2.waLink.reconnectDescPaired":
+      "Disconnects this account until you scan the new QR code",
+    "shell2.waLink.reconnectDescUnpaired":
+      "Try linking your account again with a QR code",
+    "shell2.waLink.relink": "Relink WhatsApp",
+    "shell2.waLink.relinkBody":
+      "This will disconnect the current account. Your agent cannot receive WhatsApp messages until you link it again.",
+    "shell2.waLink.relinkTitle": "Relink WhatsApp?",
+    "shell2.waLink.resetting": "Resetting…",
+    "shell2.waLink.scanAgainOther":
+      "Scan again with a different WhatsApp number.",
+    "shell2.waLink.scanAndCode": "and scan this code",
+    "shell2.waLink.scanNewQr": "Scan a new QR code",
+    "shell2.waLink.scanOther": "Scan with another number",
+    "shell2.waLink.scanWithPhone": "Scan with your phone",
+    "shell2.waLink.sendCodeTo": "Send this code as a message to the",
+    "shell2.waLink.stepsLabel": "Steps to connect WhatsApp",
+    "shell2.waLink.tap": "Tap",
+    "shell2.waLink.waitForReply": "Wait for the reply",
+  },
+  id: {
+    "shell2.waLink.agentNumber": "nomor WhatsApp agen",
+    "shell2.waLink.badgeGettingQr": "Mengambil kode QR",
+    "shell2.waLink.badgeLinking": "Menautkan",
+    "shell2.waLink.badgeNotLinked": "Belum tertaut",
+    "shell2.waLink.badgeNotSetUp": "Belum diatur",
+    "shell2.waLink.badgeWaiting": "Menunggu pindaian",
+    "shell2.waLink.chatFromOwn": "Chat dari WhatsApp Anda sendiri",
+    "shell2.waLink.codeDescActive":
+      "Kode berlaku selama 10 menit dan menggantikan ponsel yang dipasangkan sebelumnya.",
+    "shell2.waLink.codeDescIdle":
+      "Gunakan ini jika agen memiliki nomor sendiri.",
+    "shell2.waLink.connectIntro":
+      "Hubungkan WhatsApp agar orang bisa mengirim pesan ke agen ini.",
+    "shell2.waLink.couldNotLink": "Tidak dapat menautkan nomor ini",
+    "shell2.waLink.generating": "Membuat…",
+    "shell2.waLink.getPairingCode": "Ambil kode pairing",
+    "shell2.waLink.getQr": "Ambil kode QR",
+    "shell2.waLink.gettingQr": "Mengambil kode QR…",
+    "shell2.waLink.goTo": "Buka",
+    "shell2.waLink.linkADevice": "Tautkan perangkat",
+    "shell2.waLink.linkedDevicesPath": "Setelan › Perangkat tertaut",
+    "shell2.waLink.linkingAccount": "Menautkan akun Anda…",
+    "shell2.waLink.linkStatus": "Status tautan",
+    "shell2.waLink.linkStatusLabel": "Status tautan WhatsApp",
+    "shell2.waLink.newCode": "Kode baru",
+    "shell2.waLink.noQrYet": "Belum ada kode QR.",
+    "shell2.waLink.onPhoneYouChatFrom": "di ponsel yang Anda pakai untuk chat",
+    "shell2.waLink.ownerAfter":
+      "sudah memakai nomor ini. Pindai dengan nomor lain, atau lepaskan dulu dari {agentName}.",
+    "shell2.waLink.ownerIn": "di",
+    "shell2.waLink.pairStepsLabel": "Langkah memasangkan WhatsApp Anda",
+    "shell2.waLink.qrTitle": "Kode QR WhatsApp",
+    "shell2.waLink.reconnect": "Hubungkan ulang",
+    "shell2.waLink.reconnectDescPaired":
+      "Memutus akun ini sampai Anda memindai kode QR baru",
+    "shell2.waLink.reconnectDescUnpaired":
+      "Coba tautkan akun Anda lagi dengan kode QR",
+    "shell2.waLink.relink": "Tautkan ulang WhatsApp",
+    "shell2.waLink.relinkBody":
+      "Ini akan memutus akun saat ini. Agen Anda tidak dapat menerima pesan WhatsApp sampai Anda menautkannya lagi.",
+    "shell2.waLink.relinkTitle": "Tautkan ulang WhatsApp?",
+    "shell2.waLink.resetting": "Mengatur ulang…",
+    "shell2.waLink.scanAgainOther": "Pindai lagi dengan nomor WhatsApp lain.",
+    "shell2.waLink.scanAndCode": "lalu pindai kode ini",
+    "shell2.waLink.scanNewQr": "Pindai kode QR baru",
+    "shell2.waLink.scanOther": "Pindai dengan nomor lain",
+    "shell2.waLink.scanWithPhone": "Pindai dengan ponsel Anda",
+    "shell2.waLink.sendCodeTo": "Kirim kode ini sebagai pesan ke",
+    "shell2.waLink.stepsLabel": "Langkah menghubungkan WhatsApp",
+    "shell2.waLink.tap": "Ketuk",
+    "shell2.waLink.waitForReply": "Tunggu balasan",
+  },
+});

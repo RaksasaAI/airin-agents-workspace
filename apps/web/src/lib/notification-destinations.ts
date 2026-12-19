@@ -2,6 +2,7 @@ import type {
   NotificationDestinationSummary,
   TelegramNotificationDestinationConfig,
 } from "@airin/core/contract";
+import { t } from "@/lib/i18n";
 
 export function maskWebhookApiKey(apiKey: string): string {
   const trimmed = apiKey.trim();
@@ -26,7 +27,10 @@ function formatTelegramDestinationLabel(
   telegram: TelegramNotificationDestinationConfig
 ): string {
   if (telegram.topicId) {
-    return `Chat ${telegram.chatId} / Topic ${telegram.topicId}`;
+    return t("data.destination.chatTopic", {
+      chat: telegram.chatId,
+      topic: telegram.topicId,
+    });
   }
 
   return `Chat ${telegram.chatId}`;
@@ -39,11 +43,13 @@ export function formatNotificationDestinationLabel(
     case "telegram":
       return `Telegram · ${formatTelegramDestinationLabel(destination.telegram)}`;
     case "discord":
-      return `Discord · Channel ${destination.discord.channelId}`;
+      return t("data.destination.discordChannel", {
+        id: destination.discord.channelId,
+      });
     case "whatsapp":
-      return "WhatsApp · Agent's paired contact";
+      return t("data.destination.whatsappPaired");
     default:
-      return "Unknown channel";
+      return t("data.destination.unknown");
   }
 }
 

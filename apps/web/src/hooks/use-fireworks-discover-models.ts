@@ -2,12 +2,15 @@ import type { CustomModelEntry } from "@airin/core/contract";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { CapabilityBrowseRow } from "@/components/model-browse-utils";
 import { client } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 const FIREWORKS_FALLBACK_ROWS: CapabilityBrowseRow[] = [
   {
     contextLength: 262_144,
-    description: "Reasoning-focused Kimi model on Fireworks serverless.",
+    get description() {
+      return t("data.models.fireworksKimiReasoning");
+    },
     id: "accounts/fireworks/models/kimi-k2p6",
     inputPerMillionUsd: 0.6,
     name: "Kimi K2.6",
@@ -18,7 +21,9 @@ const FIREWORKS_FALLBACK_ROWS: CapabilityBrowseRow[] = [
   },
   {
     contextLength: 131_072,
-    description: "Strong coding and reasoning on Fireworks serverless.",
+    get description() {
+      return t("data.models.fireworksGlm");
+    },
     id: "accounts/fireworks/models/glm-5p2",
     inputPerMillionUsd: 0.55,
     name: "GLM 5.2",
@@ -29,7 +34,9 @@ const FIREWORKS_FALLBACK_ROWS: CapabilityBrowseRow[] = [
   },
   {
     contextLength: 131_072,
-    description: "Open-weight reasoning model on Fireworks serverless.",
+    get description() {
+      return t("data.models.fireworksGptOss");
+    },
     id: "accounts/fireworks/models/gpt-oss-120b",
     inputPerMillionUsd: 0.15,
     name: "GPT OSS 120B",
@@ -40,7 +47,9 @@ const FIREWORKS_FALLBACK_ROWS: CapabilityBrowseRow[] = [
   },
   {
     contextLength: 262_144,
-    description: "Multimodal Kimi model with vision on Fireworks serverless.",
+    get description() {
+      return t("data.models.fireworksKimiVision");
+    },
     id: "accounts/fireworks/models/kimi-k2p5",
     inputPerMillionUsd: 0.6,
     name: "Kimi K2.5",

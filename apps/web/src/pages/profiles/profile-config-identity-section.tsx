@@ -23,6 +23,7 @@ import { useState } from "react";
 import { useAuth } from "@/context/use-auth";
 import { useUpdateProfileMutation } from "@/hooks/use-resource-mutations";
 import { formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 import {
   encodeModelSelection,
   extractModelId,
@@ -129,7 +130,7 @@ export function ProfileConfigIdentitySection({
         }
       />
       <Input
-        aria-label="Name"
+        aria-label={t("workspace.profiles.identity.name")}
         className="h-auto w-full max-w-md border-transparent bg-transparent px-2 py-1 text-center font-semibold text-2xl shadow-none hover:border-input focus-visible:border-ring md:text-2xl dark:bg-transparent"
         disabled={identityDisabled}
         id="profile-name"
@@ -187,11 +188,11 @@ export function ProfileSystemPromptCard({ state }: { state: IdentityState }) {
     <div className="w-full rounded-xl bg-muted/60 px-5 pt-4 pb-5">
       <ExpandableTextarea
         containerClassName="gap-3"
-        dialogDescription="Instructions sent to the model at the start of each chat."
+        dialogDescription={t("workspace.profiles.identity.promptHint")}
         disabled={busy || !canManageProfile}
         editButtonClassName="h-8 rounded-lg border border-border bg-background px-3 font-medium text-foreground/80 text-sm after:hidden hover:bg-background hover:text-foreground"
         htmlFor="profile-prompt"
-        label="System prompt"
+        label={t("workspace.profiles.identity.systemPrompt")}
         labelClassName="font-semibold text-foreground text-sm"
         onChange={(event) => handleEditPromptChange(event.target.value)}
         onSave={flushSave}
@@ -216,7 +217,7 @@ function ProfileShareToggle({
   return (
     <label className="flex items-center gap-2 text-sm">
       <Switch
-        aria-label="Share with team"
+        aria-label={t("workspace.profiles.identity.share")}
         checked={shared}
         disabled={disabled || updateMutation.isPending}
         onCheckedChange={(sharedWithTeam) =>
@@ -226,7 +227,7 @@ function ProfileShareToggle({
         }
         size="sm"
       />
-      Share with team
+      {t("workspace.profiles.identity.share")}
     </label>
   );
 }
@@ -288,10 +289,12 @@ function ProfileAgentPicker({
           value={acpEffortValue}
         >
           <SelectTrigger
-            aria-label="Reasoning effort"
+            aria-label={t("workspace.profiles.identity.effortLabel")}
             className="h-full w-auto rounded-none border-0 dark:bg-transparent"
           >
-            <SelectValue placeholder="Effort" />
+            <SelectValue
+              placeholder={t("workspace.profiles.identity.effort")}
+            />
           </SelectTrigger>
           <SelectContent>
             {acpEffortOptions.map((option) => (
@@ -327,7 +330,7 @@ function ProfileModelField({
   return (
     <Popover onOpenChange={setModelPickerOpen} open={modelPickerOpen}>
       <PopoverTrigger
-        aria-label="Select model"
+        aria-label={t("workspace.profiles.identity.selectModel")}
         className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full pr-4 pl-1 font-medium text-foreground/80 text-sm outline-none before:mr-1 before:text-muted-foreground/60 before:content-['/'] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         disabled={disabled || providerModelGroups.length === 0}
         id="profile-model"
@@ -347,13 +350,17 @@ function ProfileModelField({
         <Command className="rounded-lg bg-transparent p-0">
           <div className="border-border/60 border-b p-2 [&_[data-slot=command-input-wrapper]]:p-0">
             <CommandInput
-              aria-label="Search models"
+              aria-label={t("workspace.profiles.identity.searchModels")}
               autoFocus
-              placeholder="Search models…"
+              placeholder={t(
+                "workspace.profiles.identity.searchModelsPlaceholder"
+              )}
             />
           </div>
           <CommandList className="max-h-72 p-1">
-            <CommandEmpty>No model found.</CommandEmpty>
+            <CommandEmpty>
+              {t("workspace.profiles.identity.noModel")}
+            </CommandEmpty>
             {unknownModelId && !modelInCatalog ? (
               <CommandItem
                 data-checked={
@@ -428,19 +435,22 @@ function ProfileChatAgentField({
       value={value}
     >
       <SelectTrigger
-        aria-label="Chat agent"
+        aria-label={t("workspace.profiles.identity.chatAgent")}
         className="h-full w-auto gap-1.5 rounded-full border-0 bg-transparent pr-1 pl-4 font-medium text-muted-foreground text-sm shadow-none hover:text-foreground dark:bg-transparent"
         id="profile-chat-agent"
       >
         <SelectValue placeholder="Airin">
-          {currentLabel ?? (hasCustomAgent ? "Custom command" : "Airin")}
+          {currentLabel ??
+            (hasCustomAgent
+              ? t("workspace.profiles.identity.customCommand")
+              : "Airin")}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={builtInValue}>Airin</SelectItem>
         {hasCustomAgent ? (
           <SelectItem disabled value="custom">
-            Custom command
+            {t("workspace.profiles.identity.customCommand")}
           </SelectItem>
         ) : null}
       </SelectContent>

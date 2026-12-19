@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthenticatedImagePreview } from "@/components/chat/use-artifact-preview-content";
 import type { ChatArtifactRef } from "@/lib/chat-artifacts";
 import { FILE_PREVIEW_MAX_BYTES } from "@/lib/chat-artifacts";
+import { t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 
 const MAX_INLINE_IMAGE_BYTES = FILE_PREVIEW_MAX_BYTES;
@@ -23,8 +24,9 @@ function InlineArtifactImageBody({
   if (tooLarge) {
     return (
       <p className="px-4 py-6 text-center text-muted-foreground text-sm">
-        Preview skipped ({formatBytes(artifact.sizeBytes)}). Use Open in to
-        view.
+        {t("chat.inlineImage.previewSkipped", {
+          size: formatBytes(artifact.sizeBytes),
+        })}
       </p>
     );
   }
@@ -48,7 +50,7 @@ function InlineArtifactImageBody({
     return (
       <div
         aria-busy
-        aria-label="Loading image preview"
+        aria-label={t("chat.inlineImage.loading")}
         className="mx-auto aspect-square w-full max-w-sm animate-pulse rounded-lg bg-muted/60"
       />
     );
@@ -137,7 +139,9 @@ export function InlineArtifactImageFrame({
     >
       {onOpen ? (
         <button
-          aria-label={`Preview ${artifact.filename}`}
+          aria-label={t("chat.fileCard.previewFile", {
+            filename: artifact.filename,
+          })}
           className="flex w-full cursor-pointer items-center justify-center p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           onClick={onOpen}
           type="button"

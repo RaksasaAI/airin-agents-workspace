@@ -90,6 +90,7 @@ import {
 } from "@/lib/chat-stream-resume";
 import { client, formatError } from "@/lib/client";
 import { createClientId } from "@/lib/client-id";
+import { t } from "@/lib/i18n";
 import {
   decodeModelSelection,
   knownModelSelection,
@@ -210,9 +211,6 @@ function useChatComposerDraft({
 
   return { composerDraftKey, composerEntry, setComposerEntry };
 }
-
-const AUTOMATION_COMPOSER_PLACEHOLDER =
-  "Describe what to automate and when, e.g. every weekday at 9am, summarize new support emails.";
 
 export function useChatPage() {
   const queryClient = useQueryClient();
@@ -496,7 +494,7 @@ export function useChatPage() {
   const renderModelLabel = useCallback(
     (selection: string | null) => {
       if (!selection) {
-        return "Select model";
+        return t("workspace.chat.selectModel");
       }
 
       const decoded = decodeModelSelection(selection);
@@ -713,7 +711,7 @@ export function useChatPage() {
         updateSessionMutation.isPending
       ) {
         if (busy) {
-          setError("Wait for the current response to finish.");
+          setError(t("workspace.chat.waitForResponse"));
         }
 
         return;
@@ -1147,7 +1145,7 @@ export function useChatPage() {
 
     const placeholder =
       searchParams.get("intent") === "automation"
-        ? AUTOMATION_COMPOSER_PLACEHOLDER
+        ? t("workspace.chat.automationPlaceholder")
         : undefined;
 
     const send =
@@ -1327,7 +1325,9 @@ export function useChatPage() {
 
           // Only on the chat that was stopped, not one opened since.
           if (activeSessionIdRef.current === sessionId) {
-            setError(`The reply could not be stopped: ${formatError(err)}`);
+            setError(
+              t("workspace.chat.stopFailed", { error: formatError(err) })
+            );
           }
         });
     }
@@ -1578,7 +1578,7 @@ export function useChatPage() {
         }
 
         if (isActiveTurnConflictError(message) && activeSession) {
-          setError("The agent is still responding to your last message.");
+          setError(t("workspace.chat.stillResponding"));
 
           return;
         }
@@ -1603,9 +1603,7 @@ export function useChatPage() {
             setSessionChannel("web");
             setSession(nextSession);
             activeSession = nextSession;
-            setError(
-              "Chat session expired. Started a new session — please send again."
-            );
+            setError(t("workspace.chat.sessionExpired"));
             setMessages((current) =>
               current.filter((message) => !message.streaming)
             );
@@ -1767,9 +1765,7 @@ export function useChatPage() {
       const plan = planPromptBranch(messages, prompt);
 
       if (plan && !session) {
-        setError(
-          "Chat session is unavailable. Please send a new message instead."
-        );
+        setError(t("workspace.chat.sessionUnavailable"));
 
         return;
       }
@@ -1864,13 +1860,13 @@ export function useChatPage() {
         const prompt = findFailedRetryPrompt(messages, message);
 
         if (!prompt?.content.trim()) {
-          setError("Could not find a prompt to retry.");
+          setError(t("workspace.chat.noRetryPrompt"));
 
           return;
         }
 
         if (prompt.images?.length || prompt.documents?.length) {
-          setError("Retry is available for text-only prompts.");
+          setError(t("workspace.chat.retryTextOnly"));
 
           return;
         }
@@ -1899,13 +1895,13 @@ export function useChatPage() {
       const prompt = findRetryPrompt(messages, message);
 
       if (!prompt?.content.trim()) {
-        setError("Could not find a prompt to try again.");
+        setError(t("workspace.chat.noTryAgainPrompt"));
 
         return;
       }
 
       if (prompt.images?.length || prompt.documents?.length) {
-        setError("Try again is available for text-only prompts.");
+        setError(t("workspace.chat.tryAgainTextOnly"));
 
         return;
       }
@@ -1931,7 +1927,7 @@ export function useChatPage() {
       // The list only offers Edit on eligible rows. The handler repeats the
       // check so an attachment or an unsent turn can never reach the branch.
       if (!isEditableUserMessage(message)) {
-        setError("Editing is available for text-only messages already sent.");
+        setError(t("workspace.chat.editTextOnly"));
 
         return;
       }

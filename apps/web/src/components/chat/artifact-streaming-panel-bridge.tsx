@@ -27,6 +27,7 @@ import {
   findLatestStreamingArtifact,
 } from "@/lib/chat-stream-artifact";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 interface EligibleStreamTarget {
   relativePath: string;
@@ -272,7 +273,8 @@ export function ArtifactStreamingPanelBridge({
       return;
     }
 
-    const filename = streaming.parsed.filename ?? "Writing artifact…";
+    const filename =
+      streaming.parsed.filename ?? t("chat.artifactPanel.writingArtifact");
 
     const artifact = buildStreamingArtifactRef(
       filename,

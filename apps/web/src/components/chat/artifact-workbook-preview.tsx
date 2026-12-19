@@ -10,6 +10,7 @@ import {
 import { columnIndexToLetter } from "@/lib/artifact-spreadsheet";
 import type { ChatArtifactRef } from "@/lib/chat-artifacts";
 import { client, formatError } from "@/lib/client";
+import { t } from "@/lib/i18n";
 
 export function ArtifactWorkbookPreview({
   artifact,
@@ -51,7 +52,7 @@ export function ArtifactWorkbookPreview({
   if (error) {
     return (
       <p className="p-4 text-destructive text-sm" role="alert">
-        {error} You can still download the original workbook.
+        {t("chat.workbook.error", { error })}
       </p>
     );
   }
@@ -63,7 +64,7 @@ export function ArtifactWorkbookPreview({
         role="status"
       >
         <Spinner className="size-4" />
-        Loading workbook…
+        {t("chat.workbook.loading")}
       </div>
     );
   }
@@ -97,17 +98,17 @@ export function WorkbookGrid({ workbook }: { workbook: WorkbookPreview }) {
 
   return (
     <div
-      aria-label="Workbook preview"
+      aria-label={t("chat.workbook.preview")}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-border border-b bg-muted/30 px-3 py-2">
         <span className="min-w-0 truncate text-muted-foreground text-xs">
-          Read-only · Saved formula values
+          {t("chat.workbook.readOnly")}
         </span>
         <label className="flex items-center gap-2 text-xs">
-          Zoom
+          {t("chat.workbook.zoom")}
           <select
-            aria-label="Spreadsheet zoom"
+            aria-label={t("chat.workbook.spreadsheetZoom")}
             className="min-h-9 rounded-md border border-border bg-background px-2"
             onChange={(event) => setZoom(Number(event.target.value))}
             value={zoom}
@@ -126,7 +127,7 @@ export function WorkbookGrid({ workbook }: { workbook: WorkbookPreview }) {
           fx
         </span>
         <output
-          aria-label="Selected cell value"
+          aria-label={t("chat.workbook.selectedCell")}
           className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-2"
         >
           {cell?.formula ?? cell?.value ?? ""}
@@ -140,7 +141,7 @@ export function WorkbookGrid({ workbook }: { workbook: WorkbookPreview }) {
         role="tabpanel"
       >
         <table
-          aria-label={`${sheet.name} worksheet`}
+          aria-label={t("chat.workbook.worksheet", { name: sheet.name })}
           className="w-max min-w-full border-separate border-spacing-0"
           onKeyDown={(event) => {
             const direction = new Map<string, [number, number]>([
@@ -179,7 +180,7 @@ export function WorkbookGrid({ workbook }: { workbook: WorkbookPreview }) {
           <thead className="sticky top-0 z-20">
             <tr>
               <th
-                aria-label="Row numbers"
+                aria-label={t("chat.workbook.rowNumbers")}
                 className="sticky left-0 z-30 min-w-10 border-slate-200 border-r border-b bg-slate-100"
               />
               {Array.from({ length: columnCount }, (_, column) => (
@@ -213,12 +214,11 @@ export function WorkbookGrid({ workbook }: { workbook: WorkbookPreview }) {
           className="border-border border-t px-3 py-2 text-muted-foreground text-xs"
           role="status"
         >
-          Preview limited to 500 rows and 50 columns. Download the workbook for
-          all data.
+          {t("chat.workbook.limited")}
         </p>
       ) : null}
       <div
-        aria-label="Workbook sheets"
+        aria-label={t("chat.workbook.sheets")}
         className="flex shrink-0 gap-1 overflow-x-auto border-border border-t bg-muted/30 px-2 py-2"
         role="tablist"
       >

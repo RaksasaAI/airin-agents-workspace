@@ -3,6 +3,7 @@ import { Spinner } from "@airin/ui/spinner";
 import { cn } from "@airin/ui/utils";
 import { Home01Icon, Store01Icon } from "hugeicons-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 export function ChatBusinessTypePrompt({
   error,
@@ -21,28 +22,27 @@ export function ChatBusinessTypePrompt({
     <div className="fade-in-0 slide-in-from-top-1 flex animate-in flex-col gap-6 px-4 duration-300 motion-reduce:animate-none">
       <div className="space-y-2 text-center sm:text-left">
         <h2 className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
-          What type of business do you run?
+          {t("workspace.businessType.title")}
         </h2>
         <p className="text-base text-muted-foreground leading-relaxed">
-          Airin sets up agents and examples for your industry. You can change
-          this later in Personalisation.
+          {t("workspace.businessType.body")}
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <BusinessTypeCard
           busy={pending}
-          description="Social, WhatsApp, stock, and location insights for laundry shops."
+          description={t("workspace.businessType.laundryDescription")}
           icon={Home01Icon}
-          label="Laundry"
+          label={t("workspace.businessType.laundry")}
           onSelect={onPickLaundry}
           recommended
         />
         <BusinessTypeCard
           busy={pending}
-          description="General marketing, email, and research helpers."
+          description={t("workspace.businessType.otherDescription")}
           icon={Store01Icon}
-          label="Other business"
+          label={t("workspace.businessType.other")}
           onSelect={onPickOther}
         />
       </div>
@@ -63,7 +63,7 @@ export function ChatBusinessTypePrompt({
           type="button"
           variant="ghost"
         >
-          Skip for now
+          {t("workspace.businessType.skip")}
         </Button>
       </div>
     </div>
@@ -101,7 +101,7 @@ function BusinessTypeCard({
     >
       {recommended ? (
         <span className="absolute top-3 right-3 rounded-full bg-foreground px-2 py-0.5 font-medium text-2xs text-background">
-          Demo default
+          {t("workspace.businessType.demoDefault")}
         </span>
       ) : null}
       <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-foreground">

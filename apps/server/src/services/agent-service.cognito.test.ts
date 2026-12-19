@@ -5,6 +5,7 @@ import { createInMemoryDatabaseAdapter } from "@airin/db";
 import { setupTestConfigDir } from "../test-config-dir";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
+import { OrgVaultService } from "./org-vault-service";
 import { SkillsService } from "./skills-service";
 
 const ORG_ID = "org_test";
@@ -245,6 +246,11 @@ async function seedProfileWithSkillManage(
     updatedAt: now,
   });
   await db.assignToolToProfile("profile_default", "tool_cognito_seed");
+  // Org memory and vault tools wait for content; one vault note gives it.
+  await new OrgVaultService().createNote(ORG_ID, {
+    content: "Support answers within one day.",
+    title: "Support hours",
+  });
 
   const skills = new SkillsService(db);
   await ensureBundledSkillFiles();

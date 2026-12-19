@@ -663,6 +663,21 @@ export async function getProfileSharedDocumentIds(
   return [...new Set(manifest.sharedDocumentIds ?? [])];
 }
 
+/** One manifest read: whether the profile has its own or attached documents. */
+export async function profileHasKnowledgeBaseDocuments(
+  orgId: string,
+  profileId: string
+): Promise<boolean> {
+  const manifest = await readManifestFrom(
+    await profileKnowledgeBaseDir(orgId, profileId)
+  );
+
+  return (
+    manifest.documents.length > 0 ||
+    (manifest.sharedDocumentIds ?? []).length > 0
+  );
+}
+
 export async function attachSharedKnowledgeBaseDocument(
   orgId: string,
   profileId: string,

@@ -4,6 +4,7 @@ import { createInMemoryDatabaseAdapter } from "@airin/db";
 import { setupTestConfigDir } from "../test-config-dir";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
+import { OrgVaultService } from "./org-vault-service";
 
 const ORG_ID = "org_test";
 
@@ -246,6 +247,11 @@ describe("AgentService automation tool limit", () => {
       orgId: ORG_ID,
       role: "member",
       userId: "user_saver",
+    });
+    // Org memory and vault tools wait for content; one vault note gives it.
+    await new OrgVaultService().createNote(ORG_ID, {
+      content: "Support answers within one day.",
+      title: "Support hours",
     });
 
     for (const name of ["read_file", "search_files"]) {

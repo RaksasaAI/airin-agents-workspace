@@ -7,6 +7,7 @@ import { setupTestConfigDir } from "../test-config-dir";
 import { createSessionTools } from "../tools/session-tools";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
+import { OrgVaultService } from "./org-vault-service";
 import type { TurnKind } from "./turn-kinds";
 
 interface AgentServiceProfileToolsAccess {
@@ -48,6 +49,12 @@ describe("regression rerun tools", () => {
       });
       await db.assignToolToProfile(profile.id, `tool_${name}`);
     }
+
+    // Org memory and vault tools wait for content; one vault note gives it.
+    await new OrgVaultService().createNote(profile.orgId!, {
+      content: "Support answers within one day.",
+      title: "Support hours",
+    });
 
     const service = new AgentService(null, null, db);
 

@@ -601,6 +601,18 @@ describe("published parent knowledge reads", () => {
         name: "Prompt reader",
       });
 
+      // A profile document keeps knowledge_base_search offered when the
+      // publication goes, so only the per-turn catalog changes.
+      await profileService.uploadKnowledgeBaseDocument(
+        "org_team_a",
+        created.profile.id,
+        {
+          data: Buffer.from("Own notes", "utf8").toString("base64"),
+          filename: "own-notes.txt",
+          mediaType: "text/plain",
+        }
+      );
+
       const prompts: string[] = [];
       const agent = new AgentService(null, null, db);
       Object.assign(agent, {

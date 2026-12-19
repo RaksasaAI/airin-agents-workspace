@@ -68,7 +68,7 @@ Istilah sesi (wajib dipakai konsisten — lihat `GLOSSARY.md`):
 | Role | Status di kode |
 |---|---|
 | `admin`, `member` | **Aktif** — `ORG_ROLES` di `packages/db/src/constants.ts` |
-| `viewer` | **Dihapus** — invite/member dengan `role: "viewer"` → **400**; sisa: pitch deck & skill `airin-guide` masih menyebut viewer (drift) |
+| `viewer` | **Dihapus** — invite/member dengan `role: "viewer"` → **400**; docs dan skill `airin-guide` sudah selaras |
 | `isPlatformAdmin` | Flag user install-wide (bukan org role) |
 | Profile **owner** | Member yang punya profil private; boleh manage profil miliknya dalam batas guard |
 

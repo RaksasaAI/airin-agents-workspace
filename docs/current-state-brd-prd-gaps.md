@@ -63,7 +63,7 @@ Parent: [current-state-brd-prd.md](./current-state-brd-prd.md)
 |---|---|
 | Org API keys `nk_live` / `nk_test` | Removed |
 | External app-user integration sessions | Removed |
-| Role `viewer` sebagai org role | Removed (invite 400); docs/pitch/skill masih drift |
+| Role `viewer` sebagai org role | Removed (invite 400); docs dan skill `airin-guide` sudah menyebutnya dihapus |
 | Nested teams / move existing org under parent | Not supported |
 | Publish Default Bot / Airin as shared agents | Not allowed |
 | Teams file delivery | Not supported |
@@ -88,7 +88,7 @@ Parent: [current-state-brd-prd.md](./current-state-brd-prd.md)
 | Drift | Evidence |
 |---|---|
 | ~~Overview channels list belum menyebut **Teams**~~ | Diperbaiki 16 Nov 2026 |
-| Pitch deck & `airin-guide` masih sebut **viewer** | `docs/deck/pitch-deck-customers.md`, bundled skill; DB hanya admin/member. `agent-groups.mdx` dan `cloud-browser.mdx` sudah diperbaiki |
+| ~~Pitch deck & `airin-guide` masih sebut **viewer**~~ | Selesai 19 Des 2026: pitch deck sudah tidak ada di repo, skill `airin-guide` menyebut viewer dihapus; DB hanya admin/member |
 | Kode memakai `owner` / `chief-of-staff`, UI memakai **Simple** / **Orchestrator** | `apps/web/src/lib/ui-mode.ts`, `i18n.ts` |
 | Routing Jovan menyebut nama agen tetap (Toni, Dimas, Ardi, …) | `catalog.ts`; org dengan nama lain bergantung pada pencocokan nama `send_to_bot` |
 | UI route `/settings/skills` platform-admin-only vs org admin skill learning di Organization | `apps/web` routing vs OrganizationPanel |
@@ -102,7 +102,7 @@ Gunakan bagian ini sebagai backlog **intent PRD** (masalah → hipotesis → MVP
 
 ### 10.1 Identity & access
 
-1. **Viewer / read-only org role** — dihapus di API; masih muncul di messaging produk. Putuskan: revive dengan RBAC jelas, atau hapus semua copy.
+1. **Viewer / read-only org role** — dihapus di API, dan copy produk sudah diselaraskan (19 Des 2026). Tetap terbuka hanya bila produk ingin menghidupkan kembali role read-only dengan RBAC jelas.
 2. **Org-scoped API keys / machine auth** — dihapus; automation & partners butuh alternatif selain browser session / local token?
 3. **SCIM / SSO / SAML / OIDC IdP** — tidak ada di inventory as-is.
 4. **Fine-grained permissions** (per-resource ACL beyond admin/member/owner) — sengaja tidak dibangun; apakah cukup untuk enterprise?

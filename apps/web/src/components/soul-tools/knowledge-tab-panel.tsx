@@ -9,21 +9,19 @@ import { cn } from "@airin/ui/utils";
 import { Delete02Icon, File01Icon, Upload04Icon } from "hugeicons-react";
 import type { RefObject } from "react";
 import { KnowledgeDocumentPreview } from "@/components/soul-tools/knowledge-document-preview";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { formatBytes, KNOWLEDGE_BASE_ACCEPT } from "@/lib/knowledge-base-files";
 
 /** Extend icon-sm (28px) to a 40px hit target without overlapping neighbors at gap-3. */
 const iconActionHitArea =
   "relative after:absolute after:top-1/2 after:left-1/2 after:size-10 after:-translate-x-1/2 after:-translate-y-1/2";
 
-const uploadedAtFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 function formatUploadedAt(value: string): string {
   try {
-    return uploadedAtFormatter.format(new Date(value));
+    return new Date(value).toLocaleString(intlLocale(), {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
   } catch {
     return value;
   }
@@ -270,7 +268,7 @@ export function SharedKnowledgeDocuments({
                   <p className="text-muted-foreground text-xs">
                     {document.status} ·{" "}
                     {t("soul.knowledge.bytes", {
-                      count: document.sizeBytes.toLocaleString(),
+                      count: document.sizeBytes.toLocaleString(intlLocale()),
                     })}
                   </p>
                 </div>

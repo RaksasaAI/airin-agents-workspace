@@ -20,7 +20,7 @@ import {
 } from "@/lib/chat-stream-web-search";
 import { addChatUsage } from "@/lib/chat-usage";
 import { createClientId } from "@/lib/client-id";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import type { DisplayDocument } from "@/lib/pasted-text";
 
 export interface RequestedChatSession {
@@ -873,7 +873,7 @@ export function formatSessionTimestamp(value: string): string {
     return t("data.history.unknownTime");
   }
 
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(intlLocale(), {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",

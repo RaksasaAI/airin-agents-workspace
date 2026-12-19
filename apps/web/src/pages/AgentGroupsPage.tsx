@@ -25,7 +25,7 @@ import { GroupAvatar } from "@/components/agent-groups/GroupAvatar";
 import { GroupDialog } from "@/components/agent-groups/group-dialog";
 import { useAgentGroupsQuery, useDeleteGroup } from "@/hooks/use-agent-groups";
 import { useProfilesQuery } from "@/hooks/use-app-queries";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { groupPath } from "@/lib/navigation";
 import { ChatDitherBackground } from "@/pages/chat/chat-page-layout";
 
@@ -65,10 +65,13 @@ function formatListTime(value: string): string {
   }
 
   if (elapsed < 7 * DAY_MS) {
-    return date.toLocaleDateString(undefined, { weekday: "short" });
+    return date.toLocaleDateString(intlLocale(), { weekday: "short" });
   }
 
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return date.toLocaleDateString(intlLocale(), {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function lastMessagePreview(

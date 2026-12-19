@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-app-queries";
 import { useRestartWorker, useStartWorker } from "@/hooks/use-worker-actions";
 import { formatError } from "@/lib/client";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
 export function TelegramQrSetup({
   profileId,
@@ -169,7 +169,7 @@ export function TelegramQrSetup({
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
       <p className="text-muted-foreground text-xs">
         {t("shell2.tgQr.expires", {
-          time: new Date(pairing.expiresAt).toLocaleTimeString(),
+          time: new Date(pairing.expiresAt).toLocaleTimeString(intlLocale()),
         })}
       </p>
     </div>

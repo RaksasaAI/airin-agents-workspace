@@ -49,7 +49,7 @@ import {
   useOrgPublicationMutation,
 } from "@/hooks/use-org-members";
 import { client, formatError } from "@/lib/client";
-import { type MessageKey, t } from "@/lib/i18n";
+import { intlLocale, type MessageKey, t } from "@/lib/i18n";
 import { decodeModelSelection, encodeModelSelection } from "@/lib/models";
 import {
   canAccessSystemPage,
@@ -201,7 +201,9 @@ function SharedModelDialog({
                   <dt>{t("admin.orgPanel.contextLimit")}</dt>
                   <dd className="tabular-nums">
                     {t("admin.orgPanel.tokens", {
-                      count: detail.data.model.contextWindow.toLocaleString(),
+                      count: detail.data.model.contextWindow.toLocaleString(
+                        intlLocale()
+                      ),
                     })}
                   </dd>
                 </>

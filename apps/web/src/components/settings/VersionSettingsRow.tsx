@@ -11,7 +11,7 @@ import {
   useStartAirinUpgrade,
 } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query-keys";
 
 type UpgradeStatus = AirinUpgradeResponse["status"];
@@ -127,7 +127,7 @@ function RollbackAction({
         <div className="flex items-center gap-3" key={entry.version}>
           <p className="font-mono text-sm tabular-nums">{entry.version}</p>
           <p className="text-muted-foreground text-xs">
-            {new Date(entry.at).toLocaleString()}
+            {new Date(entry.at).toLocaleString(intlLocale())}
           </p>
           <Button
             disabled={start.isPending}
@@ -144,7 +144,7 @@ function RollbackAction({
         <ConfirmDialog
           confirmLabel={t("admin.version.restore")}
           description={t("admin.version.restoreBody", {
-            date: new Date(target.at).toLocaleString(),
+            date: new Date(target.at).toLocaleString(intlLocale()),
             version: target.version,
           })}
           onClose={() => setTarget(null)}

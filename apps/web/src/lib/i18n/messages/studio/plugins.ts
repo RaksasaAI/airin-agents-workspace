@@ -22,6 +22,8 @@ export default defineMessages({
     "studio.plugins.delete": "Delete",
     "studio.plugins.deletePlugin": "Delete plugin",
     "studio.plugins.deleteSavedData": "Delete saved data",
+    "studio.plugins.descDataView":
+      "Keep a local copy of a Google Sheet to view and edit for free, then sync your edits back.",
     "studio.plugins.descSupermemory": "Save and search agent memories.",
     "studio.plugins.descWorkflows": "Automate tasks with your agents.",
     "studio.plugins.draftId": "Draft ID",
@@ -137,6 +139,8 @@ export default defineMessages({
     "studio.plugins.delete": "Hapus",
     "studio.plugins.deletePlugin": "Hapus plugin",
     "studio.plugins.deleteSavedData": "Hapus data tersimpan",
+    "studio.plugins.descDataView":
+      "Simpan salinan lokal Google Sheet untuk dilihat dan diedit gratis, lalu sinkronkan perubahannya kembali.",
     "studio.plugins.descSupermemory": "Simpan dan cari memory agen.",
     "studio.plugins.descWorkflows": "Otomatiskan tugas dengan agen Anda.",
     "studio.plugins.draftId": "ID draf",

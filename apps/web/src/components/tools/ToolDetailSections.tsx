@@ -1,8 +1,8 @@
 import type { ToolDetail } from "@airin/core/contract";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
 function formatTimestamp(value: string): string {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(intlLocale());
 }
 
 export function ToolDetailSections({

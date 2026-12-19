@@ -18,6 +18,7 @@ import { cn } from "@airin/ui/utils";
 import { Add01Icon, ArrowDown01Icon, Edit03Icon } from "hugeicons-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/use-auth";
+import { formatError } from "@/lib/client";
 import { t } from "@/lib/i18n";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -54,7 +55,7 @@ function validateCreateOrg(name: string, slug: string): string | null {
 
 function orgSubmitError(err: Error, fallback: string): string {
   if (err instanceof Error) {
-    return err.message;
+    return formatError(err);
   }
 
   return fallback;

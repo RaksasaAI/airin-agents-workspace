@@ -193,7 +193,7 @@ export function DataPortabilityPanel() {
         <PanelError>
           {t("admin.dataPortability.lastBackupFailed", {
             date: new Date(lastBackupError.at).toLocaleString(intlLocale()),
-            message: lastBackupError.message,
+            message: formatError(lastBackupError.message),
           })}
         </PanelError>
       ) : null}

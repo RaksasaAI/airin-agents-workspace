@@ -8,6 +8,7 @@ import { useOptionalPromptInputController } from "@/components/ai-elements/promp
 import type { FileUIPart } from "@/lib/ai-ui-types";
 import { fileMatchesAccept } from "@/lib/chat-images";
 import { createClientId } from "@/lib/client-id";
+import { friendlyError } from "@/lib/friendly-error";
 import { t } from "@/lib/i18n";
 
 type FileErrorCode = "max_files" | "max_file_size" | "accept";
@@ -83,7 +84,7 @@ export function usePromptInputFileState({
               code: "max_file_size",
               message:
                 error instanceof Error
-                  ? error.message
+                  ? friendlyError(error)
                   : t("chat.promptInput.processFailed"),
             });
 
@@ -183,7 +184,7 @@ export function usePromptInputFileState({
               code: "max_file_size",
               message:
                 error instanceof Error
-                  ? error.message
+                  ? friendlyError(error)
                   : t("chat.promptInput.processFailed"),
             });
 

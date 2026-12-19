@@ -4,6 +4,7 @@ import { Input } from "@airin/ui/input";
 import { useRef, useState } from "react";
 import type { SetupAccountDraft } from "@/components/setup-wizard/setup-wizard.shared";
 import { useAuth } from "@/context/use-auth";
+import { formatError } from "@/lib/client";
 import { t } from "@/lib/i18n";
 
 interface SetupStepOrganizationProps {
@@ -79,7 +80,9 @@ export function SetupStepOrganization({
       onNext();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : t("admin.setup.org.createFailed")
+        err instanceof Error
+          ? formatError(err)
+          : t("admin.setup.org.createFailed")
       );
     } finally {
       setIsSubmitting(false);

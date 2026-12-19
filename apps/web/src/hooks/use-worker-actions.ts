@@ -2,7 +2,7 @@ import { toast } from "@airin/ui/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/use-auth";
 import { useChannelProfileId } from "@/hooks/use-app-queries";
-import { client } from "@/lib/client";
+import { client, formatError } from "@/lib/client";
 import { t } from "@/lib/i18n";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -14,7 +14,7 @@ function useWorkerMutation(
 
   return useMutation({
     mutationFn,
-    onError: (error) => toast(error.message),
+    onError: (error) => toast(formatError(error)),
     onSuccess: () =>
       invalidateQueries(queryClient, queryKeys.systemStatus, [
         "plugin-workers",

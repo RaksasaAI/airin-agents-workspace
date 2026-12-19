@@ -308,7 +308,7 @@ export function WhatsAppAllowedPhonesDialog({
     try {
       phones = parseAllowedWhatsAppPhones(newPhoneInput);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : String(error));
+      setFormError(formatError(error));
 
       return;
     }

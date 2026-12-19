@@ -246,6 +246,22 @@ describe("extractOpenAITokenUsage", () => {
       })
     ).toEqual({ inputTokens: 6348, outputTokens: 10, totalTokens: 6358 });
   });
+
+  test("reads the camelCase usage that @openrouter/sdk decodes", () => {
+    expect(
+      extractOpenAITokenUsage({
+        completionTokens: 10,
+        promptTokens: 6348,
+        promptTokensDetails: { cachedTokens: 6144 },
+        totalTokens: 6358,
+      })
+    ).toEqual({
+      cachedInputTokens: 6144,
+      inputTokens: 6348,
+      outputTokens: 10,
+      totalTokens: 6358,
+    });
+  });
 });
 
 describe("buildProviderHttpError", () => {

@@ -7,6 +7,7 @@ import type {
 import {
   AirinApiError,
   MODEL_CONNECTION_CLOSED_MESSAGE,
+  PROVIDER_RATE_LIMIT_RETRIED_CODE,
   ProviderStreamInterruptedError,
 } from "@airin/core";
 import { createAgentChatSession } from "./index";
@@ -84,6 +85,28 @@ describe("agent chat provider retry", () => {
       { content: "Hello", role: "user" },
       { content: "Recovered", role: "assistant" },
     ]);
+  });
+
+  test("does not retry a rate limit the provider already backed off on", async () => {
+    const { provider, getCallCount } = createFlakyProvider(
+      [
+        new AirinApiError(
+          "OpenRouter request failed (429): rate limited",
+          502,
+          undefined,
+          undefined,
+          { code: PROVIDER_RATE_LIMIT_RETRIED_CODE }
+        ),
+      ],
+      ["Should not be reached"]
+    );
+
+    const session = createAgentChatSession({ provider });
+
+    await expect(
+      session.sendStream("Hello", { onChunk() {} })
+    ).rejects.toMatchObject({ status: 502 });
+    expect(getCallCount()).toBe(1);
   });
 
   test("fails the turn when the provider fails again after the retry", async () => {

@@ -21,6 +21,7 @@ import {
   AirinApiError,
   createId,
   MODEL_CONNECTION_CLOSED_MESSAGE,
+  PROVIDER_RATE_LIMIT_RETRIED_CODE,
   ProviderStreamInterruptedError,
 } from "@airin/core";
 import { z } from "zod";
@@ -916,6 +917,7 @@ async function runConversation(
       if (
         ((error instanceof AirinApiError &&
           error.status >= 500 &&
+          error.code !== PROVIDER_RATE_LIMIT_RETRIED_CODE &&
           !(error instanceof ProviderStreamInterruptedError)) ||
           isTransientConnectionError(error)) &&
         !transientRetried &&

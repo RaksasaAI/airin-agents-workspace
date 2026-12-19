@@ -1,4 +1,3 @@
-import { setTimeout as delay } from "node:timers/promises";
 import type {
   ChatCompletionResult,
   ChatMessage,
@@ -19,6 +18,7 @@ import { HTTPClient, OpenRouter } from "@openrouter/sdk";
 import type {
   ChatContentItems,
   ChatFunctionTool,
+  ChatFunctionToolFunction,
   ChatMessages,
   ChatRequest,
   ChatRequestReasoning,
@@ -45,15 +45,24 @@ import {
   readProviderString,
   readRecord,
 } from "../shared";
-import { openRouterModelSupportsThinking } from "./thinking";
+import {
+  parseRetryAfterMs,
+  type RateLimitInfo,
+  RateLimitRetriedError,
+  type RateLimitSleep,
+  tagRateLimitRetried,
+  withRateLimitRetry,
+} from "./rate-limit";
+import {
+  openRouterDefaultReasoningEffort,
+  openRouterModelSupportsThinking,
+} from "./thinking";
 
 const OPENROUTER_REFERER = AIRIN_GITHUB_REPO;
 
 const OPENROUTER_APP_TITLE = "Airin";
 
 const PROVIDER_LABEL = "OpenRouter";
-
-const STREAM_RETRY_DELAY_MS = 100;
 
 export interface OpenRouterProviderOptions {
   apiKey: string;
@@ -62,6 +71,8 @@ export interface OpenRouterProviderOptions {
   fetcher?: Fetcher;
   model?: string;
   openRouterRouting?: OpenRouterRoutingSettings;
+  /** Injected in tests so 429 backoff runs without real waits. */
+  sleep?: RateLimitSleep;
 }
 
 type OpenAIMessage =
@@ -93,6 +104,10 @@ function createOpenRouterClient(apiKey: string, fetcher?: Fetcher): OpenRouter {
 }
 
 function formatOpenRouterError<ProviderError>(error: ProviderError): Error {
+  if (error instanceof RateLimitRetriedError) {
+    return tagRateLimitRetried(formatOpenRouterError(error.original));
+  }
+
   if (error instanceof SDKValidationError) {
     return new Error(`${PROVIDER_LABEL} returned an invalid response.`);
   }
@@ -118,14 +133,18 @@ async function withOpenRouterError<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+// Anthropic models on OpenRouter cache only at explicit breakpoints. Tools
+// lead the prompt prefix, so one on the last tool caches the whole list. The
+// system string mixes per-turn context into one block and stays unmarked.
 function toSdkTools(
-  tools: LlmToolDefinition[] | undefined
+  tools: LlmToolDefinition[] | undefined,
+  model: string
 ): ChatFunctionTool[] | undefined {
   if (!tools?.length) {
     return;
   }
 
-  return tools.map((tool) => ({
+  const sdkTools: ChatFunctionToolFunction[] = tools.map((tool) => ({
     function: {
       description: tool.description,
       name: tool.name,
@@ -133,6 +152,17 @@ function toSdkTools(
     },
     type: "function" as const,
   }));
+
+  const last = sdkTools.at(-1);
+
+  if (last && model.trim().toLowerCase().startsWith("anthropic/")) {
+    sdkTools[sdkTools.length - 1] = {
+      ...last,
+      cacheControl: { type: "ephemeral" },
+    };
+  }
+
+  return sdkTools;
 }
 
 function isImageUrl(value: unknown): value is { url: string } {
@@ -267,7 +297,9 @@ function buildOpenRouterReasoningRequest(
       openRouterModelSupportsThinking(model, customModels)
     )
   ) {
-    return;
+    const effort = openRouterDefaultReasoningEffort(model, customModels);
+
+    return effort ? { reasoning: { effort } } : undefined;
   }
 
   const reasoning: ChatRequestReasoning = {
@@ -324,7 +356,7 @@ async function buildChatRequestBase(options: {
   providerOptions?: ProviderChatOptions;
   customModels?: CustomModelEntry[];
 }): Promise<Omit<ChatRequest, "stream">> {
-  const tools = toSdkTools(options.tools);
+  const tools = toSdkTools(options.tools, options.model);
 
   const reasoningRequest = buildOpenRouterReasoningRequest(
     options.model,
@@ -361,6 +393,24 @@ class OpenRouterStreamError extends Error {
       `${PROVIDER_LABEL} stream failed (${error.code}): ${message || "Unknown error."}`
     );
     this.code = error.code;
+  }
+}
+
+// A 429 before any output is safe to send again: nothing reached the user.
+// An HTTP 429 never streamed; a stream 429 counts only before output.
+function openRouterRateLimit<ErrorValue>(error: ErrorValue): RateLimitInfo {
+  if (error instanceof OpenRouterError && error.statusCode === 429) {
+    return {
+      retryAfterMs: parseRetryAfterMs(error.headers.get("retry-after")),
+    };
+  }
+
+  if (
+    error instanceof OpenRouterStreamError &&
+    error.code === 429 &&
+    !error.outputStarted
+  ) {
+    return {};
   }
 }
 
@@ -475,9 +525,17 @@ export function createOpenRouterProvider(
           request.provider = provider;
         }
 
-        const result = await client.chat.send(
-          { chatRequest: request },
-          { fetchOptions: { signal: input.signal } }
+        const result = await withRateLimitRetry(
+          () =>
+            client.chat.send(
+              { chatRequest: request },
+              { fetchOptions: { signal: input.signal } }
+            ),
+          {
+            rateLimit: openRouterRateLimit,
+            signal: input.signal,
+            sleep: options.sleep,
+          }
         );
 
         if (!("choices" in result)) {
@@ -502,6 +560,7 @@ export function createOpenRouterProvider(
           ],
           model,
           stream: false,
+          ...buildOpenRouterReasoningRequest(model, undefined, customModels),
         };
 
         if (provider) {
@@ -559,8 +618,8 @@ export function createOpenRouterProvider(
 
         const request = { chatRequest: streamRequest };
 
-        for (let attempt = 0; ; attempt += 1) {
-          try {
+        return await withRateLimitRetry(
+          async () => {
             const stream = await client.chat.send(request, {
               fetchOptions: { signal: input.signal },
               retries: { strategy: "none" },
@@ -573,23 +632,13 @@ export function createOpenRouterProvider(
             }
 
             return await readOpenRouterStream(stream, handlers, input.signal);
-          } catch (error) {
-            if (
-              !(
-                error instanceof OpenRouterStreamError &&
-                error.code === 429 &&
-                !error.outputStarted &&
-                attempt === 0
-              )
-            ) {
-              throw error;
-            }
-
-            await delay(STREAM_RETRY_DELAY_MS, undefined, {
-              signal: input.signal,
-            });
+          },
+          {
+            rateLimit: openRouterRateLimit,
+            signal: input.signal,
+            sleep: options.sleep,
           }
-        }
+        );
       });
     },
   };

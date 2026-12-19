@@ -1,3 +1,4 @@
+import { providerReplaysThinking } from "@airin/agent";
 import type {
   ChatCompletionResult,
   ChatMessage,
@@ -52,7 +53,10 @@ export type ChatTokenEstimateBreakdown = {
   totalEstimatedInputTokens: number;
 };
 
-function estimateMessageTokens(message: ChatMessage): number {
+function estimateMessageTokens(
+  message: ChatMessage,
+  replaysThinking: boolean
+): number {
   if (message.role === "user") {
     return estimateUserContentTokens(message.content);
   }
@@ -64,7 +68,8 @@ function estimateMessageTokens(message: ChatMessage): number {
       total += estimateTokens(JSON.stringify(message.toolCalls));
     }
 
-    if (message.thinking) {
+    // Only count reasoning the provider adapter actually sends back.
+    if (replaysThinking && message.thinking) {
       total += estimateTokens(message.thinking);
     }
 
@@ -131,7 +136,8 @@ function estimateSystemSections(system: string): SystemSectionEstimate[] {
 }
 
 export function estimateChatInputBreakdown(
-  input: GenerateChatInput
+  input: GenerateChatInput,
+  replaysThinking = true
 ): ChatTokenEstimateBreakdown {
   const systemChars = input.system.length;
   const systemTokens = estimateTokens(input.system);
@@ -159,7 +165,7 @@ export function estimateChatInputBreakdown(
   let messagesTokens = 0;
 
   for (const message of input.messages) {
-    messagesTokens += estimateMessageTokens(message);
+    messagesTokens += estimateMessageTokens(message, replaysThinking);
 
     if (message.role === "user") {
       messagesByRole.user += 1;
@@ -187,8 +193,12 @@ export function estimateChatInputBreakdown(
   };
 }
 
-function estimateChatInputTokens(input: GenerateChatInput): number {
-  return estimateChatInputBreakdown(input).totalEstimatedInputTokens;
+function estimateChatInputTokens(
+  input: GenerateChatInput,
+  replaysThinking: boolean
+): number {
+  return estimateChatInputBreakdown(input, replaysThinking)
+    .totalEstimatedInputTokens;
 }
 
 function estimateTextInputTokens(input: GenerateTextInput): number {
@@ -225,7 +235,8 @@ export function wrapProviderWithUsageTracking(
     const estimated = result.usage?.inputTokens == null;
 
     const inputTokens =
-      result.usage?.inputTokens ?? estimateChatInputTokens(input);
+      result.usage?.inputTokens ??
+      estimateChatInputTokens(input, providerReplaysThinking(provider.name));
 
     const outputTokens =
       result.usage?.outputTokens ?? estimateChatOutputTokens(result);

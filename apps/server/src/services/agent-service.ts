@@ -641,7 +641,8 @@ export class AgentService {
     this.orgUsageQuotaService = new OrgUsageQuotaService(db);
     this.sessionTitleService = new SessionTitleService(
       db,
-      () => this.userConfig
+      () => this.userConfig,
+      { llmUsageTracker }
     );
     this.skillPostTurnReviewService = new SkillPostTurnReviewService(
       db,

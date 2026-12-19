@@ -137,7 +137,7 @@ function buildLearnPrompt(userRequest: string): string {
     "Do this:",
     "1. Inventory every source the user named, using tools you already have — `read_file` / `search_files` for local files or directories, `web_fetch` for URLs, the current conversation if they referred to something you just did, and pasted text as-is. Gather a small source now. For a large source, map chapters/topics first; do not load the whole corpus into context. If scope is ambiguous, choose reasonably and note it; do not stall.",
     "1b. Apply every requirement, focus, and constraint in the request to the skill you author.",
-    "2. Save only via `skill_manage`. First check available skills for one covering this source or topic. If one exists, extend it with patch (or edit for a full rewrite) and write_file for supporting files. Only when none matches, create with action create. Prefer patch over near-duplicate creates.",
+    "2. Save only via `skill_manage`; when it is not in your tool list, load it with `find_tools` (query `skill_manage`) first. Then check available skills for one covering this source or topic. If one exists, extend it with patch (or edit for a full rewrite) and write_file for supporting files. Only when none matches, create with action create. Prefer patch over near-duplicate creates.",
     "2b. Pick the shape by the source: a workflow or small source gets ONE tight SKILL.md; a book, paper stack, spec, or large docs corpus gets a lean SKILL.md index plus per-topic references/ files via write_file. If a single SKILL.md would force you to summarize away most of the material, go expansive and process one topic at a time.",
     "",
     SOURCE_HYGIENE,

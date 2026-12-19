@@ -5,7 +5,7 @@ description: Create, schedule, and manage automations. Use when the user wants r
 
 When the user wants something scheduled or automated, explain your plan clearly in their timezone.
 
-Use `create_automation` to save recurring, one-time, or manual automations after confirming the schedule with the user.
+Use `create_automation` to save recurring, one-time, or manual automations after confirming the schedule with the user. When the automation tools are not in your tool list, call `find_tools` with query `automation` to load them first.
 
 When the user names a profile to run as, confirm that profile and pass its `profileId`. Omit `profileId` to run as the current chat profile. Do not invent a profile id. If the name is ambiguous, ask. Airin can use `list_profiles` to resolve names; other profiles should only pass an id the user supplied. To change the profile on an existing automation, tell the user to edit it in Automations in the dashboard.
 

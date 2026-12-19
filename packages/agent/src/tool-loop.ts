@@ -114,7 +114,7 @@ export function createTurnTools(
   active.push({
     description: hasSessionDiscovery
       ? `Find and load assigned tools before calling them. Search by server, plugin, action name, or MCP tool description. Plugin tools last for this request; MCP tools last for this session. Catalog: ${[...catalog].map(([group, actions]) => `${label(group)}${actions.length ? `: ${actions.join(", ")}` : " (MCP)"}`).join("; ")}`
-      : `Find and load assigned plugin tools before calling them. Search by plugin or action name. Loaded tools remain available for this user request only. Catalog: ${[...catalog].map(([group, actions]) => `${label(group)}: ${actions.join(", ")}`).join("; ")}`,
+      : `Find and load assigned plugin and platform tools before calling them. Search by group or action name. Loaded tools remain available for this user request only. Catalog: ${[...catalog].map(([group, actions]) => `${label(group)}: ${actions.join(", ")}`).join("; ")}`,
     name,
     parameters: core.jsonSchemaFromZod(DiscoveryInputSchema),
     async run(input, context) {

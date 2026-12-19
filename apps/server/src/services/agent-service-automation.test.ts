@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import type { GenerateChatInput, ToolDefinition } from "@airin/core";
+import {
+  ensureBundledSkillFiles,
+  type GenerateChatInput,
+  type ToolDefinition,
+} from "@airin/core";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
 import { setupTestConfigDir } from "../test-config-dir";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
 import { OrgVaultService } from "./org-vault-service";
+import { SkillsService } from "./skills-service";
 
 const ORG_ID = "org_test";
 
@@ -413,5 +418,129 @@ describe("AgentService automation tool limit", () => {
 
     expect(names(tools)).not.toContain("composio__search_actions");
     expect(composioUsers).toEqual([]);
+  });
+});
+
+describe("rare platform tools load through find_tools", () => {
+  setupTestConfigDir("airin-deferred-platform-tools-");
+
+  async function setup() {
+    const db = createInMemoryDatabaseAdapter();
+    const now = new Date().toISOString();
+    await db.upsertProfile(createDefaultProfile());
+    await db.upsertTool({
+      createdAt: now,
+      description: "read_file",
+      handlerConfig: {},
+      handlerType: "builtin",
+      id: "tool_read_file",
+      name: "read_file",
+      updatedAt: now,
+    });
+    await db.assignToolToProfile("profile_default", "tool_read_file");
+
+    const skills = new SkillsService(db);
+    await ensureBundledSkillFiles();
+    await skills.syncDiscoveredSkills();
+
+    const manage = (await skills.listSkills()).skills.find(
+      (skill) => skill.name === "manage-skills"
+    );
+
+    await db.assignSkillToProfile("profile_default", manage!.id);
+
+    const created: Record<string, string>[] = [];
+    const service = new AgentService(null, null, db);
+    service.setSkillsService(skills);
+    service.setAutomationTools(
+      ["create_automation", "list_automations"].map((name) => ({
+        description: name,
+        name,
+        parameters: { properties: {}, type: "object" },
+        run(input: Record<string, string>) {
+          created.push(input);
+
+          return Promise.resolve({ saved: true });
+        },
+      }))
+    );
+
+    return { created, service };
+  }
+
+  test("are not listed, then load with find_tools and run", async () => {
+    const { created, service } = await setup();
+    const requests: GenerateChatInput[] = [];
+
+    const reply = (input: GenerateChatInput) => {
+      requests.push(input);
+      const last = input.messages.at(-1);
+
+      const toolCalls =
+        last?.role === "user"
+          ? [
+              {
+                arguments: { query: "automation" },
+                id: "c1",
+                name: "find_tools",
+              },
+            ]
+          : last?.role === "tool" && last.name === "find_tools"
+            ? [
+                {
+                  arguments: { name: "Daily" },
+                  id: "c2",
+                  name: "create_automation",
+                },
+              ]
+            : [];
+
+      const content = toolCalls.length ? "" : "Saved.";
+
+      return Promise.resolve({
+        assistantMessage: { content, role: "assistant", toolCalls },
+        content,
+        toolCalls,
+      });
+    };
+
+    Object.assign(service, {
+      _providerConfigured: true,
+      createHarnessForProfile: () => ({
+        provider: { generateChat: reply, name: "openai", streamChat: reply },
+      }),
+    });
+
+    const sessionId = await service.createSession(
+      ORG_ID,
+      "web",
+      "profile_default",
+      null,
+      { orgRole: "admin" }
+    );
+
+    const session = await service.sessions.get(sessionId, ORG_ID);
+    await session?.send({ message: "Remind me daily" });
+
+    const listed = (index: number) =>
+      (requests[index]?.tools ?? []).map((tool) => tool.name);
+
+    const finder = requests[0]?.tools?.find(
+      (tool) => tool.name === "find_tools"
+    );
+
+    for (const name of [
+      "create_automation",
+      "list_automations",
+      "skill_manage",
+    ]) {
+      expect(listed(0)).not.toContain(name);
+      expect(finder?.description).toContain(name);
+    }
+
+    expect(listed(0)).toContain("load_skill");
+    expect(listed(1)).toContain("create_automation");
+    expect(created).toEqual([{ name: "Daily" }]);
+    expect(requests.at(-1)?.messages.at(-1)?.content).toContain("saved");
   });
 });

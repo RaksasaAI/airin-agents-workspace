@@ -34,6 +34,18 @@ test.each([
   expect(prompt([])).not.toContain(marker);
 });
 
+test("guidance for a tool behind find_tools says to load it first", () => {
+  const deferred = prompt(["find_tools"], {
+    discoverableToolNames: ["create_automation", "skill_manage"],
+  });
+
+  expect(deferred).toContain("create-automation skill");
+  expect(deferred).toContain("[/learn]");
+  expect(deferred).toContain('find_tools with query "automation"');
+  expect(deferred).toContain('find_tools with query "skill_manage"');
+  expect(prompt(["create_automation"])).not.toContain("find_tools");
+});
+
 // Every channel, so flipping one entry of MESSAGING_CHANNEL_PROMPT between a
 // config and null fails here rather than silently changing the reply style.
 test("buildChatSystemPrompt asks for interactive HTML widgets", () => {

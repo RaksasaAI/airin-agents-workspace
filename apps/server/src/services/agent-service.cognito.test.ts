@@ -196,6 +196,8 @@ describe("cognito sessions are never persisted", () => {
 });
 
 interface CapturedTurn {
+  /** The find_tools catalog: tools offered through discovery. */
+  discoverable?: string;
   names: string[];
   system: string;
 }
@@ -213,6 +215,9 @@ function stubHarnessCapturingTools(
 
   const record = (input: GenerateChatInput) => {
     captured.names = (input.tools ?? []).map((tool) => tool.name);
+    captured.discoverable = input.tools?.find(
+      (tool) => tool.name === "find_tools"
+    )?.description;
     captured.system = input.system;
 
     return Promise.resolve(answer);
@@ -288,6 +293,7 @@ describe("cognito sessions never write back", () => {
     await session?.send({ message: "what do you remember" });
 
     expect(captured.names).not.toContain("skill_manage");
+    expect(captured.discoverable ?? "").not.toContain("skill_manage");
     expect(captured.names).not.toContain("propose_org_memory");
     // Cognito still reads memory; it only refuses to write.
     expect(captured.names).toContain("org_memory_search");
@@ -312,7 +318,8 @@ describe("cognito sessions never write back", () => {
     const session = await service.sessions.get(sessionId, ORG_ID);
     await session?.send({ message: "what do you remember" });
 
-    expect(captured.names).toContain("skill_manage");
+    // skill_manage loads through find_tools.
+    expect(captured.discoverable).toContain("skill_manage");
     expect(captured.names).toContain("propose_org_memory");
   });
 

@@ -269,6 +269,9 @@ export function createAgentChatSession(
     basePrompt: options.systemPrompt,
     channel,
     deliveryChannel: options.deliveryChannel,
+    discoverableToolNames: tools
+      .filter((tool) => tool.discoveryGroup && !tool.hosted)
+      .map((tool) => tool.name),
     enableToolLoop,
     hasDocumentAttachments: messagesIncludeUserDocuments(
       options.initialHistory ?? []

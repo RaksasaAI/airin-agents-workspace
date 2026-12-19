@@ -71,6 +71,8 @@ export function buildChatSystemPrompt(
     chatKind?: "private" | "group";
     /** Where an automation run's result is sent; shapes the report format. */
     deliveryChannel?: AutomationDeliveryChannel;
+    /** Assigned tools that load through find_tools instead of being listed. */
+    discoverableToolNames?: string[];
     hasDocumentAttachments?: boolean;
   } = {}
 ): string {
@@ -107,24 +109,28 @@ export function buildChatSystemPrompt(
     "Style: white light background, dark via prefers-color-scheme / data-theme, rounded colorful panels; a report widget puts a short Executive summary above its charts; draw a chart when numbers exist. No external scripts or network calls; keep it under ~50 KB."
   );
 
-  if (
-    options.enableToolLoop &&
-    tools.some((tool) => tool.name === "create_automation")
-  ) {
+  const discoverable = new Set(options.discoverableToolNames);
+
+  // A deferred tool is offered too, but the model has to load it first.
+  const offers = (name: string) =>
+    tools.some((tool) => tool.name === name) || discoverable.has(name);
+
+  const loadFirst = (name: string, query: string) =>
+    discoverable.has(name)
+      ? ` ${name} is not listed until you load it: call find_tools with query "${query}" first.`
+      : "";
+
+  if (options.enableToolLoop && offers("create_automation")) {
     sections.push(
-      "When the user wants scheduling, reminders, or saved automations, follow the create-automation skill when it is active."
+      `When the user wants scheduling, reminders, or saved automations, follow the create-automation skill when it is active.${loadFirst("create_automation", "automation")}`
     );
   }
 
-  if (
-    options.enableToolLoop &&
-    tools.some((tool) => tool.name === "skill_manage")
-  ) {
+  if (options.enableToolLoop && offers("skill_manage")) {
     sections.push(
-      "When a complex multi-step task succeeds (roughly 5+ tool calls), you recover from an error, or the user corrects your approach, use skill_manage to crystallize a reusable profile skill (prefer action patch for small fixes, edit for full SKILL.md rewrites, create for new workflows; write_file/remove_file for supporting files beside SKILL.md).",
-      "When the user message starts with [/learn], gather the named sources with your existing tools and save a reusable profile skill via skill_manage, following the instructions in that message (create or patch; write_file for references/). Prefer fold-in over near-duplicate skills.",
-      "Prefer skill_manage over builtin file tools for anything under skills/*/ — including sidecars. Do not store procedures in MEMORY.md — use update-profile-memory for facts only.",
-      "Bundled and global skills are read-only. skill_manage is unavailable in automations."
+      "After a complex multi-step task succeeds (roughly 5+ tool calls), after you recover from an error, or when the user corrects your approach, save a reusable profile skill with skill_manage (patch for small fixes, edit for full SKILL.md rewrites, create for new workflows; write_file/remove_file for files beside SKILL.md).",
+      "When the user message starts with [/learn], gather the named sources with your tools and save a profile skill with skill_manage as that message says (create or patch; write_file for references/). Fold into an existing skill instead of making a near-duplicate.",
+      `Use skill_manage, not builtin file tools, for anything under skills/*/, including sidecars. Keep procedures out of MEMORY.md; update-profile-memory is for facts only. Bundled and global skills are read-only. skill_manage is unavailable in automations.${loadFirst("skill_manage", "skill_manage")}`
     );
   }
 

@@ -558,6 +558,18 @@ async function rejectRefusedApiKey(instance: ProviderInstance): Promise<void> {
   }
 }
 
+/**
+ * Rare platform tools wait behind find_tools like plugin actions: their
+ * schemas cost every turn, and most turns never call them.
+ */
+function deferToDiscovery(
+  tools: ToolDefinition[],
+  discoveryGroup: string,
+  discoveryHint: string
+): ToolDefinition[] {
+  return tools.map((tool) => ({ ...tool, discoveryGroup, discoveryHint }));
+}
+
 export class AgentService {
   private userConfig: UserConfig | null;
   private readonly db: DatabaseAdapter;
@@ -6621,7 +6633,14 @@ export class AgentService {
     const hasOwnTools = resolved.length > 0;
 
     if (hasOwnTools && policy.automation && this.automationTools.length > 0) {
-      resolved = [...resolved, ...this.automationTools];
+      resolved = [
+        ...resolved,
+        ...deferToDiscovery(
+          this.automationTools,
+          "automations",
+          "create, list, run, or delete saved and scheduled automations"
+        ),
+      ];
     }
 
     if (hasOwnTools && policy.todo && this.todoTools.length > 0) {
@@ -6677,10 +6696,14 @@ export class AgentService {
         ) {
           resolved = [
             ...resolved,
-            ...createSkillManageTools({
-              skillProposalService: this.skillProposalService,
-              skillsService: this.skillsService,
-            }),
+            ...deferToDiscovery(
+              createSkillManageTools({
+                skillProposalService: this.skillProposalService,
+                skillsService: this.skillsService,
+              }),
+              "skills",
+              "create, patch, install, or delete profile skills"
+            ),
           ];
         }
       }

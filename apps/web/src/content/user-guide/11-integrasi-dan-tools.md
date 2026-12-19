@@ -2,7 +2,7 @@
 
 > Tool bawaan, tool kustom, Connectors (Composio + Airin Library + custom connectors), plugin (Workflows, Supermemory, Meet, Data View), browser, gambar, dan coding agent.
 
-**Siapa yang bisa:** Platform admin (assign tool, custom connector, plugin package, kunci Composio). Admin organisasi (enable plugin/app, email mailbox, sebagian provider). Member memakai tool yang sudah di-assign; tiap orang menghubungkan akun Composio sendiri di Connectors.
+**Siapa yang bisa:** Platform admin (assign tool, custom connector untuk seluruh instalasi termasuk stdio dan alamat internal, plugin package, kunci Composio). Admin organisasi (enable plugin/app, custom connector HTTP milik organisasinya sendiri ke alamat publik, email mailbox, sebagian provider). Member memakai tool yang sudah di-assign; tiap orang menghubungkan akun Composio sendiri di Connectors.
 
 ## Model mental
 

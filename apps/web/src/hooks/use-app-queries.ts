@@ -29,6 +29,7 @@ import { prefetchTimezoneData } from "@/hooks/use-timezones";
 import { client } from "@/lib/client";
 import { t } from "@/lib/i18n";
 import { needsMfaEnrollment } from "@/lib/mfa";
+import { canAccessSystemPage } from "@/lib/navigation";
 import { invalidateQueries } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -731,6 +732,13 @@ export function useToolsQuery(options?: { enabled?: boolean }) {
   return useQuery({ ...toolsQueryOptions, enabled: options?.enabled ?? true });
 }
 
+/** Platform admins and org admins manage MCP servers; members get 403. */
+export function useCanManageMcp(): boolean {
+  const { activeOrg, user } = useAuth();
+
+  return canAccessSystemPage(user?.isPlatformAdmin === true, activeOrg?.role);
+}
+
 export function useMcpServersQuery({
   enabled = true,
   refetchInterval,
@@ -738,7 +746,13 @@ export function useMcpServersQuery({
   enabled?: boolean;
   refetchInterval?: number;
 } = {}) {
-  return useQuery({ ...mcpServersQueryOptions, enabled, refetchInterval });
+  const canManage = useCanManageMcp();
+
+  return useQuery({
+    ...mcpServersQueryOptions,
+    enabled: enabled && canManage,
+    refetchInterval,
+  });
 }
 
 export function useSkillsQuery(options?: { enabled?: boolean }) {

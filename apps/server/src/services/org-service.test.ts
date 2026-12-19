@@ -5393,7 +5393,6 @@ describe("OrgService shared resource publications", () => {
       id: "mcp_parent",
       lastError: null,
       name: "Parent connection",
-      orgId: "org_parent",
       status: "disconnected",
       transport: "stdio",
       updatedAt: now,

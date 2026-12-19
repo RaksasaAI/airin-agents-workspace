@@ -4,6 +4,7 @@ import {
   seedOrgDefaultProfile,
 } from "@airin/db";
 import { AgentService } from "../../services/agent-service";
+import type { McpAccess } from "../../services/mcp-service";
 import { setupTestConfigDir } from "../../test-config-dir";
 import { createMinimalHonoApp } from "../test-app-helpers";
 import {
@@ -247,56 +248,60 @@ describe("RBAC: admin can still reach the same routes (not a 403)", () => {
   );
 });
 
-test("force deleting an MCP server requires a platform admin", async () => {
-  const calls: Array<[string, boolean]> = [];
+test("MCP server delete: org admins act within their org, members are refused", async () => {
+  const calls: Array<[string, boolean, McpAccess]> = [];
 
   const { app, authService, databaseAdapter } = createMinimalHonoApp({
     mcpService: {
-      deleteServer: async (serverId: string, force: boolean) => {
-        calls.push([serverId, force]);
+      deleteServer: async (
+        serverId: string,
+        force: boolean,
+        access: McpAccess
+      ) => {
+        calls.push([serverId, force, access]);
       },
     },
   });
 
   const platformAdmin = await setupFreshInstallSession(app, databaseAdapter);
   const orgId = platformAdmin.orgId!;
-  await seedOrgAdmin(databaseAdapter, {
-    authService,
-    email: "org-admin@example.com",
-    orgId,
-    password: PASSWORD,
-    role: "admin",
-    userId: "user_org_admin",
-  });
 
-  const orgAdmin = await loginUserSession(
-    app,
-    "org-admin@example.com",
-    PASSWORD,
-    orgId
-  );
+  for (const [userId, email, role] of [
+    ["user_org_admin", "org-admin@example.com", "admin"],
+    ["user_member", "member@example.com", "member"],
+  ] as const) {
+    await seedOrgAdmin(databaseAdapter, {
+      authService,
+      email,
+      orgId,
+      password: PASSWORD,
+      role,
+      userId,
+    });
+  }
 
   const url = "http://localhost:4310/v1/mcp/servers/mcp_test?force=true";
 
-  const denied = await app.fetch(
-    new Request(url, {
-      headers: orgAdmin.headers({ "X-CSRF-Token": orgAdmin.csrfToken }),
-      method: "DELETE",
-    })
-  );
+  async function remove(email: string | null) {
+    const session = email
+      ? await loginUserSession(app, email, PASSWORD, orgId)
+      : platformAdmin;
 
-  expect(denied.status).toBe(403);
+    return app.fetch(
+      new Request(url, {
+        headers: session.headers({ "X-CSRF-Token": session.csrfToken }),
+        method: "DELETE",
+      })
+    );
+  }
+
+  expect((await remove("member@example.com")).status).toBe(403);
   expect(calls).toEqual([]);
 
-  const allowed = await app.fetch(
-    new Request(url, {
-      headers: platformAdmin.headers({
-        "X-CSRF-Token": platformAdmin.csrfToken,
-      }),
-      method: "DELETE",
-    })
-  );
-
-  expect(allowed.status).toBe(204);
-  expect(calls).toEqual([["mcp_test", true]]);
+  expect((await remove("org-admin@example.com")).status).toBe(204);
+  expect((await remove(null)).status).toBe(204);
+  expect(calls).toEqual([
+    ["mcp_test", true, { kind: "org", orgId }],
+    ["mcp_test", true, { kind: "platform" }],
+  ]);
 });

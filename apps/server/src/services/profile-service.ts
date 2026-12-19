@@ -1131,7 +1131,8 @@ export class ProfileService {
 
     const server = await this.db.getMcpServer(request.serverId);
 
-    if (!server) {
+    // An org's own server never goes to another org's agent.
+    if (!server || (server.orgId && server.orgId !== orgId)) {
       throw new Error("MCP server not found.");
     }
 

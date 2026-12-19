@@ -175,7 +175,7 @@ test("searches official registry and displays results with name, description, an
   expect(headerValues.some((value) => value.includes("{"))).toBe(false);
 });
 
-test("when user is not a platform admin, registry search is not executed and alert is hidden", async () => {
+test("when user is an org member, registry search is not executed and alert is hidden", async () => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -190,10 +190,10 @@ test("when user is not a platform admin, registry search is not executed and ale
     searchSpy.mockRestore();
   });
 
-  // Org admin without platform admin privileges
+  // Org member: only platform and org admins manage MCP servers.
   // SAFETY: McpServerDialog reads only activeOrg and user from this fixture.
   const auth = {
-    activeOrg: { id: "org-test", role: "admin" },
+    activeOrg: { id: "org-test", role: "member" },
     user: { id: "user-test", isPlatformAdmin: false },
   } as AuthContextValue;
 

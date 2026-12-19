@@ -30,7 +30,7 @@ import {
   type McpToolArguments,
   toCachedMcpToolSummaries,
 } from "./mcp-client-manager";
-import { fetchMcpRemote } from "./mcp-fetch";
+import { assertPublicMcpUrl, fetchMcpRemote } from "./mcp-fetch";
 import {
   type McpOAuthGrant,
   McpServerOAuthProvider,
@@ -127,14 +127,57 @@ function withOAuthGrant(
   return { ...Object.fromEntries(record), oauth: grant };
 }
 
+/**
+ * Who acts on MCP servers. A platform admin reaches every server. An org admin
+ * reaches only the servers its org owns, and may only point them at public
+ * http(s) hosts: stdio runs a command on the install, and loopback or private
+ * addresses reach the install's own network.
+ */
+export type McpAccess = { kind: "platform" } | { kind: "org"; orgId: string };
+
+export const PLATFORM_MCP_ACCESS: McpAccess = { kind: "platform" };
+
+function ownerOrgId(access: McpAccess): string | null {
+  return access.kind === "org" ? access.orgId : null;
+}
+
+async function assertOrgMayUse(
+  access: McpAccess,
+  transport: McpTransport,
+  config: McpServerConfig
+): Promise<void> {
+  if (access.kind !== "org") {
+    return;
+  }
+
+  if (transport !== "http") {
+    throw invalidMcpServerRequest(
+      "Organization admins can add HTTP MCP servers only."
+    );
+  }
+
+  try {
+    await assertPublicMcpUrl(resolveMcpConfig("http", config).url);
+  } catch (error) {
+    throw invalidMcpServerRequest(
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+}
+
 export class McpService {
   constructor(
     private readonly db: DatabaseAdapter,
     private readonly manager: McpClientManager
   ) {}
 
-  async listServers(): Promise<ListMcpServersResponse> {
-    const servers = await this.db.listMcpServers();
+  async listServers(
+    access: McpAccess = PLATFORM_MCP_ACCESS
+  ): Promise<ListMcpServersResponse> {
+    const servers = await this.db.listMcpServers(
+      access.kind === "org" ? access.orgId : undefined
+    );
+
     const profileCounts = await this.db.listMcpServerProfileCounts();
 
     return {
@@ -147,8 +190,11 @@ export class McpService {
     };
   }
 
-  async getServer(serverId: string): Promise<McpServerResponse> {
-    const server = await this.requireServer(serverId);
+  async getServer(
+    serverId: string,
+    access: McpAccess = PLATFORM_MCP_ACCESS
+  ): Promise<McpServerResponse> {
+    const server = await this.requireServer(serverId, access);
     const profileCounts = await this.db.listMcpServerProfileCounts();
 
     return {
@@ -161,7 +207,8 @@ export class McpService {
 
   async createServer(
     request: CreateMcpServerRequest,
-    options: McpConnectOptions = {}
+    options: McpConnectOptions = {},
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<McpServerResponse> {
     const name = request.name.trim();
 
@@ -171,8 +218,9 @@ export class McpService {
 
     const transport = normalizeTransport(request.transport);
     validateConfig(transport, request.config);
+    await assertOrgMayUse(access, transport, request.config);
 
-    const existing = await this.db.getMcpServerByName(name);
+    const existing = await this.db.getMcpServerByName(name, ownerOrgId(access));
 
     if (existing) {
       throw new AirinApiError(`MCP server already exists: ${name}`, 409);
@@ -188,6 +236,7 @@ export class McpService {
       id: createId("mcp"),
       lastError: null,
       name,
+      orgId: ownerOrgId(access),
       status: "disconnected",
       transport,
       updatedAt: now,
@@ -254,9 +303,10 @@ export class McpService {
 
   async updateServer(
     serverId: string,
-    request: UpdateMcpServerRequest
+    request: UpdateMcpServerRequest,
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<McpServerResponse> {
-    const server = await this.requireServer(serverId);
+    const server = await this.requireServer(serverId, access);
     const nextName = request.name?.trim() ?? server.name;
 
     if (!nextName) {
@@ -264,7 +314,10 @@ export class McpService {
     }
 
     if (nextName !== server.name) {
-      const existing = await this.db.getMcpServerByName(nextName);
+      const existing = await this.db.getMcpServerByName(
+        nextName,
+        server.orgId ?? null
+      );
 
       if (existing && existing.id !== serverId) {
         throw new Error(`MCP server already exists: ${nextName}`);
@@ -291,6 +344,7 @@ export class McpService {
     }
 
     validateConfig(transport, config);
+    await assertOrgMayUse(access, transport, config);
 
     const updated: StoredMcpServerRecord = {
       ...server,
@@ -318,8 +372,12 @@ export class McpService {
     return this.getServer(serverId);
   }
 
-  async deleteServer(serverId: string, force = false): Promise<void> {
-    const server = await this.requireServer(serverId);
+  async deleteServer(
+    serverId: string,
+    force = false,
+    access: McpAccess = PLATFORM_MCP_ACCESS
+  ): Promise<void> {
+    const server = await this.requireServer(serverId, access);
 
     if (isPreinstalledMcpServerId(server.id)) {
       throw new Error(
@@ -350,13 +408,21 @@ export class McpService {
 
   async connectServer(
     serverId: string,
-    options: McpConnectOptions = {}
+    options: McpConnectOptions = {},
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<McpServerResponse> {
-    const server = await this.requireServer(serverId);
+    const server = await this.requireServer(serverId, access);
 
     if (!server.enabled) {
       throw new Error(`MCP server "${server.name}" is disabled.`);
     }
+
+    // The host may resolve elsewhere than when it was saved.
+    await assertOrgMayUse(
+      access,
+      server.transport,
+      resolveMcpConfig(server.transport, server.config)
+    );
 
     const provider = buildOAuthProvider(server, options, (grant) =>
       this.saveOAuthGrant(serverId, grant)
@@ -495,18 +561,20 @@ export class McpService {
 
   async syncServer(
     serverId: string,
-    options: McpConnectOptions = {}
+    options: McpConnectOptions = {},
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<McpServerResponse> {
-    await this.requireServer(serverId);
+    await this.requireServer(serverId, access);
     await this.manager.disconnect(serverId);
 
-    return this.connectServer(serverId, options);
+    return this.connectServer(serverId, options, access);
   }
 
   async testServer(
     transport: McpTransport,
     config: McpServerConfig,
-    serverId?: string
+    serverId?: string,
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<TestMcpServerResponse> {
     const normalizedTransport = normalizeTransport(transport);
 
@@ -515,13 +583,14 @@ export class McpService {
           normalizedTransport,
           resolveMcpConfig(
             normalizedTransport,
-            (await this.requireServer(serverId)).config
+            (await this.requireServer(serverId, access)).config
           ),
           config
         )
       : config;
 
     validateConfig(normalizedTransport, resolvedConfig);
+    await assertOrgMayUse(access, normalizedTransport, resolvedConfig);
 
     try {
       const tools = await this.manager.testConnection(
@@ -712,11 +781,13 @@ export class McpService {
   }
 
   private async requireServer(
-    serverId: string
+    serverId: string,
+    access: McpAccess = PLATFORM_MCP_ACCESS
   ): Promise<StoredMcpServerRecord> {
     const server = await this.db.getMcpServer(serverId);
 
-    if (!server) {
+    // Another org's server answers like a missing one, so ids cannot be probed.
+    if (!server || (access.kind === "org" && server.orgId !== access.orgId)) {
       throw new Error("MCP server not found.");
     }
 

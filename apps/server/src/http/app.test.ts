@@ -421,6 +421,7 @@ describe("createHonoApp", () => {
         "stdio",
         { args: ["server.ts"], command: "bun", env: { TOKEN: "test" } },
         "existing",
+        { kind: "platform" },
       ],
     ]);
   });

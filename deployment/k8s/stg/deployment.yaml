@@ -96,13 +96,13 @@ spec:
             failureThreshold: 60
           readinessProbe:
             httpGet:
-              path: /health
+              path: /readyz
               port: http
             periodSeconds: 15
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /health
+              path: /healthz
               port: http
             periodSeconds: 30
             timeoutSeconds: 5

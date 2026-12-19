@@ -73,7 +73,7 @@ export function MarketplacePage() {
         queryClient.invalidateQueries({ queryKey: ["agent-marketplace"] }),
         queryClient.invalidateQueries({ queryKey: ["profiles"] }),
       ]);
-      const profileId = result.profile.profile.id;
+      const profileId = result.profile.id;
       const attachment = await characterIdToImageAttachment(characterId);
       await uploadAvatar.mutateAsync({
         attachment,

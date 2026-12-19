@@ -593,7 +593,7 @@ export class ProfilesClient extends SettingsClient {
 
   async installAgentMarketplaceAgent(
     catalogId: string
-  ): Promise<{ profile: ProfileResponse }> {
+  ): Promise<ProfileResponse> {
     return this.request(
       `/v1/agent-marketplace/${encodeURIComponent(catalogId)}/install`,
       { method: "POST" }

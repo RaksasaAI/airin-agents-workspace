@@ -12,7 +12,7 @@ import {
   formatCompactTokens,
   formatUsd,
 } from "@/lib/chat-usage";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
 /**
  * Two linked coins with a token at the centre. `evenodd` is what hollows the
@@ -88,7 +88,7 @@ export function ChatUsageBadge({
           />
           <UsageDetailRow
             label={t("chat.usage.total")}
-            value={usage.totalTokens.toLocaleString()}
+            value={usage.totalTokens.toLocaleString(intlLocale())}
           />
           {usage.costUsd == null ? null : (
             <UsageDetailRow

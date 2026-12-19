@@ -5,7 +5,7 @@ import { cn } from "@airin/ui/utils";
 import { Alert02Icon, Archive01Icon, Rotate02Icon } from "hugeicons-react";
 import type { ReactNode } from "react";
 import { formatDataPortabilityBytes } from "@/hooks/use-data-portability";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
 interface DataImportPreviewProps {
   fileName: string;
@@ -161,5 +161,5 @@ function formatDate(value: string): string {
     return value;
   }
 
-  return date.toLocaleString();
+  return date.toLocaleString(intlLocale());
 }

@@ -4,7 +4,7 @@ import { Folder01Icon, PinIcon, PinOffIcon } from "hugeicons-react";
 import { type ReactNode, useContext } from "react";
 import { useArtifactAttachmentPreviewPanel } from "@/components/chat/use-artifact-attachment-preview-panel";
 import type { FilesViewMode } from "@/lib/files-page.shared";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { formatBytes } from "@/lib/knowledge-base-files";
 import {
   type ArtifactFolderEntry,
@@ -180,7 +180,7 @@ function modifiedLabel(updatedAt: string): string {
 
   return Number.isNaN(date.getTime())
     ? "—"
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(intlLocale(), {
         day: "numeric",
         month: "short",
         year: "numeric",

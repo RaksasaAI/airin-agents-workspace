@@ -21,7 +21,7 @@ import { Delete02Icon, PencilEdit02Icon, Search01Icon } from "hugeicons-react";
 import { useState } from "react";
 import { useSaveWhatsAppSettings } from "@/hooks/use-app-queries";
 import { formatError } from "@/lib/client";
-import { type MessageKey, t } from "@/lib/i18n";
+import { intlLocale, type MessageKey, t } from "@/lib/i18n";
 
 type SortOrder = "recent" | "name";
 
@@ -48,7 +48,7 @@ function formatAddedAt(addedAt: string | null): string {
     return "—";
   }
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",

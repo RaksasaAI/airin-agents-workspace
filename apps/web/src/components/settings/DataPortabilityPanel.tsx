@@ -20,7 +20,7 @@ import {
   useRestoreDataImport,
 } from "@/hooks/use-data-portability";
 import { client, formatError } from "@/lib/client";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
 type SaveFilePicker = (options: {
   suggestedName?: string;
@@ -192,7 +192,7 @@ export function DataPortabilityPanel() {
       {lastBackupError ? (
         <PanelError>
           {t("admin.dataPortability.lastBackupFailed", {
-            date: new Date(lastBackupError.at).toLocaleString(),
+            date: new Date(lastBackupError.at).toLocaleString(intlLocale()),
             message: lastBackupError.message,
           })}
         </PanelError>

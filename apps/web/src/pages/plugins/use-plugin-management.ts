@@ -30,6 +30,7 @@ import { client, formatError } from "@/lib/client";
 import { type MessageKey, t } from "@/lib/i18n";
 
 const PLUGIN_DESCRIPTION_KEYS = new Map<string, MessageKey>([
+  ["data-view", "studio.plugins.descDataView"],
   ["supermemory", "studio.plugins.descSupermemory"],
   ["workflows", "studio.plugins.descWorkflows"],
 ]);

@@ -8,7 +8,7 @@ import type {
   DesignPrompt,
   DesignResult,
 } from "@/lib/design/types";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { RecommendedCard } from "@/pages/design/design-page-cards";
 
 export function DesignLibraryPanel({
@@ -119,7 +119,7 @@ function DesignResultCard({ item }: { item: DesignResult }) {
       <div className="design-page__card-title">
         <div className="line-clamp-2 text-muted-foreground">{item.prompt}</div>
         <div className="mt-1">
-          {modelName} · {new Date(item.createdAt).toLocaleString()}
+          {modelName} · {new Date(item.createdAt).toLocaleString(intlLocale())}
         </div>
       </div>
     </li>

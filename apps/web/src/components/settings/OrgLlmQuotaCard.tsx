@@ -3,12 +3,27 @@ import { Card, CardContent } from "@airin/ui/card";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/use-auth";
 import { client, formatError } from "@/lib/client";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 
-const compactNumber = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-  notation: "compact",
-});
+/** One formatter per locale: the dashboard language can change at runtime. */
+const compactNumberFormats = new Map<string, Intl.NumberFormat>();
+
+function compactNumberFormat(locale: string): Intl.NumberFormat {
+  const cached = compactNumberFormats.get(locale);
+
+  if (cached) {
+    return cached;
+  }
+
+  const format = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+    notation: "compact",
+  });
+
+  compactNumberFormats.set(locale, format);
+
+  return format;
+}
 
 export function OrgLlmQuotaCard() {
   const { activeOrg } = useAuth();
@@ -64,8 +79,8 @@ export function OrgLlmQuotaCard() {
     return (
       <p className="px-4 text-muted-foreground text-sm tabular-nums">
         {t("admin.llmQuota.noLimitSummary", {
-          tokens: compactNumber.format(quota.tokens),
-          turns: quota.turns.toLocaleString(),
+          tokens: compactNumberFormat(intlLocale()).format(quota.tokens),
+          turns: quota.turns.toLocaleString(intlLocale()),
         })}
       </p>
     );
@@ -104,11 +119,11 @@ function QuotaRows({ quota }: { quota: OrgLlmQuotaStatusResponse }) {
         { label: t("admin.llmQuota.status"), value: quota.status },
         {
           label: t("admin.llmQuota.turns"),
-          value: `${quota.turns.toLocaleString()} / ${quota.turnLimit ? quota.turnLimit.toLocaleString() : "∞"}`,
+          value: `${quota.turns.toLocaleString(intlLocale())} / ${quota.turnLimit ? quota.turnLimit.toLocaleString(intlLocale()) : "∞"}`,
         },
         {
           label: t("admin.llmQuota.tokens"),
-          value: `${quota.tokens.toLocaleString()} / ${quota.tokenLimit ? quota.tokenLimit.toLocaleString() : "∞"}`,
+          value: `${quota.tokens.toLocaleString(intlLocale())} / ${quota.tokenLimit ? quota.tokenLimit.toLocaleString(intlLocale()) : "∞"}`,
         },
       ].map(({ label, value }) => (
         <div

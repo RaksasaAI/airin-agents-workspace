@@ -89,7 +89,7 @@ export function TelegramAllowedUsers({
     try {
       users = parseAllowedTelegramUsers(newAllowedUserInput);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : String(error));
+      setFormError(formatError(error));
 
       return;
     }

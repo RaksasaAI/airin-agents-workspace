@@ -758,9 +758,7 @@ function InstallSkillForm({
         await onSubmit({ command: commandValue ?? "", profileId });
       }
     } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : formatError(error)
-      );
+      setSubmitError(formatError(error));
     } finally {
       setRunning(false);
     }

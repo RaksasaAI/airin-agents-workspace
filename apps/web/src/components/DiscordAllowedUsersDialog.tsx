@@ -84,7 +84,7 @@ export function DiscordAllowedUsersDialog({
     } catch (error) {
       setLocalError(
         error instanceof Error
-          ? error.message
+          ? formatError(error)
           : t("shell.discordUsers.invalidId")
       );
     }

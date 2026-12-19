@@ -21,7 +21,7 @@ import { useAgentGroupsQuery } from "@/hooks/use-agent-groups";
 import { useOrgPlugins } from "@/hooks/use-plugins";
 import { useSelectProfile } from "@/hooks/use-select-profile";
 import { buildNewChatPath } from "@/lib/chat-history";
-import { client } from "@/lib/client";
+import { client, formatError } from "@/lib/client";
 import { t } from "@/lib/i18n";
 import {
   enabledPluginNavEntries,
@@ -431,7 +431,7 @@ export function CommandPalette() {
       } catch (error) {
         setSelectionError(
           error instanceof Error
-            ? error.message
+            ? formatError(error)
             : t("shell.palette.switchOrgFailed")
         );
         switchingRef.current = false;

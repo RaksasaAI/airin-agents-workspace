@@ -535,9 +535,7 @@ export function useMcpServerDialogState({
       }
     } catch (error) {
       signInTab?.close();
-      setSubmitError(
-        error instanceof Error ? error.message : formatError(error)
-      );
+      setSubmitError(formatError(error));
     }
   }
 

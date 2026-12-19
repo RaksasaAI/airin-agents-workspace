@@ -13,7 +13,7 @@ import { MfaCodeInput } from "@/components/MfaCodeInput";
 import { useAppContext } from "@/context/use-app-context";
 import { useAuth } from "@/context/use-auth";
 import { useTheme } from "@/context/use-theme";
-import { client } from "@/lib/client";
+import { client, formatError } from "@/lib/client";
 import { t } from "@/lib/i18n";
 import { SETUP_PATH } from "@/lib/navigation";
 import { getPasskey } from "@/lib/passkey";
@@ -397,7 +397,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : t("pages.login.passkeyFailed")
+        err instanceof Error ? formatError(err) : t("pages.login.passkeyFailed")
       );
     }
   }
@@ -463,7 +463,7 @@ export function LoginPage() {
       setError(
         message === "MFA verification required."
           ? t("pages.login.authCodeRequired")
-          : message
+          : formatError(err)
       );
     } finally {
       setIsSubmitting(false);

@@ -79,9 +79,7 @@ function SkillCreateDialogContent({
         profileId,
       });
     } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : formatError(error)
-      );
+      setSubmitError(formatError(error));
     }
   }
 

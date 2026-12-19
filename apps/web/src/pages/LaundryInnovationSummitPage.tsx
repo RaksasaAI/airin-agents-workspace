@@ -18,6 +18,7 @@ import {
 import { type ComponentType, type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "@/context/use-theme";
+import { friendlyError } from "@/lib/friendly-error";
 import { type MessageKey, t } from "@/lib/i18n";
 import { submitLaundryInnovationSummitWaitlist } from "@/lib/laundry-innovation-summit-waitlist";
 import { markLogoSrc } from "@/lib/theme";
@@ -118,7 +119,7 @@ export function LaundryInnovationSummitPage() {
     } catch (cause) {
       setError(
         cause instanceof Error
-          ? cause.message
+          ? friendlyError(cause)
           : t("pages.laundrySummit.submitFailed")
       );
     } finally {

@@ -4,6 +4,7 @@ import admin from "./messages/admin";
 import chat from "./messages/chat";
 import core from "./messages/core";
 import data from "./messages/data";
+import errors from "./messages/errors";
 import pages from "./messages/pages";
 import plugin from "./messages/plugin";
 import shell from "./messages/shell";
@@ -18,6 +19,7 @@ export const catalog = mergeMessages(
   admin,
   chat,
   data,
+  errors,
   pages,
   plugin,
   shell,

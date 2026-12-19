@@ -3,7 +3,8 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ESNext"],
+    // DOM: @airin/client runs in the browser (XMLHttpRequest, BufferSource, RequestCredentials).
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -18,5 +19,19 @@
       "@airin/core/*": ["./packages/core/src/*"],
       "@airin/db": ["./packages/db/src/index.ts"]
     }
-  }
+  },
+  // Non-UI code only. The React apps (apps/web, apps/desktop, packages/ui and
+  // the plugin UIs) have their own tsconfig and type check.
+  "include": [
+    "apps/server/src",
+    "apps/server/scripts",
+    "apps/cli/src",
+    "apps/platform/*/src",
+    "packages/agent/src",
+    "packages/core/src",
+    "packages/db/src",
+    "packages/client/src",
+    "scripts"
+  ],
+  "exclude": ["**/node_modules", "**/dist"]
 }

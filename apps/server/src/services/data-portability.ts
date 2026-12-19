@@ -1298,7 +1298,7 @@ async function validateArchiveEntries(
   const done = Promise.withResolvers<void>();
   zipfile.on("error", done.reject);
   zipfile.on("end", () => done.resolve());
-  zipfile.on("entry", (entry: ZipEntryInfo) => {
+  zipfile.on("entry", (entry: yauzl.Entry) => {
     try {
       entryCount += 1;
       uncompressedTotal += entry.uncompressedSize;
@@ -2108,7 +2108,7 @@ async function extractArchiveEntries(
   const done = Promise.withResolvers<void>();
   zipfile.on("error", done.reject);
   zipfile.on("end", () => done.resolve());
-  zipfile.on("entry", (entry: ZipEntryInfo) => {
+  zipfile.on("entry", (entry: yauzl.Entry) => {
     void (async () => {
       if (entry.fileName.endsWith("/")) {
         await mkdir(
@@ -2143,7 +2143,7 @@ async function extractArchiveEntries(
 
 async function extractZipEntry(
   zipfile: yauzl.ZipFile,
-  entry: ZipEntryInfo,
+  entry: yauzl.Entry,
   stagedRoot: string
 ): Promise<void> {
   const target = resolveRestoredTarget(stagedRoot, entry.fileName);
@@ -2227,7 +2227,7 @@ function openZipFile(path: string): Promise<yauzl.ZipFile> {
 
 function openZipReadStream(
   zipfile: yauzl.ZipFile,
-  entry: ZipEntryInfo
+  entry: yauzl.Entry
 ): Promise<Readable> {
   const result = Promise.withResolvers<Readable>();
 
@@ -2246,7 +2246,7 @@ function openZipReadStream(
 
 async function readZipEntryBuffer(
   zipfile: yauzl.ZipFile,
-  entry: ZipEntryInfo,
+  entry: yauzl.Entry,
   maxBytes: number
 ): Promise<Buffer> {
   const stream = await openZipReadStream(zipfile, entry);

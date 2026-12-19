@@ -469,12 +469,12 @@ export class DesignService {
       });
     }
 
-    const params = {
+    const params: McpToolArguments = {
       ...(input.params ?? {}),
       count: Math.min(Math.max(input.count ?? 1, 1), 4),
       model,
       prompt,
-    } satisfies McpToolArguments;
+    };
 
     if (input.aspectRatio?.trim()) {
       params.aspect_ratio = input.aspectRatio.trim();

@@ -52,10 +52,11 @@ import {
   type ChatInputCommandInteraction,
   ComponentType,
   type Message,
+  type PublicThreadChannel,
+  type SendableChannels,
   StringSelectMenuBuilder,
   type StringSelectMenuInteraction,
   type TextBasedChannel,
-  type ThreadChannel,
 } from "discord.js";
 import { z } from "zod";
 import type { DiscordAuthStore } from "./auth-store";
@@ -407,8 +408,8 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
   async function createGuildThread(
     message: Message,
     messageText: string
-  ): Promise<ThreadChannel | null> {
-    let thread: ThreadChannel;
+  ): Promise<PublicThreadChannel<false> | null> {
+    let thread: PublicThreadChannel<false>;
 
     try {
       thread = await message.startThread({
@@ -837,7 +838,7 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
   }
 
   async function handleChatMessage(
-    channel: TextBasedChannel,
+    channel: SendableChannels,
     conversationKey: string,
     messenger: DiscordMessenger,
     attachUserText: string,
@@ -882,7 +883,7 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
     const questionnaireStatus = new DiscordEditableMessage(messenger);
 
     let reply = "";
-    let earlyAck: Promise<void> | undefined;
+    let earlyAck: Promise<{ id: string } | null> | undefined;
     let postedQuestionnaire = false;
     const pendingArtifactUploads: Promise<unknown>[] = [];
     const signal = registerActiveStream(conversationKey);
@@ -899,7 +900,7 @@ function createScopedChatHandler(deps: ChatHandlerDeps) {
           onQuestionnaireUpdated: (questionnaire) => {
             typingLoop.ping();
 
-            if (hasActiveAgentQuestionnaire(questionnaire)) {
+            if (questionnaire && hasActiveAgentQuestionnaire(questionnaire)) {
               postedQuestionnaire = true;
               void questionnaireStatus.render(
                 formatAgentQuestionnaireMessage(questionnaire)

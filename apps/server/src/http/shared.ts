@@ -534,10 +534,11 @@ export function readUntilClientGone<T>(
   return Promise.race([read, gone]);
 }
 
+/** Undefined when the request has no body; every caller passes a schema that rejects it. */
 async function readJsonBodyWithLimit<T>(
   request: Request,
   maxBytes: number
-): Promise<T> {
+): Promise<T | undefined> {
   const contentLength = Number(request.headers.get("content-length") ?? "");
 
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {

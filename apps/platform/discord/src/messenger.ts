@@ -1,4 +1,4 @@
-import type { Message, TextBasedChannel } from "discord.js";
+import type { Message, SendableChannels } from "discord.js";
 import { splitDiscordMessage } from "./format";
 
 export interface DiscordMessenger {
@@ -8,7 +8,7 @@ export interface DiscordMessenger {
 }
 
 export function createDiscordMessenger(
-  channel: TextBasedChannel
+  channel: SendableChannels
 ): DiscordMessenger {
   return {
     async edit(messageId: string, text: string) {
@@ -63,8 +63,8 @@ export function createInteractionMessenger(
   };
 }
 
-export function getMessageChannel(message: Message): TextBasedChannel {
-  if (!message.channel.isTextBased()) {
+export function getMessageChannel(message: Message): SendableChannels {
+  if (!(message.channel.isTextBased() && "send" in message.channel)) {
     throw new Error("Unsupported channel type");
   }
 

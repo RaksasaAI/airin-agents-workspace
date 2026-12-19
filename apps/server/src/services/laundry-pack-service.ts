@@ -4,7 +4,10 @@ import {
   AirinApiError,
   listLaundryInnovationSummitCatalog,
 } from "@airin/core";
-import type { ProfileResponse } from "@airin/core/contract";
+import type {
+  CreateProfileRequest,
+  ProfileResponse,
+} from "@airin/core/contract";
 import {
   LAUNDRY_DEMO_TOOL_TEMPLATES,
   LAUNDRY_INNOVATION_SUMMIT_PACK_ID,
@@ -103,11 +106,11 @@ export class LaundryPackService {
       return this.profiles.getProfile(orgId, already.id);
     }
 
-    const soulFiles = {
+    const soulFiles: NonNullable<CreateProfileRequest["soulFiles"]> = {
       "INSTRUCTIONS.md": entry.instructions,
       "SOUL.md": entry.soul,
       "STYLE.md": entry.style,
-    } satisfies Record<string, string>;
+    };
 
     if (entry.roleOneLiner) {
       soulFiles["INSTRUCTIONS.md"] =

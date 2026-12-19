@@ -51,7 +51,7 @@ try {
   spawnedChild = child;
 
   const client = new AirinClient({
-    authToken: await loadLocalAuthToken(),
+    authToken: (await loadLocalAuthToken()) ?? undefined,
     baseUrl: serverUrl,
   });
 

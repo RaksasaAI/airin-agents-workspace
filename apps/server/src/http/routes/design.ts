@@ -9,6 +9,13 @@ import {
 import { errorResponse, json } from "../shared";
 import type { HonoApp } from "../types";
 
+/**
+ * Types `params` as JSON for the MCP call. A JSON body holds only JSON values,
+ * so this never rejects; it stays out of the OpenAPI schema, which has no
+ * document type for z.json().
+ */
+const generateParamsSchema = z.record(z.string(), z.json());
+
 const generateBodySchema = z
   .object({
     aspectRatio: z.string().trim().max(32).optional(),
@@ -46,7 +53,10 @@ export function registerDesignRoutes(
 
   const design = new DesignService(databaseAdapter, mcpService);
 
-  app.openapi(
+  // The GET routes are only registered for the OpenAPI document: their
+  // handlers answer with the shared json() helper, which the typed openapi()
+  // handler does not accept.
+  app.openAPIRegistry.registerPath(
     createRoute({
       method: "get",
       path: "/v1/design/status",
@@ -62,16 +72,17 @@ export function registerDesignRoutes(
           },
         },
       },
-    }),
-    async (c) => {
-      requireOrgMemberFromContext(c);
-      const orgId = requireActiveOrgIdFromContext(c);
-
-      return json(await design.status(orgId));
-    }
+    })
   );
 
-  app.openapi(
+  app.get("/v1/design/status", async (c) => {
+    requireOrgMemberFromContext(c);
+    const orgId = requireActiveOrgIdFromContext(c);
+
+    return json(await design.status(orgId));
+  });
+
+  app.openAPIRegistry.registerPath(
     createRoute({
       method: "get",
       path: "/v1/design/results",
@@ -89,41 +100,52 @@ export function registerDesignRoutes(
           },
         },
       },
-    }),
-    async (c) => {
-      requireOrgMemberFromContext(c);
-      const orgId = requireActiveOrgIdFromContext(c);
-      const results = await design.listResults(orgId);
-
-      return json({ results });
-    }
+    })
   );
 
+  app.get("/v1/design/results", async (c) => {
+    requireOrgMemberFromContext(c);
+    const orgId = requireActiveOrgIdFromContext(c);
+    const results = await design.listResults(orgId);
+
+    return json({ results });
+  });
+
+  const generateRoute = createRoute({
+    method: "post",
+    path: "/v1/design/generate",
+    operationId: "generateDesign",
+    tags: ["Design"],
+    request: {
+      body: {
+        content: {
+          "application/json": { schema: generateBodySchema },
+        },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        description: "Estimate or generation result",
+        content: {
+          "application/json": {
+            schema: z.object({}).passthrough(),
+          },
+        },
+      },
+    },
+  });
+
+  // The document gets the full route. The handler is bound to a hidden copy
+  // without response content, so it may answer with the shared json() helper.
+  app.openAPIRegistry.registerPath(generateRoute);
+
   app.openapi(
-    createRoute({
-      method: "post",
-      path: "/v1/design/generate",
-      operationId: "generateDesign",
-      tags: ["Design"],
-      request: {
-        body: {
-          content: {
-            "application/json": { schema: generateBodySchema },
-          },
-          required: true,
-        },
-      },
-      responses: {
-        200: {
-          description: "Estimate or generation result",
-          content: {
-            "application/json": {
-              schema: z.object({}).passthrough(),
-            },
-          },
-        },
-      },
-    }),
+    {
+      ...generateRoute,
+      hide: true,
+      responses: { 200: { description: "Estimate or generation result" } },
+    },
     async (c) => {
       requireOrgMemberFromContext(c);
       const orgId = requireActiveOrgIdFromContext(c);
@@ -131,7 +153,11 @@ export function registerDesignRoutes(
       try {
         // OpenAPI already validated this body; reading c.req.raw again fails.
         const body = c.req.valid("json");
-        const output = await design.generate(orgId, body);
+
+        const output = await design.generate(orgId, {
+          ...body,
+          params: body.params && generateParamsSchema.parse(body.params),
+        });
 
         return json(output);
       } catch (error) {

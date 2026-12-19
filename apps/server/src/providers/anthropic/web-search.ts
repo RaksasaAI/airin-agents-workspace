@@ -617,7 +617,6 @@ export function buildAnthropicThinkingRequest(
       // effort setting. between_tools forbids per-turn effort changes and
       // accepts no display/binding/budget fields.
       return {
-        // @ts-expect-error Anthropic documents between_tools, but this SDK version omits it.
         thinking: { type: "between_tools" },
       };
     }

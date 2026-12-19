@@ -92,6 +92,14 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
+// A fixed 20 ms is not enough on a loaded machine: poll until the query
+// result has rendered (up to ~2 s) instead of asserting after one tick.
+async function waitFor(check: () => boolean) {
+  for (let tries = 0; tries < 100 && !check(); tries++) {
+    await act(() => Bun.sleep(20));
+  }
+}
+
 function ChatLocation() {
   const location = useLocation();
 
@@ -165,11 +173,30 @@ function mount(
         );
         await settle();
       });
-      await act(async () => {
-        await settle();
-      });
+      await settleUntilStable(container);
     },
   };
+}
+
+// Query results render over several timer rounds (data, then child queries,
+// then their data). A fixed number of 20 ms waits loses that race on a busy
+// machine, so keep waiting until two snapshots in a row match (max ~1 s).
+async function settleUntilStable(container: HTMLElement) {
+  let previous = "";
+
+  for (let tries = 0; tries < 50; tries++) {
+    await act(async () => {
+      await settle();
+    });
+
+    const current = container.innerHTML;
+
+    if (tries > 0 && current === previous) {
+      return;
+    }
+
+    previous = current;
+  }
 }
 
 for (const role of ["member"] as const) {
@@ -704,6 +731,9 @@ test("late overview responses cannot replace the newly selected team", async () 
     second.resolve(overview("team-b"));
     await settle();
   });
+  await waitFor(
+    () => container.textContent?.includes("team-b knowledge") === true
+  );
   expect(container.textContent).toContain("team-b knowledge");
   await act(async () => {
     first.resolve(overview("team-a"));

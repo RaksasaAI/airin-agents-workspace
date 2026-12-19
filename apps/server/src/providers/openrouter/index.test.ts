@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  AIRIN_GITHUB_REPO,
   loadUserConfig,
   type OpenRouterRoutingSettings,
   saveUserConfig,
@@ -384,9 +385,7 @@ describe("createOpenRouterProvider", () => {
         expect(request.url).toContain("/chat/completions");
         const headers = request.headers;
         expect(headers.get("Authorization")).toBe("Bearer sk-or-v1-test");
-        expect(headers.get("HTTP-Referer")).toBe(
-          "https://github.com/ahmadrosid/airin"
-        );
+        expect(headers.get("HTTP-Referer")).toBe(AIRIN_GITHUB_REPO);
         expect(headers.get("X-OpenRouter-Title")).toBe("Airin");
 
         return new Response(chatCompletionResponse("Hello from OpenRouter"), {

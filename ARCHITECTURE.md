@@ -49,7 +49,7 @@ airin/
 │   ├── server/                 # HTTP API, auth, org, agent runtime
 │   ├── web/                    # Dashboard
 │   ├── cli/                    # Terminal client
-│   ├── desktop/                # Electron app with a bundled local server
+│   ├── desktop/                # Electron app with a bundled local server (paused)
 │   └── platform/{automation,telegram,whatsapp,discord,slack,teams}/
 ├── packages/
 │   ├── agent/                  # Prompt assembly, tool loop, chat session
@@ -58,7 +58,7 @@ airin/
 │   ├── client/                 # Shared HTTP/SSE client
 │   ├── plugins/                # Bundled plugins, including workflows, Supermemory, and Google Meet
 │   └── ui/                    # Shared UI components
-└── docs/website/content/docs/   # User docs (MDX)
+└── docs/                       # Repository docs and the user guide
 ```
 
 ## Boundaries

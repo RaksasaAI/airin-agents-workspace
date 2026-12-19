@@ -18,3 +18,6 @@ data/automations/*
 data/logs/*
 !data/logs/.gitkeep
 apps/cli/dist
+# Desktop is released separately; the image build needs only its manifest.
+apps/desktop/*
+!apps/desktop/package.json

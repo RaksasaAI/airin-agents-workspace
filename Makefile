@@ -25,7 +25,7 @@ dev: ## Web dashboard on :3003 (starts the server when none is running)
 dev-server: ## API server alone on :4310
 	$(BUN) run dev:server
 
-up: ## Start the Compose stack (COMPOSE_ENV=local builds from source; server pulls AIRIN_VERSION)
+up: ## Start the Compose stack (builds this checkout; COMPOSE_ENV=server refuses to start without airin-secrets.env)
 	$(COMPOSE) up -d $(if $(filter local,$(COMPOSE_ENV)),--build)
 
 down: ## Stop the Compose stack (volumes are kept)
@@ -36,7 +36,7 @@ restart: down up ## Restart the Compose stack
 ps: ## Show Compose containers
 	$(COMPOSE) ps
 
-logs: ## Follow Compose logs (SERVICE=updater to pick one)
+logs: ## Follow Compose logs
 	$(COMPOSE) logs -f $(SERVICE)
 
 container: ## Build and run one container from source on :4310 (deployment/local-up.sh up)
@@ -60,8 +60,8 @@ format-check: ## Check formatting of the whole repository (biome); `bun run fix`
 typecheck: ## Type check apps/web (the step its build runs first)
 	cd apps/web && $(BUN) x tsc --noEmit -p tsconfig.json
 
-compose-check: ## Validate docker-compose.yaml and the local overlay (no secrets read)
-	docker compose -f docker-compose.yaml -f deployment/docker-compose/local.yml config --quiet --no-env-resolution
+compose-check: ## Validate docker-compose.yaml (no secrets read)
+	docker compose -f docker-compose.yaml config --quiet --no-env-resolution
 
 k8s-check: ## Render deployment/k8s/<K8S_ENV> (stg or prd) with the placeholders of check.env (no cluster, no secrets)
 	set -a && . deployment/k8s/check.env && set +a && deployment/k8s/render.sh $(K8S_ENV) $(K8S_OUT)

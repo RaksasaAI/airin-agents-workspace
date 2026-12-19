@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getAirinVersion } from "@airin/core";
+import { AIRIN_GITHUB_REPO, getAirinVersion } from "@airin/core";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
 import { asTestFetch } from "../../providers/test-helpers";
 import { checkAirinVersion } from "../../services/system-status-service";
@@ -19,9 +19,15 @@ setupTestConfigDir("airin-system-version-routes-test-");
 describe("GET /v1/system/version", () => {
   const originalFetch = globalThis.fetch;
 
+  beforeEach(() => {
+    process.env.AIRIN_UPDATE_CHECK_URL =
+      "https://releases.example.test/version.txt";
+  });
+
   afterEach(() => {
     globalThis.fetch = originalFetch;
     delete process.env.AIRIN_DISABLE_UPDATE_CHECK;
+    delete process.env.AIRIN_UPDATE_CHECK_URL;
   });
 
   test("compares the running version with the newest release, platform admins only", async () => {
@@ -51,7 +57,7 @@ describe("GET /v1/system/version", () => {
     expect(await response.json()).toEqual({
       current: getAirinVersion(),
       latest: "999.0.0",
-      releaseUrl: "https://github.com/ahmadrosid/airin/releases/tag/v999.0.0",
+      releaseUrl: `${AIRIN_GITHUB_REPO}/releases/tag/v999.0.0`,
       updateAvailable: true,
     });
 
@@ -84,6 +90,36 @@ describe("GET /v1/system/version", () => {
       app,
       databaseAdapter,
       "admin-version-off@org.com"
+    );
+
+    const latest = mock(async () => new Response("999.0.0"));
+    globalThis.fetch = asTestFetch(latest);
+
+    const response = await app.fetch(
+      new Request("http://localhost:4310/v1/system/version", {
+        headers: admin.headers({}, admin.orgId!),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(latest).not.toHaveBeenCalled();
+
+    const health = await app.fetch(new Request("http://localhost:4310/health"));
+    expect((await health.json()).updateCheckEnabled).toBe(false);
+  });
+
+  test("without AIRIN_UPDATE_CHECK_URL the check is off and fetches nothing", async () => {
+    delete process.env.AIRIN_UPDATE_CHECK_URL;
+
+    const { app, databaseAdapter } = createMinimalHonoApp({
+      agent: { listProfiles: async () => ({ profiles: [] }) },
+      databaseAdapter: createInMemoryDatabaseAdapter(),
+    });
+
+    const admin = await setupFreshInstallSession(
+      app,
+      databaseAdapter,
+      "admin-version-no-url@org.com"
     );
 
     const latest = mock(async () => new Response("999.0.0"));
@@ -151,7 +187,7 @@ describe("GET /v1/system/version", () => {
     expect(await checkAirinVersion("0.4.59", start + 4 * 60_000)).toEqual({
       current: "0.4.59",
       latest: "0.4.60",
-      releaseUrl: "https://github.com/ahmadrosid/airin/releases/tag/v0.4.60",
+      releaseUrl: `${AIRIN_GITHUB_REPO}/releases/tag/v0.4.60`,
       updateAvailable: true,
     });
   });

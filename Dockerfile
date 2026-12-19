@@ -15,7 +15,10 @@ COPY patches patches
 COPY apps apps
 COPY packages packages
 
-RUN bun install --frozen-lockfile --ignore-scripts \
+# The desktop app has its own manual release (desktop-release.yml). Only its
+# package.json is in the build context (.dockerignore), for the frozen lockfile;
+# skipping it keeps Electron and its packaging tools out of this install.
+RUN bun install --frozen-lockfile --ignore-scripts --filter '!@airin/desktop' \
   && bun run --filter @airin/web build \
   && bun run --filter @airin/server build \
   && bun run --filter @airin/automation build \
@@ -76,7 +79,7 @@ RUN set -eu; \
 FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS runtime
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl sudo python3 python3-venv \
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-venv \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=ffmpeg-binaries /ffmpeg /ffprobe /usr/local/bin/
 
@@ -94,7 +97,7 @@ RUN if [ "$INSTALL_CHROMIUM" = "true" ] || [ "$INSTALL_MEET_DEPS" = "true" ]; th
 
 # A named volume copies this owner on first mount, so uid 1000 can write
 # backups and upgrade requests there.
-RUN mkdir -p /airin/data /airin/backups /airin/updates \
+RUN mkdir -p /airin/data /airin/backups \
   && if getent group 1000 >/dev/null; then \
        G=$(getent group 1000 | cut -d: -f1); \
        [ "$G" = airin ] || groupmod -n airin "$G"; \
@@ -105,10 +108,9 @@ RUN mkdir -p /airin/data /airin/backups /airin/updates \
        U=$(getent passwd 1000 | cut -d: -f1); \
        usermod -l airin -g airin -d /airin/data "$U"; \
      else useradd --system --uid 1000 --gid airin --home-dir /airin/data --create-home airin; fi \
-  && chown airin:airin /airin/data /airin/backups /airin/updates
+  && chown airin:airin /airin/data /airin/backups
 
 COPY --chown=1000:1000 package.json ./
-COPY --chown=1000:1000 scripts/airin-updater.sh scripts/airin-updater.sh
 COPY --chown=1000:1000 apps/server apps/server
 COPY --chown=1000:1000 packages packages
 COPY --chown=1000:1000 --from=build-assets /app/apps/web/dist apps/web/dist

@@ -224,41 +224,19 @@ jobs:
         with:
           version: "8.1"
 
-      # Electron's zip comes from GitHub releases, which sometimes return 504.
-      # The cache skips the download on most runs; the loop retries the rest.
-      - name: Cache Electron download
-        if: env.WEB_ONLY != 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/electron
-          key: electron-${{ runner.os }}-${{ hashFiles('apps/desktop/node_modules/electron/package.json') }}
-
-      - parallel:
-          # bun test does not type-check or bundle. The image build does both, but
-          # only in CI's image job and the deploy. Keep this list the same as the one in Dockerfile.
-          - name: Build what the image builds
-            run: |
-              bun run --filter @airin/web build
-              [[ "$WEB_ONLY" == true ]] && exit 0
-              bun run --filter @airin/server build
-              bun run --filter @airin/automation build
-              bun run --filter @airin/telegram build
-              bun run --filter @airin/whatsapp build
-              bun run --filter @airin/discord build
-              bun run --filter @airin/slack build
-              bun run --filter @airin/teams build
-
-          - name: Set up Electron
-            run: |
-              [[ "$WEB_ONLY" == true ]] && exit 0
-              for try in 1 2 3 4; do
-                bun apps/desktop/node_modules/electron/install.js && break
-                [[ $try == 4 ]] && exit 1
-                echo "Electron download failed (try $try), retry in $((try * 20))s"
-                sleep $((try * 20))
-              done
-              sudo chown root:root apps/desktop/node_modules/electron/dist/chrome-sandbox
-              sudo chmod 4755 apps/desktop/node_modules/electron/dist/chrome-sandbox
+      # bun test does not type-check or bundle. The image build does both, but
+      # only in CI's image job and the deploy. Keep this list the same as the one in Dockerfile.
+      - name: Build what the image builds
+        run: |
+          bun run --filter @airin/web build
+          [[ "$WEB_ONLY" == true ]] && exit 0
+          bun run --filter @airin/server build
+          bun run --filter @airin/automation build
+          bun run --filter @airin/telegram build
+          bun run --filter @airin/whatsapp build
+          bun run --filter @airin/discord build
+          bun run --filter @airin/slack build
+          bun run --filter @airin/teams build
 
       - name: Run tests
         run: |

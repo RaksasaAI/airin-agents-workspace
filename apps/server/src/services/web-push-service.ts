@@ -1,6 +1,10 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { getUserConfigDir, resolveWebPublicUrl } from "@airin/core";
+import {
+  AIRIN_GITHUB_REPO,
+  getUserConfigDir,
+  resolveWebPublicUrl,
+} from "@airin/core";
 import {
   generateVapidKeys,
   sendWebPush,
@@ -17,7 +21,7 @@ const MAX_PRESENCE_CLIENTS = 32;
 /** Browsers kept per user; the oldest is dropped, so fan-out stays bounded. */
 const MAX_SUBSCRIPTIONS_PER_USER = 10;
 
-const FALLBACK_VAPID_SUBJECT = "https://github.com/ahmadrosid/airin";
+const FALLBACK_VAPID_SUBJECT = AIRIN_GITHUB_REPO;
 
 export interface WebPushMessage {
   body: string;

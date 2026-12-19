@@ -30,10 +30,10 @@ Airin rules: `SUPER_AIRIN_SYSTEM_PROMPT` in `packages/db/src/constants.ts`.
 | `bash` | Profile workspace shell — assign per profile; Airin by default |
 | `sub_agent` | Opt-in same-profile delegate (not repo coding) |
 | `coding-agent` | Repo coding via Codex / Claude Code / OpenCode / pi / Cursor Agent (`agent`) through `bash` — use instead of `sub_agent` for coding |
-| `agent-browser` | Opt-in browser CLI; needs host install — `docs/website/content/docs/agent-browser.mdx` |
+| `agent-browser` | Opt-in browser CLI; needs host install |
 | `create-profile` | Airin only, confirm-first — `apps/server/src/tools/super-airin-tools.ts` |
 | `skill_manage` | Web/cli skill CRUD + auto-assign — `apps/server/src/tools/skill-manage-tool.ts` (approval, curator, post-turn review live there) |
-| Composio | Org toolkits + per-user OAuth — `docs/website/content/docs/composio.mdx` |
+| Composio | Org toolkits + per-user OAuth |
 
 **Channel artifacts (Telegram/Discord/WhatsApp):** `packages/core/src/channel-artifacts.ts`, `packages/core/src/channel-artifact-delivery.ts`; handlers in `apps/platform/{telegram,discord,whatsapp}/src/channel-artifact-flow.ts`.
 

@@ -1,7 +1,13 @@
+# Runs this repository's code: the airin image is built from this checkout
+# (Dockerfile). No image is published from this repository; staging and
+# production run on Kubernetes (deployment/k8s). Start it with `make up` or
+# `deployment/compose.sh <local|server> up -d --build`.
 services:
   airin:
-    # Set AIRIN_VERSION (e.g. 0.4.57) to pin a release; a rollback is the previous number.
-    image: ghcr.io/ahmadrosid/airin:${AIRIN_VERSION:-latest}
+    image: airin:${AIRIN_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "4310:4310"
     env_file:
@@ -10,8 +16,6 @@ services:
       - AIRIN_CONFIG_DIR=/airin/data
       # Daily encrypted export, newest 7 kept. Must stay outside the data volume.
       - AIRIN_BACKUP_DIR=/airin/backups
-      # Where the Update button leaves requests for the updater service below.
-      - AIRIN_UPDATER_DIR=/airin/updates
       # Optional: skip the browser setup wizard on first boot.
       # All three must be set together or none at all.
       # - AIRIN_SEED_ADMIN_EMAIL=admin@example.com
@@ -23,31 +27,8 @@ services:
     volumes:
       - airin-data:/airin/data
       - airin-backups:/airin/backups
-      - airin-updates:/airin/updates
-    restart: unless-stopped
-
-  # Optional: the Update button in Settings. Turn it on with
-  # COMPOSE_PROFILES=updater in .env. It holds the Docker socket, which is root
-  # on this host, so it opens no port and only upgrades the airin service.
-  updater:
-    image: docker:29-cli
-    profiles: ["updater"]
-    environment:
-      # The docker:cli image defaults to tcp://docker:2375.
-      - DOCKER_HOST=unix:///var/run/docker.sock
-      - AIRIN_IMAGE=ghcr.io/ahmadrosid/airin:${AIRIN_VERSION:-latest}
-    # The script ships inside the Airin image, so it updates with Airin.
-    entrypoint:
-      - sh
-      - -c
-      - docker run --rm --entrypoint cat "$$AIRIN_IMAGE" /app/scripts/airin-updater.sh > /tmp/updater.sh && exec sh /tmp/updater.sh
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - .:/compose
-      - airin-updates:/updates
     restart: unless-stopped
 
 volumes:
   airin-data:
   airin-backups:
-  airin-updates:

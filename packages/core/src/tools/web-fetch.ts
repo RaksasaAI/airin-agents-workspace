@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AirinApiError } from "../api-error";
 import type { ImageAttachment, JsonSchema, ToolDefinition } from "../contract";
 import { type BunFetchInit, withDisabledFetchIdle } from "../fetch-idle";
+import { AIRIN_GITHUB_REPO } from "../knowledge-base/sources";
 import { MAX_IMAGE_BYTES } from "../message-content";
 
 export const WEB_FETCH_TOOL_NAME = "web_fetch";
@@ -79,7 +80,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 
 const MAX_REDIRECTS = 5;
 
-const USER_AGENT = "airin-web_fetch/1.0 (+https://github.com/ahmadrosid/airin)";
+const USER_AGENT = `airin-web_fetch/1.0 (+${AIRIN_GITHUB_REPO})`;
 
 const NON_PUBLIC_IPV6_RANGES = new BlockList();
 

@@ -83,7 +83,7 @@ Use `gh` for issues, PRs, checks, reviews, releases, and any GitHub URL. Always 
 
 Screenshots: `gh pr edit <number> --attach <image-path>` uploads and embeds it in the PR description.
 
-**Releases:** follow [`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md): bump root `package.json` to the next patch, tag `vX.Y.Z`, publish notes with a "What's new" section, then roll out to production only on request.
+**Releases:** a merge to `main` deploys production through `.github/workflows/deploy-production.yml` (see [`deployment/k8s/README.md`](deployment/k8s/README.md)).
 
 ## Browser automation
 
@@ -91,7 +91,7 @@ Prefer role and text locators. Add `data-testid` only when labels collide.
 
 ## Docker
 
-One container: API + web + platform workers. Data at `/airin/data` (`AIRIN_CONFIG_DIR`), dashboard on `4310`. Run and build steps: [README](./README.md). Build from source: `make container` (`deployment/local-up.sh up`, which runs `./scripts/docker-build-run.sh`); fresh start: `deployment/local-up.sh destroy --yes` (`./scripts/docker-destroy.sh`) first. Compose: `make up` / `make down` (`deployment/compose.sh`). Keep `docker-compose.yaml` at the root: operators download it and the updater mounts that directory. See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
+One container: API + web + platform workers. Data at `/airin/data` (`AIRIN_CONFIG_DIR`), dashboard on `4310`. Run and build steps: [README](./README.md). Build from source: `make container` (`deployment/local-up.sh up`, which runs `./scripts/docker-build-run.sh`); fresh start: `deployment/local-up.sh destroy --yes` (`./scripts/docker-destroy.sh`) first. Compose: `make up` / `make down` (`deployment/compose.sh`). `docker-compose.yaml` builds the image from this checkout. See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
 
 Runtime deps come from committed lockfiles. To change them, edit the manifest in `.docker/runtime-deps`, run `bun install --lockfile-only --os=linux --cpu='*'`, and commit both files.
 
@@ -101,13 +101,13 @@ Runtime deps come from committed lockfiles. To change them, edit the manifest in
 |---|---|
 | `apps/server` | Hono API server, serves the built dashboard on 4310 |
 | `apps/web` | Vite + React dashboard |
-| `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app |
+| `apps/cli`, `apps/desktop` | Terminal UI; Electron desktop app (built, tested and released only by `desktop-release.yml`, not by CI or the image) |
 | `apps/platform/*` | Channel and automation workers (telegram, whatsapp, discord, slack, teams, automation) |
 | `packages/*` | `core`, `agent`, `db`, `client`, `ui`; plugins in `packages/plugins/*` |
-| `deployment/` | `k8s/` (staging/production manifests, `render.sh`), `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container), `docker-compose/local.yml` (source-build overlay) |
+| `deployment/` | `k8s/` (staging/production manifests, `render.sh`), `compose.sh` (Compose wrapper, `local` or `server`), `local-up.sh` (one local container) |
 | `docker-compose.yaml`, `Dockerfile`, `.docker/` | Server Compose file (stays at the root), image, runtime-deps lockfile |
-| `scripts/` | Docker build/run/destroy/smoke scripts, `airin-updater.sh`, repo tooling |
-| `docs/` | Repository docs ([index](./docs/README.md)); user docs (MDX) in `docs/website/content/docs` |
+| `scripts/` | Docker build/run/destroy/smoke scripts, repo tooling |
+| `docs/` | Repository docs ([index](./docs/README.md)); user guide in `docs/panduan-pengguna` |
 | `tools/oxlint` | Custom oxlint rules (`check:anti-slop`) |
 | `.github/workflows` | `ci.yml` (every check), `deploy-staging.yml` / `deploy-production.yml` (steps in `.github/actions/deploy`), `desktop-release.yml` |
 | `Makefile`, `.env.example` | Developer commands; environment variable inventory |
@@ -129,6 +129,5 @@ Read the map before you change that area:
 | System prompt, soul, tools, tool execution, workspace paths | [`packages/core/AGENTS.md`](./packages/core/AGENTS.md) |
 | Server routes, middleware, multi-tenancy, org context | [`apps/server/AGENTS.md`](./apps/server/AGENTS.md) |
 | CLI terminal UI | [`apps/cli/AGENTS.md`](./apps/cli/AGENTS.md) |
-| User docs (`docs/website`) | [`docs/website/AGENTS.md`](./docs/website/AGENTS.md) |
 
 Don't use compound engineering skills!

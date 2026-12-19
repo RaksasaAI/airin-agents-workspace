@@ -2,8 +2,7 @@ import { buttonVariants } from "@airin/ui/button-variants";
 import { cn } from "@airin/ui/utils";
 import { PairingStepTile } from "@/components/integration-settings.shared";
 
-const DISCORD_SETUP_GUIDE_URL =
-  "https://github.com/Conextlab-MIT/new-airin/blob/main/docs/website/content/docs/discord.mdx";
+const DISCORD_SETUP_GUIDE_URL = "/guide/12-channel";
 
 const DISCORD_DEVELOPER_PORTAL_URL =
   "https://discord.com/developers/applications";

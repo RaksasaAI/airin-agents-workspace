@@ -15,8 +15,7 @@ import { queryKeys } from "@/lib/query-keys";
 
 type UpgradeStatus = AirinUpgradeResponse["status"];
 
-const UPGRADE_DOCS_URL =
-  "https://github.com/Conextlab-MIT/new-airin/blob/main/docs/website/content/docs/docker.mdx";
+const UPGRADE_DOCS_URL = "/guide/13-admin-platform";
 
 function VersionStatus({
   query,
@@ -69,7 +68,7 @@ function UpgradeAction({
     return (
       <div className="space-y-1">
         <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
-          {`sed -i 's/^AIRIN_VERSION=.*/AIRIN_VERSION=${latest}/' .env\ndocker compose pull && docker compose up -d`}
+          {`git fetch --tags && git checkout v${latest}\ndeployment/compose.sh server up -d --build`}
         </pre>
         <a
           className="text-xs underline underline-offset-2"

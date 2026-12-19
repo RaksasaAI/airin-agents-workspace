@@ -11,6 +11,7 @@ import type {
 } from "@airin/core";
 import {
   AIRIN_API_VERSION,
+  AIRIN_GITHUB_REPO,
   AirinApiError,
   getAirinVersion,
   getAutomationWorkerHeartbeatStatus,
@@ -321,20 +322,24 @@ export function isOnboardingEnabled(): boolean {
   return value === "1" || value === "true";
 }
 
-/** On unless the operator turns it off with `AIRIN_DISABLE_UPDATE_CHECK`, e.g. a host that upgrades instances itself. */
+/**
+ * A plain-text file that holds the newest release number, e.g. `1.2.3`. This
+ * repository publishes no release feed, so the check is off until it is set.
+ */
+function latestVersionUrl(): string {
+  return process.env.AIRIN_UPDATE_CHECK_URL?.trim() ?? "";
+}
+
+/** On when `AIRIN_UPDATE_CHECK_URL` is set, unless `AIRIN_DISABLE_UPDATE_CHECK` turns it off. */
 export function isUpdateCheckEnabled(): boolean {
   const value = process.env.AIRIN_DISABLE_UPDATE_CHECK?.trim().toLowerCase();
 
-  return !(value === "1" || value === "true");
+  return !(value === "1" || value === "true") && latestVersionUrl() !== "";
 }
 
 function isString<T>(value: T): value is T & string {
   return Object.prototype.toString.call(value) === "[object String]";
 }
-
-// Written by the docs build from the root package.json. GitHub Pages has no
-// API rate limit, unlike api.github.com (60 calls per hour per IP).
-const LATEST_VERSION_URL = "https://ahmadrosid.github.io/airin/version.txt";
 
 const RELEASE_CACHE_MS = 10 * 60 * 1000;
 
@@ -378,7 +383,7 @@ export async function checkAirinVersion(
     ) {
       // The timeout also covers the body read, so text() can reject too.
       try {
-        const response = await fetch(LATEST_VERSION_URL, {
+        const response = await fetch(latestVersionUrl(), {
           signal: AbortSignal.timeout(10_000),
         });
 
@@ -399,7 +404,7 @@ export async function checkAirinVersion(
     cachedRelease = {
       at: now,
       latest,
-      releaseUrl: `https://github.com/ahmadrosid/airin/releases/tag/v${latest}`,
+      releaseUrl: `${AIRIN_GITHUB_REPO}/releases/tag/v${latest}`,
     };
   }
 

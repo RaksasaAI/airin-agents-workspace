@@ -6,10 +6,7 @@ container** (API, web dashboard, automation and channel workers) built from the
 root [`Dockerfile`](../Dockerfile), or the same source with Bun and PM2. Only
 the place it runs changes. Configuration: [CONFIGURATION.md](CONFIGURATION.md).
 
-User-facing detail: [Docker](website/content/docs/docker.mdx),
-[Deployment hardening](website/content/docs/deployment-hardening.mdx),
-[Backup and restore](website/content/docs/backup-restore.mdx). This page is the
-repository-side summary and points at the files that implement it.
+This page points at the files that implement each option.
 
 Contents:
 
@@ -17,7 +14,7 @@ Contents:
 2. [Requirements](#requirements)
 3. [Local (developer machine)](#local-developer-machine)
 4. [Server with Docker Compose](#server-with-docker-compose)
-5. [Upgrades and the updater](#upgrades-and-the-updater)
+5. [Upgrades](#upgrades)
 6. [Backups](#backups)
 7. [Reverse proxy, AIRIN_WEB_PUBLIC_URL and AIRIN_TRUST_PROXY](#reverse-proxy-airin_web_public_url-and-airin_trust_proxy)
 8. [Bare host with PM2](#bare-host-with-pm2)
@@ -29,11 +26,10 @@ Contents:
 | --- | --- | --- |
 | **Bun dev servers** | Code changes, hot reload | `make dev` (web on :3003) or `make dev-server` (API on :4310) |
 | **Local container** | Testing the image built from this checkout | `make container` (`deployment/local-up.sh up`) |
-| **Local Compose** | Testing the Compose file, backups and the updater with a source build | `make up` (`deployment/compose.sh local up -d --build`) |
-| **Server Compose** | Production on one host, pinned release, daily backups | `deployment/compose.sh server up -d`, or plain `docker compose up -d` beside the downloaded file |
+| **Local Compose** | Testing the Compose file and backups | `make up` (`deployment/compose.sh local up -d --build`) |
+| **Server Compose** | One host outside Kubernetes, daily backups | `deployment/compose.sh server up -d --build` |
 | **PM2** | A host without Docker | [Bare host with PM2](#bare-host-with-pm2) |
 | **Kubernetes** | Staging and production on the RKE2 cluster, deployed from GitHub Actions | [deployment/k8s/README.md](../deployment/k8s/README.md) |
-| **Managed** | No server to run | [Airin Cloud](https://getairin.cloud/) |
 
 ## Requirements
 
@@ -80,69 +76,51 @@ make logs               # SERVICE=airin to pick one
 make down               # volumes are kept
 ```
 
-`deployment/compose.sh local` adds
-[`deployment/docker-compose/local.yml`](../deployment/docker-compose/local.yml)
-(image `airin:local`, built from the root `Dockerfile`) and creates
-`airin-secrets.env` with a new key when it is missing.
+`deployment/compose.sh local` builds image `airin:local` from the root
+`Dockerfile` and creates `airin-secrets.env` with a new key when it is missing.
 
 ## Server with Docker Compose
 
-The root [`docker-compose.yaml`](../docker-compose.yaml) is the server file.
-It stays at the repository root because operators download it from there and
-the updater service mounts the Compose directory (`.:/compose`) and reads
-`/compose/.env`.
+The root [`docker-compose.yaml`](../docker-compose.yaml) builds the image from
+this checkout and runs it. This repository publishes no image; staging and
+production run on [Kubernetes](../deployment/k8s/README.md).
 
 ```bash
-curl -O https://raw.githubusercontent.com/ahmadrosid/airin/main/docker-compose.yaml
-umask 077
-printf 'AIRIN_SECRETS_KEY=%s\n' "$(openssl rand -base64 32)" > airin-secrets.env
-echo AIRIN_VERSION=0.4.74 > .env          # pin a release; see GitHub releases
-docker compose up -d
+git clone git@github.com:RaksasaAI/new-airin.git && cd new-airin
+(umask 077; printf 'AIRIN_SECRETS_KEY=%s\n' "$(openssl rand -base64 32)" > airin-secrets.env)
+deployment/compose.sh server up -d --build
 ```
 
-From a checkout, `deployment/compose.sh server up -d` does the same and refuses
-to start without `airin-secrets.env`.
+`deployment/compose.sh server` refuses to start without `airin-secrets.env`;
+`deployment/compose.sh local` (what `make up` runs) creates it with a new key.
 
 What the file sets up:
 
 | Item | Value |
 | --- | --- |
-| Image | `ghcr.io/ahmadrosid/airin:${AIRIN_VERSION:-latest}`; `-full` tags keep the Codex, Claude Code and OpenCode binaries |
-| Container settings | `airin-secrets.env` (env_file) plus `AIRIN_CONFIG_DIR=/airin/data`, `AIRIN_BACKUP_DIR=/airin/backups`, `AIRIN_UPDATER_DIR=/airin/updates` |
-| Volumes | `airin-data` (data root), `airin-backups` (daily encrypted exports), `airin-updates` (update requests) |
+| Image | `airin:${AIRIN_IMAGE_TAG:-local}`, built from the root `Dockerfile` |
+| Container settings | `airin-secrets.env` (env_file) plus `AIRIN_CONFIG_DIR=/airin/data`, `AIRIN_BACKUP_DIR=/airin/backups` |
+| Volumes | `airin-data` (data root), `airin-backups` (daily encrypted exports) |
 | Port | `4310:4310`; bind it to `127.0.0.1` or firewall it when a proxy is in front |
 | Health | `GET /health` (image `HEALTHCHECK`), `/healthz` liveness, `/readyz` readiness |
 
-Root `.env` only fills `${...}` in the Compose file (`AIRIN_VERSION`,
-`COMPOSE_PROFILES`). Put server settings such as `AIRIN_WEB_PUBLIC_URL`,
-`AIRIN_TRUST_PROXY` or the first-boot seed in `airin-secrets.env` or in the
-`environment:` list.
+Root `.env` only fills `${...}` in the Compose file (`AIRIN_IMAGE_TAG`). Put
+server settings such as `AIRIN_WEB_PUBLIC_URL`, `AIRIN_TRUST_PROXY` or the
+first-boot seed in `airin-secrets.env` or in the `environment:` list.
 
-## Upgrades and the updater
+## Upgrades
 
-Manual upgrade: check that a backup exists, change the version, pull, restart.
+Check that a backup exists, update the checkout, rebuild and restart:
 
 ```bash
 docker compose exec airin ls -l /airin/backups
-sed -i 's/^AIRIN_VERSION=.*/AIRIN_VERSION=<new version>/' .env
-docker compose pull && docker compose up -d
+git pull
+deployment/compose.sh server up -d --build
 ```
 
-To roll back, set the previous version and run `docker compose up -d`.
+To roll back, check out the previous commit and run the same command.
 Migrations only move forward: if the newer version already started, also
 restore the backup taken before the upgrade.
-
-**Update button.** `echo COMPOSE_PROFILES=updater >> .env` and
-`docker compose up -d` start the `updater` service. It runs
-[`scripts/airin-updater.sh`](../scripts/airin-updater.sh), copied out of the
-current Airin image, so it updates with Airin. Airin writes `upgrade X` or
-`rollback X` to the `airin-updates` volume; the updater archives the data
-volume to `airin-backups` (`pre-upgrade-<version>-<time>.tar.gz`, newest three
-kept), edits `AIRIN_VERSION` in `/compose/.env`, starts the new version, and
-restores the archive when `/health` does not report that version or a table
-lost rows. The updater holds the Docker socket, which is root on the host: it
-opens no port and only acts on the `airin` service. Leave the profile off to
-upgrade by hand.
 
 ## Backups
 
@@ -152,15 +130,13 @@ upgrade by hand.
   the data root or the server refuses to start.
 - **On demand:** Settings → Workspace → Preferences → **Export ZIP** (platform
   admins). Import accepts the ZIP or the `.enc` file.
-- **Before an update:** the updater archives the whole data volume.
 - **Volumes:** back up `airin-data` and `airin-backups` with your host tooling,
   and keep `AIRIN_SECRETS_KEY` in a separate place. After a key rotation
   (`AIRIN_SECRETS_KEY_NEXT`) older backups need the old key.
 
 ## Reverse proxy, AIRIN_WEB_PUBLIC_URL and AIRIN_TRUST_PROXY
 
-Terminate TLS at a proxy (Caddy and Nginx examples:
-[Deployment hardening](website/content/docs/deployment-hardening.mdx)) and keep
+Terminate TLS at a proxy (Caddy, Nginx or the Kubernetes ingress) and keep
 port 4310 private.
 
 | Setting | When | Effect |
@@ -195,11 +171,9 @@ update, `bun run build` again and `pm2 restart airin`. The data root is
 | --- | --- |
 | [`Dockerfile`](../Dockerfile) | Every image: the k8s deploy (internal registry), `scripts/docker-build-run.sh`, `deployment/compose.sh local`, CI |
 | [`.docker/runtime-deps/`](../.docker/runtime-deps) | Runtime dependencies of the image, from their own lockfile |
-| [`docker-compose.yaml`](../docker-compose.yaml) | Servers (downloaded as is) and `deployment/compose.sh` |
-| [`deployment/docker-compose/local.yml`](../deployment/docker-compose/local.yml) | `deployment/compose.sh local`: build from source |
+| [`docker-compose.yaml`](../docker-compose.yaml) | `deployment/compose.sh` (builds this checkout) |
 | [`deployment/compose.sh`](../deployment/compose.sh) | `make up/down/ps/logs`; `local` or `server` |
 | [`deployment/local-up.sh`](../deployment/local-up.sh) | `make container/container-down/smoke`; wraps `scripts/docker-*.sh` |
-| [`scripts/airin-updater.sh`](../scripts/airin-updater.sh) | The Compose `updater` service (shipped inside the image) |
 | [`ecosystem.config.cjs.example`](../ecosystem.config.cjs.example) | PM2 |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every check: lint, duplication, Knip, unit tests, dependency audit, Makefile/Compose/Kubernetes conventions, and the image build when a file it is built from changes |
 | [`deployment/k8s/`](../deployment/k8s) | Kubernetes manifests (`stg/`, `prd/`), `render.sh`, `make k8s-check` |

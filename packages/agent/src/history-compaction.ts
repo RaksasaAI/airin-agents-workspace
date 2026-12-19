@@ -96,10 +96,13 @@ function estimateTokens(text: string): number {
 // Unsigned Gemini thinking is display-only. Signed parts are replayed and
 // counted through providerContent instead.
 // ACP agents keep their own history, so Airin never replays thinking to them.
+// The OpenRouter adapter sends assistant content and tool calls only.
 export function providerReplaysThinking(
   provider: ProviderName | "acp"
 ): boolean {
-  return provider !== "gemini" && provider !== "acp";
+  return (
+    provider !== "gemini" && provider !== "acp" && provider !== "openrouter"
+  );
 }
 
 function estimateMessageTokens(

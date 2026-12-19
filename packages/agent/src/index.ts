@@ -7,6 +7,8 @@ export {
 
 export type { CompactionConfig } from "./history-compaction";
 
+export { providerReplaysThinking } from "./history-compaction";
+
 export { expandLearnInLastUserMessage } from "./learn-prompt";
 
 export { generateSessionTitleFromMessages } from "./session-title";

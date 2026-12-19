@@ -25,7 +25,8 @@ test.each([
   [["create_automation"], "create-automation skill"],
   [["skill_manage"], "[/learn]"],
   [["read_file", "edit_file"], "update-profile-memory skill"],
-  [["write_file"], "artifact-design skill"],
+  [["write_file"], "load_skill with artifact-design"],
+  [["save_artifact"], "load_skill with artifact-design"],
   [["browser_navigate"], "browser_read"],
   [["send_to_bot"], "send_to_bot (A2A)"],
 ] as const)("tool guidance follows available tools", (tools, marker) => {

@@ -84,7 +84,7 @@ function createServerOptions() {
 }
 
 describe("createHonoApp", () => {
-  test("stores public waitlist entries once and lists them only for platform admins", async () => {
+  test("refuses public waitlist signups and lists earlier entries only for platform admins", async () => {
     const options = createServerOptions();
     const app = createHonoApp(options);
 
@@ -92,32 +92,29 @@ describe("createHonoApp", () => {
       businessName: "North Laundry",
       businessType: "Laundry",
       contactName: "Ari",
-      whatsapp: "+62 812-3456-789",
+      whatsapp: "+628123456789",
     };
 
-    const signup = (email: string, fields = details) =>
-      app.request("/v1/public/waitlist", {
-        body: JSON.stringify({ ...fields, email }),
+    for (const closed of [
+      "/v1/public/waitlist",
+      "/v1/public/waitlist/laundry-innovation-summit",
+    ]) {
+      const response = await app.request(closed, {
+        body: JSON.stringify({ ...details, email: "team@example.com" }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
 
-    expect((await signup("invalid")).status).toBe(400);
-    expect(
-      (await signup("team@example.com", { ...details, contactName: "" })).status
-    ).toBe(400);
-    expect(
-      (await signup("team@example.com", { ...details, whatsapp: "invalid" }))
-        .status
-    ).toBe(400);
-    expect((await signup(" Team@Example.com ")).status).toBe(202);
-    expect(
-      (await signup("team@example.com", { ...details, contactName: "Other" }))
-        .status
-    ).toBe(202);
-    expect(
-      await options.databaseAdapter.getUserByEmail("team@example.com")
-    ).toBeNull();
+      expect(response.status).toBe(401);
+    }
+
+    const signup = (email: string) =>
+      options.databaseAdapter.createWaitlistEntry(
+        { ...details, email },
+        new Date().toISOString()
+      );
+
+    await signup("team@example.com");
 
     const path = "/v1/platform/waitlist";
     expect((await app.request(path)).status).toBe(401);
@@ -163,7 +160,9 @@ describe("createHonoApp", () => {
     });
 
     await Promise.all(
-      Array.from({ length: 50 }, (_, i) => signup(`team-${i}@example.com`))
+      Array.from({ length: 50 }, (_, index) =>
+        signup(`team-${index}@example.com`)
+      )
     );
     const first = await app.request(path, { headers: platformAdmin.headers() });
     const page = await first.json();

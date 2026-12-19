@@ -5,22 +5,17 @@ import {
   type PaidPlanId,
   paidPlanWhatsAppTemplate,
 } from "@airin/core/billing";
-import { Button } from "@airin/ui/button";
-import { Input } from "@airin/ui/input";
 import {
   Analytics01Icon,
   Image01Icon,
   Location01Icon,
   Message01Icon,
-  SparklesIcon,
   TableIcon,
 } from "hugeicons-react";
-import { type ComponentType, type FormEvent, useState } from "react";
+import type { ComponentType } from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "@/context/use-theme";
-import { friendlyError } from "@/lib/friendly-error";
 import { type MessageKey, t } from "@/lib/i18n";
-import { submitLaundryInnovationSummitWaitlist } from "@/lib/laundry-innovation-summit-waitlist";
 import { markLogoSrc } from "@/lib/theme";
 
 const IDR = new Intl.NumberFormat("id-ID", {
@@ -93,39 +88,8 @@ const CAPABILITIES: Capability[] = [
   },
 ];
 
-const initialForm = {
-  businessName: "",
-  email: "",
-  name: "",
-  whatsapp: "",
-};
-
 export function LaundryInnovationSummitPage() {
   const { resolvedTheme } = useTheme();
-  const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      await submitLaundryInnovationSummitWaitlist(form);
-      setSubmitted(true);
-      setForm(initialForm);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? friendlyError(cause)
-          : t("pages.laundrySummit.submitFailed")
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -259,143 +223,10 @@ export function LaundryInnovationSummitPage() {
           </p>
         </section>
 
-        <section
-          aria-labelledby="waitlist-heading"
-          className="mt-14 rounded-2xl border border-border/80 bg-card p-6 sm:p-8"
-          id="daftar-tunggu"
-        >
-          <div className="mb-6 space-y-2 text-center">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-muted-foreground text-xs">
-              <SparklesIcon aria-hidden className="size-3.5" />
-              {t("pages.laundrySummit.waitlistBadge")}
-            </div>
-            <h2 className="font-semibold text-xl" id="waitlist-heading">
-              {t("pages.laundrySummit.waitlistHeading")}
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              {t("pages.laundrySummit.waitlistBody")}
-            </p>
-          </div>
-
-          {submitted ? (
-            <p
-              className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-6 text-center text-emerald-900 text-sm dark:text-emerald-100"
-              role="status"
-            >
-              {t("pages.laundrySummit.thanks")}
-            </p>
-          ) : (
-            <form
-              className="mx-auto max-w-md space-y-4"
-              onSubmit={handleSubmit}
-            >
-              <Field
-                autoComplete="name"
-                id="lis-name"
-                label={t("pages.laundrySummit.fieldName")}
-                onChange={(value) =>
-                  setForm((prev) => ({ ...prev, name: value }))
-                }
-                required
-                value={form.name}
-              />
-              <Field
-                autoComplete="organization"
-                id="lis-business"
-                label={t("pages.laundrySummit.fieldBusiness")}
-                onChange={(value) =>
-                  setForm((prev) => ({ ...prev, businessName: value }))
-                }
-                required
-                value={form.businessName}
-              />
-              <Field
-                autoComplete="tel"
-                id="lis-whatsapp"
-                inputMode="tel"
-                label={t("pages.laundrySummit.fieldWhatsApp")}
-                onChange={(value) =>
-                  setForm((prev) => ({ ...prev, whatsapp: value }))
-                }
-                placeholder="08xxxxxxxxxx"
-                required
-                value={form.whatsapp}
-              />
-              <Field
-                autoComplete="email"
-                id="lis-email"
-                label={t("pages.laundrySummit.fieldEmail")}
-                onChange={(value) =>
-                  setForm((prev) => ({ ...prev, email: value }))
-                }
-                required
-                type="email"
-                value={form.email}
-              />
-              {error ? (
-                <p className="text-destructive text-sm" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              <Button
-                className="w-full"
-                disabled={submitting}
-                size="lg"
-                type="submit"
-              >
-                {submitting
-                  ? t("pages.laundrySummit.sending")
-                  : t("pages.laundrySummit.joinWaitlist")}
-              </Button>
-            </form>
-          )}
-        </section>
-
         <p className="mt-10 text-center text-muted-foreground text-xs leading-relaxed">
           {t("pages.laundrySummit.footer")}
         </p>
       </main>
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  onChange,
-  type = "text",
-  value,
-  required,
-  autoComplete,
-  inputMode,
-  placeholder,
-}: {
-  id: string;
-  label: string;
-  onChange: (value: string) => void;
-  type?: string;
-  value: string;
-  required?: boolean;
-  autoComplete?: string;
-  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-  placeholder?: string;
-}) {
-  return (
-    <div className="space-y-1.5 text-left">
-      <label className="font-medium text-sm" htmlFor={id}>
-        {label}
-      </label>
-      <Input
-        autoComplete={autoComplete}
-        className="h-11"
-        id={id}
-        inputMode={inputMode}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        required={required}
-        type={type}
-        value={value}
-      />
     </div>
   );
 }

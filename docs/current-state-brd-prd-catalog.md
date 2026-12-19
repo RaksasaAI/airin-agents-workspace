@@ -297,9 +297,9 @@ Semua channel: base commands `!help|!new|!clear|!stop|!status` (variasi per chan
 |---|---|---|
 | Landing `/` | Ada | Untuk pengunjung yang belum login; user login diarahkan ke `/chat`. Bahasa ID/EN (toggle) |
 | Isi landing | Ada | Hero, roster agen, fitur, groups, perbandingan, industri (laundry, carwash, restoran, retail), logo integrasi |
-| Form waitlist | Ada | Field: nama bisnis, jenis bisnis, nama kontak, email, WhatsApp (8–15 digit). `POST /v1/public/waitlist` → **202**, body max 4 KB |
+| Form waitlist | Ditutup | Form dan `POST /v1/public/waitlist` dihapus (2026-12-19) |
 | Daftar waitlist (admin) | Ada | `GET /v1/platform/waitlist`, platform admin, 50 per halaman, cursor `before` |
-| Waitlist Laundry Innovation Summit | Ada | `/laundry-innovation-summit` → `POST /v1/public/waitlist/laundry-innovation-summit`, disimpan di tabel `event_waitlist_entries` (satu baris per email); admin platform membacanya lewat `GET /v1/platform/waitlist?waitlist=laundry-innovation-summit` |
+| Waitlist Laundry Innovation Summit | Ditutup | Form dan endpoint dihapus (2026-12-19); entri lama tetap di `event_waitlist_entries` |
 | Daftar akun / bayar dari landing | **Tidak** | Sengaja di luar scope |
 
 ---

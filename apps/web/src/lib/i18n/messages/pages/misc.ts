@@ -21,17 +21,12 @@ export default defineMessages({
     "pages.laundrySummit.capWhatsAppTitle": "WhatsApp service",
     "pages.laundrySummit.chatWhatsApp": "Chat WhatsApp",
     "pages.laundrySummit.chatWhatsAppLower": "chat WhatsApp",
-    "pages.laundrySummit.fieldBusiness": "Laundry business name",
-    "pages.laundrySummit.fieldEmail": "Email",
-    "pages.laundrySummit.fieldName": "Your name",
-    "pages.laundrySummit.fieldWhatsApp": "WhatsApp number",
     "pages.laundrySummit.footer": "Laundry Innovation Summit demo · Airin",
     "pages.laundrySummit.fullDetails": "full details",
     "pages.laundrySummit.heroBody":
       "Airin is an AI agent system that helps laundry owners run marketing, customer service, and daily reports—",
     "pages.laundrySummit.heroHighlight": "without hiring new staff",
     "pages.laundrySummit.heroTitle": "AI agents for your laundry business",
-    "pages.laundrySummit.joinWaitlist": "Join the waitlist",
     "pages.laundrySummit.login": "Log in",
     "pages.laundrySummit.perMonth": "/ month",
     "pages.laundrySummit.planLite": "1 account · 2 devices · tokens ≈ $10",
@@ -42,15 +37,6 @@ export default defineMessages({
     "pages.laundrySummit.pricingHeading": "Pricing",
     "pages.laundrySummit.pricingHint":
       "Payment via WhatsApp for now. 14-day trial.",
-    "pages.laundrySummit.sending": "Sending…",
-    "pages.laundrySummit.submitFailed":
-      "Could not send. Try again in a moment.",
-    "pages.laundrySummit.thanks":
-      "Thank you. We have received your details. We will contact you after the summit.",
-    "pages.laundrySummit.waitlistBadge": "Waitlist",
-    "pages.laundrySummit.waitlistBody":
-      "Fill in this form. Our team will contact you via WhatsApp or email. No payment or account creation on this page yet.",
-    "pages.laundrySummit.waitlistHeading": "Interested in trying Airin?",
     "pages.marketplace.addTitle": "Add {name}",
     "pages.marketplace.askAdmin": "Ask an admin to install",
     "pages.marketplace.cancel": "Cancel",
@@ -124,17 +110,12 @@ export default defineMessages({
     "pages.laundrySummit.capWhatsAppTitle": "Layanan WhatsApp",
     "pages.laundrySummit.chatWhatsApp": "Chat WhatsApp",
     "pages.laundrySummit.chatWhatsAppLower": "chat WhatsApp",
-    "pages.laundrySummit.fieldBusiness": "Nama bisnis laundry",
-    "pages.laundrySummit.fieldEmail": "Email",
-    "pages.laundrySummit.fieldName": "Nama Anda",
-    "pages.laundrySummit.fieldWhatsApp": "Nomor WhatsApp",
     "pages.laundrySummit.footer": "Demo Laundry Innovation Summit · Airin",
     "pages.laundrySummit.fullDetails": "detail lengkap",
     "pages.laundrySummit.heroBody":
       "Airin adalah sistem agen AI yang membantu owner laundry menjalankan pemasaran, layanan pelanggan, dan laporan harian—",
     "pages.laundrySummit.heroHighlight": "tanpa menambah karyawan baru",
     "pages.laundrySummit.heroTitle": "Agen AI untuk bisnis laundry Anda",
-    "pages.laundrySummit.joinWaitlist": "Gabung daftar tunggu",
     "pages.laundrySummit.login": "Masuk",
     "pages.laundrySummit.perMonth": "/ bulan",
     "pages.laundrySummit.planLite": "1 akun · 2 perangkat · token ≈ $10",
@@ -143,14 +124,6 @@ export default defineMessages({
     "pages.laundrySummit.pricingHeading": "Harga",
     "pages.laundrySummit.pricingHint":
       "Pembayaran sementara lewat WhatsApp. Trial 14 hari.",
-    "pages.laundrySummit.sending": "Mengirim…",
-    "pages.laundrySummit.submitFailed": "Gagal mengirim. Coba lagi sebentar.",
-    "pages.laundrySummit.thanks":
-      "Terima kasih. Data Anda sudah kami terima. Kami akan menghubungi Anda setelah acara summit.",
-    "pages.laundrySummit.waitlistBadge": "Daftar tunggu",
-    "pages.laundrySummit.waitlistBody":
-      "Isi formulir ini. Tim kami akan menghubungi Anda lewat WhatsApp atau email. Belum ada pembayaran atau pembuatan akun di halaman ini.",
-    "pages.laundrySummit.waitlistHeading": "Tertarik mencoba Airin?",
     "pages.marketplace.addTitle": "Tambah {name}",
     "pages.marketplace.askAdmin": "Minta admin untuk memasang",
     "pages.marketplace.cancel": "Batal",

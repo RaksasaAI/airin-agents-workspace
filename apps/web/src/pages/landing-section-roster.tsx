@@ -1,4 +1,4 @@
-import { ArrowRight01Icon, CheckmarkCircle02Icon } from "hugeicons-react";
+import { CheckmarkCircle02Icon } from "hugeicons-react";
 import { useLandingCopy } from "./use-landing-copy";
 
 function RosterSection() {
@@ -47,9 +47,6 @@ function RosterSection() {
         </ul>
         <div className="landing-roster-more">
           <span>{m.rosterMore}</span>
-          <a className="landing-text-link" href="#daftar-tunggu">
-            {m.rosterLink} <ArrowRight01Icon aria-hidden />
-          </a>
         </div>
       </div>
     </section>

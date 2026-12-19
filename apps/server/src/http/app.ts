@@ -37,10 +37,7 @@ import {
   registerComposioRoutes,
 } from "./routes/composio";
 import { registerDataPortabilityRoutes } from "./routes/data-portability";
-import {
-  registerDemoWaitlistRoutes,
-  registerPlatformWaitlistRoutes,
-} from "./routes/demo-waitlist";
+import { registerPlatformWaitlistRoutes } from "./routes/demo-waitlist";
 import { registerDesignRoutes } from "./routes/design";
 import { registerGoogleMeetRoutes } from "./routes/google-meet";
 import { registerInternalAutomationRoutes } from "./routes/internal-automations";
@@ -447,8 +444,6 @@ export function createHonoApp(options: ServerOptions) {
       trustProxy: process.env.AIRIN_TRUST_PROXY === "true",
     })
   );
-
-  registerDemoWaitlistRoutes(app, options);
 
   app.use("*", createAuthMiddleware(options));
   registerInternalAutomationRoutes(app, options);

@@ -47,9 +47,6 @@ const AUTH_PATHS = new Set([
   "/v1/auth/mfa/totp/start",
   // Signed-in routes that check the current password before acting.
   "/v1/auth/change-password",
-  // Public, and each call writes an audit row that cannot be deleted.
-  "/v1/public/waitlist",
-  "/v1/public/waitlist/laundry-innovation-summit",
   // Public, and each call holds a pending pairing slot.
   "/v1/meet/extension/pair",
 ]);

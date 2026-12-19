@@ -34,7 +34,7 @@
 |---|---|---|
 | UI mode | **Owner → Simple**, **Advanced** tetap. Sidebar Simple: roster tim, Groups, Marketplace, subtitle peran agen | `7a4a74e0`, `4a4c5802` |
 | Simple mode chat | `/chat` membuka **chat terakhir** agen itu (bukan draft kosong). **New chat** tetap draft kosong | `f986c3ba` |
-| Landing publik | Route `/` = landing + form waitlist; `POST /v1/public/waitlist`; admin baca di `GET /v1/platform/waitlist` | `9751e427`, `f986c3ba` (copy ID/EN) |
+| Landing publik | Route `/` = landing (form waitlist ditutup 2026-12-19); admin baca entri lama di `GET /v1/platform/waitlist` | `9751e427`, `f986c3ba` (copy ID/EN) |
 | Marketplace agen | Katalog umum (Jovan, Alya, Maya, Rani, Dimas, Fajar, Hana, Kezia, Bima, Nisa) + paket laundry (Sari, Rina, Ardi, Dimas, Gilang, Toni). Default **Bahasa Indonesia** | `7a4a74e0`, `4a4c5802`, `f986c3ba` |
 | Orchestrator | **Jovan** (`chief-of-staff`) = orkestrator: tarik data ke spesialis lewat `send_to_bot` | `f986c3ba` |
 | A2A `send_to_bot` | Selalu ada di turn yang tidak dibatasi / tidak read-only. Cocok nama: exact → prefix unik → contains unik. Error menampilkan daftar agen | `f986c3ba` |

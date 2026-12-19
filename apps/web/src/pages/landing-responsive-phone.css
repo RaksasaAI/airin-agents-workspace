@@ -21,13 +21,6 @@
     padding: 0 0.5rem;
     font-size: 0.7rem;
   }
-  .landing-nav-cta {
-    padding: 0.7rem 0.8rem;
-    font-size: 0.7rem;
-  }
-  .landing-nav-cta svg {
-    display: none;
-  }
   .landing-hero {
     gap: 2rem;
     padding-top: 1.75rem;
@@ -363,32 +356,6 @@
     align-self: start;
     margin-top: 0.4rem;
     font-size: 0.8rem;
-  }
-  .landing-waitlist {
-    padding-block: 4rem;
-  }
-  .landing-waitlist-layout {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-  .landing-waitlist h2 {
-    font-size: 3.3rem;
-  }
-  .landing-waitlist-team {
-    margin-top: 1.25rem;
-  }
-  .landing-waitlist-team img {
-    width: 4.5rem;
-    height: 4.5rem;
-  }
-  .landing-form {
-    padding: 1.5rem;
-  }
-  .landing-form-fields {
-    gap: 1rem;
-  }
-  .landing-form input {
-    font-size: 1rem;
   }
   .landing-footer {
     padding-block: 2rem 2.5rem;

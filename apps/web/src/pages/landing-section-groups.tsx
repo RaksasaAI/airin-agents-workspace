@@ -1,8 +1,4 @@
-import {
-  ArrowRight01Icon,
-  CheckmarkCircle02Icon,
-  UserGroupIcon,
-} from "hugeicons-react";
+import { CheckmarkCircle02Icon, UserGroupIcon } from "hugeicons-react";
 import { useLandingCopy } from "./use-landing-copy";
 
 function GroupsOnboardingSections() {
@@ -30,9 +26,6 @@ function GroupsOnboardingSections() {
             </h2>
             <p>{m.groupBody1}</p>
             <p>{m.groupBody2}</p>
-            <a className="landing-button" href="#daftar-tunggu">
-              {m.groupCta} <ArrowRight01Icon aria-hidden />
-            </a>
           </div>
           <div className="landing-group-demo" data-reveal="assemble">
             <div className="landing-group-header">

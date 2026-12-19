@@ -16,6 +16,10 @@ services:
       - AIRIN_CONFIG_DIR=/airin/data
       # Daily encrypted export, newest 7 kept. Must stay outside the data volume.
       - AIRIN_BACKUP_DIR=/airin/backups
+      # Org admins are not trusted with the server process: bash, org custom
+      # tools and org/profile skill code are refused. Set AIRIN_TENANT_BASH=1
+      # in .env only when every org admin is also the operator.
+      - AIRIN_TENANT_BASH=${AIRIN_TENANT_BASH:-0}
       # Optional: skip the browser setup wizard on first boot.
       # All three must be set together or none at all.
       # - AIRIN_SEED_ADMIN_EMAIL=admin@example.com

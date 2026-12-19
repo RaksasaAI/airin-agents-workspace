@@ -86,14 +86,13 @@ describe("createRateLimitMiddleware", () => {
     expect((await call(app, "/v1/anything")).status).toBe(200);
   });
 
-  test("MFA code checks and the public waitlist use the auth budget", async () => {
+  test("MFA code checks use the auth budget", async () => {
     for (const path of [
       "/v1/auth/mfa/disable",
       "/v1/auth/mfa/backup-codes",
       "/v1/auth/mfa/totp/start",
       "/v1/auth/mfa/passkey/start",
       "/v1/auth/mfa/passkey/disable",
-      "/v1/public/waitlist",
       "/v1/auth/email-change/complete",
     ]) {
       const app = buildApp({ authMax: 1, max: 50 });

@@ -167,25 +167,4 @@
   .landing-onboarding-steps h3 {
     font-size: 1.15rem;
   }
-  .landing-waitlist-layout {
-    grid-template-columns: 1fr 1.1fr;
-    gap: 2rem;
-  }
-  .landing-waitlist h2 {
-    font-size: 3rem;
-  }
-  .landing-form {
-    padding: 1.5rem;
-  }
-  .landing-form-fields {
-    grid-template-columns: 1fr;
-    gap: 0.9rem;
-  }
-  .landing-waitlist-team {
-    gap: 0;
-  }
-  .landing-waitlist-team img {
-    width: 5rem;
-    height: 5rem;
-  }
 }

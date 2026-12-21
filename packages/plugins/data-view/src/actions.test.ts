@@ -1,8 +1,10 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pluginDatabaseFromSqlClient } from "@airin/core";
+import type { SandboxProvider } from "@airin/core/sql";
+import { createSandboxProvider } from "@airin/db";
 import { type JsonRecord, type JsonValue, parseCsv, run } from "./actions";
 
 const SHEET = "https://docs.google.com/spreadsheets/d/abc123/edit#gid=42";
@@ -10,6 +12,8 @@ const SHEET = "https://docs.google.com/spreadsheets/d/abc123/edit#gid=42";
 const originalFetch = globalThis.fetch;
 
 let dir: string;
+
+let provider: SandboxProvider;
 
 let context: Parameters<typeof run>[1];
 
@@ -28,17 +32,18 @@ function record(value: JsonValue): JsonRecord {
   return value;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "airin-data-view-"));
-  const databasePath = join(dir, "plugin.sqlite");
-  const db = new Database(databasePath);
-  db.exec(
+  provider = createSandboxProvider();
+  const db = pluginDatabaseFromSqlClient(
+    await provider.openSandbox("plugin", "org/data-view")
+  );
+  await db.exec(
     readFileSync(
       new URL("../migrations/001-data-view.sql", import.meta.url),
       "utf8"
     )
   );
-  db.close();
   csv = "Name,Score\nAda,1\nGrace,2\n";
   hostCalls = [];
   globalThis.fetch = Object.assign(
@@ -57,8 +62,8 @@ beforeEach(() => {
     actionKey: "",
     actor: { id: "member", role: "member" },
     apiVersion: 1,
-    databasePath,
     dataDir: dir,
+    db,
     host: async (request): Promise<JsonValue> => {
       hostCalls.push(request);
 
@@ -82,8 +87,9 @@ beforeEach(() => {
   };
 });
 
-afterEach(() => {
+afterEach(async () => {
   globalThis.fetch = originalFetch;
+  await provider.close();
   rmSync(dir, { force: true, recursive: true });
 });
 

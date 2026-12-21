@@ -7,6 +7,6 @@ CREATE TABLE sheets (
   tab_title TEXT,
   base TEXT NOT NULL,
   data TEXT NOT NULL,
-  fetched_at INTEGER NOT NULL,
-  synced_at INTEGER
+  fetched_at BIGINT NOT NULL,
+  synced_at BIGINT
 );

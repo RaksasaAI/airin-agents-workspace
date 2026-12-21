@@ -1,21 +1,13 @@
 // Replace "items" with the real table. Keep the run signature.
-import { Database } from "bun:sqlite";
-
+// context.db runs Postgres SQL in this plugin's own schema.
 export async function run(input, context) {
   const query = String(input?.query ?? "").trim();
-  const db = new Database(context.databasePath, { readonly: true });
+  const items = query
+    ? await context.db.query(
+        "SELECT * FROM items WHERE name ILIKE $1 OR notes ILIKE $1 ORDER BY updated_at DESC",
+        [`%${query}%`]
+      )
+    : await context.db.query("SELECT * FROM items ORDER BY updated_at DESC");
 
-  try {
-    const items = query
-      ? db
-          .query(
-            "SELECT * FROM items WHERE name LIKE ?1 OR notes LIKE ?1 ORDER BY updated_at DESC"
-          )
-          .all(`%${query}%`)
-      : db.query("SELECT * FROM items ORDER BY updated_at DESC").all();
-
-    return { items };
-  } finally {
-    db.close();
-  }
+  return { items };
 }

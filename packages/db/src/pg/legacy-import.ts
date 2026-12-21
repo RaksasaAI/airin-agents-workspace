@@ -99,11 +99,13 @@ export async function importLegacySqlite(
       }
 
       const layout = await readSchemaLayout(tx, "public");
+      const sourceTables = sqliteTables(copy.db);
+      // Only tables the SQLite file has: newer ones (agent groups, Google
+      // Meet, KB index, SQL sandboxes) are filled by their own importers.
       const tables = layout.tables.filter(
-        (table) => !KEPT_TABLES.has(table.name)
+        (table) => !KEPT_TABLES.has(table.name) && sourceTables.has(table.name)
       );
       const orphans = Object.fromEntries(removeOrphans(copy.db, layout));
-      const sourceTables = sqliteTables(copy.db);
 
       if (tables.length > 0) {
         await tx.exec(

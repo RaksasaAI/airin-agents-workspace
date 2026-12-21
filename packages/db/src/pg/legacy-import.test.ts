@@ -155,6 +155,11 @@ function contract(open: () => Promise<SqlConnection>) {
       );
       expect(readFileSync(path).equals(before)).toBe(true);
 
+      // Tables the SQLite file never had keep their rows on a forced import.
+      await sql.run(
+        "INSERT INTO sql_sandboxes (schema_name, kind, owner_id, created_at, updated_at) VALUES ('airin_sbx_kept', 'org', 'org_root', $1, $1)",
+        [T]
+      );
       const again = await importLegacySqlite(sql, path, {
         force: true,
         log: () => undefined,
@@ -163,6 +168,10 @@ function contract(open: () => Promise<SqlConnection>) {
       expect(
         (await sql.many("SELECT id FROM legacy_sqlite_imports")).length
       ).toBe(2);
+      expect(again.counts.sql_sandboxes).toBeUndefined();
+      expect(await sql.many("SELECT schema_name FROM sql_sandboxes")).toEqual([
+        { schema_name: "airin_sbx_kept" },
+      ]);
     } finally {
       await sql.close();
     }

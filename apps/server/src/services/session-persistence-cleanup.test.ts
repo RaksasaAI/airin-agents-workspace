@@ -9,8 +9,8 @@ import {
   saveAttachmentBytes,
 } from "@airin/core";
 import {
+  createDatabase,
   createInMemoryDatabaseAdapter,
-  createSqliteDatabase,
   type DatabaseAdapter,
 } from "@airin/db";
 import { setupTestConfigDir } from "../test-config-dir";
@@ -96,7 +96,7 @@ async function seedSession(
 async function openDatabaseWithProfiles(
   ...profiles: [orgId: string, profileId: string][]
 ) {
-  const database = await createSqliteDatabase(":memory:");
+  const database = await createDatabase(":memory:");
   const now = new Date().toISOString();
 
   for (const [orgId, id] of profiles) {
@@ -302,7 +302,7 @@ describe("session persistence", () => {
       expect(await load(attachmentId)).toBeNull();
       expect(await db.getAttachment(attachmentId)).toBeNull();
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
@@ -360,7 +360,7 @@ describe("session persistence", () => {
           expect(next!.getHistory()).toEqual([]);
         }
       } finally {
-        database.close();
+        await database.close();
       }
     }
   });
@@ -394,7 +394,7 @@ describe("session persistence", () => {
   });
 
   test("profile deletion cleans archives, rejects late writers, and can retry failed cleanup", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
 
     try {
@@ -493,7 +493,7 @@ describe("session persistence", () => {
         ).toEqual(historyWithTool());
       }
     } finally {
-      database.close();
+      await database.close();
     }
   });
 

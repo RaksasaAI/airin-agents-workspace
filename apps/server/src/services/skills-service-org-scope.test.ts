@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ensureBundledSkillFiles } from "@airin/core";
 import {
-  createSqliteDatabase,
+  createDatabase,
+  type Database,
   type DatabaseAdapter,
   ensureProfileDefaultBundledSkills,
-  type SqliteDatabase,
 } from "@airin/db";
 import { SkillProposalService } from "./skill-proposal-service";
 import { SkillSuggestionService } from "./skill-suggestion-service";
@@ -63,7 +63,7 @@ async function seedTenant(
 
 describe("skills are scoped per org", () => {
   let configDir: string;
-  let database: SqliteDatabase;
+  let database: Database | undefined;
 
   beforeEach(async () => {
     configDir = await mkdtemp(join(tmpdir(), "airin-skill-org-scope-"));
@@ -71,13 +71,13 @@ describe("skills are scoped per org", () => {
   });
 
   afterEach(async () => {
-    database?.close();
+    await database?.close();
     delete process.env.AIRIN_CONFIG_DIR;
     await rm(configDir, { force: true, recursive: true });
   });
 
   async function openDb(): Promise<DatabaseAdapter> {
-    database = await createSqliteDatabase(":memory:");
+    database = await createDatabase(":memory:");
     const db = database.adapter;
 
     await seedTenant(db, "org_a", "profile_a");

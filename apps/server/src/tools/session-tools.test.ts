@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ToolContext } from "@airin/core";
 import type { DatabaseAdapter, StoredProfileRecord } from "@airin/db";
-import { createInMemoryDatabaseAdapter, createSqliteDatabase } from "@airin/db";
+import { createDatabase, createInMemoryDatabaseAdapter } from "@airin/db";
 import { AgentService } from "../services/agent-service";
 import { createSessionTools } from "./session-tools";
 
@@ -68,7 +68,7 @@ async function seedSession(
 }
 
 async function setUp(db: DatabaseAdapter) {
-  // Real SQLite enforces the profiles -> organizations foreign key, so the org
+  // The real schema enforces the profiles -> organizations foreign key, so the org
   // rows have to exist first. The in-memory adapter does not care either way.
   const now = new Date().toISOString();
 
@@ -365,10 +365,10 @@ describe("session reader tools", () => {
     expect(allowed.totalMessages).toBe(3);
   });
 
-  test("refuses a session in another org on real SQLite too", async () => {
+  test("refuses a session in another org on the real schema too", async () => {
     // sessions has no org_id column, so the in-memory adapter can keep an orgId
     // the SQL adapter drops. This runs the same case against the real schema.
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
       const { foreignSessionId, readTool, webSessionId } = await setUp(
@@ -395,7 +395,7 @@ describe("session reader tools", () => {
 
       expect(allowed.totalMessages).toBe(3);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 

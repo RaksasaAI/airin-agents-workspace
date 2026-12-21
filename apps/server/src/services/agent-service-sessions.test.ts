@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ProviderInstance } from "@airin/core";
-import { createInMemoryDatabaseAdapter, createSqliteDatabase } from "@airin/db";
+import { createDatabase, createInMemoryDatabaseAdapter } from "@airin/db";
 import { AgentService } from "./agent-service";
 import { createDefaultProfile } from "./agent-service-test-fixtures";
 import { sessionTurnRegistry } from "./session-turn-registry";
@@ -430,7 +430,7 @@ describe("AgentService branching", () => {
   });
 
   test("falls back to org default only when no profile is requested", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
     const now = new Date().toISOString();
 
@@ -466,7 +466,7 @@ describe("AgentService branching", () => {
 
       expect(session?.profileId).toBe("profile_custom");
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

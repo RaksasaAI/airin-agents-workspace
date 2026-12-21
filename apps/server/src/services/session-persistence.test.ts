@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createAgentChatSession } from "@airin/agent";
 import type { ChatMessage, ProviderClient } from "@airin/core";
 import {
+  createDatabase,
   createInMemoryDatabaseAdapter,
-  createSqliteDatabase,
   type DatabaseAdapter,
 } from "@airin/db";
 import { setupTestConfigDir } from "../test-config-dir";
@@ -85,7 +85,7 @@ async function seedSession(
 async function openDatabaseWithProfiles(
   ...profiles: [orgId: string, profileId: string][]
 ) {
-  const database = await createSqliteDatabase(":memory:");
+  const database = await createDatabase(":memory:");
   const now = new Date().toISOString();
 
   for (const [orgId, id] of profiles) {

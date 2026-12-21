@@ -140,6 +140,7 @@ async function upsertOwnedSkill(
     "SELECT id FROM skills WHERE org_id = $1 AND plugin_id = $2 AND plugin_key = $3",
     [input.orgId, input.pluginId, skill.pluginKey ?? null]
   );
+
   const id = owned?.id ?? skill.id;
   await tx.run(upsertSkillSql, [
     id,
@@ -200,6 +201,7 @@ async function upsertOwnedTool(
     "SELECT id FROM tools WHERE org_id = $1 AND plugin_id = $2 AND plugin_key = $3",
     [input.orgId, input.pluginId, tool.pluginKey ?? null]
   );
+
   const id = owned?.id ?? tool.id;
   await tx.run(upsertToolSql, [
     id,
@@ -237,10 +239,12 @@ export async function publishOrgPluginReleaseTx(
     "SELECT id, plugin_key FROM skills WHERE org_id = $1 AND plugin_id = $2",
     [input.orgId, input.pluginId]
   );
+
   const ownedTools = await tx.many<OwnedRow>(
     "SELECT id, plugin_key FROM tools WHERE org_id = $1 AND plugin_id = $2",
     [input.orgId, input.pluginId]
   );
+
   const ownedCount = ownedSkills.length + ownedTools.length;
 
   // Profiles that held every tool and skill of the previous release keep

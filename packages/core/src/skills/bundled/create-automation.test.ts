@@ -164,9 +164,11 @@ describe("ensureBundledSkillFiles", () => {
     expect(await readdir(join(draft, "src"))).not.toContain("greet.js");
 
     const sandboxes = createSandboxProvider();
+
     const db = pluginDatabaseFromSqlClient(
       await sandboxes.openSandbox("plugin", "org_test/book-log")
     );
+
     await db.exec(
       await readFile(join(draft, manifest.database.migrations[0].path), "utf8")
     );

@@ -17,6 +17,7 @@ describe("database reopen after restore", () => {
   });
 
   const T = "2026-01-01T00:00:00.000Z";
+
   const userCount = async (
     database: Awaited<ReturnType<typeof createDatabase>>
   ) =>
@@ -27,9 +28,11 @@ describe("database reopen after restore", () => {
   // beside it; reopen must read whatever data directory is there now.
   test("reopen reads the replacement data directory at the same path", async () => {
     rootDir = await mkdtemp(join(tmpdir(), "airin-db-reopen-"));
+
     const database = await createDatabase(
       `file:${join(rootDir, "sqlite", "airin.sqlite")}`
     );
+
     await database.sql.run(
       "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ('user-1', 'admin@example.com', 'hash', $1, $1)",
       [T]
@@ -37,9 +40,11 @@ describe("database reopen after restore", () => {
 
     const stagedDir = join(rootDir, "sqlite-staged");
     await mkdir(stagedDir, { recursive: true });
+
     const staged = await createDatabase(
       `file:${join(stagedDir, "airin.sqlite")}`
     );
+
     await staged.sql.run(
       "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ('user-2', 'restored@example.com', 'hash', $1, $1)",
       [T]
@@ -62,6 +67,7 @@ describe("database reopen after restore", () => {
 
   test("release frees the data directory so it can move, then reopen recovers", async () => {
     rootDir = await mkdtemp(join(tmpdir(), "airin-db-release-"));
+
     const database = await createDatabase(
       `file:${join(rootDir, "sqlite", "airin.sqlite")}`
     );

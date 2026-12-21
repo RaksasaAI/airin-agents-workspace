@@ -23,6 +23,7 @@ export function setupTestSqlClient(): {
     database = undefined;
   });
 
+  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
   return {
     current: () => {
       if (!database) {

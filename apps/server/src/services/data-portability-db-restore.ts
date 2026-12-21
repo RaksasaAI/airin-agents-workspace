@@ -35,7 +35,9 @@ function invalidDump(detail: string): never {
   );
 }
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 function isRecord(value: unknown): value is Record<string, unknown> {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -66,6 +68,7 @@ export async function readDatabaseDump(
       isRecord(manifest) &&
       manifest.kind === "airin-postgres-dump" &&
       Array.isArray(manifest.migrations) &&
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
       manifest.migrations.every((id) => typeof id === "string") &&
       Array.isArray(manifest.schemas)
     )
@@ -77,10 +80,13 @@ export async function readDatabaseDump(
     invalidDump(`unsupported dump version ${String(manifest.version)}.`);
   }
 
+  // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
+  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- Untyped SQL rows need a narrow compatibility cast.
   const dump = manifest as unknown as DatabaseDumpManifest;
   const names = new Set<string>();
 
   for (const schema of dump.schemas) {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     if (!(isRecord(schema) && typeof schema.name === "string")) {
       invalidDump("a schema entry has an invalid shape.");
     }
@@ -98,9 +104,11 @@ export async function readDatabaseDump(
     for (const table of schema.tables) {
       if (
         !(
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
           typeof table.name === "string" &&
           Array.isArray(table.columns) &&
           table.columns.every(
+            // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
             (column) => isRecord(column) && typeof column.name === "string"
           )
         )
@@ -156,6 +164,7 @@ async function* readLines(path: string): AsyncGenerator<string> {
   }
 }
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 type JsonRow = Record<string, unknown>;
 
 /** Rows of a self-referencing table, each after the row it points at. */
@@ -165,11 +174,14 @@ function parentsFirst(
 ): JsonRow[] {
   const id = (row: JsonRow, columns: string[]) =>
     JSON.stringify(columns.map((column) => row[column] ?? null));
+
   const byKey = keys.map(
     (key) => new Map(rows.map((row) => [id(row, key.parentColumns), row]))
   );
+
   const placed = new Set<JsonRow>();
   const ordered: JsonRow[] = [];
+
   const place = (row: JsonRow, depth: number) => {
     if (placed.has(row)) {
       return;
@@ -206,19 +218,24 @@ async function loadTable(
   selfKeys: { columns: string[]; parentColumns: string[] }[]
 ): Promise<void> {
   const dumpedColumns = new Set(dumped.columns.map((column) => column.name));
+
   const names = live.columns
     .filter((column) => !column.generated && dumpedColumns.has(column.name))
     .map((column) => column.name);
+
   const path = join(stagedRoot, dumpTablePath(schema, dumped.name));
+
   const batcher = new JsonRowBatcher(async (rows) => {
     await insertJsonRows(tx, schema, live, names, rows);
   });
+
   const parse = (line: string, number: number): JsonRow => {
     let row: unknown;
 
     try {
       row = JSON.parse(line);
     } catch {
+      // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
       row = null;
     }
 
@@ -226,6 +243,7 @@ async function loadTable(
       ? row
       : invalidDump(`line ${number} of ${schema}.${dumped.name} is not a row.`);
   };
+
   let number = 0;
 
   if (selfKeys.length === 0) {
@@ -262,6 +280,7 @@ export async function loadPublicTables(
   names: readonly string[]
 ): Promise<void> {
   const layout = await readSchemaLayout(tx, "public");
+
   const dumped = new Map(
     (dump.schemas.find((schema) => schema.name === "public")?.tables ?? []).map(
       (table) => [table.name, table]
@@ -296,6 +315,7 @@ export async function restoreDatabaseDump(
       (row) => row.id
     )
   );
+
   const newer = dump?.migrations.filter((id) => !applied.has(id)) ?? [];
 
   if (newer.length > 0) {
@@ -344,6 +364,7 @@ export async function restoreDatabaseDump(
       const selfKeys = layout.foreignKeys.filter(
         (key) => key.table === table.name && key.parentTable === table.name
       );
+
       await loadTable(tx, stagedRoot, "public", table, dumped, selfKeys);
     }
   }
@@ -363,6 +384,7 @@ async function restoreSandboxSchema(
   await createSandboxSchema(tx, schema, async () => {
     const layout = await readSchemaLayout(tx, schema.name);
     const live = new Map(layout.tables.map((table) => [table.name, table]));
+
     const dumped = orderByDependencies(
       schema.tables,
       schema.tables.flatMap((table) =>

@@ -205,6 +205,7 @@ export class MeetingStore {
     pageOwnerId: string | null = null
   ): Promise<Meeting[]> {
     await this.open();
+
     const rows = await this.sql.many<Meeting>(
       `SELECT ${MEETING_COLUMNS}, (SELECT substr(s.text, 1, 180) FROM google_meet_segments s
           WHERE s.meeting_id=m.id AND trim(s.text) != '' ORDER BY s.sequence LIMIT 1) AS preview
@@ -347,10 +348,12 @@ export class MeetingStore {
     // Serialize exports with segment writes so a concurrent reader cannot
     // replace a newer file with an older database snapshot.
     await lockMeeting(tx, id);
+
     const rows = await tx.many<TranscriptSegment>(
       `SELECT ${SEGMENT_COLUMNS} FROM google_meet_segments WHERE meeting_id=$1 ORDER BY sequence`,
       [id]
     );
+
     const imported = Boolean((await this.read(tx, id))?.sourceName);
 
     mkdirSync(join(this.directory, "transcripts"), {
@@ -372,6 +375,7 @@ export class MeetingStore {
 
   async transcript(id: string, after = 0) {
     await this.open();
+
     const rows = await this.sql.many<TranscriptSegment & { sequence: number }>(
       `SELECT ${SEGMENT_COLUMNS} FROM google_meet_segments s
         WHERE s.meeting_id=$1 AND s.sequence>$2
@@ -403,6 +407,7 @@ export class MeetingStore {
       await tx.one("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
         `google-meet-keys:${this.orgId}:${userId}`,
       ]);
+
       const live = await tx.one<{ count: number }>(
         "SELECT count(*) AS count FROM google_meet_extension_keys WHERE org_id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>$3",
         [this.orgId, userId, now]

@@ -50,6 +50,7 @@ export function createAutomationRunMethods(
   return {
     async claimInterruptedAutomationRuns(maxResumes) {
       const completedAt = new Date().toISOString();
+
       const rows = await sql.transaction(async (tx) => {
         await tx.run(
           `UPDATE automation_runs

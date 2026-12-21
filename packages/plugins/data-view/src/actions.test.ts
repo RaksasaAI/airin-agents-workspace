@@ -35,9 +35,11 @@ function record(value: JsonValue): JsonRecord {
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "airin-data-view-"));
   provider = createSandboxProvider();
+
   const db = pluginDatabaseFromSqlClient(
     await provider.openSandbox("plugin", "org/data-view")
   );
+
   await db.exec(
     readFileSync(
       new URL("../migrations/001-data-view.sql", import.meta.url),

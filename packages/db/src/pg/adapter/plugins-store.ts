@@ -152,6 +152,7 @@ export function createPluginMethods(sql: SqlClient): PluginMethods {
           `${getPluginReleaseSql} FOR UPDATE`,
           [record.pluginId, record.version]
         );
+
         const existingDigest = existing?.digest ?? "";
 
         if (existingDigest && existingDigest !== record.digest) {

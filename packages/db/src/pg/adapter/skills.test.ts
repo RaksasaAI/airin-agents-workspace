@@ -78,6 +78,7 @@ let close: (() => Promise<void>) | undefined;
 function openDb() {
   const db = createInMemoryDatabase();
   close = db.close;
+
   return db.adapter;
 }
 
@@ -149,6 +150,7 @@ describe("postgres skill adapter", () => {
   test("numbers versions per skill and deletes them with the skill", async () => {
     const db = openDb();
     await db.upsertSkill(skill());
+
     const base = {
       actorUserId: null,
       content: "v",
@@ -160,12 +162,14 @@ describe("postgres skill adapter", () => {
     };
 
     const first = await db.createSkillVersion({ ...base, id: "v1" });
+
     const second = await db.createSkillVersion({
       ...base,
       content: "v2",
       id: "v2",
       kind: "updated",
     });
+
     const other = await db.createSkillVersion({
       ...base,
       id: "v3",
@@ -190,10 +194,12 @@ describe("postgres skill adapter", () => {
 
   test("runs the proposal lifecycle", async () => {
     const db = openDb();
+
     const create = proposal({
       consolidateLoserSkillNames: ["old"],
       supportingFiles: [{ contentBase64: "YQ==", path: "a.txt" }],
     });
+
     const patch = proposal({
       action: "patch",
       content: null,
@@ -204,6 +210,7 @@ describe("postgres skill adapter", () => {
       profileId: "profile-2",
       sessionId: "session-2",
     });
+
     await db.createSkillProposal(create);
     await db.createSkillProposal(patch);
 
@@ -268,6 +275,7 @@ describe("postgres skill adapter", () => {
       reviewerUserId: "admin",
       status: "approved" as const,
     };
+
     expect(await db.updateSkillProposalStatus("org-1", "prop-1", review)).toBe(
       true
     );
@@ -390,6 +398,7 @@ describe.skipIf(!postgresUrl)("skill versions on real Postgres", () => {
       await database.adapter.upsertSkill(
         skill({ id: skillId, name: skillId, sourcePath: `/skills/${skillId}` })
       );
+
       const created = await Promise.all(
         Array.from({ length: 8 }, (_, index) =>
           database.adapter.createSkillVersion({

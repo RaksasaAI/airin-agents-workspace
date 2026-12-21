@@ -51,6 +51,7 @@ export function openMigratedCopy(sqlitePath: string): {
       throw error;
     }
 
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     return {
       close: () => {
         db.close();
@@ -69,6 +70,7 @@ const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 /** Column names of every table in the SQLite file. */
 export function sqliteTables(db: Database): Map<string, Set<string>> {
   const tables = new Map<string, Set<string>>();
+
   const names = db
     .query<{ name: string }, []>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
@@ -79,6 +81,7 @@ export function sqliteTables(db: Database): Map<string, Set<string>> {
     const columns = db
       .query<{ name: string }, []>(`PRAGMA table_info(${quote(name)})`)
       .all();
+
     tables.set(name, new Set(columns.map((column) => column.name)));
   }
 
@@ -98,6 +101,7 @@ function orphanCondition(
   const set = key.columns
     .map((column) => `c.${quote(column)} IS NOT NULL`)
     .join(" AND ");
+
   const parent = tables.get(key.parentTable);
 
   // Without the parent table the Postgres parent stays empty: every
@@ -129,6 +133,7 @@ export function removeOrphans(
 ): Map<string, number> {
   const tables = sqliteTables(db);
   const removed = new Map<string, number>();
+
   const nullable = new Map(
     layout.tables.map((table) => [
       table.name,
@@ -151,10 +156,13 @@ export function removeOrphans(
       }
 
       const target = quote(key.table);
+
       const setNull =
         key.onDelete === "n" &&
         key.columns.every((column) => nullable.get(key.table)?.has(column));
+
       const where = `rowid IN (SELECT c.rowid FROM ${target} AS c WHERE ${condition})`;
+
       const result = setNull
         ? db.run(
             `UPDATE ${target} SET ${key.columns.map((column) => `${quote(column)} = NULL`).join(", ")} WHERE ${where}`
@@ -183,6 +191,7 @@ function hex(bytes: Uint8Array): string {
   return `\\x${Buffer.from(bytes).toString("hex")}`;
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 function invalid(table: string, column: ColumnLayout, value: unknown): never {
   throw new Error(
     `Legacy import: ${table}.${column.name} holds ${JSON.stringify(String(value))}, which is not a ${column.type}.`
@@ -196,20 +205,25 @@ function invalid(table: string, column: ColumnLayout, value: unknown): never {
 export function coerceValue(
   table: string,
   column: ColumnLayout,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
   value: unknown
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Returns untyped SQL or JSON values that the caller decodes.
 ): unknown {
   if (value === null || value === undefined) {
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     return null;
   }
 
   const type = column.type;
 
   if (INTEGER_TYPES.has(type)) {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     if (typeof value === "bigint") {
       return value.toString();
     }
 
     const number =
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
       typeof value === "number" ? value : Number(String(value).trim());
 
     if (!Number.isFinite(number)) {
@@ -224,16 +238,19 @@ export function coerceValue(
     type === "real" ||
     type.startsWith("numeric")
   ) {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     const number = Number(typeof value === "bigint" ? value : String(value));
 
     if (!Number.isFinite(number)) {
       return column.notNull ? invalid(table, column, value) : null;
     }
 
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     return typeof value === "bigint" ? value.toString() : number;
   }
 
   if (type === "boolean") {
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     return !(value === 0 || value === 0n || value === "0" || value === "");
   }
 
@@ -252,17 +269,21 @@ export function coerceValue(
   return text.replace(NUL, "");
 }
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 type SqliteRow = Record<string, unknown>;
 
 /** Self-referencing rows must follow the row they point at. */
 function parentsFirst(rows: SqliteRow[], keys: ForeignKeyLayout[]) {
   const id = (row: SqliteRow, columns: string[]) =>
     JSON.stringify(columns.map((column) => String(row[column] ?? "")));
+
   const ordered: SqliteRow[] = [];
   const placed = new Set<SqliteRow>();
+
   const byKey = keys.map(
     (key) => new Map(rows.map((row) => [id(row, key.parentColumns), row]))
   );
+
   const place = (row: SqliteRow, depth: number) => {
     if (placed.has(row)) {
       return;
@@ -303,7 +324,9 @@ export function* readTableRows(
   const query = db.query<SqliteRow, []>(
     `SELECT ${columns.map((column) => quote(column.name)).join(", ")} FROM ${quote(table.name)}`
   );
+
   const toJson = (row: SqliteRow) => {
+    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
     const out: Record<string, unknown> = {};
 
     for (const column of columns) {

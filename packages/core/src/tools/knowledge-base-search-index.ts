@@ -142,6 +142,7 @@ export async function syncCollection(
     }
 
     const body = storableText(await file.text());
+
     const params = [
       indexRoot,
       collection,
@@ -251,6 +252,7 @@ export function parseFtsTerms(query: string): FtsTerms | null {
   for (const match of query.matchAll(/(-?)(?:"([^"]*)"|(\S+))/gu)) {
     const negated = match[1] === "-" || (match[3]?.startsWith("-") ?? false);
     const text = match[2] ?? match[3]?.replace(/^-/u, "") ?? "";
+
     const parts = toSearchText(text)
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);

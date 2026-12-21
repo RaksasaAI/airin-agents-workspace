@@ -300,11 +300,13 @@ describe("plugin portability", () => {
         actionKey: "save_settings",
         input: { token: "backup-secret", url: "http://localhost:6767" },
       });
+
       const identity = await pluginRows(
         ORG,
         "supermemory",
         "SELECT namespace, org_id FROM dataset"
       );
+
       expect(identity).toHaveLength(1);
 
       const exported = await createAirinDataExport({
@@ -312,6 +314,7 @@ describe("plugin portability", () => {
         databasePath: null,
         rootDir: configDir,
       });
+
       const restored = await openDatabase();
       await useSandboxes(restored.sql, restoreRoot);
       await restoreAirinDataImport(exported.data, {
@@ -386,8 +389,10 @@ describe("plugin portability", () => {
 
       // Another org's sandbox copied in keeps the source org's identity.
       await sandboxes?.close();
+
       const sandboxDir = (orgId: string) =>
         join(getOrgPluginDataDir(orgId, "supermemory", restoreRoot), "db");
+
       await rm(sandboxDir(DEST), { force: true, recursive: true });
       await cp(sandboxDir(ORG), sandboxDir(DEST), { recursive: true });
       await useSandboxes(restored.sql, restoreRoot);
@@ -504,6 +509,7 @@ describe("plugin portability", () => {
         const exported = await createAirinDataExport({
           database: null,
           rootDir: configDir,
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- This optional field must stay absent when no value exists.
           ...(pathSource === "explicit" ? { databasePath } : {}),
         });
 
@@ -638,11 +644,13 @@ describe("plugin portability", () => {
     const service = new PluginService(database.adapter, configDir);
     await service.installPluginPackage(notesBundle());
     await service.addOrgPlugin(ORG, "notes");
+
     const exported = await createAirinDataExport({
       database: database.sql,
       databasePath: null,
       rootDir: configDir,
     });
+
     const restored = await openDatabase();
 
     const restoreRoot = await mkdtemp(join(tmpdir(), "airin-plugin-badhash-"));

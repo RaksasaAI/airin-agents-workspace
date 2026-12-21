@@ -12,6 +12,7 @@ import { threadTranscript, transcript } from "./agent-group-turn";
 import { GROUP_MEMORY_CHARS, groupWorkspace } from "./agent-group-workspace";
 
 setupTestConfigDir("airin-agent-group-service-");
+
 setupTestSqlClient();
 
 /** Writes the whole memory, as the user's editor would. */
@@ -172,12 +173,14 @@ describe("AgentGroupService", () => {
     state.title = "Generated";
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a"]);
+
     const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
       "hi"
     );
+
     await run;
 
     expect(await service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
@@ -455,12 +458,14 @@ describe("AgentGroupService", () => {
     );
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
+
     const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
       "hello"
     );
+
     await started.promise;
     await (
       await service.post(ORG_ID, USER_ID, group.id, session.id, "new question")

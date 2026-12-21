@@ -23,6 +23,7 @@ export function createStreamMeeting(
   const abort = new AbortController();
   const combined = AbortSignal.any([signal, abort.signal]);
 
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Returns untyped SQL or JSON values that the caller decodes.
   function write(operation: () => Promise<unknown>) {
     writes = writes.then(operation).then(
       () => undefined,

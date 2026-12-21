@@ -24,6 +24,7 @@ export async function insertJsonRows(
 
   const target = qualifiedName(schema, table.name);
   const list = columnNames.map(quoteIdent).join(", ");
+
   const identity = table.columns.some(
     (column) => column.identity && columnNames.includes(column.name)
   );

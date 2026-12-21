@@ -146,11 +146,13 @@ function contract(open: () => Promise<SqlConnection>) {
         "INSERT INTO event_waitlist_entries (waitlist, email, name, business_name, whatsapp, created_at) VALUES ('w', 'y@example.com', 'Y', 'B', '1', $1) RETURNING id",
         [T]
       );
+
       expect(next?.id).toBe(42);
 
       // The marker stops a second import; the source file is unchanged.
       expect(await importLegacySqliteIfPresent(sql, path)).toBeNull();
       await expect(importLegacySqlite(sql, path)).rejects.toThrow(
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
         "Legacy import refused"
       );
       expect(readFileSync(path).equals(before)).toBe(true);
@@ -160,10 +162,12 @@ function contract(open: () => Promise<SqlConnection>) {
         "INSERT INTO sql_sandboxes (schema_name, kind, owner_id, created_at, updated_at) VALUES ('airin_sbx_kept', 'org', 'org_root', $1, $1)",
         [T]
       );
+
       const again = await importLegacySqlite(sql, path, {
         force: true,
         log: () => undefined,
       });
+
       expect(again.counts.users).toBe(1);
       expect(
         (await sql.many("SELECT id FROM legacy_sqlite_imports")).length

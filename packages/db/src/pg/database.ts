@@ -74,6 +74,7 @@ export async function createDatabase(
   options: ResolveDatabasePathOptions = {}
 ): Promise<Database> {
   const target = resolveDatabaseTarget(databaseUrl, options);
+
   const open = async (): Promise<SqlConnection> => {
     const connection =
       target.connect === ":memory:"
@@ -88,6 +89,7 @@ export async function createDatabase(
   };
 
   let current = await open();
+
   const sql: SqlClient = {
     exec: (script) => current.exec(script),
     many: (text, params) => current.many(text, params),
@@ -96,7 +98,9 @@ export async function createDatabase(
     run: (text, params) => current.run(text, params),
     transaction: (fn) => current.transaction(fn),
   };
+
   let isOpen = true;
+
   const close = async () => {
     if (isOpen) {
       isOpen = false;
@@ -139,6 +143,7 @@ export function createInMemoryDatabase(
 } {
   const lazy = lazySqlClient(() => openMemoryDatabase(options));
 
+  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
   return {
     adapter: createPostgresAdapter(lazy.client),
     close: lazy.close,

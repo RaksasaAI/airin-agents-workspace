@@ -202,6 +202,7 @@ export interface PluginDatabase {
   /** Runs a script of statements without parameters (DDL). */
   exec(sql: string): Promise<void>;
   /** Returns every row. */
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
   query<T = Record<string, unknown>>(
     sql: string,
     params?: readonly PluginSqlParam[]

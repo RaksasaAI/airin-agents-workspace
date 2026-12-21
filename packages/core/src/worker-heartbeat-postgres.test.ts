@@ -29,10 +29,12 @@ describe.skipIf(!url)("worker lock on Postgres", () => {
 
   test("only one worker acquires and release permits a replacement", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-pg-lock-"));
+
     const first = createWorkerHeartbeatStore({
       databaseUrl,
       getDir: () => dir,
     });
+
     const second = createWorkerHeartbeatStore({
       databaseUrl,
       getDir: () => dir,
@@ -60,14 +62,18 @@ describe.skipIf(!url)("worker lock on Postgres", () => {
 
   test("a killed worker releases its advisory lock", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-pg-crash-"));
+
     const modulePath = fileURLToPath(
       new URL("./worker-heartbeat.ts", import.meta.url)
     );
+
     const script = `import {createWorkerHeartbeatStore} from ${JSON.stringify(modulePath)}; const store = createWorkerHeartbeatStore({databaseUrl: process.argv[2], getDir: () => process.argv[1]}); await store.acquire(); console.log("ready"); setInterval(() => store.read(), 1000);`;
+
     const child = Bun.spawn(
       [process.execPath, "-e", script, dir, databaseUrl],
       { stderr: "pipe", stdout: "pipe" }
     );
+
     const replacement = createWorkerHeartbeatStore({
       databaseUrl,
       getDir: () => dir,

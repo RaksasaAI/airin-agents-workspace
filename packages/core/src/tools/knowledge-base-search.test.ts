@@ -570,6 +570,7 @@ describe("knowledge_base_search tool", () => {
       getKnowledgeBaseDir(ORG_ID, PROFILE_ID),
       ".kb-search.sqlite"
     );
+
     await writeFile(legacy, "stale", "utf8");
     const context = { orgId: ORG_ID, profileId: PROFILE_ID };
 

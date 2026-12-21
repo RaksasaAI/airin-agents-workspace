@@ -199,8 +199,10 @@ export async function spawnJsonTool(
           typeof message.id === "string"
         ) {
           const { id } = message;
+
           const reply = await transport
             .onDbRequest("request" in message ? message.request : undefined)
+            // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
             .catch((error: unknown) => ({
               error: {
                 message: error instanceof Error ? error.message : String(error),

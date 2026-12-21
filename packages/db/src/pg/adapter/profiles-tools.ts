@@ -167,6 +167,7 @@ function createMcpServerMethods(sql: SqlClient) {
 
     async listMcpServerProfileCounts() {
       const counts: Record<string, number> = {};
+
       const rows = await sql.many<{ count: number; server_id: string }>(
         `SELECT server_id, COUNT(*) AS count
         FROM profile_mcp_servers

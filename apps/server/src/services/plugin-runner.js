@@ -27,6 +27,7 @@ if (
 }
 
 const { input, context } = envelope;
+
 const hasDatabase = envelope.database === true;
 
 const pending = new Map();
@@ -44,7 +45,9 @@ const hostError = (message) => {
 // context.db: every call goes to the host, which runs it in this plugin's
 // own Postgres schema (plugin-db-bridge.ts holds the other half).
 const BYTES_TAG = "__airinSqlBytes";
+
 const BIGINT_TAG = "__airinSqlBigint";
+
 const dbPending = new Map();
 
 const encodeParam = (value) => {
@@ -56,6 +59,7 @@ const encodeParam = (value) => {
     return { [BYTES_TAG]: Buffer.from(value).toString("base64") };
   }
 
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (typeof value === "bigint") {
     return { [BIGINT_TAG]: value.toString() };
   }
@@ -64,6 +68,7 @@ const encodeParam = (value) => {
 };
 
 const decodeValue = (value) => {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const keys = Object.keys(value);
 

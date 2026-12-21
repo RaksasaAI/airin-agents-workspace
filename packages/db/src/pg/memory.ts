@@ -63,6 +63,7 @@ export function lazySqlClient(open: () => Promise<SqlConnection>): {
   close: () => Promise<void>;
 } {
   let pending: Promise<SqlConnection> | undefined;
+
   const ready = () => {
     pending ??= open();
 
@@ -82,6 +83,7 @@ export function lazySqlClient(open: () => Promise<SqlConnection>): {
     transaction: async (fn) => (await ready()).transaction(fn),
   };
 
+  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
   return {
     client,
     async close() {

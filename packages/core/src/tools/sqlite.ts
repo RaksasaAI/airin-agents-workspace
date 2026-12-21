@@ -40,6 +40,7 @@ type SqlRowValue = z.infer<typeof JsonValueSchema>;
 const JsonValueSchema = z.json();
 
 /** Postgres values as JSON: bytea as a byte array, timestamps as ISO text. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 function toJsonValue(value: unknown): SqlRowValue {
   if (value instanceof Uint8Array) {
     return Array.from(value);
@@ -49,6 +50,7 @@ function toJsonValue(value: unknown): SqlRowValue {
     return value.toISOString();
   }
 
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (typeof value === "bigint") {
     return value.toString();
   }
@@ -60,6 +62,7 @@ function toJsonValue(value: unknown): SqlRowValue {
   return JsonValueSchema.parse(JSON.parse(JSON.stringify(value)));
 }
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 function toJsonRow(row: Record<string, unknown>): Record<string, SqlRowValue> {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [key, toJsonValue(value)])
@@ -128,6 +131,7 @@ export async function runSqliteTool(
   const parsed = parseToolInput(sqliteInputSchema, input);
   const sql = assertSafeSql(parsed.sql);
   const params = parsed.params ?? [];
+
   const sandbox =
     options.sandbox ?? (await openOrgSandbox(requireOrgId(context.orgId)));
 
@@ -142,6 +146,7 @@ export async function runSqliteTool(
     }
   }
 
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
   const result = await sandbox.query<Record<string, unknown>>(sql, params);
 
   if (result.rows.length > 0 || isRowsStatement(sql)) {
@@ -162,13 +167,16 @@ async function readThroughCursor(
       `DECLARE airin_tool_rows NO SCROLL CURSOR FOR ${sql}`,
       params
     );
+    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
     const rows: Record<string, unknown>[] = [];
     let chars = 0;
 
     for (;;) {
+      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
       const batch = await tx.many<Record<string, unknown>>(
         `FETCH ${FETCH_BATCH} FROM airin_tool_rows`
       );
+
       rows.push(...batch);
       chars += JSON.stringify(batch.map(toJsonRow)).length;
 
@@ -186,6 +194,7 @@ async function readThroughCursor(
 }
 
 function capRows(
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
   source: Record<string, unknown>[],
   more = false
 ): SqliteRowsResult {
@@ -245,6 +254,7 @@ export async function inspectWorkflowSqlite(
 
   if (!sandbox) {
     const provider = getSandboxProvider();
+
     const exists =
       (await provider.hasSandbox("org", orgId)) ||
       (await Bun.file(getOrgWorkflowSqlitePath(orgId)).exists());
@@ -313,6 +323,7 @@ async function previewTable(
   limit = WORKFLOW_SQLITE_PREVIEW_LIMIT
 ): Promise<WorkflowSqlitePreview> {
   const ident = qualified(schema, table);
+
   const total = Number(
     (
       await sandbox.one<{ count: number }>(
@@ -320,15 +331,19 @@ async function previewTable(
       )
     )?.count ?? 0
   );
+
   const capped = Math.min(
     Math.max(1, Math.trunc(limit)),
     WORKFLOW_SQLITE_PREVIEW_LIMIT
   );
+
   const columns = await sandbox.many<{ name: string }>(
     `SELECT column_name AS name FROM information_schema.columns
       WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position`,
     [schema, table]
   );
+
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
   const rows = await sandbox.many<Record<string, unknown>>(
     `SELECT * FROM ${ident} LIMIT ${capped}`
   );

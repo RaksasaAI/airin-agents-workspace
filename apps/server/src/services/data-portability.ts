@@ -538,6 +538,7 @@ export async function createAirinDataExportFile(
   const limits = options.limits ?? getDataImportLimits();
 
   const database = resolveSqlClient(options.database);
+
   const databaseFiles = databaseFilePaths(
     rootDir,
     resolveDatabaseFiles(rootDir, options.databasePath)
@@ -1721,6 +1722,7 @@ export async function restoreAirinDataImportFile(
   const validation = await validateArchiveFile(archivePath, limits);
   const zipfile = await openZipFile(archivePath);
   const database = resolveSqlClient(options.database);
+
   // The live database's own files (embedded data directory, the SQLite file
   // it was imported from) stay in place: the restore writes rows instead.
   const databaseFiles = databaseFilePaths(
@@ -1831,6 +1833,7 @@ export async function restoreAirinDataImportFile(
       await closeSqlSandboxes();
       // Rows and files commit together: a failure in either rolls back both.
       const sandboxDatabase = resolveSandboxSqlClient(options);
+
       const replace = (sandboxTx?: SqlClient) =>
         database.transaction(async (tx) => {
           await replaceDatabase(tx, stagedRoot, staged, permitted, sandboxTx);

@@ -6,6 +6,7 @@ import { createDatabase } from "../database";
 const now = "2026-12-21T00:00:00.000Z";
 
 const backends: [string, string][] = [[":memory:", ":memory:"]];
+
 const realPostgresUrl = process.env.AIRIN_TEST_POSTGRES_URL?.trim();
 
 if (realPostgresUrl) {
@@ -86,6 +87,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
   test("accumulates usage stats and turn usage", async () => {
     const db = database.adapter;
     const orgId = await createOrg();
+
     const delta = {
       estimatedCostUsd: 0.25,
       inputTokens: 10,
@@ -136,6 +138,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
   test("monthly quota reservations never overshoot under concurrency", async () => {
     const db = database.adapter;
     const orgId = await createOrg({ turns: 5 });
+
     const reserve = (index: number) =>
       db.tryReserveMonthlyLlmQuota({
         createdAt: new Date().toISOString(),
@@ -149,6 +152,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
     const results = await Promise.all(
       Array.from({ length: 12 }, (_, index) => reserve(index))
     );
+
     const granted = results.flatMap((ok, index) => (ok ? [index] : []));
 
     expect(granted).toHaveLength(3);
@@ -165,6 +169,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
   test("quota respects token limits, stale holds and archived orgs", async () => {
     const db = database.adapter;
     const orgId = await createOrg({ tokens: 1000 });
+
     const input = {
       createdAt: now,
       existingTokens: 700,
@@ -210,6 +215,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
   test("compare-and-set lets exactly one concurrent writer win", async () => {
     const db = database.adapter;
     const orgId = await createOrg();
+
     const write = (expectedRevision: number, lifecycleState: "disabled") =>
       db.compareAndSetOrgPluginState({
         databaseGeneration: null,
@@ -226,6 +232,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
       write(0, "disabled"),
       write(0, "disabled"),
     ]);
+
     expect(installs.filter((result) => result.ok)).toEqual([
       { ok: true, revision: 1 },
     ]);
@@ -234,6 +241,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
       write(1, "disabled"),
       write(1, "disabled"),
     ]);
+
     expect(updates.filter((result) => result.ok)).toEqual([
       { ok: true, revision: 2 },
     ]);
@@ -251,6 +259,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
     const orgId = await createOrg();
     const profileId = await createProfile(orgId);
     const sql = database.sql;
+
     const owned = async (table: "skills" | "tools") =>
       (
         await sql.many<{ plugin_key: string }>(
@@ -272,16 +281,19 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
       pluginId: "notes",
       selectedVersion: "1.0.0",
     });
+
     expect(first).toEqual({ ok: true, revision: 1 });
 
     const [ownedTool] = await sql.many<{ id: string }>(
       "SELECT id FROM tools WHERE org_id = $1 AND plugin_key = 'list'",
       [orgId]
     );
+
     const [ownedSkill] = await sql.many<{ id: string }>(
       "SELECT id FROM skills WHERE org_id = $1 AND plugin_key = 'notes'",
       [orgId]
     );
+
     await sql.run(
       "INSERT INTO profile_tools (profile_id, tool_id) VALUES ($1, $2)",
       [profileId, ownedTool?.id ?? ""]
@@ -317,6 +329,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
       pluginId: "notes",
       selectedVersion: "1.1.0",
     });
+
     expect(second).toEqual({ ok: true, revision: 2 });
     expect(await owned("skills")).toEqual([]);
     expect(await owned("tools")).toEqual(["add", "list"]);
@@ -344,9 +357,11 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
   test("plugin releases keep one digest per version", async () => {
     const db = database.adapter;
     const pluginId = uniqueId("plugin");
+
     const release = {
       createdAt: now,
       digest: "sha256:a",
+      // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
       manifest: {} as never,
       pluginId,
       version: "1.0.0",
@@ -356,6 +371,7 @@ describe.each(backends)("usage and plugin adapter (%s)", (_name, url) => {
       db.upsertPluginRelease(release),
       db.upsertPluginRelease(release),
     ]);
+
     expect(results).toEqual([{ ok: true }, { ok: true }]);
     expect(
       await db.upsertPluginRelease({ ...release, digest: "sha256:b" })

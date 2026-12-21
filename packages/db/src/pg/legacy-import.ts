@@ -100,11 +100,13 @@ export async function importLegacySqlite(
 
       const layout = await readSchemaLayout(tx, "public");
       const sourceTables = sqliteTables(copy.db);
+
       // Only tables the SQLite file has: newer ones (agent groups, Google
       // Meet, KB index, SQL sandboxes) are filled by their own importers.
       const tables = layout.tables.filter(
         (table) => !KEPT_TABLES.has(table.name) && sourceTables.has(table.name)
       );
+
       const orphans = Object.fromEntries(removeOrphans(copy.db, layout));
 
       if (tables.length > 0) {
@@ -125,14 +127,18 @@ export async function importLegacySqlite(
         const columns = writableColumns(table).filter((column) =>
           available.has(column.name)
         );
+
         const names = columns.map((column) => column.name);
+
         const selfKeys = layout.foreignKeys.filter(
           (key) =>
             key.table === table.name &&
             key.parentTable === table.name &&
             key.columns.every((column) => names.includes(column))
         );
+
         let count = 0;
+
         const batcher = new JsonRowBatcher(async (rows) => {
           count += await insertJsonRows(tx, "public", table, names, rows);
         });
@@ -157,6 +163,7 @@ export async function importLegacySqlite(
       }
 
       const known = new Set(layout.tables.map((table) => table.name));
+
       const skippedTables = [...sourceTables.keys()]
         .filter((name) => !(known.has(name) || name === "schema_version"))
         .sort();

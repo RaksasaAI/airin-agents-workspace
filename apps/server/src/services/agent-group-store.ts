@@ -126,6 +126,7 @@ export async function listAgentGroups(
   ownerId: string
 ): Promise<AgentGroup[]> {
   const sql = await groupSql(orgId);
+
   const rows = await sql.many<GroupRow>(
     `SELECT ${GROUP_COLUMNS} WHERE g.org_id = $1 AND g.owner_user_id = $2 ORDER BY g.created_at DESC`,
     [orgId, ownerId]
@@ -140,6 +141,7 @@ export async function getAgentGroup(
   groupId: string
 ): Promise<AgentGroup | null> {
   const sql = await groupSql(orgId);
+
   const row = await sql.one<GroupRow>(
     `SELECT ${GROUP_COLUMNS} WHERE g.id = $1 AND g.org_id = $2 AND g.owner_user_id = $3`,
     [groupId, orgId, ownerId]
@@ -285,6 +287,7 @@ export async function getAgentGroupAvatar(
   groupId: string
 ): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
   const sql = await groupSql(orgId);
+
   const row = await sql.one<{ bytes: Uint8Array; media_type: string }>(
     `SELECT a.bytes, a.media_type FROM agent_group_avatars a
       JOIN agent_groups g ON g.id = a.group_id
@@ -316,6 +319,7 @@ export async function listRailPins(
   userId: string
 ): Promise<string[]> {
   const sql = await groupSql(orgId);
+
   // A re-pin takes a new seq, so the highest seq is the latest pin.
   const rows = await sql.many<{ item_id: string }>(
     "SELECT item_id FROM agent_group_rail_pins WHERE org_id = $1 AND user_id = $2 ORDER BY seq DESC",
@@ -350,6 +354,7 @@ export async function listGroupSessions(
   groupId: string
 ): Promise<StoredGroupSession[]> {
   const sql = await groupSql(orgId);
+
   // The newest message id orders by activity exactly; timestamps can tie.
   const rows = await sql.many<SessionRow>(
     `SELECT ${SESSION_COLUMNS} WHERE s.group_id = $1 AND g.org_id = $2 AND g.owner_user_id = $3
@@ -368,6 +373,7 @@ export async function getGroupSession(
   sessionId: string
 ): Promise<StoredGroupSession | null> {
   const sql = await groupSql(orgId);
+
   const row = await sql.one<SessionRow>(
     `SELECT ${SESSION_COLUMNS}
       WHERE s.id = $1 AND s.group_id = $2 AND g.org_id = $3 AND g.owner_user_id = $4`,

@@ -65,6 +65,7 @@ async function insertMessages(
   for (let start = 0; start < messages.length; start += MESSAGE_INSERT_CHUNK) {
     const chunk = messages.slice(start, start + MESSAGE_INSERT_CHUNK);
     const params: SqlParam[] = [];
+
     const tuples = chunk.map((message, index) => {
       const base = index * 5;
 

@@ -187,6 +187,7 @@ export async function checkStagedSecrets(
       ?.tables.filter((table) => table.rows > 0)
       .map((table) => table.name) ?? []
   );
+
   const tables = SECRET_TABLES.filter((name) => dumped.has(name));
 
   if (!(staged.dump && tables.length > 0)) {

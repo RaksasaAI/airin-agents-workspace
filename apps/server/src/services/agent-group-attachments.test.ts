@@ -19,6 +19,7 @@ const uploadsOf = (groupId: string) =>
   join(getGroupSharedDir(ORG_ID, groupId), "uploads");
 
 setupTestConfigDir("airin-agent-group-attachments-");
+
 setupTestSqlClient();
 
 describe("group attachments", () => {

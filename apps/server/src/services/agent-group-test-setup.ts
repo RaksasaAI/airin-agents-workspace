@@ -54,6 +54,7 @@ export function setup(
       groupId,
       content
     );
+
     await run;
 
     return session.id;

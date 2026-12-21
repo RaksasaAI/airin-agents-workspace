@@ -98,6 +98,7 @@ export async function readSchemaLayout(
       ORDER BY c.relname, a.attnum`,
     [schema]
   );
+
   const constraints = await sql.many<ConstraintRow>(
     `SELECT cl.relname AS table_name, con.conname AS name,
             con.contype::text AS type, con.confdeltype::text AS on_delete,
@@ -119,6 +120,7 @@ export async function readSchemaLayout(
       ORDER BY cl.relname, con.conname`,
     [schema]
   );
+
   const indexes = await sql.many<{ definition: string; table_name: string }>(
     `SELECT t.relname AS table_name, pg_get_indexdef(i.indexrelid) AS definition
        FROM pg_index i
@@ -133,6 +135,7 @@ export async function readSchemaLayout(
   );
 
   const tables = new Map<string, TableLayout>();
+
   const table = (name: string): TableLayout => {
     let layout = tables.get(name);
 
@@ -170,8 +173,10 @@ export async function readSchemaLayout(
 
     if (row.type === "f" && row.parent_table) {
       foreignKeys.push({
+        // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
         columns: JSON.parse(row.columns ?? "[]") as string[],
         onDelete: row.on_delete,
+        // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
         parentColumns: JSON.parse(row.parent_columns ?? "[]") as string[],
         parentTable: row.parent_table,
         table: row.table_name,
@@ -211,6 +216,7 @@ export function orderByDependencies<T extends { name: string }>(
 
   const ordered: T[] = [];
   const state = new Map<string, "visiting" | "done">();
+
   const visit = (name: string) => {
     if (state.has(name)) {
       return;

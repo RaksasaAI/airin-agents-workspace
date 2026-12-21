@@ -45,6 +45,7 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
 
   test("a sandbox logs in as its own role and works in its own schema", async () => {
     const a = await provider.openSandbox("plugin", idA);
+
     const who = await a.one<{
       schema: string;
       superuser: string;
@@ -52,6 +53,7 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
     }>(
       "SELECT current_user AS user, current_schema() AS schema, current_setting('is_superuser') AS superuser"
     );
+
     expect(who?.schema).toBe(sandboxSchemaName("plugin", idA));
     expect(who?.user).toMatch(/^airin_sbr_/);
     expect(who?.superuser).toBe("off");
@@ -88,6 +90,7 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
   test("SET ROLE, RESET ROLE and search_path tricks do not escape", async () => {
     const b = await provider.openSandbox("plugin", idB);
     const schemaA = sandboxSchemaName("plugin", idA);
+
     const tryEscape = (prefix: string) =>
       b.transaction(async (tx) => {
         await tx.exec(prefix);
@@ -114,12 +117,15 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
 
         return await tx.many("SELECT * FROM notes");
       })
+      // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
     ).rejects.toThrow(/permission denied|does not exist/);
+
     const roleA = (
       await (
         await provider.openSandbox("plugin", idA)
       ).one<{ user: string }>("SELECT current_user AS user")
     )?.user;
+
     await expect(tryEscape(`SET ROLE ${roleA}`)).rejects.toThrow(
       /permission denied/
     );
@@ -148,21 +154,26 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
     await expect(b.many("SELECT * FROM pg_authid")).rejects.toThrow(
       /permission denied/
     );
+
     // Other sessions' SQL text is hidden from a non-member role.
     const foreign = await b.many<{ query: string | null }>(
       "SELECT query FROM pg_stat_activity WHERE usename <> current_user AND query IS NOT NULL AND query <> '<insufficient privilege>'"
     );
+
     expect(foreign).toEqual([]);
     await expect(
       b.many("SELECT pg_read_file('postgresql.conf')")
     ).rejects.toThrow(/permission denied/);
     await expect(b.exec(`COPY (SELECT 1) TO PROGRAM 'true'`)).rejects.toThrow(
+      // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       /permission denied|must be superuser/
     );
     await expect(
       b.exec("CREATE EXTENSION IF NOT EXISTS dblink")
+      // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
     ).rejects.toThrow(/permission denied|not available|must be/);
     await expect(b.many("SELECT lo_import('/etc/passwd')")).rejects.toThrow(
+      // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       /permission denied|must be superuser/
     );
   });
@@ -171,9 +182,11 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
     const id = `org_${run}_dropped`;
     const schema = sandboxSchemaName("plugin", id);
     const sql = await provider.openSandbox("plugin", id);
+
     const role = (
       await sql.one<{ user: string }>("SELECT current_user AS user")
     )?.user;
+
     expect(role).toMatch(/^airin_sbr_/);
     await sql.exec("CREATE TABLE t (v TEXT)");
 
@@ -244,9 +257,11 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
       await fresh.exec(
         "CREATE TABLE items (id BIGINT PRIMARY KEY, label TEXT, meta JSONB, score DOUBLE PRECISION)"
       );
+
       const sql = await provider.openSandbox("plugin", id, {
         legacySqlitePath: legacy,
       });
+
       expect(
         await sql.many(
           "SELECT id, label, meta ->> 'a' AS a, jsonb_typeof(meta) AS kind, score FROM items"

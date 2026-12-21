@@ -29,6 +29,7 @@ export async function importLegacyAgentGroups(
       await tx.one("SELECT pg_advisory_xact_lock(hashtext($1))", [
         `agent-groups:${orgId}`,
       ]);
+
       const existing = await tx.one(
         `SELECT 1 FROM agent_groups WHERE org_id = $1
           UNION ALL SELECT 1 FROM agent_group_rail_pins WHERE org_id = $1 LIMIT 1`,
@@ -95,6 +96,7 @@ async function copyRows(db: Database, tx: SqlClient, orgId: string) {
   )) {
     const root =
       m.thread_root_id === null ? null : ids.get(Number(m.thread_root_id));
+
     const inserted = await tx.one<{ id: number }>(
       `INSERT INTO agent_group_messages (org_id, group_id, session_id, author_profile_id, content,
         created_at, thread_root_id, documents, memory_changes)
@@ -111,6 +113,7 @@ async function copyRows(db: Database, tx: SqlClient, orgId: string) {
         m.memory_changes,
       ]
     );
+
     ids.set(Number(m.id), Number(inserted?.id));
   }
 

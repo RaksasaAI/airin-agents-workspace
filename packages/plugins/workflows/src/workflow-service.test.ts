@@ -14,9 +14,11 @@ async function openDatabase(): Promise<{
   db: PluginDatabase;
 }> {
   const provider = createSandboxProvider();
+
   const db = pluginDatabaseFromSqlClient(
     await provider.openSandbox("plugin", `test/${crypto.randomUUID()}`)
   );
+
   await db.exec(
     await Bun.file(
       new URL("../migrations/001-workflows.sql", import.meta.url)
@@ -157,6 +159,7 @@ test("concurrent starts claim one run per workflow and run different workflows a
     );
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+
     for (const result of results) {
       if (result.status === "rejected") {
         expect(String(result.reason)).toContain("already running");
@@ -170,6 +173,7 @@ test("concurrent starts claim one run per workflow and run different workflows a
     await close();
   }
 });
+
 test("create and update reject malformed tool inputs without persisting changes", async () => {
   const { close, db, service } = await openService();
   const allowedTools = new Set(["web_fetch"]);

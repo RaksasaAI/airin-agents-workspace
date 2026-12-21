@@ -14,10 +14,12 @@ const LOCAL_URL = "pglite";
 describe("worker-heartbeat store", () => {
   test("only one worker acquires a connection and release permits a replacement", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-lock-"));
+
     const first = createWorkerHeartbeatStore({
       databaseUrl: LOCAL_URL,
       getDir: () => dir,
     });
+
     const second = createWorkerHeartbeatStore({
       databaseUrl: LOCAL_URL,
       getDir: () => dir,
@@ -41,10 +43,12 @@ describe("worker-heartbeat store", () => {
   });
   test("a reused pid in an old heartbeat does not count as a running worker", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-reused-pid-"));
+
     const previous = createWorkerHeartbeatStore({
       databaseUrl: LOCAL_URL,
       getDir: () => dir,
     });
+
     const checker = createWorkerHeartbeatStore({
       databaseUrl: LOCAL_URL,
       getDir: () => dir,
@@ -97,6 +101,7 @@ describe("worker-heartbeat store", () => {
 
   test("write/read/clear round-trip", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-heartbeat-"));
+
     const store = createWorkerHeartbeatStore({
       databaseUrl: LOCAL_URL,
       getDir: () => dir,

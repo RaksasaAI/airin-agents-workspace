@@ -125,11 +125,13 @@ describe("Airin data portability", () => {
     const workspace = join(rootDir, "orgs", "team", "profiles", instance.id);
     await mkdir(workspace, { recursive: true });
     await writeFile(join(workspace, "MEMORY.md"), "Team memory");
+
     const backup = await createAirinDataExport({
       database: sql,
       databasePath: null,
       rootDir,
     });
+
     const entries = Object.keys(fflate.unzipSync(backup.data));
     expect(entries).toContain("airin-db/schema.json");
     expect(entries).toContain("airin-db/public/profiles.jsonl");
@@ -576,11 +578,13 @@ describe("Airin data portability", () => {
           Object.values(normal).map((value) => Buffer.from(value))
         ).toString()
       ).not.toContain("private artifact");
+
       const backup = await createAirinDataExport({
         database: raw,
         databasePath: null,
         rootDir,
       });
+
       expect(
         fflate.unzipSync(backup.data)[
           "retired-app-users/o/p/attachments/attachment"
@@ -759,6 +763,7 @@ describe("Airin data portability", () => {
         databasePath: null,
         rootDir,
       });
+
       const liveConfig = await readFile(join(rootDir, "config.ini"), "utf8");
       process.env.AIRIN_SECRETS_KEY = Buffer.alloc(32, 3).toString("base64");
       let replacementStarted = false;
@@ -790,11 +795,13 @@ describe("Airin data portability", () => {
     const database = (await openDatabase()).sql;
     const directory = join(rootDir, "orgs", "a", "meet");
     const store = new MeetingStore(directory, "a", database);
+
     const meeting = await store.importFile(
       "notes.md",
       "Saved meeting",
       "alice"
     );
+
     await mkdir(join(directory, "audio"), { recursive: true });
     await writeFile(join(directory, "audio", "temporary.wav"), "audio");
 
@@ -1189,6 +1196,7 @@ describe("Airin data portability", () => {
       databasePath,
       rootDir,
     });
+
     const entries = Object.keys(fflate.unzipSync(result.data));
 
     expect(entries).toContain("sqlite/notes.txt");
@@ -1376,6 +1384,7 @@ describe("Airin data portability", () => {
       databasePath,
       rootDir,
     });
+
     expect(
       Object.keys(fflate.unzipSync(exportResult.data)).some((name) =>
         name.startsWith("data/sqlite/airin.pgdata")
@@ -1427,15 +1436,18 @@ describe("Airin data portability", () => {
   test("restore rolls back the database when moving files fails", async () => {
     const sql = (await openDatabase()).sql;
     await writeFile(join(rootDir, "config.ini"), "original");
+
     const exportResult = await createAirinDataExport({
       database: sql,
       databasePath: null,
       rootDir,
     });
+
     await writeFile(join(rootDir, "config.ini"), "changed");
     await sql.exec(
       "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('later','Later','later','now','now')"
     );
+
     const rename = spyOn(fsPromises, "rename").mockImplementation(() =>
       Promise.reject(Object.assign(new Error("denied"), { code: "EACCES" }))
     );
@@ -1624,6 +1636,7 @@ describe("Airin data portability", () => {
         "config.ini": Buffer.from("restored"),
         "data/sqlite/airin.sqlite": new Uint8Array(await readFile(legacyPath)),
       });
+
       const sql = (await openDatabase()).sql;
 
       await restoreAirinDataImport(archive, {
@@ -1677,6 +1690,7 @@ describe("Airin data portability", () => {
       databasePath: null,
       rootDir,
     });
+
     expect(Object.keys(fflate.unzipSync(exportResult.data))).toContain(
       "airin-db/airin_sbx_0123456789abcdef0123/notes.jsonl"
     );
@@ -1729,6 +1743,7 @@ describe("Airin data portability", () => {
     await source.exec(
       "CREATE SCHEMA airin_sbx_aa; CREATE TABLE airin_sbx_aa.t (x text)"
     );
+
     const entries = fflate.unzipSync(
       (
         await createAirinDataExport({
@@ -1738,9 +1753,11 @@ describe("Airin data portability", () => {
         })
       ).data
     );
+
     const schema = JSON.parse(
       Buffer.from(entries["airin-db/schema.json"]!).toString()
     );
+
     schema.schemas[1].tables[0].columns[0].type = "text); DROP TABLE users; --";
     entries["airin-db/schema.json"] = Buffer.from(JSON.stringify(schema));
     const live = (await openDatabase()).sql;

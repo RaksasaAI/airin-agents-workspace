@@ -19,6 +19,7 @@ import {
 const ORG_ID = "org_legacy";
 
 setupTestConfigDir("airin-agent-group-import-");
+
 const database = setupTestSqlClient();
 
 // The first release's schema: no brief, handles, threads, documents or memory.

@@ -14,7 +14,9 @@ import { resolveDatabaseTarget } from "./database";
 import { importLegacySqlite } from "./legacy-import";
 
 const args = process.argv.slice(2);
+
 const force = args.includes("--force");
+
 const paths = args.filter((arg) => !arg.startsWith("--"));
 
 if (
@@ -40,6 +42,7 @@ try {
   const result = await importLegacySqlite(sql, resolve(paths[0] ?? ""), {
     force,
   });
+
   const total = Object.values(result.counts).reduce((a, b) => a + b, 0);
   console.info(
     `[legacy-import] Done: ${total} rows in ${Object.keys(result.counts).length} tables.`

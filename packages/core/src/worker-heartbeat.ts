@@ -99,6 +99,7 @@ export function createWorkerHeartbeatStore<
     return isPostgresUrl(url) ? url : null;
   };
 
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Returns untyped SQL or JSON values that the caller decodes.
   let lease: { close: () => unknown } | null = null;
   let usesLease = false;
 

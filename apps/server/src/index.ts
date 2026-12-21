@@ -162,11 +162,13 @@ const database = await createDatabase(config.databaseUrl, {
 });
 
 setSharedSqlClient(database.sql);
+
 const sandboxDatabase = await openServerSandboxDatabase(
   database.sql,
   config.databaseUrl,
   config.sandboxDatabaseUrl
 );
+
 setSandboxProvider(
   createServerSandboxProvider(
     sandboxDatabase.admin,

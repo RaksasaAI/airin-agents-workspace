@@ -101,6 +101,7 @@ describe("session model persistence", () => {
   test("writes the profile org on insert and follows a profile move on re-upsert", async () => {
     const database = await createDatabase(":memory:");
     const now = new Date().toISOString();
+
     const orgOf = async (sessionId: string) =>
       await database.sql.one(
         "SELECT profile_id, org_id FROM sessions WHERE id = $1",

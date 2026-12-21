@@ -186,9 +186,11 @@ export async function provisionPostgresSandbox(
   return await admin.transaction(async (tx) => {
     await tx.one("SELECT pg_advisory_xact_lock(hashtext($1))", [schema]);
     const now = new Date().toISOString();
+
     const database =
       (await tx.one<{ name: string }>("SELECT current_database() AS name"))
         ?.name ?? "";
+
     const role = roleNameFor(database, schema);
     await tx.run(
       `INSERT INTO sql_sandboxes (schema_name, kind, owner_id, role_name, created_at, updated_at)
@@ -196,10 +198,12 @@ export async function provisionPostgresSandbox(
        ON CONFLICT (schema_name) DO UPDATE SET role_name = EXCLUDED.role_name`,
       [schema, kind, id, role, now]
     );
+
     const row = await tx.one<{ password: string | null }>(
       "SELECT password_encrypted AS password FROM sql_sandboxes WHERE schema_name = $1",
       [schema]
     );
+
     const password = await sandboxPassword(tx, schema, row?.password ?? null);
 
     if (!PASSWORD.test(password)) {
@@ -209,6 +213,7 @@ export async function provisionPostgresSandbox(
     const quotedRole = quoteIdent(role);
     const quotedSchema = quoteIdent(schema);
     const attributes = `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT CONNECTION LIMIT ${CONNECTION_LIMIT} PASSWORD ${literal(password)}`;
+
     const roleExists = await tx.one(
       "SELECT 1 FROM pg_roles WHERE rolname = $1",
       [role]
@@ -256,6 +261,7 @@ export function openPostgresSandboxPool(
   const url = new URL(databaseUrl.trim());
   url.username = encodeURIComponent(login.role);
   url.password = encodeURIComponent(login.password);
+
   const sql = new Bun.SQL({
     bigint: true,
     idleTimeout: 30,
@@ -276,10 +282,12 @@ export async function dropPostgresSandbox(
 ): Promise<void> {
   await admin.transaction(async (tx) => {
     await tx.one("SELECT pg_advisory_xact_lock(hashtext($1))", [schema]);
+
     const row = await tx.one<{ role: string | null }>(
       "SELECT role_name AS role FROM sql_sandboxes WHERE schema_name = $1",
       [schema]
     );
+
     await tx.exec(`DROP SCHEMA IF EXISTS ${quoteIdent(schema)} CASCADE`);
 
     if (

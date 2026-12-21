@@ -194,6 +194,7 @@ export function createSkillProposalMethods(
         `${PROPOSAL_SELECT} WHERE ${where} ORDER BY created_at DESC`,
         params
       );
+
       const records = rows.map(toSkillProposalRecord);
 
       if (!sessionId) {

@@ -278,6 +278,7 @@ describe("automation webhook schema", () => {
       const columns = await raw.many<{ column_name: string }>(
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'automation_runs'"
       );
+
       const names = columns.map((column) => column.column_name);
 
       expect(names).toContain("source");
@@ -286,6 +287,7 @@ describe("automation webhook schema", () => {
       const tables = await raw.many<{ table_name: string }>(
         "SELECT table_name FROM information_schema.tables WHERE table_name IN ('automation_webhook_deliveries', 'automation_webhook_secrets')"
       );
+
       expect(tables.map((table) => table.table_name).sort()).toEqual([
         "automation_webhook_deliveries",
         "automation_webhook_secrets",

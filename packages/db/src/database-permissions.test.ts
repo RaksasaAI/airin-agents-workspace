@@ -48,6 +48,7 @@ describe("database permissions", () => {
         const database = await createDatabase(
           `file:${join(root, "data", "sqlite", "airin.sqlite")}`
         );
+
         await database.close();
 
         // PGlite creates its files with the umask; a 0700 directory keeps
@@ -73,6 +74,7 @@ describe("database permissions", () => {
         const database = await createDatabase(
           `file:${join(root, "airin.sqlite")}`
         );
+
         await database.close();
 
         expect(modeOf(dataDir)).toBe(0o700);

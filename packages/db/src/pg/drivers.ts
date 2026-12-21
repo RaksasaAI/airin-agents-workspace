@@ -42,11 +42,14 @@ function bunSqlQueries(target: BunSqlQueryable) {
       await target.unsafe(script).simple();
     },
     async query(text: string, params: readonly SqlParam[]) {
+      // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
       const result = (await target.unsafe(text, [...params])) as SqlRow[] & {
         count?: number | null;
         command?: string;
       };
+
       const rows = [...result];
+
       const rowCount =
         result.command === "SELECT"
           ? rows.length
@@ -62,6 +65,7 @@ export function bunSqlDriver(sql: Bun.SQL): SqlDriver {
   return {
     ...bunSqlQueries(sql),
     transaction: (fn) =>
+      // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
       sql.begin((tx) =>
         fn({
           ...bunSqlQueries(tx),

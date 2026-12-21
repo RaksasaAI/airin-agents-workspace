@@ -53,6 +53,7 @@ export async function openPglite(
     dataDir: options.dataDir,
     loadDataDir: options.loadDataDir,
   });
+
   await db.waitReady;
 
   return connection(createSqlClient(pgliteDriver(db)), "pglite", () =>

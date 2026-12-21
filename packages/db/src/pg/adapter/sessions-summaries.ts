@@ -127,6 +127,7 @@ export function createSessionSummaryMethods(
     async listSessionSummaries(profileId, channels, options = {}) {
       const { after, limit, query, sessionId, sharedChannels, userId } =
         options;
+
       const rows = await sql.many<SessionSummaryRow>(
         LIST_SESSION_SUMMARIES_SQL,
         [

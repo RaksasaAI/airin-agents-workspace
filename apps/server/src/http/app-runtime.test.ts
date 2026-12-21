@@ -24,6 +24,7 @@ import {
 import { setupFreshInstallSession } from "./test-session-helpers";
 
 setupTestConfigDir("airin-http-app-test-");
+
 setupTestSqlClient();
 
 function createServerOptions() {

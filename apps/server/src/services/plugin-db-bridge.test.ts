@@ -38,10 +38,14 @@ describe("plugin db bridge", () => {
       ],
       sql: "INSERT INTO items VALUES ($1, $2, $3)",
     });
+
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     const [row] = (await session.handle({
       op: "query",
       sql: "SELECT body, n::text AS n FROM items",
+      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
     })) as Array<Record<string, unknown>>;
+
     expect(row).toEqual({
       body: { __airinSqlBytes: Buffer.from([1, 2, 3]).toString("base64") },
       n: "9007199254740993",
@@ -49,6 +53,7 @@ describe("plugin db bridge", () => {
   });
 
   test("transactions commit, roll back, and nest", async () => {
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     const outer = (await session.handle({ op: "begin" })) as string;
     await session.handle({
       op: "run",
@@ -56,6 +61,7 @@ describe("plugin db bridge", () => {
       sql: "INSERT INTO items (id) VALUES ($1)",
       tx: outer,
     });
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     const inner = (await session.handle({ op: "begin", tx: outer })) as string;
     await session.handle({
       op: "run",
@@ -67,6 +73,7 @@ describe("plugin db bridge", () => {
     await session.handle({ op: "commit", tx: outer });
     expect(await rows()).toEqual([{ id: "kept" }]);
 
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     const abandoned = (await session.handle({ op: "begin" })) as string;
     await session.handle({
       op: "run",
@@ -94,13 +101,16 @@ describe("plugin db bridge", () => {
       params: ["a"],
       sql: "INSERT INTO items (id) VALUES ($1)",
     });
+
     const error = await session
       .handle({
         op: "run",
         params: ["a"],
         sql: "INSERT INTO items (id) VALUES ($1)",
       })
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
       .catch((caught: unknown) => caught);
+
     expect(pluginDbError(error)).toMatchObject({ code: "23505" });
   });
 });

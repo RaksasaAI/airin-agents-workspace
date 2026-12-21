@@ -78,10 +78,8 @@ export interface AppConfig {
 export function loadConfig(
   env: Record<string, string | undefined> = process.env
 ): AppConfig {
-  const sandboxDatabaseUrl = env.SANDBOX_DATABASE_URL?.trim();
-
   return {
     databaseUrl: env.DATABASE_URL ?? "file:data/sqlite/airin.sqlite",
-    ...(sandboxDatabaseUrl ? { sandboxDatabaseUrl } : {}),
+    sandboxDatabaseUrl: env.SANDBOX_DATABASE_URL?.trim() || undefined,
   };
 }

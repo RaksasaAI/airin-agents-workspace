@@ -62,7 +62,9 @@ describe("Meet extension pairing", () => {
     const stored = await testSql
       .current()
       .sql.many("SELECT * FROM google_meet_extension_keys");
+
     expect(JSON.stringify(stored).includes(collected.key)).toBe(false);
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     expect(stored.map((row) => (row as { key_hash: string }).key_hash)).toEqual(
       [createHash("sha256").update(collected.key).digest("hex")]
     );

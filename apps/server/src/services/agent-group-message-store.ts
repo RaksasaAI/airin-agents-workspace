@@ -72,6 +72,7 @@ export async function listGroupSessionUploads(
   sessionId: string
 ): Promise<string[]> {
   const sql = await groupSql(orgId);
+
   const rows = await sql.many<{ documents: string }>(
     "SELECT documents FROM agent_group_messages WHERE org_id = $1 AND session_id = $2 AND documents IS NOT NULL ORDER BY id",
     [orgId, sessionId]
@@ -94,6 +95,7 @@ export async function listAgentGroupMessages(
   includeNotices = true
 ): Promise<AgentGroupMessage[]> {
   const sql = await groupSql(orgId);
+
   const rows = await sql.many<MessageRow>(
     `SELECT * FROM (SELECT ${MESSAGE_COLUMNS}
       WHERE m.org_id = $1 AND m.session_id = $2 AND m.thread_root_id IS NULL
@@ -112,6 +114,7 @@ export async function getAgentGroupMessage(
   messageId: number
 ): Promise<AgentGroupMessage | null> {
   const sql = await groupSql(orgId);
+
   const row = await sql.one<MessageRow>(
     `SELECT ${MESSAGE_COLUMNS}
       WHERE m.org_id = $1 AND m.session_id = $2 AND m.id = $3 AND m.thread_root_id IS NULL`,
@@ -128,6 +131,7 @@ export async function listAgentGroupThreadMessages(
   rootId: number
 ): Promise<AgentGroupMessage[]> {
   const sql = await groupSql(orgId);
+
   const rows = await sql.many<MessageRow>(
     `SELECT ${MESSAGE_COLUMNS}
       WHERE m.org_id = $1 AND m.session_id = $2 AND m.thread_root_id = $3 ORDER BY m.id`,
@@ -147,6 +151,7 @@ export async function listGroupMessageDocuments(
   }
 
   const sql = await groupSql(orgId);
+
   const rows = await sql.many<{ documents: string; id: number }>(
     `SELECT id, documents FROM agent_group_messages
       WHERE org_id = $1 AND documents IS NOT NULL

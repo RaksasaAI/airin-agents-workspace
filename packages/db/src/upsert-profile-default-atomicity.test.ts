@@ -4,6 +4,7 @@ import { createDatabase, createInMemoryDatabase } from "./index";
 import type { DatabaseAdapter, StoredProfileRecord } from "./types";
 
 const NOW = "2020-01-01T00:00:00.000Z";
+
 const POSTGRES_URL = process.env.AIRIN_TEST_POSTGRES_URL?.trim();
 
 function profile(

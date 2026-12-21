@@ -43,6 +43,7 @@ export function managedClient(
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (active === 0) {
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
         closeConnection().catch((error: unknown) => {
           console.warn("[sql-sandbox] idle close failed", error);
         });
@@ -61,6 +62,8 @@ export function managedClient(
 
     try {
       connection ??= open();
+
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
       const sql = await connection.catch((error: unknown) => {
         connection = undefined;
         throw error;

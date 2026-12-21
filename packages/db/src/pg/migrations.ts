@@ -67,11 +67,13 @@ export async function migratePostgres(sql: SqlClient): Promise<string[]> {
     await tx.exec(
       "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
     );
+
     const applied = new Set(
       (await tx.many<{ id: string }>("SELECT id FROM schema_migrations")).map(
         (row) => row.id
       )
     );
+
     const ran: string[] = [];
 
     for (const migration of MIGRATIONS) {

@@ -5,11 +5,17 @@ import { createDatabase, type Database } from "../database";
 // AIRIN_TEST_POSTGRES_URL runs the same tests against a real server; every id
 // is unique to the run and only this run's org is deleted afterwards.
 const url = process.env.AIRIN_TEST_POSTGRES_URL ?? ":memory:";
+
 const run = crypto.randomUUID().slice(0, 8);
+
 const id = (name: string) => `${name}_${run}`;
+
 const NOW = "2026-01-01T00:00:00.000Z";
+
 const ORG = id("org");
+
 const PROFILE = id("profile");
+
 const USER = id("user");
 
 let database: Database;
@@ -64,12 +70,14 @@ async function session(
 function message(
   sessionId: string,
   seq: number,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
   content: unknown,
   role = "user"
 ): StoredSessionMessageRecord {
   return {
     createdAt: NOW,
     id: `${sessionId}_m${seq}`,
+    // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
     payload: { content, role } as StoredSessionMessageRecord["payload"],
     seq,
     sessionId,
@@ -128,6 +136,7 @@ describe("messages", () => {
       database.adapter.appendMessagesForSession(sessionId, [
         message(sessionId, 0, "a"),
       ])
+      // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
     ).rejects.toThrow("Session not found.");
   });
 });
@@ -205,18 +214,22 @@ describe("listSessionSummaries", () => {
       ["web"],
       { limit: 2 }
     );
+
     const last = firstPage.at(-1);
     expect(firstPage.map((s) => s.id)).toEqual(
       all.slice(0, 2).map((s) => s.id)
     );
+
     if (!last) {
       throw new Error("expected a first page");
     }
+
     const nextPage = await database.adapter.listSessionSummaries(
       profileId,
       ["web"],
       { after: last, limit: 10 }
     );
+
     expect(nextPage.map((s) => s.id)).toEqual(all.slice(2).map((s) => s.id));
     expect(nextPage.map((s) => s.position)).toEqual([3, 4]);
   });
@@ -316,6 +329,7 @@ describe("artifact shares and pins", () => {
     for (const path of ["docs", "docs/a.md", "docs_other", "keep.md"]) {
       await database.adapter.setFilePinned(ORG, USER, profileId, path, true);
     }
+
     await database.adapter.renameFilePins(ORG, profileId, "docs", "notes");
 
     expect(await database.adapter.listFilePins(ORG, USER, profileId)).toEqual([

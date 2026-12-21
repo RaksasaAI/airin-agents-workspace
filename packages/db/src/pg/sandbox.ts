@@ -71,6 +71,7 @@ export function createSandboxProvider(
     }
 
     const directory = dataDir(kind, id);
+
     const created: OpenSandbox = server
       ? managedClient(async () =>
           openPostgresSandboxPool(
@@ -83,6 +84,7 @@ export function createSandboxProvider(
           // An in-memory sandbox is its data: never close it while in use.
           directory ? (options.idleMs ?? DEFAULT_IDLE_MS) : undefined
         );
+
     open.set(schema, created);
 
     return created;

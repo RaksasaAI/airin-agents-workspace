@@ -314,9 +314,11 @@ function writeLegacyFile(directory: string, orgId: string) {
   db.query(
     "INSERT INTO meetings (id,actorId,profileId,url,state,createdAt,updatedAt,durationMinutes,title) VALUES (?,?,?,?,?,?,?,?,?)"
   ).run(`${orgId}-m1`, "me", null, meetingUrl, "finished", 10, 20, 30, "Old");
+
   const segment = db.query(
     "INSERT INTO segments (meetingId,id,text,receivedAt,speakerName) VALUES (?,?,?,?,?)"
   );
+
   segment.run(`${orgId}-m1`, "a", "First", 1, "Ann");
   segment.run(`${orgId}-m1`, "b", "Second", 2, null);
   db.query(
@@ -352,6 +354,7 @@ test("refuses an old meetings.sqlite of another organization", async () => {
   writeLegacyFile(dir, "someone-else");
 
   await expect(store.list()).rejects.toThrow(
+    // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
     "Meeting data belongs to another organization"
   );
   expect(existsSync(join(dir, "meetings.sqlite"))).toBe(true);

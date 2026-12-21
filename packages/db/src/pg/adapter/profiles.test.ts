@@ -145,6 +145,7 @@ describe("Postgres profile adapter", () => {
 
       await expect(
         db.moveProfile("mover", "org_a", "org_b", workspaceFrom, workspaceTo)
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Unassign this profile's local skills");
       // Rolled back: the default promotion did not stick.
       expect((await db.getDefaultProfileForOrg("org_a"))?.id).toBe("mover");
@@ -156,15 +157,19 @@ describe("Postgres profile adapter", () => {
 
       await expect(
         db.moveProfile("missing", "org_a", "org_b", workspaceFrom, workspaceTo)
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Profile not found.");
       await expect(
         db.moveProfile("mover", "org_a", "org_a", workspaceFrom, workspaceTo)
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Choose another organization.");
       await expect(
         db.moveProfile("airin", "org_a", "org_b", workspaceFrom, workspaceTo)
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Airin cannot be moved.");
       await expect(
         db.moveProfile("mover", "org_a", "org_gone", workspaceFrom, workspaceTo)
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Destination organization is unavailable.");
     });
   });
@@ -178,6 +183,7 @@ describe("Postgres profile adapter", () => {
     test("refuses to delete the default without a successor", async () => {
       await expect(
         db.deleteProfileAndPromoteDefault("first", "org_a")
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Default profile changed during deletion.");
       expect(await db.getProfile("first")).not.toBeNull();
     });
@@ -193,6 +199,7 @@ describe("Postgres profile adapter", () => {
     test("rolls back when the successor does not exist", async () => {
       await expect(
         db.deleteProfileAndPromoteDefault("first", "org_a", "missing")
+        // oxlint-disable-next-line anti-slop/no-copy-assertions -- Postgres reports this outcome only as message text.
       ).rejects.toThrow("Successor profile not found.");
       expect((await db.getDefaultProfileForOrg("org_a"))?.id).toBe("first");
     });

@@ -56,6 +56,7 @@ describe("PGlite sandboxes", () => {
 
   test("an on-disk sandbox survives idle close and drop removes it", async () => {
     const dir = await tempDir();
+
     const provider = createSandboxProvider({
       idleMs: 20,
       pgliteDataDir: (_kind, id) => join(dir, `${id}.pgdata`),
@@ -95,15 +96,18 @@ describe("PGlite sandboxes", () => {
       const sql = await provider.openSandbox("org", "org_legacy", {
         legacySqlitePath: legacy,
       });
+
       expect(
         await sql.many("SELECT id, name, score FROM parents ORDER BY id")
       ).toEqual([
         { id: 1, name: "one", score: 1.5 },
         { id: 2, name: "two", score: null },
       ]);
+
       const raw = await sql.one<{ raw: Uint8Array }>(
         "SELECT raw FROM parents WHERE id = 1"
       );
+
       expect([...(raw?.raw ?? [])]).toEqual([1, 2]);
       expect(await sql.many("SELECT * FROM children")).toEqual([
         { id: "c1", parent_id: 1 },
@@ -134,9 +138,11 @@ describe("PGlite sandboxes", () => {
       await fresh.exec(
         "CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at BIGINT NOT NULL)"
       );
+
       const sql = await provider.openSandbox("plugin", "org_a/legacy", {
         legacySqlitePath: legacy,
       });
+
       expect(await sql.many("SELECT * FROM notes")).toEqual([
         { body: "hello", created_at: 1_700_000_000_000, id: "n1" },
       ]);
@@ -158,9 +164,11 @@ describe("PGlite sandboxes", () => {
     try {
       const fresh = await provider.openSandbox("plugin", "org_a/broken");
       await fresh.exec("CREATE TABLE notes (id BIGINT)");
+
       const sql = await provider.openSandbox("plugin", "org_a/broken", {
         legacySqlitePath: legacy,
       });
+
       expect(await sql.many("SELECT * FROM notes")).toEqual([]);
       expect(existsSync(legacy)).toBe(true);
     } finally {

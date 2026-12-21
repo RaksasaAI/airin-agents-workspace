@@ -139,11 +139,13 @@ async function readIndexes(
       ORDER BY t.relname, ic.relname`,
     [schema]
   );
+
   const byTable = new Map<string, DumpIndex[]>();
 
   for (const row of rows) {
     const list = byTable.get(row.table_name) ?? [];
     list.push({
+      // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
       columns: JSON.parse(row.columns ?? "[]") as string[],
       name: row.name,
       unique: row.unique,
@@ -193,6 +195,7 @@ async function dumpSchema(
         `${encodeURIComponent(table.name)}.jsonl`
       )
     );
+
     tables.push({
       columns: table.columns
         .filter((column) => !column.generated)
@@ -233,6 +236,7 @@ async function dumpSandboxSchemas(
   const names = (await tx.many<{ name: string }>(LIST_SANDBOX_SCHEMAS))
     .map((row) => row.name)
     .filter((name) => SANDBOX_SCHEMA.test(name));
+
   const schemas: DumpSchema[] = [];
 
   for (const name of names) {
@@ -259,11 +263,13 @@ export async function writeDatabaseDump(
 
   const manifest = await sql.transaction(async (tx) => {
     await tx.exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
+
     const migrations = (
       await tx.many<{ id: string }>(
         "SELECT id FROM schema_migrations ORDER BY id"
       )
     ).map((row) => row.id);
+
     const schemas = [await dumpSchema(tx, "public", dir, false)];
 
     if (!sandboxSql) {

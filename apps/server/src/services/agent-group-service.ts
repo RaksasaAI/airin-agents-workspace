@@ -243,11 +243,13 @@ export class AgentGroupService {
     await requireGroup(orgId, userId, groupId);
     await requireSession(orgId, userId, groupId, sessionId);
     const root = await requireThreadRoot(orgId, sessionId, rootId);
+
     const replies = await listAgentGroupThreadMessages(
       orgId,
       sessionId,
       rootId
     );
+
     const run = this.threadRuns.get(threadKey(sessionId, rootId));
 
     return {

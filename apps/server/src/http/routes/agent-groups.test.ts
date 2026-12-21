@@ -11,6 +11,7 @@ import { createMinimalHonoApp } from "../test-app-helpers";
 import { loginUserSession, seedOrgAdmin } from "../test-session-helpers";
 
 setupTestConfigDir("airin-agent-group-routes-");
+
 setupTestSqlClient();
 
 const BASE = "http://localhost:4310";

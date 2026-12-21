@@ -195,19 +195,25 @@ export async function beginPluginMigrations(
   migrations: PluginMigrationFile[]
 ): Promise<PendingPluginMigration> {
   let finish: (commit: boolean) => void = () => undefined;
+
   const outcome = new Promise<void>((resolve, reject) => {
     finish = (commit) => (commit ? resolve() : reject(new RollbackSignal()));
   });
+
   let applied: () => void = () => undefined;
+
   const ready = new Promise<void>((resolve) => {
     applied = resolve;
   });
+
   const done = sandbox.transaction(async (tx) => {
     await applyPluginMigrations(tx, migrations);
     applied();
     await outcome;
   });
+
   let ended = false;
+
   const end = async (commit: boolean) => {
     if (ended) {
       return;

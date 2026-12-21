@@ -35,6 +35,7 @@ function contract(open: () => Promise<SqlConnection>) {
         "SELECT 5::bigint AS b, count(*) AS c, $1::bigint AS flag",
         [true]
       );
+
       expect(row).toEqual({ b: 5, c: 1, flag: 1 });
     });
   });
@@ -76,9 +77,12 @@ function contract(open: () => Promise<SqlConnection>) {
         await sql.run(`INSERT INTO ${u} VALUES ($1), ($2)`, ["a", "b"])
       ).toBe(2);
       expect(await sql.run(`UPDATE ${u} SET id = id || 'x'`)).toBe(2);
+
       const error = await sql
         .run(`INSERT INTO ${u} VALUES ($1)`, ["ax"])
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
         .catch((caught: unknown) => caught);
+
       expect(isUniqueViolation(error)).toBe(true);
     });
   });
@@ -92,6 +96,7 @@ describe("PGlite", () => {
       const applied = await sql.many<{ id: string }>(
         "SELECT id FROM schema_migrations"
       );
+
       expect(applied.map((row) => row.id)).toEqual(
         MIGRATIONS.map((migration) => migration.id)
       );
@@ -141,6 +146,7 @@ describe.skipIf(!serverUrl)("Postgres server", () => {
           )
         )
       );
+
       expect(results.map((row) => row?.v)).toEqual([1, 2, 3]);
     } finally {
       await sql.close();

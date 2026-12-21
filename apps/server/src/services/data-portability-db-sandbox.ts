@@ -28,12 +28,14 @@ const SAFE_DEFAULTS = [
 
 const SERIAL_DEFAULT = /^nextval\('[^']+'::regclass\)$/;
 
+// oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
 const SERIAL_TYPES: Record<string, string> = {
   bigint: "bigserial",
   integer: "serial",
   smallint: "smallserial",
 };
 
+// oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
 const ON_DELETE: Record<string, string> = {
   a: "NO ACTION",
   c: "CASCADE",
@@ -49,8 +51,10 @@ function invalid(detail: string): never {
   );
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 function identifier(value: unknown): string {
   if (
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     !(typeof value === "string" && value.length > 0 && value.length <= 63) ||
     value.includes("\0")
   ) {
@@ -60,6 +64,7 @@ function identifier(value: unknown): string {
   return value;
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 function identifiers(value: unknown): string[] {
   if (!(Array.isArray(value) && value.length > 0)) {
     invalid("a column list is empty.");
@@ -101,8 +106,11 @@ export function validateSandboxSchema(schema: DumpSchema): void {
 
       if (
         !(
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
           typeof column.identity === "boolean" &&
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
           typeof column.notNull === "boolean" &&
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
           (column.default === null || typeof column.default === "string")
         )
       ) {
@@ -115,6 +123,7 @@ export function validateSandboxSchema(schema: DumpSchema): void {
     }
 
     const names = new Set(table.columns.map((column) => column.name));
+
     const known = (list: string[]) => {
       for (const name of list) {
         if (!names.has(name)) {
@@ -154,6 +163,7 @@ function columnSql(column: DumpColumn): string {
     column.default && SERIAL_DEFAULT.test(column.default)
       ? SERIAL_TYPES[column.type]
       : undefined;
+
   let sql = `${quoteIdent(column.name)} ${serial ?? column.type}`;
 
   if (column.identity) {

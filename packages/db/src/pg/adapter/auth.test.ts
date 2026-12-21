@@ -5,7 +5,9 @@ import type { DatabaseAdapter } from "../../types";
 import { createDatabase, createInMemoryDatabase } from "../database";
 
 const NOW = "2026-01-01T00:00:00.000Z";
+
 const LATER = "2026-01-01T01:00:00.000Z";
+
 const EARLIER = "2025-12-31T00:00:00.000Z";
 
 interface Harness {
@@ -240,6 +242,7 @@ function authSuite(open: () => Promise<Harness>) {
         passwordHash: "erased",
         updatedAt: NOW,
       });
+
     const results = await Promise.all(admins.map(erase));
 
     expect(results.filter(Boolean)).toHaveLength(1);

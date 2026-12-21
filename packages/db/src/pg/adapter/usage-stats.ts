@@ -288,6 +288,7 @@ export function createUsageStatsMethods(sql: SqlClient): UsageStatsMethods {
           "SELECT 1 FROM organizations WHERE id = $1 FOR NO KEY UPDATE",
           [input.orgId]
         );
+
         const inserted = await tx.run(tryReserveMonthlyLlmQuotaSql, [
           input.orgId,
           input.reservationId,

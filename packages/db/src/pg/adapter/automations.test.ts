@@ -6,7 +6,9 @@ import {
 } from "./mappers-1";
 
 const T0 = Date.parse("2026-01-01T00:00:00.000Z");
+
 const at = (ms: number) => new Date(T0 + ms).toISOString();
+
 const serverUrl = process.env.AIRIN_TEST_POSTGRES_URL;
 
 const closers: Array<() => Promise<void>> = [];
@@ -106,6 +108,7 @@ describe("notification webhook delivery claims", () => {
     const rows = await sql.many<{ event_id: string }>(
       "SELECT event_id FROM notification_webhook_deliveries ORDER BY event_id"
     );
+
     expect(rows.map((row) => row.event_id)).toEqual(["e2", "e3"]);
   });
 });
@@ -131,6 +134,7 @@ describe("claimInterruptedAutomationRuns", () => {
     }>(
       "SELECT status, error, input, resume_count FROM automation_runs WHERE id = 'r_live'"
     );
+
     expect(row).toEqual({
       error: INTERRUPTED_RUN_ERROR,
       input: null,
@@ -146,6 +150,7 @@ describe("claimInterruptedAutomationRuns", () => {
 describe("automation runs", () => {
   test("records run steps in order and ignores duplicate inserts", async () => {
     const { adapter: db } = memory();
+
     const step = (toolCallId: string, position: number) => ({
       args: "{}",
       completedAt: null,
@@ -187,6 +192,7 @@ describe("automation runs", () => {
       ...run("r2", "running", at(2)),
       progress: [],
     });
+
     const input = async (id: string) =>
       (
         await sql.one<{ input: string | null }>(
@@ -194,6 +200,7 @@ describe("automation runs", () => {
           [id]
         )
       )?.input;
+
     expect(await input("r2")).toBe('{"payload":1}');
 
     await db.updateAutomationRun({
@@ -281,6 +288,7 @@ describe("workflow runs", () => {
       status: "running" as const,
       workflowId: "wf_1",
     };
+
     const step = {
       completedAt: null,
       error: null,
@@ -294,6 +302,7 @@ describe("workflow runs", () => {
       status: "running" as const,
       stepId: "fetch",
     };
+
     await db.insertWorkflowRun(wfRun);
     await db.insertWorkflowRunStep(step);
     await db.updateWorkflowRunStep({
@@ -361,11 +370,13 @@ describe.skipIf(!serverUrl)("delivery claims on a Postgres server", () => {
       });
 
       const attempts = Array.from({ length: 16 });
+
       const automationClaims = await Promise.all(
         attempts.map(() =>
           db.claimAutomationWebhookDelivery(`auto_${tag}`, "d1", now)
         )
       );
+
       const notificationClaims = await Promise.all(
         attempts.map(() =>
           db.claimNotificationWebhookDelivery(`dst_${tag}`, "e1", now)

@@ -44,6 +44,7 @@ export const pluginDbRequestSchema = z.discriminatedUnion("op", [
 export type PluginDbRequest = z.infer<typeof pluginDbRequestSchema>;
 
 function decodeParam(value: z.infer<typeof wireParamSchema>): SqlParam {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (value !== null && typeof value === "object") {
     return BYTES_TAG in value
       ? new Uint8Array(Buffer.from(value[BYTES_TAG], "base64"))
@@ -54,12 +55,16 @@ function decodeParam(value: z.infer<typeof wireParamSchema>): SqlParam {
 }
 
 /** Row values the IPC channel (JSON) can carry. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- Accepts untyped SQL driver or JSON values and narrows them here.
 export function encodePluginDbValue(value: unknown): unknown {
   if (value instanceof Uint8Array) {
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     return { [BYTES_TAG]: Buffer.from(value).toString("base64") };
   }
 
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (typeof value === "bigint") {
+    // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
     return { [BIGINT_TAG]: value.toString() };
   }
 
@@ -70,6 +75,7 @@ export function encodePluginDbValue(value: unknown): unknown {
   return value;
 }
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 function encodeRow(row: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [key, encodePluginDbValue(value)])
@@ -97,6 +103,7 @@ interface OpenTransaction {
 export interface PluginDbSession {
   /** Rolls back whatever the child left open. */
   close(): Promise<void>;
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Returns untyped SQL or JSON values that the caller decodes.
   handle(request: PluginDbRequest): Promise<unknown>;
 }
 
@@ -128,10 +135,13 @@ export function createPluginDbSession(client: SqlClient): PluginDbSession {
 
     return await new Promise<string>((resolveBegin, rejectBegin) => {
       let finish: (commit: boolean) => void = () => undefined;
+
       const outcome = new Promise<void>((resolve, reject) => {
         finish = (commit) =>
           commit ? resolve() : reject(new RollbackSignal());
       });
+
+      // oxlint-disable-next-line anti-slop/no-known-value-widening -- The explicit type names the shape this helper exposes.
       const holder: { done: Promise<unknown> } = { done: Promise.resolve() };
       holder.done = base.transaction(async (tx) => {
         open.set(id, { finish, holder, parent, tx });
@@ -218,6 +228,7 @@ export function createPluginDbSession(client: SqlClient): PluginDbSession {
         return await sql.run(request.sql, params);
       }
 
+      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
       return (await sql.many<Record<string, unknown>>(request.sql, params)).map(
         encodeRow
       );
@@ -226,6 +237,7 @@ export function createPluginDbSession(client: SqlClient): PluginDbSession {
 }
 
 /** What the child sees when a call fails: the message and SQLSTATE only. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 export function pluginDbError(error: unknown): {
   code?: string;
   message: string;

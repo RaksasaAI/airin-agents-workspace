@@ -47,10 +47,12 @@ export async function importLegacyMeetings(
     }
 
     const meetings = db.query<LegacyRow, []>("SELECT * FROM meetings").all();
+
     // In sequence order, so the new sequence numbers keep the speech order.
     const segments = db
       .query<LegacyRow, []>("SELECT * FROM segments ORDER BY sequence")
       .all();
+
     const keys = db.query<LegacyRow, []>("SELECT * FROM extension_keys").all();
 
     imported = await sql.transaction(async (tx) => {
@@ -58,6 +60,7 @@ export async function importLegacyMeetings(
       await tx.one("SELECT pg_advisory_xact_lock(hashtext($1))", [
         `google-meet:${orgId}`,
       ]);
+
       const existing = await tx.one(
         `SELECT 1 FROM google_meet_meetings WHERE org_id=$1
           UNION ALL SELECT 1 FROM google_meet_extension_keys WHERE org_id=$1 LIMIT 1`,

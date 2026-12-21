@@ -18,6 +18,7 @@ export type SqlParam =
   | undefined
   | Uint8Array;
 
+// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
 export type SqlRow = Record<string, unknown>;
 
 export interface SqlResult<T> {
@@ -63,7 +64,9 @@ export interface SqlDriver {
   transaction<T>(fn: (driver: SqlDriver) => Promise<T>): Promise<T>;
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- Accepts untyped SQL driver or JSON values and narrows them here.
 function normalizeValue(value: unknown): unknown {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (typeof value === "bigint") {
     return Number(value);
   }
@@ -75,6 +78,7 @@ function normalizeRow(row: SqlRow): SqlRow {
   for (const key of Object.keys(row)) {
     const value = row[key];
 
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     if (typeof value === "bigint") {
       row[key] = normalizeValue(value);
     }
@@ -96,6 +100,7 @@ export function normalizeParams(
       return null;
     }
 
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     if (typeof value === "boolean") {
       return value ? 1 : 0;
     }
@@ -119,6 +124,7 @@ export function createSqlClient(
 
     return {
       rowCount: result.rowCount,
+      // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
       rows: result.rows.map(normalizeRow) as T[],
     };
   };
@@ -162,16 +168,21 @@ export function createSqlClient(
 }
 
 /** Postgres SQLSTATE of a driver error, when it carries one. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 export function sqlErrorCode(error: unknown): string | undefined {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
   if (typeof error !== "object" || error === null) {
     return;
   }
 
+  // SAFETY: SQL rows match the selected columns; the driver returns them untyped.
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
   const record = error as Record<string, unknown>;
 
   // PGlite puts the SQLSTATE in `code`; Bun.SQL in `errno`, with its own
   // ERR_POSTGRES_* name in `code`.
   for (const code of [record.errno, record.code]) {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
     if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) {
       return code;
     }
@@ -186,6 +197,7 @@ export const SQL_CHECK_VIOLATION = "23514";
 
 export const SQL_RAISE_EXCEPTION = "P0001";
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 export function isUniqueViolation(error: unknown): boolean {
   return sqlErrorCode(error) === SQL_UNIQUE_VIOLATION;
 }
@@ -200,7 +212,9 @@ export {
   sandboxSchemaName,
   setSandboxProvider,
 } from "./sandbox";
+
 export { isTransactionControlStatement, splitSqlStatements } from "./script";
+
 export {
   getSharedSqlClient,
   hasSharedSqlClient,

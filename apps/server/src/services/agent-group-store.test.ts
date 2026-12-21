@@ -27,6 +27,7 @@ import {
 const ORG_ID = "org_test";
 
 setupTestConfigDir("airin-agent-group-store-");
+
 setupTestSqlClient();
 
 describe("agent group store", () => {

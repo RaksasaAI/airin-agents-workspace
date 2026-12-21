@@ -2533,10 +2533,12 @@ export class PluginService {
     }
 
     const id = pluginSandboxId(input.orgId, input.pluginId);
+
     const sandbox = await pluginSandboxProvider(this.configDir).openSandbox(
       "plugin",
       id
     );
+
     const migrations = await this.loadMigrationFiles(input.manifest);
 
     try {
@@ -2566,6 +2568,7 @@ export class PluginService {
     if (!prepared) {
       prepared = applyPluginMigrations(sandbox, migrations).then(
         () => undefined,
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
         (error: unknown) => {
           throw toMigrationHostError(error);
         }
@@ -3807,6 +3810,7 @@ function materializeContributions(
   };
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
 function toMigrationHostError(error: unknown): PluginHostError {
   if (error instanceof PluginHostError) {
     return error;

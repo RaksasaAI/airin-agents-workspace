@@ -69,6 +69,7 @@ export function createAuthTransactionMethods(
             LIMIT 1`,
             [tokenHash, consumedAt]
           );
+
         const candidate = await getToken();
 
         if (!candidate) {
@@ -130,6 +131,7 @@ export function createAuthTransactionMethods(
             LIMIT 1`,
             [tokenHash, consumedAt]
           );
+
         const candidate = await getToken();
 
         if (!candidate) {

@@ -224,10 +224,12 @@ describe("plugin runtime", () => {
     const installed = await db.getOrgPlugin("org_a", "supermemory");
 
     expect(installed?.databaseGeneration).toBeTruthy();
+
     const sandbox = await pluginSandboxProvider(configDir).openSandbox(
       "plugin",
       pluginSandboxId("org_a", "supermemory")
     );
+
     const identity = await sandbox.one("SELECT namespace, org_id FROM dataset");
     expect(identity).toBeDefined();
     await service.installOfficialPlugin("org_a", "supermemory", actor, {

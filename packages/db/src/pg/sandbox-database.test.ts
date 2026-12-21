@@ -56,6 +56,7 @@ describe.skipIf(!serverUrl)("separate sandbox database", () => {
       admin: sandboxAdmin,
       databaseUrl: databaseUrl(sandboxName),
     });
+
     const id = `org_${run}/notes`;
 
     try {
@@ -92,6 +93,7 @@ describe.skipIf(!serverUrl)("separate sandbox database", () => {
       admin: sandboxAdmin,
       databaseUrl: databaseUrl(sandboxName),
     });
+
     const id = `org_${run}/locker`;
 
     try {
@@ -123,6 +125,7 @@ describe.skipIf(!serverUrl)("separate sandbox database", () => {
           )
         )?.ok,
       }));
+
       expect(lock).toEqual({ auth: true, migration: true });
     } finally {
       await provider.dropSandbox("plugin", id);
@@ -136,6 +139,7 @@ describe.skipIf(!serverUrl)("separate sandbox database", () => {
       admin: main,
       databaseUrl: databaseUrl(mainName),
     });
+
     const id = `org_${run}/shared-locker`;
 
     try {

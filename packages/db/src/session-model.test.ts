@@ -1,34 +1,34 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createSqliteDatabase } from "./adapters/sqlite";
+import { createDatabase, type Database } from "./pg/database";
 
-describe("SQLite session model persistence", () => {
+// Orgs and profiles are seeded directly: these tests are about sessions.
+async function seedOrg(database: Database, id: string, now: string) {
+  await database.sql.run(
+    "INSERT INTO organizations (id, name, slug, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)",
+    [id, `Org ${id}`, `org-${id}`, now]
+  );
+}
+
+async function seedProfile(
+  database: Database,
+  id: string,
+  orgId: string,
+  now: string
+) {
+  await database.sql.run(
+    "INSERT INTO profiles (id, name, org_id, system_prompt, created_at, updated_at) VALUES ($1, $2, $3, 'Test', $4, $4)",
+    [id, `Profile ${id}`, orgId, now]
+  );
+}
+
+describe("session model persistence", () => {
   test("stores, updates, and clears a session model override", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const now = new Date().toISOString();
 
     try {
-      await database.adapter.upsertOrganization({
-        createdAt: now,
-        id: "org_test",
-        name: "Test",
-        slug: "test",
-        updatedAt: now,
-      });
-      await database.adapter.upsertProfile({
-        createdAt: now,
-        id: "profile_test",
-        isDefault: true,
-        isSuper: false,
-        model: "provider-1::profile-model",
-        name: "Test",
-        orgId: "org_test",
-        systemPrompt: "Test",
-        updatedAt: now,
-      });
+      await seedOrg(database, "org_test", now);
+      await seedProfile(database, "profile_test", "org_test", now);
       await database.adapter.upsertSession({
         agentQuestionnaire: null,
         agentTodos: [],
@@ -94,47 +94,24 @@ describe("SQLite session model persistence", () => {
         (await database.adapter.getSession("session_test"))?.thinkingEffort
       ).toBeNull();
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("writes the profile org on insert and follows a profile move on re-upsert", async () => {
-    const root = mkdtempSync(join(tmpdir(), "session-org-"));
-    const filename = join(root, "airin.sqlite");
-    const database = await createSqliteDatabase(`file:${filename}`);
-    const raw = new Database(filename);
+    const database = await createDatabase(":memory:");
     const now = new Date().toISOString();
+    const orgOf = async (sessionId: string) =>
+      await database.sql.one(
+        "SELECT profile_id, org_id FROM sessions WHERE id = $1",
+        [sessionId]
+      );
 
     try {
-      const org = (id: string) =>
-        database.adapter.upsertOrganization({
-          createdAt: now,
-          id,
-          name: `Org ${id}`,
-          slug: `org-${id}`,
-          updatedAt: now,
-        });
-
-      const profile = (id: string, orgId: string) =>
-        database.adapter.upsertProfile({
-          createdAt: now,
-          id,
-          isDefault: false,
-          isSuper: false,
-          model: null,
-          name: `Profile ${id}`,
-          orgId,
-          systemPrompt: "Test",
-          updatedAt: now,
-        });
-
-      await org("org_a");
-
-      await org("org_b");
-
-      await profile("profile_org_a", "org_a");
-
-      await profile("profile_org_b", "org_b");
+      await seedOrg(database, "org_a", now);
+      await seedOrg(database, "org_b", now);
+      await seedProfile(database, "profile_org_a", "org_a", now);
+      await seedProfile(database, "profile_org_b", "org_b", now);
 
       const record = {
         agentQuestionnaire: null,
@@ -150,32 +127,29 @@ describe("SQLite session model persistence", () => {
 
       await database.adapter.upsertSession(record);
 
-      expect(
-        raw.query("SELECT org_id FROM sessions WHERE id = 'session_test'").get()
-      ).toEqual({ org_id: "org_a" });
+      expect(await orgOf("session_test")).toEqual({
+        org_id: "org_a",
+        profile_id: "profile_org_a",
+      });
 
       await database.adapter.upsertSession(record);
 
-      expect(
-        raw.query("SELECT org_id FROM sessions WHERE id = 'session_test'").get()
-      ).toEqual({ org_id: "org_a" });
+      expect(await orgOf("session_test")).toEqual({
+        org_id: "org_a",
+        profile_id: "profile_org_a",
+      });
 
       await database.adapter.upsertSession({
         ...record,
         profileId: "profile_org_b",
       });
 
-      expect(
-        raw
-          .query(
-            "SELECT profile_id, org_id FROM sessions WHERE id = 'session_test'"
-          )
-          .get()
-      ).toEqual({ org_id: "org_b", profile_id: "profile_org_b" });
+      expect(await orgOf("session_test")).toEqual({
+        org_id: "org_b",
+        profile_id: "profile_org_b",
+      });
     } finally {
-      raw.close(true);
-      database.release();
-      rmSync(root, { force: true, recursive: true });
+      await database.close();
     }
   });
 });

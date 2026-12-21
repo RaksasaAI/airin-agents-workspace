@@ -30,16 +30,19 @@ empty.
 ```
 Ingress (INGRESS_CLASS, INGRESS_HOST, TLS at the ingress controller)
   -> new-airin Service :SERVICE_PORT -> pod :AIRIN_PORT (4310)
-       /airin/data     PVC new-airin-data     SQLite, uploads, WhatsApp sessions, tools
+       DATABASE_URL    Secret airin-postgres  Postgres server (not in this repository)
+       /airin/data     PVC new-airin-data     uploads, WhatsApp sessions, tools, old SQLite files
        /airin/backups  PVC new-airin-backups  daily encrypted export
 ```
 
 Differences from airin-core-agents, and why:
 
-- **One replica, `Recreate`, no HPA.** The database is SQLite on a
-  ReadWriteOnce volume and the channel workers (WhatsApp, Telegram, ...) run in
-  the same process. Two pods would share neither. A rollout stops the old pod
-  before the new one starts: expect a short outage.
+- **One replica, `Recreate`, no HPA.** The database is a Postgres server, but
+  uploads, WhatsApp sessions and tools are files on a ReadWriteOnce volume, and
+  the channel workers (WhatsApp, Telegram, ...) run in the same process. Two
+  pods would not share the files, and two workers would connect the same
+  channel twice. A rollout stops the old pod before the new one starts: expect
+  a short outage.
 - **No nginx, no migration Job.** The server serves the dashboard itself and
   applies database migrations at start.
 - **No in-app updater.** `AIRIN_DISABLE_UPDATE_CHECK=true`: releases ship
@@ -86,18 +89,62 @@ seed (`AIRIN_SEED_ADMIN_EMAIL`, `AIRIN_SEED_ADMIN_NAME`,
 `AIRIN_SEED_ADMIN_PASSWORD` together or none), `AIRIN_METRICS`.
 
 `NODE_ENV`, `AIRIN_HOST`, `AIRIN_PORT`, `AIRIN_CONFIG_DIR`, `DATABASE_URL`,
-`AIRIN_BACKUP_DIR`, `AIRIN_WEB_PUBLIC_URL` and `AIRIN_TRUST_PROXY` are set by
-the manifest and ignored in Vault.
+`SANDBOX_DATABASE_URL`, `LEGACY_SQLITE_PATH`, `AIRIN_BACKUP_DIR`, `AIRIN_WEB_PUBLIC_URL` and
+`AIRIN_TRUST_PROXY` are set by the manifest and ignored in Vault.
+`DATABASE_POOL_MAX` (connections per pod, default 10) may be set in Vault.
 
-### 3. Cluster
+### 3. Postgres database and Secret `airin-postgres`
+
+The manifest reads `DATABASE_URL` from the key `DATABASE_URL` of the
+Kubernetes Secret `airin-postgres`. The pod does not start while the Secret is
+missing. The deploy workflow does not create it.
+
+Requirements:
+
+- Postgres 14 or later (the backup export uses tid range scans).
+- One database and one login role that owns it.
+- The role has `CREATEROLE`: each plugin sandbox is a schema `airin_sbx_*` with
+  its own role. It does not need `SUPERUSER` or `CREATEDB`.
+- Room for `DATABASE_POOL_MAX` connections (default 10) per pod.
+- Recommended: a second database for the SQL sandboxes, `SANDBOX_DATABASE_URL`
+  in the same Secret (optional key). Sandbox roles run plugin and agent SQL;
+  advisory locks are per database, so in the main database a sandbox could
+  hold the server's migration and sign-in locks. In its own database it
+  cannot. Set it before the first start (moving existing sandboxes needs an
+  export and restore, see [CONFIGURATION.md](../../docs/CONFIGURATION.md#database-database_url)).
+
+Create the role and the databases (example names; use your own password):
+
+```sql
+CREATE ROLE airin LOGIN CREATEROLE PASSWORD '<password>';
+CREATE DATABASE airin OWNER airin;
+-- Recommended: SQL sandboxes in their own database.
+CREATE DATABASE airin_sandboxes OWNER airin;
+REVOKE CONNECT ON DATABASE airin FROM PUBLIC;
+```
+
+Create the Secret in the namespace. Do not commit it:
+
+```sh
+kubectl -n <namespace> create secret generic airin-postgres \
+  --from-literal=DATABASE_URL='postgres://airin:<password>@<host>:5432/airin' \
+  --from-literal=SANDBOX_DATABASE_URL='postgres://airin:<password>@<host>:5432/airin_sandboxes'
+```
+
+URL-encode special characters in the password. Add `?sslmode=require` when the
+server requires TLS. To change the URL later, replace the Secret and restart
+the pod (`kubectl rollout restart deployment/new-airin -n <namespace>`).
+
+### 4. Cluster
 
 - The Vault agent injector is installed and `VAULT_ROLE` allows
   `VAULT_SERVICE_ACCOUNT` in `K8S_NAMESPACE` to read `VAULT_SECRET_PATH`.
-- `IMAGE_PULL_SECRET` exists in the namespace.
+- `IMAGE_PULL_SECRET` and `airin-postgres` exist in the namespace.
+- The pod can reach the Postgres server (NetworkPolicy, firewall).
 - The runner's identity may manage Deployments, Services, Ingresses and PVCs,
   and read Pods and their logs, in the namespace.
 
-### 4. GitHub
+### 5. GitHub
 
 | Kind                | Name                                            | Value                                                                    |
 | ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
@@ -113,7 +160,61 @@ staging deploy, or start "Deploy staging" by hand on any branch.
 
 Copy the data first, then start the pod: stop the old instance, restore its
 `/airin/data` into `new-airin-data` (or import an encrypted export from
-Settings), and put the same `AIRIN_SECRETS_KEY` in Vault.
+Settings), and put the same `AIRIN_SECRETS_KEY` in Vault. An old
+`sqlite/airin.sqlite` in that data is imported into Postgres on first start
+(next section).
+
+## Moving from SQLite to Postgres (staging, then production)
+
+Earlier releases kept the database in `/airin/data/sqlite/airin.sqlite` on the
+data volume. The manifest sets `LEGACY_SQLITE_PATH` to that file. On start, the
+server copies it into Postgres once, but only when the Postgres database has
+no users and no earlier import. A marker row (table `legacy_sqlite_imports`)
+stops a second import. The SQLite file is not changed or deleted.
+
+The other SQLite files on the volume move on first use, each once, and are
+then renamed to `<file>.migrated`: plugin data and the agent `sqlite` tool
+data go to `airin_sbx_*` sandbox schemas (this is why the role needs
+`CREATEROLE`), Google Meet (`meetings.sqlite`) and agent groups
+(`agent-groups.sqlite`) go to their tables. The knowledge base index is
+rebuilt from the files. Nothing stays in SQLite.
+
+Do these steps on staging first. Do them on production only after staging
+works.
+
+1. Take a snapshot or copy of the `new-airin-data` volume (and of
+   `new-airin-backups`). This is your rollback.
+2. Create the role and the database (section 3). Keep the database empty.
+3. Create the Secret `airin-postgres` (section 3).
+4. Deploy this release (deploy workflow, as usual).
+5. Read the logs. The import writes lines that start with `[legacy-import]`:
+   one line per table with its row count, then any skipped or detached rows.
+
+   ```sh
+   kubectl -n <namespace> logs deployment/new-airin | grep '\[legacy-import\]'
+   ```
+
+6. Verify: sign in, open some chats, agents, channels and settings, and check
+   that `/readyz` answers. Open each enabled plugin, a Google Meet note and an
+   agent group once so their files are imported (look for `.migrated` files
+   on the volume). Compare some row counts with the old file if you want.
+7. Later (for example with the next release), remove `LEGACY_SQLITE_PATH`
+   from `deployment.yaml`. This is not urgent: the marker row already
+   prevents a second import. Keep the SQLite file until you no longer need it
+   for a rollback.
+
+If the import fails, the pod logs the error. Fix the cause, empty the
+database (drop it and create it again), and restart the pod. To retry by hand
+from a checkout, set `DATABASE_URL` to the server and run
+`make db-import-sqlite SQLITE=<copy of airin.sqlite>`; `FORCE=1` replaces data
+that is already there.
+
+To go back to the earlier release, deploy it and restore the volume snapshot
+of step 1: the earlier release reads only the SQLite files (the `.migrated`
+renames happen only on the live volume, not in the snapshot).
+
+Backups made by this release (`AIRIN_BACKUP_DIR`, Settings export) hold a
+Postgres dump, not `airin.sqlite`; the earlier release cannot restore them.
 
 ## Check without a cluster
 
@@ -126,4 +227,6 @@ make k8s-check K8S_ENV=stg   # or prd: renders into .k8s-rendered/
 Re-run the deploy workflow of an earlier commit ("Re-run all jobs"), or
 `kubectl rollout undo deployment/new-airin -n <namespace>`. Database
 migrations are not rolled back: restore a backup if a release changed the
-schema.
+schema. Backups (Settings > export) hold the database as JSON lines in the
+ZIP, not a database file. A Postgres-level backup (`pg_dump`, or the snapshots
+of a managed service) is also a good idea.

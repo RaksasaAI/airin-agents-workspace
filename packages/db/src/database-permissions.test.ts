@@ -1,15 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { openPrivateDatabase } from "./adapters/sqlite";
+import { join } from "node:path";
+import { createDatabase } from "./pg/database";
 
 // Windows has no POSIX mode bits, so the assertions below cannot mean anything
 // there. Everything else under ~/.airin is 0600/0700; the database holds
@@ -22,72 +15,73 @@ function modeOf(path: string): number {
 }
 
 describe("database permissions", () => {
-  test("persistent connections keep durable settings and committed data after reopen", () => {
+  test("committed data survives close and reopen of the embedded database", async () => {
     const root = mkdtempSync(join(tmpdir(), "airin-db-durable-"));
-    const databasePath = join(root, "airin.sqlite");
-    let db = openPrivateDatabase(databasePath);
+    const url = `file:${join(root, "airin.sqlite")}`;
+    let database = await createDatabase(url);
 
     try {
-      expect(db.query("PRAGMA synchronous").get()).toEqual({ synchronous: 2 });
-      expect(db.query("PRAGMA journal_mode").get()).toEqual({
-        journal_mode: "wal",
-      });
-      expect(db.query("PRAGMA busy_timeout").get()).toEqual({ timeout: 5000 });
-      db.exec("CREATE TABLE durable_marker (value TEXT NOT NULL)");
-      db.transaction(() =>
-        db.run("INSERT INTO durable_marker VALUES (?)", ["committed"])
-      )();
-      db.close();
-      db = openPrivateDatabase(databasePath);
-      expect(db.query("PRAGMA synchronous").get()).toEqual({ synchronous: 2 });
-      expect(db.query("SELECT value FROM durable_marker").get()).toEqual({
-        value: "committed",
-      });
-      expect(db.query("PRAGMA integrity_check").get()).toEqual({
-        integrity_check: "ok",
-      });
+      await database.sql.exec(
+        "CREATE TABLE durable_marker (value TEXT NOT NULL)"
+      );
+      await database.sql.transaction((tx) =>
+        tx.run("INSERT INTO durable_marker VALUES ($1)", ["committed"])
+      );
+      await database.close();
+      database = await createDatabase(url);
+      expect(
+        await database.sql.one("SELECT value FROM durable_marker")
+      ).toEqual({ value: "committed" });
     } finally {
-      db.close();
+      await database.close();
       rmSync(root, { force: true, recursive: true });
     }
-  });
+  }, 60_000);
 
-  test.skipIf(!posix)("a fresh database is private", () => {
-    const root = mkdtempSync(join(tmpdir(), "airin-db-perms-"));
-    const databasePath = join(root, "data", "sqlite", "airin.sqlite");
+  test.skipIf(!posix)(
+    "a fresh data directory is private",
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), "airin-db-perms-"));
+      const dataDir = join(root, "data", "sqlite", "airin.pgdata");
 
-    try {
-      const db = openPrivateDatabase(databasePath);
-      db.exec("CREATE TABLE wal_marker (value TEXT)");
+      try {
+        const database = await createDatabase(
+          `file:${join(root, "data", "sqlite", "airin.sqlite")}`
+        );
 
-      // Uncheckpointed transcripts sit in the WAL, so it needs the same mode.
-      expect(modeOf(`${databasePath}-wal`)).toBe(0o600);
-      db.close();
+        await database.close();
 
-      expect(modeOf(databasePath)).toBe(0o600);
-      expect(modeOf(dirname(databasePath))).toBe(0o700);
-    } finally {
-      rmSync(root, { force: true, recursive: true });
-    }
-  });
+        // PGlite creates its files with the umask; a 0700 directory keeps
+        // every one of them out of other users' reach.
+        expect(modeOf(dataDir)).toBe(0o700);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    60_000
+  );
 
-  test.skipIf(!posix)("startup tightens a world-readable database", () => {
-    const root = mkdtempSync(join(tmpdir(), "airin-db-perms-"));
-    const databasePath = join(root, "data", "sqlite", "airin.sqlite");
+  test.skipIf(!posix)(
+    "startup tightens a world-readable data directory",
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), "airin-db-perms-"));
+      const dataDir = join(root, "airin.pgdata");
 
-    try {
-      mkdirSync(dirname(databasePath), { recursive: true });
-      chmodSync(dirname(databasePath), 0o755);
-      writeFileSync(databasePath, "");
-      chmodSync(databasePath, 0o644);
+      try {
+        mkdirSync(dataDir, { recursive: true });
+        chmodSync(dataDir, 0o755);
 
-      const db = openPrivateDatabase(databasePath);
-      db.close();
+        const database = await createDatabase(
+          `file:${join(root, "airin.sqlite")}`
+        );
 
-      expect(modeOf(databasePath)).toBe(0o600);
-      expect(modeOf(dirname(databasePath))).toBe(0o700);
-    } finally {
-      rmSync(root, { force: true, recursive: true });
-    }
-  });
+        await database.close();
+
+        expect(modeOf(dataDir)).toBe(0o700);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    60_000
+  );
 });

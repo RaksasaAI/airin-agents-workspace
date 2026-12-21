@@ -199,6 +199,7 @@
       "name": "@airin/db",
       "dependencies": {
         "@airin/core": "workspace:*",
+        "@electric-sql/pglite": "^0.6.3",
       },
     },
     "packages/plugins/data-view": {
@@ -206,6 +207,7 @@
       "version": "0.1.0",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
       },
@@ -215,6 +217,7 @@
       "version": "0.1.0",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
         "react": "^19.3.0",
@@ -225,6 +228,7 @@
       "version": "1.0.1",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
       },
@@ -444,6 +448,8 @@
     "@discordjs/ws": ["@discordjs/ws@1.2.3", "", { "dependencies": { "@discordjs/collection": "^2.1.0", "@discordjs/rest": "^2.5.1", "@discordjs/util": "^1.1.0", "@sapphire/async-queue": "^1.5.2", "@types/ws": "^8.5.10", "@vladfrangu/async_event_emitter": "^2.2.4", "discord-api-types": "^0.38.1", "tslib": "^2.6.2", "ws": "^8.17.0" } }, "sha512-wPlQDxEmlDg5IxhJPuxXr3Vy9AjYq5xCvFWGJyD7w7Np8ZGu+Mc+97LCoEc/+AYCo2IDpKioiH0/c/mj5ZR9Uw=="],
 
     "@earendil-works/pi-tui": ["@earendil-works/pi-tui@0.85.1", "", { "dependencies": { "get-east-asian-width": "1.6.0", "marked": "18.0.5" } }, "sha512-OIzw9efInmO4WOBnD4TxcTdBjmzvYJpzslkgoUro946nEGoYWg5rwv1p4fDt3/JvMx9QybryUCUwlm7j8Dreig=="],
+
+    "@electric-sql/pglite": ["@electric-sql/pglite@0.6.3", "", {}, "sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ=="],
 
     "@electron-internal/extract-zip": ["@electron-internal/extract-zip@1.0.5", "", {}, "sha512-+bqFCP98pLI0Tt0XQo1TmlXtwjWchISndDOxCkEcIuUgXWpBnLyRI+2DU+mesvnMMX6L1XDqYNA0lXNDHd/yiA=="],
 

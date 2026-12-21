@@ -10,7 +10,10 @@ import { z } from "zod";
 import type { CaptureSocketData } from "../../services/google-meet/service";
 import * as transcription from "../../services/google-meet/transcription";
 import { setupTestConfigDir } from "../../test-config-dir";
+import { setupTestSqlClient } from "../../test-sql-client";
 import { cleanups, setup } from "./google-meet-extension-setup";
+
+setupTestSqlClient();
 
 setupTestConfigDir("airin-meet-capture-test-");
 

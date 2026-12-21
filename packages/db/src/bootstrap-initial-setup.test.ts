@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
+import { createDatabase } from "./pg/database";
 
 const NOW = "2020-01-01T00:00:00.000Z";
 
@@ -32,7 +32,7 @@ function setupInput(email: string) {
 
 describe("bootstrapInitialSetup", () => {
   test("rolls the organization back when the admin insert fails", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
       // The CLI bearer identity is not a human user, so the claim check passes
@@ -51,12 +51,12 @@ describe("bootstrapInitialSetup", () => {
 
       expect(await database.adapter.listOrganizations()).toHaveLength(0);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("refuses to claim once a human user exists", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
       expect(
@@ -74,7 +74,7 @@ describe("bootstrapInitialSetup", () => {
       expect(await database.adapter.bootstrapInitialSetup(second)).toBe(false);
       expect(await database.adapter.listOrganizations()).toHaveLength(1);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

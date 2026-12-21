@@ -12,7 +12,9 @@
 #   AIRIN_CONTAINER_NAME (airin)  AIRIN_IMAGE_NAME (airin)  AIRIN_HOST_PORT (4310)
 #   AIRIN_DATA_VOLUME (airin-data)
 #   AIRIN_SECRETS_ENV_FILE (~/.airin/docker-secrets.env, created when missing)
-# For the Compose stack (with backups) use deployment/compose.sh instead.
+# The container keeps its database in embedded PGlite (Postgres in the process)
+# on the data volume. For the Compose stack (with backups, and an optional
+# Postgres server) use deployment/compose.sh instead.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

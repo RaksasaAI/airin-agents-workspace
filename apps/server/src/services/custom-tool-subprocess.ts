@@ -113,6 +113,16 @@ function buildAllowlistedSubprocessEnv(
 
 interface SpawnJsonToolTransport {
   includeConfigDir?: boolean;
+  /**
+   * SQL calls from the child (`airin-db-request`). Unlike host requests they
+   * may overlap; the handler owns ordering and transactions, and resolves
+   * to the reply (`{ result }` or `{ error: { message, code? } }`).
+   */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The handler receives IPC data before validating it.
+  onDbRequest?: (request: unknown) => Promise<{
+    error?: { code?: string; message: string };
+    result?: unknown;
+  }>;
   // oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- The host callback receives IPC data before its caller validates it.
   onHostRequest?: (request: unknown, signal: AbortSignal) => Promise<unknown>;
   /** How long a child gets to honour SIGTERM before SIGKILL. */
@@ -165,9 +175,10 @@ export async function spawnJsonTool(
         cwd,
         detached: process.platform !== "win32",
         env,
-        stdio: transport?.onHostRequest
-          ? ["pipe", "pipe", "pipe", "ipc"]
-          : ["pipe", "pipe", "pipe"],
+        stdio:
+          transport?.onHostRequest || transport?.onDbRequest
+            ? ["pipe", "pipe", "pipe", "ipc"]
+            : ["pipe", "pipe", "pipe"],
         windowsHide: true,
       });
 
@@ -176,6 +187,35 @@ export async function spawnJsonTool(
       let hostRequestPending = false;
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Node types IPC messages as unknown at this boundary.
       child.on("message", async (message: unknown) => {
+        if (
+          transport?.onDbRequest &&
+          message &&
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- IPC may contain any serialized value.
+          typeof message === "object" &&
+          "type" in message &&
+          message.type === "airin-db-request" &&
+          "id" in message &&
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The protocol id must be a string before it is echoed.
+          typeof message.id === "string"
+        ) {
+          const { id } = message;
+
+          const reply = await transport
+            .onDbRequest("request" in message ? message.request : undefined)
+            // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
+            .catch((error: unknown) => ({
+              error: {
+                message: error instanceof Error ? error.message : String(error),
+              },
+            }));
+
+          if (child.connected) {
+            child.send({ id, type: "airin-db-result", ...reply }, () => {});
+          }
+
+          return;
+        }
+
         if (
           !(transport?.onHostRequest && message) ||
           // oxlint-disable-next-line anti-slop/no-runtime-typeof -- IPC may contain any serialized value.

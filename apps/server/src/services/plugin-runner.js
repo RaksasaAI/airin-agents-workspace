@@ -28,6 +28,8 @@ if (
 
 const { input, context } = envelope;
 
+const hasDatabase = envelope.database === true;
+
 const pending = new Map();
 
 // Host failures keep their 500 path even when the action rethrows them.
@@ -40,7 +42,131 @@ const hostError = (message) => {
   return error;
 };
 
+// context.db: every call goes to the host, which runs it in this plugin's
+// own Postgres schema (plugin-db-bridge.ts holds the other half).
+const BYTES_TAG = "__airinSqlBytes";
+
+const BIGINT_TAG = "__airinSqlBigint";
+
+const dbPending = new Map();
+
+const encodeParam = (value) => {
+  if (value === undefined) {
+    return null;
+  }
+
+  if (value instanceof Uint8Array) {
+    return { [BYTES_TAG]: Buffer.from(value).toString("base64") };
+  }
+
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
+  if (typeof value === "bigint") {
+    return { [BIGINT_TAG]: value.toString() };
+  }
+
+  return value;
+};
+
+const decodeValue = (value) => {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Database driver and JSON values are untyped; this narrows them at the SQL boundary.
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+
+    if (keys.length === 1 && keys[0] === BYTES_TAG) {
+      return new Uint8Array(Buffer.from(value[BYTES_TAG], "base64"));
+    }
+
+    if (keys.length === 1 && keys[0] === BIGINT_TAG) {
+      return BigInt(value[BIGINT_TAG]);
+    }
+  }
+
+  return value;
+};
+
+const decodeRow = (row) =>
+  Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [key, decodeValue(value)])
+  );
+
+const dbCall = (request) =>
+  new Promise((resolve, reject) => {
+    if (!process.send) {
+      reject(new Error("Plugin database is unavailable."));
+
+      return;
+    }
+
+    const id = crypto.randomUUID();
+    dbPending.set(id, { reject, resolve });
+    process.send({ id, request, type: "airin-db-request" }, (error) => {
+      if (error) {
+        dbPending.delete(id);
+        reject(error);
+      }
+    });
+  });
+
+const createDb = (tx) => ({
+  async exec(sql) {
+    await dbCall({ op: "exec", sql, tx });
+  },
+  async query(sql, params = []) {
+    const rows = await dbCall({
+      op: "query",
+      params: params.map(encodeParam),
+      sql,
+      tx,
+    });
+
+    return rows.map(decodeRow);
+  },
+  run(sql, params = []) {
+    return dbCall({ op: "run", params: params.map(encodeParam), sql, tx });
+  },
+  async transaction(fn) {
+    const child = await dbCall({ op: "begin", tx });
+    let result;
+
+    try {
+      result = await fn(createDb(child));
+    } catch (error) {
+      await dbCall({ op: "rollback", tx: child }).catch(() => undefined);
+      throw error;
+    }
+
+    await dbCall({ op: "commit", tx: child });
+
+    return result;
+  },
+});
+
+if (hasDatabase) {
+  context.db = createDb(undefined);
+}
+
 process.on("message", (message) => {
+  if (message?.type === "airin-db-result") {
+    const call = dbPending.get(message.id);
+
+    if (call) {
+      dbPending.delete(message.id);
+
+      if (message.error) {
+        // SQL errors are plugin errors: plain Error with the SQLSTATE code.
+        call.reject(
+          Object.assign(new Error(message.error.message), {
+            code: message.error.code,
+          })
+        );
+      } else {
+        call.resolve(message.result);
+      }
+    }
+
+    return;
+  }
+
   if (message?.type !== "airin-host-result") {
     return;
   }

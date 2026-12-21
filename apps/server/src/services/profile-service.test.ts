@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   access,
@@ -14,8 +13,8 @@ import { getProfileSoulDir, writeArtifactShareSnapshot } from "@airin/core";
 import type { UpdateProfileRequest } from "@airin/core/contract";
 import { BASH_TOOL_ID } from "@airin/core/tools/protected";
 import {
+  createDatabase,
   createInMemoryDatabaseAdapter,
-  createSqliteDatabase,
   ensureBashToolDefinition,
   ensureBuiltinToolDefinitions,
 } from "@airin/db";
@@ -1913,9 +1912,8 @@ describe("profile organization transfer", () => {
 
   test("profile transfer preserves related data and rolls back database and files on failure", async () => {
     const configDir = process.env.AIRIN_CONFIG_DIR!;
-    const databasePath = path.join(configDir, "transfer.sqlite");
-    const database = await createSqliteDatabase(`file:${databasePath}`);
-    const raw = new Database(databasePath);
+    const database = await createDatabase(":memory:");
+    const raw = database.sql;
 
     try {
       const db = database.adapter;
@@ -1969,49 +1967,42 @@ describe("profile organization transfer", () => {
       const archive = sessionHistoryArchivePath("source", "transfer-session");
       await mkdir(path.dirname(archive), { recursive: true });
       await writeFile(archive, "archived history");
-      raw
-        .query(
-          "INSERT INTO automations (id, name, version, definition, profile_id, org_id, enabled, created_at, updated_at) VALUES ('transfer-auto', 'Automation', 1, '{}', ?, 'source', 1, ?, ?)"
-        )
-        .run(profile.id, now, now);
-      raw
-        .query(
-          "INSERT INTO workflows (id, name, version, definition, profile_id, org_id, enabled, created_at, updated_at) VALUES ('transfer-flow', 'Workflow', 1, '{}', ?, 'source', 1, ?, ?)"
-        )
-        .run(profile.id, now, now);
-      raw
-        .query(
-          "INSERT INTO attachments (id, org_id, profile_id, channel, kind, media_type, size_bytes, storage_path, created_at) VALUES ('transfer-attachment', 'source', ?, 'web', 'image', 'image/png', 3, ?, ?)"
-        )
-        .run(
+      await raw.run(
+        "INSERT INTO automations (id, name, version, definition, profile_id, org_id, enabled, created_at, updated_at) VALUES ('transfer-auto', 'Automation', 1, '{}', $1, 'source', 1, $2, $3)",
+        [profile.id, now, now]
+      );
+      await raw.run(
+        "INSERT INTO workflows (id, name, version, definition, profile_id, org_id, enabled, created_at, updated_at) VALUES ('transfer-flow', 'Workflow', 1, '{}', $1, 'source', 1, $2, $3)",
+        [profile.id, now, now]
+      );
+      await raw.run(
+        "INSERT INTO attachments (id, org_id, profile_id, channel, kind, media_type, size_bytes, storage_path, created_at) VALUES ('transfer-attachment', 'source', $1, 'web', 'image', 'image/png', 3, $2, $3)",
+        [
           profile.id,
           path.join(sourceDir, "attachments/transfer-attachment"),
-          now
-        );
-      raw
-        .query(
-          "INSERT INTO skills (id, name, description, source_path, org_id, created_at, updated_at) VALUES ('source-skill', 'Source skill', '', '/source/skill', 'source', ?, ?)"
-        )
-        .run(now, now);
+          now,
+        ]
+      );
+      await raw.run(
+        "INSERT INTO skills (id, name, description, source_path, org_id, created_at, updated_at) VALUES ('source-skill', 'Source skill', '', '/source/skill', 'source', $1, $2)",
+        [now, now]
+      );
       await db.assignSkillToProfile(profile.id, "source-skill");
-      raw
-        .query(
-          "INSERT INTO composio_toolkits (id, org_id, toolkit_slug, display_name, status, created_at, updated_at) VALUES ('source-toolkit', 'source', 'gmail', 'Gmail', 'connected', ?, ?)"
-        )
-        .run(now, now);
-      raw
-        .query(
-          "INSERT INTO profile_composio_toolkits (profile_id, toolkit_id) VALUES (?, 'source-toolkit')"
-        )
-        .run(profile.id);
-      raw
-        .query(
-          "INSERT INTO skills (id, name, description, source_path, org_id, created_at, updated_at) VALUES ('local-skill', 'Local skill', '', ?, 'source', ?, ?)"
-        )
-        .run(path.join(sourceDir, "skills/local"), now, now);
+      await raw.run(
+        "INSERT INTO composio_toolkits (id, org_id, toolkit_slug, display_name, status, created_at, updated_at) VALUES ('source-toolkit', 'source', 'gmail', 'Gmail', 'connected', $1, $2)",
+        [now, now]
+      );
+      await raw.run(
+        "INSERT INTO profile_composio_toolkits (profile_id, toolkit_id) VALUES ($1, 'source-toolkit')",
+        [profile.id]
+      );
+      await raw.run(
+        "INSERT INTO skills (id, name, description, source_path, org_id, created_at, updated_at) VALUES ('local-skill', 'Local skill', '', $1, 'source', $2, $3)",
+        [path.join(sourceDir, "skills/local"), now, now]
+      );
       await db.assignSkillToProfile(profile.id, "local-skill");
-      raw.exec(
-        "CREATE TRIGGER fail_transfer BEFORE UPDATE OF org_id ON attachments BEGIN SELECT RAISE(ABORT, 'test failure'); END"
+      await raw.exec(
+        "CREATE FUNCTION fail_transfer() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$; CREATE TRIGGER fail_transfer BEFORE UPDATE OF org_id ON attachments FOR EACH ROW EXECUTE FUNCTION fail_transfer()"
       );
       await expect(
         service.moveProfile("source", profile.id, {
@@ -2027,7 +2018,9 @@ describe("profile organization transfer", () => {
       expect(await Bun.file(path.join(targetDir, "MEMORY.md")).exists()).toBe(
         false
       );
-      raw.exec("DROP TRIGGER fail_transfer");
+      await raw.exec(
+        "DROP TRIGGER fail_transfer ON attachments; DROP FUNCTION fail_transfer()"
+      );
       await mkdir(targetDir, { recursive: true });
       await writeFile(path.join(targetDir, "existing.txt"), "Do not overwrite");
       await expect(
@@ -2070,17 +2063,16 @@ describe("profile organization transfer", () => {
         reply: "",
         type: "done",
       });
-      raw
-        .query(
-          "INSERT INTO automation_runs (id, automation_id, status, started_at) VALUES ('active-transfer', 'transfer-auto', 'running', ?)"
-        )
-        .run(now);
+      await raw.run(
+        "INSERT INTO automation_runs (id, automation_id, status, started_at) VALUES ('active-transfer', 'transfer-auto', 'running', $1)",
+        [now]
+      );
       await expect(
         service.moveProfile("source", profile.id, {
           organizationId: "destination",
         })
       ).rejects.toMatchObject({ status: 409 });
-      raw.exec(
+      await raw.exec(
         "UPDATE automation_runs SET status = 'completed' WHERE id = 'active-transfer'"
       );
       await service.moveProfile("source", profile.id, {
@@ -2096,9 +2088,9 @@ describe("profile organization transfer", () => {
         "workflows",
       ]) {
         expect(
-          raw
-            .query(`SELECT org_id FROM ${table} WHERE profile_id = ?`)
-            .get(profile.id)
+          await raw.one(`SELECT org_id FROM ${table} WHERE profile_id = $1`, [
+            profile.id,
+          ])
         ).toEqual({ org_id: "destination" });
       }
 
@@ -2112,11 +2104,9 @@ describe("profile organization transfer", () => {
         path.join(targetDir, "skills/local")
       );
       expect(
-        raw
-          .query(
-            "SELECT storage_path FROM attachments WHERE id = 'transfer-attachment'"
-          )
-          .get()
+        await raw.one(
+          "SELECT storage_path FROM attachments WHERE id = 'transfer-attachment'"
+        )
       ).toEqual({
         storage_path: path.join(targetDir, "attachments/transfer-attachment"),
       });
@@ -2142,7 +2132,7 @@ describe("profile organization transfer", () => {
           organizationId: "missing",
         })
       ).rejects.toMatchObject({ status: 404 });
-      raw.exec(
+      await raw.exec(
         "UPDATE organizations SET archived_at = '2026-01-01' WHERE id = 'source'"
       );
       await expect(
@@ -2150,7 +2140,7 @@ describe("profile organization transfer", () => {
           organizationId: "source",
         })
       ).rejects.toMatchObject({ status: 404 });
-      raw.exec(
+      await raw.exec(
         "UPDATE organizations SET archived_at = NULL WHERE id = 'source'"
       );
       await db.upsertProfile({
@@ -2166,8 +2156,7 @@ describe("profile organization transfer", () => {
         "Keep my memory"
       );
     } finally {
-      raw.close(true);
-      database.close();
+      await database.close();
     }
   });
 });

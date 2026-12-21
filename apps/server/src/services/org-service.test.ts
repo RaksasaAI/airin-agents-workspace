@@ -2957,7 +2957,13 @@ describe("OrgService shared agent selection", () => {
       const first = (await agent.sessions.get(id, "org_team_a"))!;
       await first.send("Saved turn");
       const savedHistory = [...first.getHistory()];
-      const backup = await createAirinDataExport({ databasePath, rootDir });
+
+      const backup = await createAirinDataExport({
+        database: database.sql,
+        databasePath,
+        rootDir,
+      });
+
       const source = (await db.getProfile("profile_template"))!;
       await db.upsertProfile({
         ...source,
@@ -2970,13 +2976,13 @@ describe("OrgService shared agent selection", () => {
       await later.send("Later turn");
       expect(later.getHistory()).toHaveLength(savedHistory.length + 2);
       expect(builds.at(-1)?.name).toBe("Later source");
+      // The restore writes rows through the open database.
       await restoreAirinDataImport(backup.data, {
-        beforeReplace: () => database.release(),
         confirm: true,
+        database: database.sql,
         databasePath,
         rootDir,
       });
-      await database.reopen();
       await agent.reloadAfterDataRestore();
       const restored = (await agent.sessions.get(id, "org_team_a"))!;
       expect(restored).not.toBe(later);

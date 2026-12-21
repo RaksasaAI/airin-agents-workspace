@@ -3,11 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { loadLocalAuthToken, verifyLocalAuthToken } from "@airin/core";
-import { createInMemoryDatabaseAdapter, createSqliteDatabase } from "@airin/db";
+import { createDatabase, createInMemoryDatabaseAdapter } from "@airin/db";
 import { AuthService } from "../services/auth-service";
 import { GoogleMeetService } from "../services/google-meet/service";
 import { OrgService } from "../services/org-service";
 import { setupTestConfigDir } from "../test-config-dir";
+import { setupTestSqlClient } from "../test-sql-client";
 import {
   createHonoApp,
   DEFAULT_HTTP_REQUEST_BODY_LIMIT_BYTES,
@@ -23,6 +24,8 @@ import {
 import { setupFreshInstallSession } from "./test-session-helpers";
 
 setupTestConfigDir("airin-http-app-test-");
+
+setupTestSqlClient();
 
 function createServerOptions() {
   const databaseAdapter = createInMemoryDatabaseAdapter();
@@ -238,7 +241,7 @@ describe("createHonoApp", () => {
   });
 
   test("liveness stays up while readiness tracks a closed and reopened database", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     const { app } = createMinimalHonoApp({
       databaseAdapter: database.adapter,

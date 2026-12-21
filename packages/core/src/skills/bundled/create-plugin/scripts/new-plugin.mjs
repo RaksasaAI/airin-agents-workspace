@@ -1,7 +1,7 @@
 // Scaffold a plugin draft from ../template and build its actions and page.
 // Usage: bun new-plugin.mjs <plugin-id> "<Plugin Name>" [action-key]
 //        bun new-plugin.mjs <plugin-id> "<Plugin Name>" --data
-// --data lays ../data-template over ../template: a SQLite table, list_items
+// --data lays ../data-template over ../template: a Postgres table, list_items
 // and save_item actions, and a page with a Table and an edit Dialog.
 // --charts adds src/charts.jsx (line, bar, donut) for dashboard pages.
 // Run it from the profile workspace; it writes plugin-drafts/<plugin-id>/.

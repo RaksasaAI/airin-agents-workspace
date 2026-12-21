@@ -113,7 +113,7 @@ Gunakan bagian ini sebagai backlog **intent PRD** (masalah → hipotesis → MVP
 6. **Nested teams / org move into parent** — explicit non-support.
 7. **Billing / seat metering / plan gates** di open-source core — usage ada; commercial packaging di managed cloud di luar baseline ini.
 8. **Per-team provider keys** — models published; keys tetap platform-managed.
-9. **Data residency / multi-region** — single-node SQLite model.
+9. **Data residency / multi-region** — single-node model (one process, one Postgres database).
 
 ### 10.3 Agent quality & collaboration
 
@@ -153,7 +153,7 @@ Gunakan bagian ini sebagai backlog **intent PRD** (masalah → hipotesis → MVP
 
 29. **Secret managers integration** (docs page exists — validate completeness vs customer IdP vaults).
 30. **Error tracking** as member-visible product vs platform-only.
-31. **HA / multi-instance SQLite** story — single process model.
+31. **HA / multi-instance** story — single process model (database is Postgres, but files and channel workers are single-instance).
 32. **Customer-facing audit log UI** (bukan hanya platform list).
 33. **Penetration / SOC2 packaging** — threat model file ada; product commitments?
 
@@ -171,7 +171,7 @@ Gunakan bagian ini sebagai backlog **intent PRD** (masalah → hipotesis → MVP
 | Architecture | `ARCHITECTURE.md` |
 | Glossary | `GLOSSARY.md` |
 | Roles constants | `packages/db/src/constants.ts` |
-| Schema | `packages/db/sql/schema.sql` |
+| Schema | `packages/db/sql/pg/` |
 | HTTP app | `apps/server/src/http/app.ts` |
 | OpenAPI live | `GET /openapi.json` (252 paths) |
 | Web routes | `apps/web/src/App.tsx`, `apps/web/src/lib/navigation.ts` |

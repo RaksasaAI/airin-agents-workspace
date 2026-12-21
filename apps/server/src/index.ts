@@ -7,9 +7,14 @@ import {
   installErrorHandlers,
   installErrorTrackingSink,
 } from "@airin/core";
+import { setSandboxProvider, setSharedSqlClient } from "@airin/core/sql";
 import type { Server, WebSocketHandler } from "bun";
 import { ensureProcessPath } from "./lib/ensure-process-path";
 import { createPluginAgentHost } from "./services/plugin-agent-host";
+import {
+  createServerSandboxProvider,
+  openServerSandboxDatabase,
+} from "./services/sql-sandboxes";
 
 ensureProcessPath();
 
@@ -54,7 +59,7 @@ import {
   createDatabase,
   type Database,
   ensureBundledSkillsAssigned,
-  resolveDatabasePath,
+  redactDatabaseUrl,
   seedDatabase,
 } from "@airin/db";
 import { createHonoApp, MAX_HTTP_REQUEST_BODY_LIMIT_BYTES } from "./http/app";
@@ -157,6 +162,21 @@ const database = await createDatabase(config.databaseUrl, {
   baseDir: getUserConfigDir(),
 });
 
+setSharedSqlClient(database.sql);
+
+const sandboxDatabase = await openServerSandboxDatabase(
+  database.sql,
+  config.databaseUrl,
+  config.sandboxDatabaseUrl
+);
+
+setSandboxProvider(
+  createServerSandboxProvider(
+    sandboxDatabase.admin,
+    sandboxDatabase.databaseUrl
+  )
+);
+
 if (process.env.AIRIN_CHECK_SECRETS_KEY === "1") {
   await new ManagedSecrets(database.adapter).checkIntegrity();
   database.release();
@@ -177,10 +197,7 @@ try {
 
 await claimLegacyCustomTools(database.adapter);
 
-await retireAppUserData(
-  getUserConfigDir(),
-  resolveDatabasePath(config.databaseUrl, { baseDir: getUserConfigDir() })
-);
+await retireAppUserData(getUserConfigDir(), database.sql);
 
 let managedSecrets: ManagedSecrets;
 
@@ -591,14 +608,10 @@ const app = createHonoApp({
   databaseAdapter: database.adapter,
   googleMeetService,
   mcpService,
-  // Windows cannot move an open SQLite file; POSIX restores keep the handle open as before.
+  // The database stays open: a restore replaces its rows, not its files.
   onBeforeDataRestore: async () => {
     await workerManager.pauseDataWorkers();
     await googleMeetService.close();
-
-    if (process.platform === "win32") {
-      database.release();
-    }
   },
   onDataRestored: async () => {
     await database.reopen();
@@ -652,7 +665,7 @@ if (server.port !== requestedPort) {
 
 console.log(`Airin server listening on ${serverUrl}`);
 
-console.log(`Airin database ready at ${config.databaseUrl}`);
+console.log(`Airin database ready at ${redactDatabaseUrl(config.databaseUrl)}`);
 
 void initializeOptionalServices({
   agent,

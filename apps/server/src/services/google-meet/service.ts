@@ -140,6 +140,8 @@ export type CaptureSocketData = {
   abort?: AbortController;
   store?: MeetingStore;
   stream?: ReturnType<typeof createStreamMeeting>;
+  /** The check of the first message, while it runs. */
+  authenticating?: Promise<void>;
   stopTimer?: ReturnType<typeof setInterval>;
   done?: Promise<void>;
 };
@@ -277,7 +279,7 @@ export class GoogleMeetService {
     const store = new MeetingStore(directory, orgId);
 
     try {
-      store.recover();
+      await store.recover();
     } finally {
       store.close();
     }
@@ -446,12 +448,12 @@ export class GoogleMeetService {
         action === "extension-keys"
       ) {
         // SAFETY: extensionAction returns the result type of these three actions.
-        return this.extensionAction(
+        return (await this.extensionAction(
           orgId,
           action,
           input,
           actor.id
-        ) as MeetActionResults[Action];
+        )) as MeetActionResults[Action];
       }
 
       const result = await run(input, {
@@ -522,7 +524,7 @@ export class GoogleMeetService {
     });
   }
 
-  private extensionAction(
+  private async extensionAction(
     orgId: string,
     action: "approve-extension" | "revoke-extension" | "extension-keys",
     input: MeetActionInput,
@@ -533,12 +535,12 @@ export class GoogleMeetService {
 
     try {
       if (action === "extension-keys") {
-        return { keys: store.listExtensionKeys(userId) };
+        return { keys: await store.listExtensionKeys(userId) };
       }
 
       if (action === "revoke-extension") {
         return {
-          revoked: store.revokeExtensionKeys(userId, String(input.keyId)),
+          revoked: await store.revokeExtensionKeys(userId, String(input.keyId)),
         };
       }
 
@@ -556,7 +558,7 @@ export class GoogleMeetService {
 
       const key = `nmk_${Buffer.from(orgId).toString("base64url")}.${randomBytes(32).toString("base64url")}`;
 
-      const created = store.createExtensionKey(
+      const created = await store.createExtensionKey(
         userId,
         hashExtensionKey(key),
         pairing.label
@@ -658,13 +660,12 @@ export class GoogleMeetService {
       const { keyId, orgId, userId } = pairing.approved;
       const store = new MeetingStore(this.directory(orgId), orgId);
 
-      try {
-        store.revokeExtensionKeys(userId, keyId);
-      } catch (error) {
-        console.warn("Could not revoke uncollected Google Meet key", error);
-      } finally {
-        store.close();
-      }
+      store
+        .revokeExtensionKeys(userId, keyId)
+        .catch((error) => {
+          console.warn("Could not revoke uncollected Google Meet key", error);
+        })
+        .finally(() => store.close());
     }
   }
 
@@ -708,19 +709,15 @@ export class GoogleMeetService {
       return null;
     }
 
-    // Never create a store for a key: only an org that already has Meet data.
-    if (
-      !(
-        existsSync(join(directory, "meetings.sqlite")) && meetEnabled(directory)
-      )
-    ) {
+    // Only an org with Meet turned on accepts keys.
+    if (!meetEnabled(directory)) {
       return null;
     }
 
     const store = new MeetingStore(directory, orgId);
 
     try {
-      const found = store.findExtensionKey(hashExtensionKey(key));
+      const found = await store.findExtensionKey(hashExtensionKey(key));
 
       if (!found) {
         return null;
@@ -742,7 +739,7 @@ export class GoogleMeetService {
 
       // Status polls are frequent; one write a minute is enough to renew.
       if ((found.lastUsedAt ?? 0) < Date.now() - 60_000) {
-        store.renewExtensionKey(found.id);
+        await store.renewExtensionKey(found.id);
       }
 
       return { keyId: found.id, orgId, userId: found.userId };
@@ -769,14 +766,15 @@ export class GoogleMeetService {
     for (const id of orgIds) {
       const directory = this.directory(id);
 
-      if (!existsSync(join(directory, "meetings.sqlite"))) {
+      // Keys are only made for an org whose Meet folder exists.
+      if (!existsSync(directory)) {
         continue;
       }
 
       const store = new MeetingStore(directory, id);
 
       try {
-        store.revokeExtensionKeys(userId);
+        await store.revokeExtensionKeys(userId);
       } finally {
         store.close();
       }
@@ -826,13 +824,15 @@ export class GoogleMeetService {
         this.sessions.delete(token);
         const store = new MeetingStore(this.directory(orgId), orgId);
 
-        try {
-          if (store.get(meeting.id)?.state === "queued") {
-            store.update(meeting.id, "failed", "Capture session expired");
+        void (async () => {
+          if ((await store.get(meeting.id))?.state === "queued") {
+            await store.update(meeting.id, "failed", "Capture session expired");
           }
-        } finally {
-          store.close();
-        }
+        })()
+          .catch((error) => {
+            console.warn("Could not expire Google Meet capture", error);
+          })
+          .finally(() => store.close());
       }, expiresAt - Date.now()),
     };
 
@@ -860,7 +860,7 @@ export class GoogleMeetService {
    * for this meeting, has not expired, Meet is on, and the
    * meeting is still queued and not stopped. The caller deletes it on use.
    */
-  private captureForTicket(token: string, meetingId: string) {
+  private async captureForTicket(token: string, meetingId: string) {
     const session = this.sessions.get(token);
 
     if (
@@ -876,7 +876,7 @@ export class GoogleMeetService {
     }
 
     const store = new MeetingStore(session.directory, session.orgId);
-    const meeting = store.get(session.meetingId);
+    const meeting = await store.get(session.meetingId);
     store.close();
 
     if (meeting?.state !== "queued" || meeting.stopRequested) {
@@ -934,7 +934,7 @@ export class GoogleMeetService {
     return new Response(null);
   }
 
-  private authenticateSocket(
+  private async authenticateSocket(
     ws: ServerWebSocket<SocketData>,
     message: string | Buffer
   ) {
@@ -948,7 +948,9 @@ export class GoogleMeetService {
     }
 
     const capture = auth
-      ? this.captureForTicket(auth.ticket, auth.meetingId)
+      ? await this.captureForTicket(auth.ticket, auth.meetingId).catch(
+          () => null
+        )
       : null;
 
     if (!(auth && capture)) {
@@ -960,18 +962,28 @@ export class GoogleMeetService {
     this.useTicket(auth.ticket);
     clearTimeout(ws.data.authTimer);
     ws.data.capture = { ...capture };
-    this.startStream(ws, ws.data.capture);
+    await this.startStream(ws, ws.data.capture);
   }
 
   private async socketMessage(
     ws: ServerWebSocket<SocketData>,
     message: string | Buffer
   ) {
-    const capture = ws.data.capture;
+    if (ws.data.authenticating) {
+      // Frames that arrive while the first message is checked wait for it.
+      await ws.data.authenticating;
+    } else if (!ws.data.capture) {
+      ws.data.authenticating = this.authenticateSocket(ws, message).catch(
+        () => {
+          ws.close(1011, "Audio stream failed");
+        }
+      );
+      await ws.data.authenticating;
 
-    if (!capture) {
-      this.authenticateSocket(ws, message);
+      return;
+    }
 
+    if (!ws.data.capture) {
       return;
     }
 
@@ -1008,11 +1020,11 @@ export class GoogleMeetService {
     }
   }
 
-  private startStream(ws: ServerWebSocket<SocketData>, capture: Capture) {
+  private async startStream(ws: ServerWebSocket<SocketData>, capture: Capture) {
     const { directory, orgId, meetingId } = capture;
     const store = new MeetingStore(directory, orgId);
     ws.data.store = store;
-    const meeting = store.get(meetingId);
+    const meeting = await store.get(meetingId);
 
     if (!meeting) {
       ws.close(1008);
@@ -1032,8 +1044,10 @@ export class GoogleMeetService {
 
     ws.data.stream = stream;
     let stopSent = 0;
-    ws.data.stopTimer = setInterval(() => {
-      const current = store.get(meetingId);
+    let polling = false;
+
+    const poll = async () => {
+      const current = await store.get(meetingId);
 
       if (!current || this.abort.signal.aborted) {
         ws.close();
@@ -1049,6 +1063,20 @@ export class GoogleMeetService {
           ws.close(1011, "Final audio flush timed out");
         }
       }
+    };
+
+    ws.data.stopTimer = setInterval(() => {
+      // A slow read must not stack polls.
+      if (polling) {
+        return;
+      }
+
+      polling = true;
+      poll()
+        .catch(() => ws.close(1011, "Audio stream failed"))
+        .finally(() => {
+          polling = false;
+        });
     }, 500);
     void stream.ready
       .then(() => ws.send(JSON.stringify({ type: "ready" })))
@@ -1068,11 +1096,13 @@ export class GoogleMeetService {
         await ws.data.stream?.close(requestedStop);
       } catch {
         if (capture) {
-          ws.data.store?.update(
-            capture.meetingId,
-            "failed",
-            "Capture ended; partial transcript saved"
-          );
+          await ws.data.store
+            ?.update(
+              capture.meetingId,
+              "failed",
+              "Capture ended; partial transcript saved"
+            )
+            .catch(() => undefined);
         }
       } finally {
         ws.data.store?.close();
@@ -1110,7 +1140,7 @@ export class GoogleMeetService {
       const store = new MeetingStore(directory, orgId);
 
       try {
-        store.recover();
+        await store.recover();
       } finally {
         store.close();
       }

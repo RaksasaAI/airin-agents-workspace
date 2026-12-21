@@ -52,7 +52,7 @@ flowchart TB
   end
 
   llm["LLM providers (BYOK) and Composio / MCP servers"]
-  state["Data root: SQLite, config.ini, soul files, org MEMORY.md, uploads"]
+  state["Postgres (embedded PGlite or a server); data root: config.ini, soul files, org MEMORY.md, uploads"]
 
   user -->|"HTTP + SSE"| http
   cli --> http
@@ -72,7 +72,7 @@ How a message moves through the system:
 2. The server checks the session, CSRF and rate limits, then resolves the active organization (`X-Org-Id` or the session's active org) and the user's role in it.
 3. `AgentService` builds the turn: the agent's soul files, skills catalog, org memory, tools, MCP servers, Composio apps and plugins it may use.
 4. The model runs on the provider configured for the org; tool calls run in a loop until the answer is complete.
-5. The reply streams back over SSE (or to the channel) and is saved in SQLite with its usage and cost.
+5. The reply streams back over SSE (or to the channel) and is saved in the database with its usage and cost.
 
 Everything runs in **one container**: the API, the built dashboard, the automation worker and the channel workers. Data is one directory (`~/.airin` locally, `/airin/data` in the image). Full design: [ARCHITECTURE.md](ARCHITECTURE.md); trust boundaries: [THREAT_MODEL.md](THREAT_MODEL.md); terms: [GLOSSARY.md](GLOSSARY.md).
 
@@ -83,7 +83,7 @@ Runtime stack:
 | Runtime | Bun 1.4 (the image pins 1.4.4), TypeScript |
 | Server | Hono, Server-Sent Events, OpenAPI (`/openapi.json`, Scalar at `/docs`) |
 | Dashboard | React 19, Vite 8, Tailwind 4, TanStack Query, React Router |
-| Database | SQLite (`bun:sqlite`), schema in `packages/db/sql/schema.sql` |
+| Database | Postgres: embedded PGlite by default (local, Docker), a Postgres 14+ server in Kubernetes; schema and migrations in `packages/db/sql/pg/` ([Configuration](docs/CONFIGURATION.md#database-database_url)) |
 | Workers | PM2 inside the container (channels, automations, plugins) |
 | AI | Org provider keys: OpenAI and OpenAI-compatible, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, ChatGPT and xAI device login; MCP; Composio |
 | Deployment | Kubernetes (RKE2) via GitHub Actions for staging and production; Docker Compose and PM2 for local and self-hosted installs |
@@ -100,7 +100,7 @@ apps/
 packages/
   agent/       Prompt assembly, tool loop, compaction, chat session
   core/        Contracts, soul files, config, built-in tools, bundled skills
-  db/          SQLite schema, adapters, migrations
+  db/          Postgres schema, adapters, migrations, SQLite import
   client/      Shared HTTP/SSE client (@airin/client)
   plugins/     Bundled plugins: workflows, Supermemory, Google Meet, Data View
   ui/          Shared UI components
@@ -143,7 +143,7 @@ Other ways to run it locally:
 | One server | Docker Compose built from this checkout (`deployment/compose.sh server up -d --build`), with daily encrypted backups | [Deployment](docs/DEPLOYMENT.md#server-with-docker-compose) |
 | Host without Docker | Bun + PM2 | [Deployment](docs/DEPLOYMENT.md#bare-host-with-pm2) |
 
-Kubernetes runs **one replica** with the `Recreate` strategy, because the database is SQLite on a ReadWriteOnce volume. Secrets come from Vault. A deploy runs only when the repository variable `DEPLOY_RUNNER` is set, and automatically on push only when `AUTO_DEPLOY_STAGING` / `AUTO_DEPLOY_PRODUCTION` is `true`; otherwise use **Run workflow**.
+Kubernetes runs **one replica** with the `Recreate` strategy, because uploads and channel sessions are files on a ReadWriteOnce volume and the channel workers run in the server process. The database is a Postgres server (`DATABASE_URL` from the Secret `airin-postgres`). Secrets come from Vault. A deploy runs only when the repository variable `DEPLOY_RUNNER` is set, and automatically on push only when `AUTO_DEPLOY_STAGING` / `AUTO_DEPLOY_PRODUCTION` is `true`; otherwise use **Run workflow**.
 
 A server install needs `AIRIN_SECRETS_KEY` (encrypts saved secrets and backups; keep a copy apart from the data) and `AIRIN_WEB_PUBLIC_URL` (the public HTTPS origin).
 
@@ -162,7 +162,7 @@ make compose-check   # Compose files
 make k8s-check       # render deployment/k8s/<stg|prd> with placeholder values
 ```
 
-The pre-commit hook formats staged files (Ultracite), blocks files over 5,000 tokens, and runs React Doctor on React changes. Tests run against a temporary data root (`scripts/test-preload.ts`), never against `~/.airin`.
+The pre-commit hook formats staged files (Ultracite), blocks files over 5,000 tokens, and runs React Doctor on React changes. Tests run against a temporary data root (`scripts/test-preload.ts`), never against `~/.airin`. Most database tests use embedded PGlite. The tests that need a real Postgres server run when `AIRIN_TEST_POSTGRES_URL` is set (`make postgres-up`, then `AIRIN_TEST_POSTGRES_URL=postgres://airin:airin-dev@127.0.0.1:55432/airin make test`); CI sets it.
 
 Branches and pull requests follow [AGENTS.md](AGENTS.md): branch from `main`, open a pull request, one approval required; `main` is protected.
 
@@ -195,7 +195,7 @@ The API is under `/v1/*`; interactive docs are at `/docs` on the server.
 
 ## Data
 
-SQLite holds 65 tables. The main groups:
+The Postgres schema is in `packages/db/sql/pg/`. The main table groups:
 
 - Accounts: `users`, `user_passkeys`, `user_mfa_backup_codes`, `user_mfa_failures`, `browser_sessions`, `password_reset_tokens`, `email_change_tokens`
 - Organizations: `organizations`, `org_members`, `org_invites`, `org_shared_resources`, `shared_agent_instances`, `org_memory_proposals`

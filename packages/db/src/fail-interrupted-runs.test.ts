@@ -6,15 +6,6 @@ describe("failInterruptedRuns", () => {
     const db = createInMemoryDatabaseAdapter();
     const now = new Date().toISOString();
 
-    await db.upsertProfile({
-      createdAt: now,
-      id: "profile_a",
-      isSuper: false,
-      model: null,
-      name: "A",
-      systemPrompt: "a",
-      updatedAt: now,
-    });
     await db.upsertAutomation({
       createdAt: now,
       definition: { trigger: { type: "manual" } },
@@ -108,15 +99,6 @@ describe("claimInterruptedAutomationRuns", () => {
   async function setup() {
     const db = createInMemoryDatabaseAdapter();
     const now = new Date().toISOString();
-    await db.upsertProfile({
-      createdAt: now,
-      id: "profile_a",
-      isSuper: false,
-      model: null,
-      name: "A",
-      systemPrompt: "a",
-      updatedAt: now,
-    });
     await db.upsertAutomation({
       createdAt: now,
       definition: { trigger: { type: "manual" } },

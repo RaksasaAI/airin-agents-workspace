@@ -1,15 +1,3 @@
-import { createSqliteDatabase, type SqliteDatabase } from "./adapters/sqlite";
-import {
-  type ResolveDatabasePathOptions,
-  resolveDatabasePath,
-} from "./database-url";
-
-/** Same as `createSqliteMemoryAdapter` — kept for existing test imports. */
-export {
-  createSqliteDatabase,
-  createSqliteMemoryAdapter as createInMemoryDatabaseAdapter,
-} from "./adapters/sqlite";
-
 export * from "./automation-store";
 
 export * from "./constants";
@@ -25,6 +13,49 @@ export { LAUNDRY_SUMMIT_WAITLIST } from "./migrate-event-waitlist";
 
 export * from "./org-profiles";
 
+export { createPostgresAdapter } from "./pg/adapter";
+
+export { isPostgresUrl, redactDatabaseUrl } from "./pg/connection";
+
+export {
+  createDatabase,
+  createInMemoryDatabase,
+  createInMemoryDatabaseAdapter,
+  type Database,
+  type DatabaseTarget,
+  resolveDatabaseTarget,
+} from "./pg/database";
+
+export {
+  importLegacySqlite,
+  type LegacyImportResult,
+} from "./pg/legacy-import";
+
+export {
+  createSandboxProvider,
+  type SandboxProviderOptions,
+} from "./pg/sandbox";
+
+export { openSandboxDatabase } from "./pg/sandbox-database";
+
+export {
+  insertJsonRows,
+  JsonRowBatcher,
+  resetSequences,
+} from "./pg/table-copy";
+
+export {
+  type ColumnLayout,
+  type ConstraintLayout,
+  orderByDependencies,
+  qualifiedName,
+  quoteIdent,
+  readSchemaLayout,
+  type SchemaLayout,
+  type TableLayout,
+  writableColumns,
+} from "./pg/table-layout";
+
 export * from "./seed";
 
 export * from "./types";
@@ -32,20 +63,3 @@ export * from "./types";
 export * from "./workflow-store";
 
 export * from "./workspace-settings";
-
-export type Database = SqliteDatabase;
-
-export async function createDatabase(
-  databaseUrl: string,
-  options: ResolveDatabasePathOptions = {}
-): Promise<Database> {
-  const databasePath = resolveDatabasePath(databaseUrl, options);
-
-  if (databasePath === ":memory:") {
-    return createSqliteDatabase(":memory:");
-  }
-
-  return createSqliteDatabase(`file:${databasePath}`);
-}
-
-export type { SqliteDatabase };

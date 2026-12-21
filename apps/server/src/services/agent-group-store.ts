@@ -1,52 +1,22 @@
-import { Database } from "bun:sqlite";
 import { randomUUID } from "node:crypto";
-import { chmodSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { getOrgConfigDir } from "@airin/core";
-import type {
-  AgentGroup,
-  AgentGroupMemoryChange,
-  AgentGroupMessage,
-  AgentGroupSession,
-} from "@airin/core/agent-groups";
-import { migrateGroupDatabase } from "./agent-group-store-migrations";
-
-const SCHEMA = `PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
-  CREATE TABLE IF NOT EXISTS groups (
-    id TEXT PRIMARY KEY, owner_user_id TEXT NOT NULL, name TEXT NOT NULL,
-    member_ids TEXT NOT NULL, created_at TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS group_sessions (
-    id TEXT PRIMARY KEY,
-    group_id TEXT NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
-    title TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-  CREATE INDEX IF NOT EXISTS group_sessions_group ON group_sessions (group_id, updated_at);
-  CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    group_id TEXT NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
-    session_id TEXT NOT NULL REFERENCES group_sessions (id) ON DELETE CASCADE,
-    author_profile_id TEXT, content TEXT NOT NULL, created_at TEXT NOT NULL);
-  CREATE INDEX IF NOT EXISTS messages_session ON messages (session_id, id);
-  CREATE TABLE IF NOT EXISTS group_avatars (
-    group_id TEXT PRIMARY KEY REFERENCES groups (id) ON DELETE CASCADE,
-    media_type TEXT NOT NULL, bytes BLOB NOT NULL, updated_at TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS rail_pins (
-    user_id TEXT NOT NULL, item_id TEXT NOT NULL, PRIMARY KEY (user_id, item_id));`;
+import type { AgentGroup, AgentGroupSession } from "@airin/core/agent-groups";
+import { getSharedSqlClient, type SqlClient } from "@airin/core/sql";
+import { importLegacyAgentGroups } from "./agent-group-legacy-import";
 
 // Latest main-chat message across the group's sessions, for the list preview.
 const LAST_MESSAGE = (column: string) =>
-  `(SELECT lm.${column} FROM messages lm WHERE lm.group_id = g.id AND lm.thread_root_id IS NULL
+  `(SELECT lm.${column} FROM agent_group_messages lm WHERE lm.group_id = g.id AND lm.thread_root_id IS NULL
     AND (lm.author_profile_id IS NULL OR lm.content <> '') ORDER BY lm.id DESC LIMIT 1)`;
 
 const GROUP_COLUMNS = `g.id, g.name, g.brief, g.member_ids, g.handles, g.created_at, a.updated_at AS avatar_version,
   ${LAST_MESSAGE("content")} AS last_content,
   ${LAST_MESSAGE("author_profile_id")} AS last_author_profile_id,
   ${LAST_MESSAGE("created_at")} AS last_created_at
-  FROM groups g LEFT JOIN group_avatars a ON a.group_id = g.id`;
+  FROM agent_groups g LEFT JOIN agent_group_avatars a ON a.group_id = g.id`;
 
 // Joined to groups so every session read is scoped to the group's owner.
 const SESSION_COLUMNS = `s.id, s.group_id, s.title, s.pinned, s.created_at, s.updated_at
-  FROM group_sessions s JOIN groups g ON g.id = s.group_id`;
+  FROM agent_group_sessions s JOIN agent_groups g ON g.id = s.group_id`;
 
 interface GroupRow {
   avatar_version: string | null;
@@ -70,78 +40,50 @@ interface SessionRow {
   updated_at: string;
 }
 
-/** A document the user attached, as the text the agents read. */
-export interface GroupDocument {
-  filename: string;
-  /** Where a ZIP's files are in the group's shared folder, like uploads/ab12cd34. */
-  folder?: string;
-  /** An image's place in the group's shared folder, like uploads/ab12cd34.png. */
-  path?: string;
-  text: string;
-}
-
-interface MessageRow {
-  author_profile_id: string | null;
-  content: string;
-  created_at: string;
-  file_names: string;
-  id: number;
-  image_paths: string;
-  memory_changes: string | null;
-  thread_replies: number;
-}
-
-// Main messages carry their thread's reply count; thread messages carry none.
-const MESSAGE_COLUMNS = `m.id, m.author_profile_id, m.content, m.created_at, m.memory_changes,
-  (SELECT json_group_array(json_extract(d.value, '$.filename')) FROM json_each(m.documents) d
-    WHERE json_extract(d.value, '$.path') IS NULL) AS file_names,
-  (SELECT json_group_array(json_extract(d.value, '$.path')) FROM json_each(m.documents) d
-    WHERE json_extract(d.value, '$.path') IS NOT NULL) AS image_paths,
-  (SELECT COUNT(*) FROM messages t WHERE t.thread_root_id = m.id) AS thread_replies
-  FROM messages m`;
-
 /** A stored session; `active` belongs to the in-memory run state. */
 export type StoredGroupSession = Omit<AgentGroupSession, "active">;
 
-// One open handle per org file, so polling does not reopen it and the schema
-// runs once. Keyed by path, which follows the config dir.
-const databases = new Map<string, Database>();
+// Orgs whose old agent-groups.sqlite was already looked for, per client, so
+// the import check runs once per org and a test's fresh client starts over.
+let checked = new WeakMap<SqlClient, Map<string, Promise<void>>>();
 
-function withGroupDb<T>(orgId: string, run: (db: Database) => T): T {
-  const directory = getOrgConfigDir(orgId);
-  const path = join(directory, "agent-groups.sqlite");
-  let db = databases.get(path);
+/**
+ * The database client, once the org's old SQLite file (if any) is imported.
+ */
+export async function groupSql(orgId: string): Promise<SqlClient> {
+  const sql = getSharedSqlClient();
+  let orgs = checked.get(sql);
 
-  if (!db) {
-    mkdirSync(directory, { mode: 0o700, recursive: true });
-    db = new Database(path);
-
-    try {
-      chmodSync(path, 0o600);
-      db.exec(SCHEMA);
-      migrateGroupDatabase(db);
-    } catch (error) {
-      db.close();
-      throw error;
-    }
-
-    databases.set(path, db);
+  if (!orgs) {
+    orgs = new Map();
+    checked.set(sql, orgs);
   }
 
-  return run(db);
+  let ready = orgs.get(orgId);
+
+  if (!ready) {
+    const pending = importLegacyAgentGroups(sql, orgId);
+    ready = pending;
+    orgs.set(orgId, pending);
+    pending.catch(() => {
+      if (orgs.get(orgId) === pending) {
+        orgs.delete(orgId);
+      }
+    });
+  }
+
+  await ready;
+
+  return sql;
 }
 
 /**
- * Closes every group database, for a data restore: Windows cannot move an
- * open file, and a handle kept across the swap would still point at the old
- * one. The next call reopens what is on disk.
+ * Forgets which orgs were checked for an old SQLite file, for a data restore:
+ * a restored folder may bring one back. The rows themselves live in the main
+ * database, whose client reconnects on its own.
  */
 export function closeAgentGroupDatabases(): void {
-  for (const db of databases.values()) {
-    db.close();
-  }
-
-  databases.clear();
+  checked = new WeakMap();
 }
 
 function toGroup(row: GroupRow): AgentGroup {
@@ -179,64 +121,43 @@ function toSession(row: SessionRow): StoredGroupSession {
   };
 }
 
-function toMessage(row: MessageRow): AgentGroupMessage {
-  // SAFETY: file_names is built by json_group_array over filename strings.
-  const files = JSON.parse(row.file_names) as string[];
-  // SAFETY: image_paths is built by json_group_array over path strings.
-  const images = JSON.parse(row.image_paths) as string[];
+export async function listAgentGroups(
+  orgId: string,
+  ownerId: string
+): Promise<AgentGroup[]> {
+  const sql = await groupSql(orgId);
 
-  // SAFETY: only this store writes memory_changes, from completed tool writes.
-  const memoryChanges = JSON.parse(
-    row.memory_changes ?? "[]"
-  ) as AgentGroupMemoryChange[];
-
-  return {
-    authorProfileId: row.author_profile_id,
-    content: row.content,
-    createdAt: row.created_at,
-    ...(files.length > 0 && { files }),
-    id: row.id,
-    ...(images.length > 0 && { images }),
-    ...(memoryChanges.length > 0 && { memoryChanges }),
-    threadReplies: row.thread_replies,
-  };
-}
-
-export function listAgentGroups(orgId: string, ownerId: string): AgentGroup[] {
-  return withGroupDb(orgId, (db) =>
-    db
-      .query<GroupRow, [string]>(
-        `SELECT ${GROUP_COLUMNS} WHERE g.owner_user_id = ? ORDER BY g.created_at DESC`
-      )
-      .all(ownerId)
-      .map(toGroup)
+  const rows = await sql.many<GroupRow>(
+    `SELECT ${GROUP_COLUMNS} WHERE g.org_id = $1 AND g.owner_user_id = $2 ORDER BY g.created_at DESC`,
+    [orgId, ownerId]
   );
+
+  return rows.map(toGroup);
 }
 
-export function getAgentGroup(
+export async function getAgentGroup(
   orgId: string,
   ownerId: string,
   groupId: string
-): AgentGroup | null {
-  const row = withGroupDb(orgId, (db) =>
-    db
-      .query<GroupRow, [string, string]>(
-        `SELECT ${GROUP_COLUMNS} WHERE g.id = ? AND g.owner_user_id = ?`
-      )
-      .get(groupId, ownerId)
+): Promise<AgentGroup | null> {
+  const sql = await groupSql(orgId);
+
+  const row = await sql.one<GroupRow>(
+    `SELECT ${GROUP_COLUMNS} WHERE g.id = $1 AND g.org_id = $2 AND g.owner_user_id = $3`,
+    [groupId, orgId, ownerId]
   );
 
   return row ? toGroup(row) : null;
 }
 
-export function createAgentGroup(
+export async function createAgentGroup(
   orgId: string,
   ownerId: string,
   name: string,
   memberIds: string[],
   brief = "",
   handles: Record<string, string> = {}
-): AgentGroup {
+): Promise<AgentGroup> {
   const group: AgentGroup = {
     avatarVersion: null,
     brief,
@@ -248,20 +169,19 @@ export function createAgentGroup(
     name,
   };
 
-  withGroupDb(orgId, (db) =>
-    db
-      .query(
-        "INSERT INTO groups (id, owner_user_id, name, brief, member_ids, handles, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      )
-      .run(
-        group.id,
-        ownerId,
-        group.name,
-        brief,
-        JSON.stringify(memberIds),
-        JSON.stringify(handles),
-        group.createdAt
-      )
+  const sql = await groupSql(orgId);
+  await sql.run(
+    "INSERT INTO agent_groups (id, org_id, owner_user_id, name, brief, member_ids, handles, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    [
+      group.id,
+      orgId,
+      ownerId,
+      group.name,
+      brief,
+      JSON.stringify(memberIds),
+      JSON.stringify(handles),
+      group.createdAt,
+    ]
   );
 
   return group;
@@ -271,7 +191,7 @@ export function createAgentGroup(
  * Renames the group and replaces its members; false when it is not this
  * owner's. `handles` only adds: a saved handle is never changed or dropped.
  */
-export function updateAgentGroup(
+export async function updateAgentGroup(
   orgId: string,
   ownerId: string,
   groupId: string,
@@ -279,51 +199,60 @@ export function updateAgentGroup(
   memberIds: string[],
   brief = "",
   handles: Record<string, string> = {}
-): boolean {
-  return withGroupDb(
-    orgId,
-    (db) =>
-      db
-        .query(
-          "UPDATE groups SET name = ?, brief = ?, member_ids = ?, handles = json_patch(?, handles) WHERE id = ? AND owner_user_id = ?"
-        )
-        .run(
-          name,
-          brief,
-          JSON.stringify(memberIds),
-          JSON.stringify(handles),
-          groupId,
-          ownerId
-        ).changes > 0
+): Promise<boolean> {
+  const sql = await groupSql(orgId);
+
+  // jsonb `||` keeps the right side's keys, so saved handles win.
+  return (
+    (await sql.run(
+      `UPDATE agent_groups SET name = $1, brief = $2, member_ids = $3,
+        handles = ($4::text::jsonb || handles::jsonb)::text
+        WHERE id = $5 AND org_id = $6 AND owner_user_id = $7`,
+      [
+        name,
+        brief,
+        JSON.stringify(memberIds),
+        JSON.stringify(handles),
+        groupId,
+        orgId,
+        ownerId,
+      ]
+    )) > 0
   );
 }
 
 /** Adds handles for members that have none; saved handles stay as they are. */
-export function addAgentGroupHandles(
+export async function addAgentGroupHandles(
   orgId: string,
   groupId: string,
   handles: Record<string, string>
-): void {
-  withGroupDb(orgId, (db) =>
-    db
-      .query("UPDATE groups SET handles = json_patch(?, handles) WHERE id = ?")
-      .run(JSON.stringify(handles), groupId)
+): Promise<void> {
+  const sql = await groupSql(orgId);
+  await sql.run(
+    "UPDATE agent_groups SET handles = ($1::text::jsonb || handles::jsonb)::text WHERE id = $2 AND org_id = $3",
+    [JSON.stringify(handles), groupId, orgId]
   );
 }
 
-export function deleteAgentGroup(
+export async function deleteAgentGroup(
   orgId: string,
   ownerId: string,
   groupId: string
-): boolean {
-  return withGroupDb(orgId, (db) => {
+): Promise<boolean> {
+  const sql = await groupSql(orgId);
+
+  return await sql.transaction(async (tx) => {
     const removed =
-      db
-        .query("DELETE FROM groups WHERE id = ? AND owner_user_id = ?")
-        .run(groupId, ownerId).changes > 0;
+      (await tx.run(
+        "DELETE FROM agent_groups WHERE id = $1 AND org_id = $2 AND owner_user_id = $3",
+        [groupId, orgId, ownerId]
+      )) > 0;
 
     if (removed) {
-      db.query("DELETE FROM rail_pins WHERE item_id = ?").run(groupId);
+      await tx.run(
+        "DELETE FROM agent_group_rail_pins WHERE org_id = $1 AND item_id = $2",
+        [orgId, groupId]
+      );
     }
 
     return removed;
@@ -331,135 +260,135 @@ export function deleteAgentGroup(
 }
 
 /** Replaces the group's image; false when the group is not this owner's. */
-export function setAgentGroupAvatar(
+export async function setAgentGroupAvatar(
   orgId: string,
   ownerId: string,
   groupId: string,
   mediaType: string,
   bytes: Uint8Array
-): boolean {
-  return withGroupDb(
-    orgId,
-    (db) =>
-      db
-        .query(
-          `INSERT INTO group_avatars (group_id, media_type, bytes, updated_at)
-            SELECT id, ?, ?, ? FROM groups WHERE id = ? AND owner_user_id = ?
-            ON CONFLICT (group_id) DO UPDATE SET media_type = excluded.media_type,
-              bytes = excluded.bytes, updated_at = excluded.updated_at`
-        )
-        .run(mediaType, bytes, new Date().toISOString(), groupId, ownerId)
-        .changes > 0
+): Promise<boolean> {
+  const sql = await groupSql(orgId);
+
+  return (
+    (await sql.run(
+      `INSERT INTO agent_group_avatars (group_id, media_type, bytes, updated_at)
+        SELECT id, $1::text, $2::bytea, $3::text FROM agent_groups
+          WHERE id = $4 AND org_id = $5 AND owner_user_id = $6
+        ON CONFLICT (group_id) DO UPDATE SET media_type = EXCLUDED.media_type,
+          bytes = EXCLUDED.bytes, updated_at = EXCLUDED.updated_at`,
+      [mediaType, bytes, new Date().toISOString(), groupId, orgId, ownerId]
+    )) > 0
   );
 }
 
-export function getAgentGroupAvatar(
+export async function getAgentGroupAvatar(
   orgId: string,
   ownerId: string,
   groupId: string
-): { bytes: Uint8Array; mediaType: string } | null {
-  const row = withGroupDb(orgId, (db) =>
-    db
-      .query<{ bytes: Uint8Array; media_type: string }, [string, string]>(
-        `SELECT a.bytes, a.media_type FROM group_avatars a
-          JOIN groups g ON g.id = a.group_id WHERE g.id = ? AND g.owner_user_id = ?`
-      )
-      .get(groupId, ownerId)
+): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
+  const sql = await groupSql(orgId);
+
+  const row = await sql.one<{ bytes: Uint8Array; media_type: string }>(
+    `SELECT a.bytes, a.media_type FROM agent_group_avatars a
+      JOIN agent_groups g ON g.id = a.group_id
+      WHERE g.id = $1 AND g.org_id = $2 AND g.owner_user_id = $3`,
+    [groupId, orgId, ownerId]
   );
 
   return row ? { bytes: row.bytes, mediaType: row.media_type } : null;
 }
 
-export function deleteAgentGroupAvatar(
+export async function deleteAgentGroupAvatar(
   orgId: string,
   ownerId: string,
   groupId: string
-): boolean {
-  return withGroupDb(
-    orgId,
-    (db) =>
-      db
-        .query(
-          `DELETE FROM group_avatars WHERE group_id IN
-            (SELECT id FROM groups WHERE id = ? AND owner_user_id = ?)`
-        )
-        .run(groupId, ownerId).changes > 0
+): Promise<boolean> {
+  const sql = await groupSql(orgId);
+
+  return (
+    (await sql.run(
+      `DELETE FROM agent_group_avatars WHERE group_id IN
+        (SELECT id FROM agent_groups WHERE id = $1 AND org_id = $2 AND owner_user_id = $3)`,
+      [groupId, orgId, ownerId]
+    )) > 0
   );
 }
 
-export function listRailPins(orgId: string, userId: string): string[] {
-  return withGroupDb(orgId, (db) =>
-    db
-      .query<{ item_id: string }, [string]>(
-        // A re-pin replaces the row, so the newest rowid is the latest pin.
-        "SELECT item_id FROM rail_pins WHERE user_id = ? ORDER BY rowid DESC"
-      )
-      .all(userId)
-      .map((row) => row.item_id)
+export async function listRailPins(
+  orgId: string,
+  userId: string
+): Promise<string[]> {
+  const sql = await groupSql(orgId);
+
+  // A re-pin takes a new seq, so the highest seq is the latest pin.
+  const rows = await sql.many<{ item_id: string }>(
+    "SELECT item_id FROM agent_group_rail_pins WHERE org_id = $1 AND user_id = $2 ORDER BY seq DESC",
+    [orgId, userId]
   );
+
+  return rows.map((row) => row.item_id);
 }
 
-export function setRailPin(
+export async function setRailPin(
   orgId: string,
   userId: string,
   itemId: string,
   pinned: boolean
-): void {
-  withGroupDb(orgId, (db) =>
+): Promise<void> {
+  const sql = await groupSql(orgId);
+
+  await sql.run(
     pinned
-      ? db
-          .query(
-            "INSERT OR REPLACE INTO rail_pins (user_id, item_id) VALUES (?, ?)"
-          )
-          .run(userId, itemId)
-      : db
-          .query("DELETE FROM rail_pins WHERE user_id = ? AND item_id = ?")
-          .run(userId, itemId)
+      ? `INSERT INTO agent_group_rail_pins (org_id, user_id, item_id) VALUES ($1, $2, $3)
+          ON CONFLICT (org_id, user_id, item_id) DO UPDATE
+          SET seq = nextval(pg_get_serial_sequence('agent_group_rail_pins', 'seq'))`
+      : "DELETE FROM agent_group_rail_pins WHERE org_id = $1 AND user_id = $2 AND item_id = $3",
+    [orgId, userId, itemId]
   );
 }
 
 /** Latest activity first, like an agent's recent chats. */
-export function listGroupSessions(
+export async function listGroupSessions(
   orgId: string,
   ownerId: string,
   groupId: string
-): StoredGroupSession[] {
-  return withGroupDb(orgId, (db) =>
-    db
-      .query<SessionRow, [string, string]>(
-        // The newest message id orders by activity exactly; timestamps can tie.
-        `SELECT ${SESSION_COLUMNS} WHERE s.group_id = ? AND g.owner_user_id = ?
-          ORDER BY COALESCE((SELECT MAX(m.id) FROM messages m WHERE m.session_id = s.id), 0) DESC,
-            s.created_at DESC`
-      )
-      .all(groupId, ownerId)
-      .map(toSession)
+): Promise<StoredGroupSession[]> {
+  const sql = await groupSql(orgId);
+
+  // The newest message id orders by activity exactly; timestamps can tie.
+  const rows = await sql.many<SessionRow>(
+    `SELECT ${SESSION_COLUMNS} WHERE s.group_id = $1 AND g.org_id = $2 AND g.owner_user_id = $3
+      ORDER BY COALESCE((SELECT MAX(m.id) FROM agent_group_messages m WHERE m.session_id = s.id), 0) DESC,
+        s.created_at DESC`,
+    [groupId, orgId, ownerId]
   );
+
+  return rows.map(toSession);
 }
 
-export function getGroupSession(
+export async function getGroupSession(
   orgId: string,
   ownerId: string,
   groupId: string,
   sessionId: string
-): StoredGroupSession | null {
-  const row = withGroupDb(orgId, (db) =>
-    db
-      .query<SessionRow, [string, string, string]>(
-        `SELECT ${SESSION_COLUMNS} WHERE s.id = ? AND s.group_id = ? AND g.owner_user_id = ?`
-      )
-      .get(sessionId, groupId, ownerId)
+): Promise<StoredGroupSession | null> {
+  const sql = await groupSql(orgId);
+
+  const row = await sql.one<SessionRow>(
+    `SELECT ${SESSION_COLUMNS}
+      WHERE s.id = $1 AND s.group_id = $2 AND g.org_id = $3 AND g.owner_user_id = $4`,
+    [sessionId, groupId, orgId, ownerId]
   );
 
   return row ? toSession(row) : null;
 }
 
 /** The group must already be checked as the owner's. */
-export function createGroupSession(
+export async function createGroupSession(
   orgId: string,
   groupId: string,
   title: string
-): StoredGroupSession {
+): Promise<StoredGroupSession> {
   const now = new Date().toISOString();
 
   const session: StoredGroupSession = {
@@ -471,216 +400,54 @@ export function createGroupSession(
     updatedAt: now,
   };
 
-  withGroupDb(orgId, (db) =>
-    db
-      .query(
-        "INSERT INTO group_sessions (id, group_id, title, pinned, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)"
-      )
-      .run(session.id, groupId, title, now, now)
+  const sql = await groupSql(orgId);
+  await sql.run(
+    "INSERT INTO agent_group_sessions (id, org_id, group_id, title, pinned, created_at, updated_at) VALUES ($1, $2, $3, $4, 0, $5, $6)",
+    [session.id, orgId, groupId, title, now, now]
   );
 
   return session;
 }
 
-export function updateGroupSession(
+export async function updateGroupSession(
   orgId: string,
   ownerId: string,
   groupId: string,
   sessionId: string,
   changes: { pinned?: boolean; title?: string }
-): boolean {
-  const current = getGroupSession(orgId, ownerId, groupId, sessionId);
+): Promise<boolean> {
+  const current = await getGroupSession(orgId, ownerId, groupId, sessionId);
 
   if (!current) {
     return false;
   }
 
-  withGroupDb(orgId, (db) =>
-    db
-      .query("UPDATE group_sessions SET title = ?, pinned = ? WHERE id = ?")
-      .run(
-        changes.title ?? current.title,
-        (changes.pinned ?? current.pinned) ? 1 : 0,
-        sessionId
-      )
+  const sql = await groupSql(orgId);
+  await sql.run(
+    "UPDATE agent_group_sessions SET title = $1, pinned = $2 WHERE id = $3",
+    [
+      changes.title ?? current.title,
+      (changes.pinned ?? current.pinned) ? 1 : 0,
+      sessionId,
+    ]
   );
 
   return true;
 }
 
-export function deleteGroupSession(
+export async function deleteGroupSession(
   orgId: string,
   ownerId: string,
   groupId: string,
   sessionId: string
-): boolean {
-  return withGroupDb(
-    orgId,
-    (db) =>
-      db
-        .query(
-          `DELETE FROM group_sessions WHERE id = ? AND group_id IN
-            (SELECT id FROM groups WHERE id = ? AND owner_user_id = ?)`
-        )
-        .run(sessionId, groupId, ownerId).changes > 0
+): Promise<boolean> {
+  const sql = await groupSql(orgId);
+
+  return (
+    (await sql.run(
+      `DELETE FROM agent_group_sessions WHERE id = $1 AND group_id IN
+        (SELECT id FROM agent_groups WHERE id = $2 AND org_id = $3 AND owner_user_id = $4)`,
+      [sessionId, groupId, orgId, ownerId]
+    )) > 0
   );
-}
-
-/** The shared-folder paths of the images and ZIP folders posted in a session. */
-export function listGroupSessionUploads(
-  orgId: string,
-  sessionId: string
-): string[] {
-  const rows = withGroupDb(orgId, (db) =>
-    db
-      .query<{ documents: string }, [string]>(
-        "SELECT documents FROM messages WHERE session_id = ? AND documents IS NOT NULL"
-      )
-      .all(sessionId)
-  );
-
-  return rows.flatMap((row) =>
-    parseDocuments(row.documents).flatMap((d) => {
-      const upload = d.path ?? d.folder;
-
-      return upload ? [upload] : [];
-    })
-  );
-}
-
-/** The newest `limit` main-chat messages, oldest first; context reads omit notices before limiting. */
-export function listAgentGroupMessages(
-  orgId: string,
-  sessionId: string,
-  limit = 200,
-  includeNotices = true
-): AgentGroupMessage[] {
-  return withGroupDb(orgId, (db) =>
-    db
-      .query<MessageRow, [string, number]>(
-        `SELECT * FROM (SELECT ${MESSAGE_COLUMNS}
-          WHERE m.session_id = ? AND m.thread_root_id IS NULL
-          ${includeNotices ? "" : "AND (m.author_profile_id IS NULL OR m.content <> '')"}
-          ORDER BY m.id DESC LIMIT ?) ORDER BY id`
-      )
-      .all(sessionId, limit)
-      .map(toMessage)
-  );
-}
-
-/** One main-chat message, or null when it is gone or sits inside a thread. */
-export function getAgentGroupMessage(
-  orgId: string,
-  sessionId: string,
-  messageId: number
-): AgentGroupMessage | null {
-  const row = withGroupDb(orgId, (db) =>
-    db
-      .query<MessageRow, [string, number]>(
-        `SELECT ${MESSAGE_COLUMNS}
-          WHERE m.session_id = ? AND m.id = ? AND m.thread_root_id IS NULL`
-      )
-      .get(sessionId, messageId)
-  );
-
-  return row ? toMessage(row) : null;
-}
-
-/** The replies in one thread, oldest first. */
-export function listAgentGroupThreadMessages(
-  orgId: string,
-  sessionId: string,
-  rootId: number
-): AgentGroupMessage[] {
-  return withGroupDb(orgId, (db) =>
-    db
-      .query<MessageRow, [string, number]>(
-        `SELECT ${MESSAGE_COLUMNS}
-          WHERE m.session_id = ? AND m.thread_root_id = ? ORDER BY m.id`
-      )
-      .all(sessionId, rootId)
-      .map(toMessage)
-  );
-}
-
-/** The text of the documents attached to these messages, by message id. */
-export function listGroupMessageDocuments(
-  orgId: string,
-  messageIds: number[]
-): Map<number, GroupDocument[]> {
-  if (messageIds.length === 0) {
-    return new Map();
-  }
-
-  const rows = withGroupDb(orgId, (db) =>
-    db
-      .query<{ documents: string; id: number }, number[]>(
-        `SELECT id, documents FROM messages
-          WHERE documents IS NOT NULL AND id IN (${messageIds.map(() => "?").join(",")})`
-      )
-      .all(...messageIds)
-  );
-
-  return new Map(rows.map((row) => [row.id, parseDocuments(row.documents)]));
-}
-
-function parseDocuments(documents: string): GroupDocument[] {
-  // SAFETY: documents is only ever written by this store as a GroupDocument array.
-  return JSON.parse(documents) as GroupDocument[];
-}
-
-/**
- * Appends to a session and marks it as the latest activity. With `threadRootId`
- * the message joins that message's thread instead of the main chat. Throws once
- * the session or group is gone, which ends a run on a deleted conversation.
- */
-export function appendAgentGroupMessage(
-  orgId: string,
-  session: Pick<StoredGroupSession, "groupId" | "id">,
-  authorProfileId: string | null,
-  content: string,
-  threadRootId?: number,
-  documents: GroupDocument[] = [],
-  memoryChanges: AgentGroupMemoryChange[] = []
-): AgentGroupMessage {
-  const createdAt = new Date().toISOString();
-  const files = documents.flatMap((d) => (d.path ? [] : [d.filename]));
-  const images = documents.flatMap((d) => (d.path ? [d.path] : []));
-
-  const { lastInsertRowid } = withGroupDb(orgId, (db) =>
-    db.transaction(() => {
-      const inserted = db
-        .query(
-          "INSERT INTO messages (group_id, session_id, author_profile_id, content, created_at, thread_root_id, documents, memory_changes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        )
-        .run(
-          session.groupId,
-          session.id,
-          authorProfileId,
-          content,
-          createdAt,
-          threadRootId ?? null,
-          documents.length > 0 ? JSON.stringify(documents) : null,
-          memoryChanges.length > 0 ? JSON.stringify(memoryChanges) : null
-        );
-
-      db.query("UPDATE group_sessions SET updated_at = ? WHERE id = ?").run(
-        createdAt,
-        session.id
-      );
-
-      return inserted;
-    })()
-  );
-
-  return {
-    authorProfileId,
-    content,
-    createdAt,
-    ...(files.length > 0 && { files }),
-    id: Number(lastInsertRowid),
-    ...(images.length > 0 && { images }),
-    ...(memoryChanges.length > 0 && { memoryChanges }),
-    threadReplies: 0,
-  };
 }

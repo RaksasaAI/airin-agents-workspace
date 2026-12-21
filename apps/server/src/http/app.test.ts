@@ -1,11 +1,7 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
+  createDatabase,
   createInMemoryDatabaseAdapter,
-  createSqliteDatabase,
   seedDatabase,
 } from "@airin/db";
 import { AuthService } from "../services/auth-service";
@@ -444,9 +440,7 @@ describe("createHonoApp", () => {
     }
   });
   test("a formerly valid stored backend key is rejected while its owner can still sign in", async () => {
-    const root = await mkdtemp(join(tmpdir(), "retired-key-auth-"));
-    const filename = join(root, "airin.sqlite");
-    const database = await createSqliteDatabase(`file:${filename}`);
+    const database = await createDatabase(":memory:");
 
     const options = {
       ...createServerOptions(),
@@ -467,23 +461,21 @@ describe("createHonoApp", () => {
       const user =
         await options.databaseAdapter.getUserByEmail("admin@example.com");
 
-      const raw = new Database(filename);
       const token = `nk_live_${"a".repeat(64)}`;
 
       try {
-        raw.exec(
+        await database.sql.exec(
           "CREATE TABLE api_keys (id TEXT, org_id TEXT, name TEXT, environment TEXT, key_prefix TEXT, secret_hash TEXT, created_by_user_id TEXT, created_at TEXT, last_used_at TEXT, expires_at TEXT, revoked_at TEXT)"
         );
-        raw
-          .query(
-            "INSERT INTO api_keys VALUES ('key',?,'Old app','live',?,?,?,'now',NULL,NULL,NULL)"
-          )
-          .run(
+        await database.sql.run(
+          "INSERT INTO api_keys VALUES ('key',$1,'Old app','live',$2,$3,$4,'now',NULL,NULL,NULL)",
+          [
             browser.orgId,
             token.slice(0, 20),
             options.authService.hashToken(token),
-            user!.id
-          );
+            user!.id,
+          ]
+        );
         expect(
           (
             await app.fetch(
@@ -520,11 +512,10 @@ describe("createHonoApp", () => {
           ).status
         ).toBe(200);
       } finally {
-        raw.close(true);
+        await database.sql.exec("DROP TABLE api_keys");
       }
     } finally {
-      database.release();
-      await rm(root, { force: true, recursive: true });
+      await database.close();
     }
   });
 

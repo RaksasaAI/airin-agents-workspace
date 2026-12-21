@@ -249,7 +249,7 @@ export async function run(
         enabled,
         liveReady: Boolean(openaiKey),
         meetings: enabled
-          ? store.list(
+          ? await store.list(
               context.actor.role === "admin" ? null : context.actor.id,
               context.profileId ?? null,
               context.actor.id
@@ -268,7 +268,7 @@ export async function run(
         throw new Error("Capture socket URL is missing");
       }
 
-      const meeting = store.create(
+      const meeting = await store.create(
         String(input.url ?? "").trim(),
         context.actor.id,
         context.profileId,
@@ -321,7 +321,7 @@ export async function run(
           throw new Error("Markdown file must contain text");
         }
 
-        return store.importFile(
+        return await store.importFile(
           filename,
           text,
           context.actor.id,
@@ -344,7 +344,7 @@ export async function run(
         throw new Error("No speech found in the audio file");
       }
 
-      return store.importFile(
+      return await store.importFile(
         filename,
         result.text,
         context.actor.id,
@@ -401,7 +401,7 @@ export async function run(
 
         progress?.set({ step: "save" });
 
-        return store.importFile(
+        return await store.importFile(
           result.filename,
           result.text,
           context.actor.id,
@@ -412,7 +412,7 @@ export async function run(
       }
     }
 
-    const meeting = store.get(String(input.meetingId ?? ""));
+    const meeting = await store.get(String(input.meetingId ?? ""));
 
     if (!(meeting && canAccess(meeting))) {
       throw new Error("Meeting not found");
@@ -423,16 +423,16 @@ export async function run(
     }
 
     if (action === "delete") {
-      store.delete(meeting.id);
+      await store.delete(meeting.id);
 
       return { deleted: true };
     }
 
     if (action === "leave") {
-      store.stop(meeting.id);
+      await store.stop(meeting.id);
 
       if (meeting.state === "queued") {
-        store.update(
+        await store.update(
           meeting.id,
           "failed",
           "Capture cancelled before recording started"
@@ -449,7 +449,7 @@ export async function run(
         throw new Error("Invalid transcript cursor");
       }
 
-      const segments = store.transcript(meeting.id, after);
+      const segments = await store.transcript(meeting.id, after);
 
       return {
         meeting,

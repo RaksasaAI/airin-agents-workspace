@@ -25,7 +25,7 @@ flowchart TB
 
   runtime["@airin/agent, tools, providers, MCP, plugins"]
   automation["automation worker + plugin workers"]
-  state["State: SQLite, ~/.airin soul + org MEMORY.md, config.ini, files"]
+  state["State: Postgres (PGlite or server), ~/.airin soul + org MEMORY.md, config.ini, files"]
 
   clients --> client
   channels --> client
@@ -54,7 +54,7 @@ airin/
 ├── packages/
 │   ├── agent/                  # Prompt assembly, tool loop, chat session
 │   ├── core/                   # Contracts, soul, config, builtin tools
-│   ├── db/                     # SQLite schema, adapters, migrations
+│   ├── db/                     # Postgres schema, adapters, migrations
 │   ├── client/                 # Shared HTTP/SSE client
 │   ├── plugins/                # Bundled plugins, including workflows, Supermemory, and Google Meet
 │   └── ui/                    # Shared UI components
@@ -114,7 +114,7 @@ Prompt layers, in order: soul content, skills catalog, org memory from `~/.airin
 - Live state is the in-memory `AgentChatSession`, which [`session-runtime.ts`](./apps/server/src/services/session-runtime.ts) holds.
 - The runtime builds a stored chat from its session record on first use. It holds at most 50 stored chats and evicts the least recently used one that has no turn running.
 - The runtime builds a chat again when what the profile may use (tools, skills, plugins) changes. A rebuilt chat gets the same record and the owner's access, so it equals the first one.
-- Durable history is SQLite `session_messages` through [`session-persistence.ts`](./apps/server/src/services/session-persistence.ts).
+- Durable history is the Postgres table `session_messages` through [`session-persistence.ts`](./apps/server/src/services/session-persistence.ts).
 - Cognito sessions are intentionally ephemeral: their history stays in memory and has no `sessions` or `session_messages` row. The runtime keeps them in a separate store.
 - Questionnaire and todo are on `sessions` metadata.
 - The tables are `sessions`, `session_messages`, and `attachments`.
@@ -156,11 +156,11 @@ The database stores automations in `automations` and `automation_runs`. The serv
 
 Destinations and inbound webhooks use `notification-destination-service.ts` and `notification-webhook-service.ts`.
 
-Attachments have SQLite records and files on disk. The server adds them to provider messages through `attachment-service.ts`.
+Attachments have database records and files on disk. The server adds them to provider messages through `attachment-service.ts`.
 
 ## Persistence
 
-[`packages/db/sql/schema.sql`](./packages/db/sql/schema.sql) has every table. Main areas: tenant and auth, agent config, sessions and attachments, automations and workflows, approvals, Composio, notifications, plugins, audit, usage stats.
+The database is Postgres: embedded PGlite (WebAssembly, in the server process) for local and Docker installs, a Postgres 14+ server in Kubernetes. `DATABASE_URL` selects it ([CONFIGURATION.md](./docs/CONFIGURATION.md#database-database_url)). An old SQLite database (earlier releases) is imported once into an empty database. The server applies the migrations in [`packages/db/sql/pg/`](./packages/db/sql/pg) at start; they have every table. Store code is in `packages/db/src/pg/adapter/`. Main areas: tenant and auth, agent config, sessions and attachments, automations and workflows, approvals, Composio, notifications, plugins, audit, usage stats.
 
 `sessions.app_user_id` marks retired sessions from the removed external-app integration. Normal reads and writes exclude them. Their files stay under `retired-app-users/`, in full operator backups only.
 

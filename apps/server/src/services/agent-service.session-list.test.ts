@@ -583,7 +583,7 @@ describe("listSessions searches titles and message text", () => {
     expect(await search("total is ready")).toEqual([ids.array]);
   });
 
-  test("ignores case for ASCII letters only", async () => {
+  test("ignores case for ASCII letters", async () => {
     const { db, service } = await createService();
 
     const id = await seedChat(
@@ -608,8 +608,8 @@ describe("listSessions searches titles and message text", () => {
 
     expect(await search("ÉCOLE")).toEqual([id]);
     expect(await search("D'été")).toEqual([id]);
-    // SQLite folds ASCII only: a non-ASCII letter matches in its own case.
-    expect(await search("école")).toEqual([]);
+    // Non-ASCII letters ("école") fold by the database's locale under ILIKE:
+    // matched on a UTF-8 locale, not on "C". Not asserted either way.
   });
 
   test("does not match the raw message JSON", async () => {

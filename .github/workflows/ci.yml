@@ -84,7 +84,8 @@ jobs:
               bun.lock|package.json|.docker/*/bun.lock|.docker/*/package.json) lockfiles=true ;;
             esac
             case "$file" in
-              Dockerfile|.dockerignore|.docker/*|docker-compose.yaml|deployment/*|scripts/*.sh|Makefile|package.json|bun.lock|patches/*|.github/workflows/ci.yml) image=true ;;
+              # apps/server/package.json: its build script decides what the bundle leaves to node_modules (PGlite).
+              Dockerfile|.dockerignore|.docker/*|docker-compose.yaml|deployment/*|scripts/*.sh|Makefile|package.json|apps/server/package.json|bun.lock|patches/*|.github/workflows/ci.yml) image=true ;;
             esac
           done <<< "$files"
           # Main and staging pushes always audit, so drift is still caught.
@@ -203,11 +204,30 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A real Postgres server for the database tests that need one. Most tests
+    # use embedded PGlite. Those tests create and drop their own scratch
+    # databases, so the user needs CREATEDB (the postgres superuser has it).
+    # The password is for this throwaway container only.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: airin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d airin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       # A PR that only touches apps/web runs the web build and tests, not the rest.
       WEB_ONLY: ${{ needs.changes.outputs.web_only }}
       # Ubuntu 24.04 blocks the user namespaces Chrome's sandbox needs (PDF tests).
       AIRIN_CHROME_NO_SANDBOX: "true"
+      AIRIN_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/airin
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -294,7 +314,7 @@ jobs:
       - name: Shell scripts (shellcheck)
         run: make shellcheck
 
-      - name: Compose files (docker-compose.yaml + local overlay)
+      - name: Compose files (docker-compose.yaml, with and without the postgres profile)
         run: make compose-check
 
       # Renders deployment/k8s/stg and prd with the placeholders of check.env

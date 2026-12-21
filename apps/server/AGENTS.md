@@ -8,7 +8,7 @@ Hono in `apps/server/src/http/app.ts`. Middleware: auth → org → routes (`rou
 
 ## Multi-tenancy
 
-Orgs isolate profiles, sessions, automations, tools, MCP, skills, usage (`org_id` — see `packages/db/sql/schema.sql`, `migrateTenantOrgScope`).
+Orgs isolate profiles, sessions, automations, tools, MCP, skills, usage (`org_id` — see the migrations in `packages/db/sql/pg/`).
 
 **Org context:** every authed call except `/v1/auth/*` and `/v1/platform/*` needs `X-Org-Id` (`@airin/client`) or the active org stored on the browser session (`active_org_id`, set by `POST /v1/auth/active-org`). Middleware: `apps/server/src/http/org-middleware.ts`; guards: `apps/server/src/http/org-guards.ts`.
 
@@ -18,7 +18,7 @@ Orgs isolate profiles, sessions, automations, tools, MCP, skills, usage (`org_id
 | Platform org routes | `apps/server/src/http/routes/platform-orgs.ts` |
 | Member routes | `apps/server/src/http/routes/org-members.ts` |
 | Auth / active-org | `apps/server/src/http/routes/auth.ts` |
-| DB types / SQLite | `packages/db/src/{types.ts,adapters/sqlite.ts}` |
+| DB types / Postgres store | `packages/db/src/types.ts`, `packages/db/src/pg/adapter/*`, `packages/db/sql/pg/*.sql` |
 | Contracts | `packages/core/src/contract.ts` |
 | Client `X-Org-Id` | `packages/client/src/client.ts` |
 | Web auth / switcher | `apps/web/src/context/auth-context.tsx`, `apps/web/src/components/OrgSwitcher.tsx` |

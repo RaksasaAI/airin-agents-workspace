@@ -1,9 +1,7 @@
-import { Database } from "bun:sqlite";
 import { once } from "node:events";
-import { constants, createWriteStream, type Dirent } from "node:fs";
+import { createWriteStream, type Dirent } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
 import {
-  access,
   chmod,
   cp,
   link,
@@ -53,28 +51,49 @@ import {
   readAttachmentBytes,
 } from "@airin/core";
 import {
-  createSqliteDatabase,
+  getSharedSqlClient,
+  hasSharedSqlClient,
+  type SqlClient,
+} from "@airin/core/sql";
+import {
   type DatabaseAdapter,
-  resolveDatabasePath,
+  isPostgresUrl,
+  resolveDatabaseTarget,
 } from "@airin/db";
 import { Zip, ZipDeflate, ZipPassThrough, zipSync } from "fflate";
 import * as yauzl from "yauzl";
-import { decodeSecretsKey, ManagedSecrets } from "./managed-secrets";
+import { DATABASE_DUMP_DIR, writeDatabaseDump } from "./data-portability-db";
+import {
+  checkStagedSecrets,
+  closeSqlSandboxes,
+  hasDatabaseData,
+  readPermittedPublications,
+  readStagedDatabase,
+  replaceDatabase,
+  restoreEmptyPostgresDirs,
+} from "./data-portability-db-apply";
+import { decodeSecretsKey } from "./managed-secrets";
 import {
   PluginExportBarrierError,
   quarantineInvalidPluginReleases,
   runWithPluginExportBarrier,
-  vacuumPluginDatabaseInto,
 } from "./plugin-service";
 import {
   decryptBackup,
   decryptBackupFile,
   isEncryptedBackup,
 } from "./scheduled-backup";
+import { getSandboxDatabase } from "./sql-sandboxes";
 
 export const AIRIN_EXPORT_MANIFEST = "airin-export.json";
 
-export const AIRIN_EXPORT_FORMAT_VERSION = 1;
+/**
+ * 2: the database is a Postgres dump under `airin-db/`. 1 carried the SQLite
+ * file itself; a restore still accepts it through the legacy importer.
+ */
+export const AIRIN_EXPORT_FORMAT_VERSION = 2;
+
+const OLDEST_EXPORT_FORMAT_VERSION = 1;
 
 export const AIRIN_USER_EXPORT_MANIFEST = "airin-user-export.json";
 
@@ -169,11 +188,16 @@ const MAX_IMPORT_ARCHIVE_BASE64_CHARS =
   Math.ceil(MAX_IMPORT_ARCHIVE_BYTES / 3) * 4;
 
 export interface CreateDataExportOptions {
+  /** Database to dump; defaults to the server's shared client. null skips it. */
+  database?: SqlClient | null;
+  /** The configured database file (DATABASE_URL path); null for none. */
   databasePath?: string | null;
   drainTimeoutMs?: number;
   limits?: ImportLimits;
   now?: Date;
   rootDir?: string;
+  /** Separate sandbox database; defaults to SANDBOX_DATABASE_URL's. */
+  sandboxDatabase?: SqlClient | null;
 }
 
 export interface CreateDataExportResult {
@@ -203,16 +227,20 @@ export interface RestoreDataImportOptions {
   /** Runs when a restore fails after `beforeReplace`, so the caller can reopen what is on disk. */
   afterFailedReplace?: () => Promise<void> | void;
   /**
-   * Runs once the archive is staged, before any live entry moves. Windows cannot
-   * rename or delete an open SQLite file, so the caller releases its handle here.
+   * Runs once the archive is staged, before the database and live entries
+   * are replaced. The database must stay open: the restore writes through it.
    */
   beforeReplace?: () => Promise<void> | void;
   confirm: boolean;
+  /** Database to replace; defaults to the server's shared client. null skips it. */
+  database?: SqlClient | null;
   databasePath?: string | null;
   limits?: ImportLimits;
   /** Defaults to `PM2_HOME` in the desktop app. A live pm2 home that is a top-level entry stays in place. */
   pm2Home?: string | null;
   rootDir?: string;
+  /** Separate sandbox database; defaults to SANDBOX_DATABASE_URL's. */
+  sandboxDatabase?: SqlClient | null;
   /** Defaults to `AIRIN_SERVER_LOG` in the desktop app, its log for this process. */
   serverLog?: string | null;
 }
@@ -236,20 +264,6 @@ const DELETED_DURING_EXPORT = "Deleted while the export ran.";
 
 const CONFIG_FILES = new Set(["config.ini", "composio/config.ini"]);
 
-const LITESTREAM_SUFFIX = "-litestream";
-
-const ORG_PLUGIN_SQLITE = /^orgs\/[^/]+\/plugins\/[^/]+\/db\/[^/]+\.sqlite$/;
-
-/**
- * Where the main database sits inside a data root: the server default
- * (`packages/core/src/config.ts`) and the desktop app (`apps/desktop/main.mjs`).
- * An archive from one layout must land where the restoring install reads it.
- */
-const MAIN_DATABASE_LAYOUTS: readonly string[] = [
-  "data/sqlite/airin.sqlite",
-  "sqlite/airin.sqlite",
-];
-
 function resolveAirinRootDir(rootDir?: string): string {
   const raw = rootDir ?? getUserConfigDir();
 
@@ -262,19 +276,94 @@ function resolveAirinRootDir(rootDir?: string): string {
   return resolve(raw);
 }
 
-function resolveConfiguredDatabasePath(
+interface DatabaseFiles {
+  /** Embedded Postgres (PGlite) data directory, when the install uses one. */
+  dataDir: string | null;
+  /** Pre-Postgres SQLite file the server imported from, if any. */
+  legacySqlite: string | null;
+}
+
+/**
+ * Files that belong to the live database. They stay where they are on a
+ * restore and stay out of an export: the database travels as a dump.
+ */
+function resolveDatabaseFiles(
   rootDir: string,
   databasePath: string | null | undefined
-): string | null {
-  return databasePath === undefined
-    ? resolveDatabasePath(loadConfig().databaseUrl, { baseDir: rootDir })
-    : databasePath;
+): DatabaseFiles {
+  const url =
+    databasePath === undefined
+      ? loadConfig().databaseUrl
+      : databasePath && `file:${databasePath}`;
+
+  if (!url) {
+    return { dataDir: null, legacySqlite: null };
+  }
+
+  const target = resolveDatabaseTarget(url, { baseDir: rootDir });
+
+  return {
+    dataDir:
+      isPostgresUrl(target.connect) || target.connect === ":memory:"
+        ? null
+        : target.connect,
+    legacySqlite: target.legacySqlitePath ?? null,
+  };
+}
+
+/** Root-relative POSIX paths of the live database files inside rootDir. */
+function databaseFilePaths(rootDir: string, files: DatabaseFiles): string[] {
+  const paths: string[] = [];
+
+  const legacy = files.legacySqlite;
+
+  for (const path of [
+    files.dataDir,
+    legacy,
+    legacy && `${legacy}-wal`,
+    legacy && `${legacy}-shm`,
+    // Litestream keeps `.<db>-litestream/` next to `<db>`.
+    legacy && join(dirname(legacy), `.${basename(legacy)}-litestream`),
+  ]) {
+    const inside = pathInsideRoot(rootDir, path || null);
+
+    if (inside) {
+      paths.push(toZipPath(relative(rootDir, inside)));
+    }
+  }
+
+  return paths;
+}
+
+function resolveSqlClient(
+  database: SqlClient | null | undefined
+): SqlClient | null {
+  if (database !== undefined) {
+    return database;
+  }
+
+  return hasSharedSqlClient() ? getSharedSqlClient() : null;
+}
+
+/**
+ * The separate sandbox database, if any. A caller that passes its own
+ * database also chooses the sandbox one (none: same database).
+ */
+function resolveSandboxSqlClient(options: {
+  database?: SqlClient | null;
+  sandboxDatabase?: SqlClient | null;
+}): SqlClient | undefined {
+  if (options.sandboxDatabase !== undefined) {
+    return options.sandboxDatabase ?? undefined;
+  }
+
+  return options.database === undefined ? getSandboxDatabase() : undefined;
 }
 
 /** Keep retired data in full backups, outside every active profile workspace. */
 export async function retireAppUserData(
   rootDir: string,
-  databasePath: string | null
+  database: SqlClient | null
 ): Promise<void> {
   const root = await realpath(resolveAirinRootDir(rootDir));
   const retired = join(root, "retired-app-users");
@@ -285,47 +374,25 @@ export async function retireAppUserData(
   const attachments: Array<{ id: string; org_id: string; profile_id: string }> =
     [];
 
-  if (
-    databasePath &&
-    databasePath !== ":memory:" &&
-    (await pathExists(databasePath))
-  ) {
-    // Staged restores may predate these columns. Upgrade before inventorying.
-    const migrated = await createSqliteDatabase(`file:${databasePath}`);
-
-    // At startup the main connection already holds this file and its schema is
-    // current, so the migration above commits nothing. Closing this second
-    // connection can still raise "database is locked" (bun on macOS) while the
-    // main connection is busy — that must not kill boot. In the restore flow
-    // the live database is already released, so the close there keeps working.
-    try {
-      migrated.release();
-    } catch {
-      // Best effort: the handle is dropped when the adapter is collected.
-    }
-
-    const db = new Database(databasePath, { readonly: true });
-
-    try {
-      sessions.push(
-        // SAFETY: The SELECT names the three columns in the sessions row contract.
-        ...(db
-          .query(`SELECT s.id, p.org_id, s.profile_id
+  if (database) {
+    sessions.push(
+      ...(await database.many<{
+        id: string;
+        org_id: string;
+        profile_id: string;
+      }>(`SELECT s.id, p.org_id, s.profile_id
         FROM sessions s JOIN profiles p ON p.id = s.profile_id
-        WHERE s.app_user_id IS NOT NULL`)
-          .all() as typeof sessions)
-      );
-      attachments.push(
-        // SAFETY: The SELECT names the three columns in the attachments row contract.
-        ...(db
-          .query(`SELECT a.id, a.org_id, a.profile_id
+        WHERE s.app_user_id IS NOT NULL`))
+    );
+    attachments.push(
+      ...(await database.many<{
+        id: string;
+        org_id: string;
+        profile_id: string;
+      }>(`SELECT a.id, a.org_id, a.profile_id
         FROM attachments a JOIN sessions s ON s.id = a.session_id
-        WHERE s.app_user_id IS NOT NULL`)
-          .all() as typeof attachments)
-      );
-    } finally {
-      db.close(true);
-    }
+        WHERE s.app_user_id IS NOT NULL`))
+    );
   }
 
   async function checkedStat(target: string) {
@@ -470,9 +537,11 @@ export async function createAirinDataExportFile(
   const createdAt = (options.now ?? new Date()).toISOString();
   const limits = options.limits ?? getDataImportLimits();
 
-  const configuredDatabasePath = resolveConfiguredDatabasePath(
+  const database = resolveSqlClient(options.database);
+
+  const databaseFiles = databaseFilePaths(
     rootDir,
-    options.databasePath
+    resolveDatabaseFiles(rootDir, options.databasePath)
   );
 
   try {
@@ -487,38 +556,26 @@ export async function createAirinDataExportFile(
             join(exportParent, PLUGIN_SNAPSHOT_PREFIX)
           );
 
-          const snapshots = await snapshotOrgPluginDatabases(
-            rootDir,
-            snapshotParent
-          );
+          const snapshots = new Map<string, string>();
+          // Embedded sandboxes are PGlite data directories in the root: a
+          // closed one is consistent on disk. The next use reopens it.
+          await closeSqlSandboxes();
 
-          const outsideDatabases: DataExportSkippedItem[] = [];
-
-          if (configuredDatabasePath && configuredDatabasePath !== ":memory:") {
-            const databasePath = resolve(configuredDatabasePath);
-            const relativeDatabasePath = relative(rootDir, databasePath);
-
-            if (
-              relativeDatabasePath.startsWith("..") ||
-              isAbsolute(relativeDatabasePath)
-            ) {
-              outsideDatabases.push({
-                path: databasePath,
-                reason: "Database path is outside the Airin root.",
-              });
-            } else if (await pathExists(databasePath)) {
-              const target = join(snapshotParent, relativeDatabasePath);
-              await snapshotDatabaseInto(rootDir, databasePath, target);
-              snapshots.set(toZipPath(relativeDatabasePath), target);
+          if (database) {
+            for (const path of await writeDatabaseDump(
+              database,
+              snapshotParent,
+              resolveSandboxSqlClient(options)
+            )) {
+              snapshots.set(path, join(snapshotParent, path));
             }
           }
 
           const { files, skipped } = await inventoryConfigRoot(
             rootDir,
-            snapshots
+            snapshots,
+            databaseFiles
           );
-
-          skipped.push(...outsideDatabases);
 
           const manifest = await writeExportArchive({
             archivePath,
@@ -1664,17 +1721,20 @@ export async function restoreAirinDataImportFile(
   const limits = options.limits ?? getDataImportLimits();
   const validation = await validateArchiveFile(archivePath, limits);
   const zipfile = await openZipFile(archivePath);
+  const database = resolveSqlClient(options.database);
 
-  const liveDatabasePath = pathInsideRoot(
+  // The live database's own files (embedded data directory, the SQLite file
+  // it was imported from) stay in place: the restore writes rows instead.
+  const databaseFiles = databaseFilePaths(
     rootDir,
-    resolveConfiguredDatabasePath(rootDir, options.databasePath)
+    resolveDatabaseFiles(rootDir, options.databasePath)
   );
 
   // Live runtime state, not user data: replacing the pm2 home orphans the
   // daemon, and replacing the log loses this session's diagnostics. Only the
   // desktop app keeps these in its data root.
   const desktop = process.env.AIRIN_DESKTOP === "1";
-  const keptEntries = new Set<string>();
+  const kept = [...databaseFiles];
 
   for (const live of [
     options.pm2Home === undefined && desktop
@@ -1689,7 +1749,7 @@ export async function restoreAirinDataImportFile(
 
     // Keep only an entry that is itself the live state, never a shared parent.
     if (entry && !entry.includes(sep)) {
-      keptEntries.add(entry);
+      kept.push(entry);
     }
   }
 
@@ -1699,8 +1759,8 @@ export async function restoreAirinDataImportFile(
   const stagingParent = await mkdtemp(join(rootDir, RESTORE_PREFIX));
   const stagedRoot = join(stagingParent, "root");
   const backupRoot = join(rootDir, `${BACKUP_PREFIX}${Date.now()}`);
-  const backedUpEntries: string[] = [];
-  let backupComplete = false;
+  const backedUp: string[] = [];
+  const movedIn: string[] = [];
   let restoreCommitted = false;
   let replaceStarted = false;
 
@@ -1709,48 +1769,8 @@ export async function restoreAirinDataImportFile(
     const extracted = await extractArchiveEntries(zipfile, stagedRoot);
     const manifest = validation.manifest;
     const restoredFileCount = extracted.restoredFileCount;
-
-    await moveArchiveDatabaseToLiveLayout(
-      stagedRoot,
-      rootDir,
-      liveDatabasePath
-    );
-
-    const stagedDatabasePath = liveDatabasePath
-      ? join(stagedRoot, relative(rootDir, liveDatabasePath))
-      : null;
-
-    // Also sanitize known archive layouts when the live install has no matching
-    // database yet. An older backup must not retain usable key storage.
-    const stagedDatabases = new Set([
-      stagedDatabasePath,
-      ...MAIN_DATABASE_LAYOUTS.map((layout) => join(stagedRoot, layout)),
-      join(stagedRoot, "airin.db"),
-      join(stagedRoot, "airin.sqlite"),
-    ]);
-
-    await retireAppUserData(stagedRoot, null);
-
-    for (const candidate of stagedDatabases) {
-      if (candidate && (await pathExists(candidate))) {
-        await retireAppUserData(stagedRoot, candidate);
-      }
-    }
-
-    const secretDatabasePath =
-      stagedDatabasePath && (await pathExists(stagedDatabasePath))
-        ? stagedDatabasePath
-        : (
-            await Promise.all(
-              stagedDatabases
-                .values()
-                .filter(Boolean)
-                .map(async (candidate) =>
-                  candidate && (await pathExists(candidate)) ? candidate : null
-                )
-                .toArray()
-            )
-          ).find(Boolean);
+    const staged = await readStagedDatabase(stagedRoot, manifest.version);
+    await restoreEmptyPostgresDirs(stagedRoot);
 
     const hasLegacySecrets = (
       await Promise.all(
@@ -1767,174 +1787,73 @@ export async function restoreAirinDataImportFile(
       )
     ).some(Boolean);
 
-    if (secretDatabasePath || hasLegacySecrets) {
-      const stagedDatabase = await createSqliteDatabase(
-        `file:${secretDatabasePath ?? join(stagedRoot, "sqlite", "airin.sqlite")}`
+    if (!database && (hasDatabaseData(staged) || hasLegacySecrets)) {
+      throw new AirinApiError(
+        "This backup holds database data, but the server has no database to restore it into.",
+        500
       );
-
-      const secrets = new ManagedSecrets(stagedDatabase.adapter);
-
-      try {
-        // Named check: migrateLegacyFiles re-runs it, but its plain Error would
-        // reach restore clients as a generic "unexpected server error".
-        try {
-          await secrets.checkIntegrity();
-        } catch (error) {
-          // formatServerError only logs non-AirinApiError causes; log here so
-          // the underlying failure stays diagnosable.
-          console.error("Restored secrets integrity check failed:", error);
-          throw new AirinApiError(
-            "Saved secrets in this backup cannot be decrypted with this install's AIRIN_SECRETS_KEY. Re-enter provider keys after restore, or remove saved secrets from the backup.",
-            400
-          );
-        }
-
-        await secrets.migrateLegacyFiles(stagedRoot);
-      } finally {
-        stagedDatabase.release();
-      }
     }
 
+    // Fail before anything live stops: retired app-user files that conflict,
+    // or secrets this install's key cannot open.
+    await retireAppUserData(stagedRoot, null);
+    await checkStagedSecrets(stagedRoot, staged);
+
     if (options.beforeReplace) {
-      // Set first: a hook that throws may already have released the handle.
+      // Set first: a hook that throws may already have left things half-closed.
       replaceStarted = true;
       await options.beforeReplace();
     }
 
-    // Read after requests drain, so a publication revoked during staging stays revoked.
-    const permittedPublications = new Set<string>();
+    // Archive paths that hold database data never land in the root.
+    const stagedKept = [...kept, DATABASE_DUMP_DIR, ...staged.paths];
 
-    if (liveDatabasePath && (await pathExists(liveDatabasePath))) {
-      const live = new Database(liveDatabasePath, { readonly: true });
+    const replaceFiles = async () => {
+      const existing = await listMovableEntries(rootDir, kept);
 
-      try {
-        if (
-          live
-            .query(
-              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='org_shared_resources'"
-            )
-            .get()
-        ) {
-          const publications = live
-            .query<
-              {
-                id: string;
-                org_id: string;
-                resource_kind: string;
-                resource_id: string;
-              },
-              []
-            >(
-              "SELECT id, org_id, resource_kind, resource_id FROM org_shared_resources"
-            )
-            .all();
-
-          for (const publication of publications) {
-            permittedPublications.add(
-              JSON.stringify([
-                publication.id,
-                publication.org_id,
-                publication.resource_kind,
-                publication.resource_id,
-              ])
-            );
-          }
-        }
-      } finally {
-        live.close();
-      }
-    }
-
-    for (const candidate of stagedDatabases) {
-      if (!(candidate && (await pathExists(candidate)))) {
-        continue;
+      if (existing.length > 0) {
+        await mkdir(backupRoot, { mode: 0o700, recursive: true });
       }
 
-      const staged = new Database(candidate);
-
-      try {
-        staged.exec("PRAGMA synchronous = EXTRA");
-
-        if (
-          staged
-            .query(
-              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='org_shared_resources'"
-            )
-            .get()
-        ) {
-          staged
-            .transaction(() => {
-              const publications = staged
-                .query<
-                  {
-                    id: string;
-                    org_id: string;
-                    resource_kind: string;
-                    resource_id: string;
-                  },
-                  []
-                >(
-                  "SELECT id, org_id, resource_kind, resource_id FROM org_shared_resources"
-                )
-                .all();
-
-              const remove = staged.query(
-                "DELETE FROM org_shared_resources WHERE id = ?"
-              );
-
-              for (const publication of publications) {
-                if (
-                  !permittedPublications.has(
-                    JSON.stringify([
-                      publication.id,
-                      publication.org_id,
-                      publication.resource_kind,
-                      publication.resource_id,
-                    ])
-                  )
-                ) {
-                  remove.run(publication.id);
-                }
-              }
-            })
-            .immediate();
-        }
-      } finally {
-        staged.close();
-      }
-    }
-
-    const existingEntries = await listMovableTopLevelEntries(
-      rootDir,
-      keptEntries
-    );
-
-    if (existingEntries.length > 0) {
-      await mkdir(backupRoot, { mode: 0o700, recursive: true });
-
-      for (const name of existingEntries) {
-        await movePath(join(rootDir, name), join(backupRoot, name));
-        backedUpEntries.push(name);
+      for (const path of existing) {
+        await movePathInto(rootDir, backupRoot, path);
+        backedUp.push(path);
       }
 
-      backupComplete = true;
+      for (const path of await listMovableEntries(stagedRoot, stagedKept)) {
+        movedIn.push(path);
+        await movePathInto(stagedRoot, rootDir, path);
+      }
+    };
+
+    if (database) {
+      // Read after requests drain, so a publication revoked during staging
+      // stays revoked.
+      const permitted = await readPermittedPublications(database);
+      await closeSqlSandboxes();
+      // Rows and files commit together: a failure in either rolls back both.
+      const sandboxDatabase = resolveSandboxSqlClient(options);
+
+      const replace = (sandboxTx?: SqlClient) =>
+        database.transaction(async (tx) => {
+          await replaceDatabase(tx, stagedRoot, staged, permitted, sandboxTx);
+          await retireAppUserData(stagedRoot, tx);
+          await replaceFiles();
+        });
+
+      // A separate sandbox database gets its own transaction around the
+      // main one: both roll back on any failure before the main commit.
+      await (sandboxDatabase
+        ? sandboxDatabase.transaction((sandboxTx) => replace(sandboxTx))
+        : replace());
     } else {
-      backupComplete = true;
-    }
-
-    for (const name of await readdir(stagedRoot)) {
-      if (!keptEntries.has(name)) {
-        await movePath(join(stagedRoot, name), join(rootDir, name));
-      }
+      await replaceFiles();
     }
 
     restoreCommitted = true;
-    await finalizeRestoredPlugins(
-      rootDir,
-      liveDatabasePath ?? options.databasePath
-    );
+    await quarantineInvalidPluginReleases(rootDir);
 
-    if (backedUpEntries.length > 0) {
+    if (backedUp.length > 0) {
       try {
         await rm(backupRoot, { force: true, recursive: true });
       } catch {
@@ -1948,41 +1867,18 @@ export async function restoreAirinDataImportFile(
       restoredRoot: rootDir,
     };
   } catch (error) {
-    if (
-      !restoreCommitted &&
-      backedUpEntries.length > 0 &&
-      (await pathExists(backupRoot))
-    ) {
+    if (!restoreCommitted && (backedUp.length > 0 || movedIn.length > 0)) {
       try {
-        if (backupComplete) {
-          for (const name of await listMovableTopLevelEntries(
-            rootDir,
-            keptEntries
-          )) {
-            await rm(join(rootDir, name), { force: true, recursive: true });
-          }
+        // Take out only what the restore moved in, then put back what it
+        // moved aside; unbacked siblings stay untouched.
+        for (const path of movedIn) {
+          await rm(join(rootDir, path), { force: true, recursive: true });
+        }
 
-          for (const name of backedUpEntries) {
-            const from = join(backupRoot, name);
-
-            if (await pathExists(from)) {
-              await movePath(from, join(rootDir, name));
-            }
-          }
-        } else {
-          // Partial backup: only put back what we moved; never delete unbacked siblings.
-          for (const name of backedUpEntries) {
-            const live = join(rootDir, name);
-
-            if (await pathExists(live)) {
-              await rm(live, { force: true, recursive: true });
-            }
-
-            const from = join(backupRoot, name);
-
-            if (await pathExists(from)) {
-              await movePath(from, live);
-            }
+        for (const path of backedUp) {
+          if (await pathExists(join(backupRoot, path))) {
+            await rm(join(rootDir, path), { force: true, recursive: true });
+            await movePathInto(backupRoot, rootDir, path);
           }
         }
 
@@ -2014,7 +1910,8 @@ export async function restoreAirinDataImportFile(
 
 async function inventoryConfigRoot(
   rootDir: string,
-  snapshots: ReadonlyMap<string, string>
+  snapshots: ReadonlyMap<string, string>,
+  databaseFiles: readonly string[]
 ): Promise<{
   files: InventoryItem[];
   skipped: DataExportSkippedItem[];
@@ -2055,7 +1952,9 @@ async function inventoryConfigRoot(
       const absolutePath = join(currentDir, entry.name);
       const relativePath = toZipPath(relative(rootDir, absolutePath));
 
-      const skipReason = skipRelativePathReason(relativePath, snapshots);
+      const skipReason = databaseFiles.includes(relativePath)
+        ? "The database is exported as rows under airin-db/."
+        : skipRelativePathReason(relativePath, snapshots);
 
       if (skipReason) {
         const first = firstSegment(relativePath);
@@ -2286,7 +2185,10 @@ function parseManifestBuffer(data: Buffer): DataExportManifest {
     throw new AirinApiError("Archive is not an Airin export.", 400);
   }
 
-  if (manifest.version !== AIRIN_EXPORT_FORMAT_VERSION) {
+  if (
+    manifest.version < OLDEST_EXPORT_FORMAT_VERSION ||
+    manifest.version > AIRIN_EXPORT_FORMAT_VERSION
+  ) {
     throw new AirinApiError(
       `Unsupported Airin export version: ${manifest.version}`,
       400
@@ -2425,153 +2327,19 @@ function skipRelativePathReason(
     return "Re-downloadable plugin worker cache is excluded.";
   }
 
+  if (first === DATABASE_DUMP_DIR && !snapshots.has(path)) {
+    return "Reserved for the database dump.";
+  }
+
   if (parts[0] === "plugins" && parts[1] === ".staging") {
     return "Transient plugin package staging is excluded.";
   }
 
-  if (
-    (path.endsWith("-wal") || path.endsWith("-shm")) &&
-    snapshots.has(path.slice(0, -4))
-  ) {
-    return "Database sidecars are represented by completed snapshots.";
-  }
-
-  // Litestream keeps `.<db>-litestream/` next to `<db>`.
-  const last = parts.at(-1) ?? "";
-
-  if (
-    last.startsWith(".") &&
-    last.endsWith(LITESTREAM_SUFFIX) &&
-    snapshots.has(
-      [...parts.slice(0, -1), last.slice(1, -LITESTREAM_SUFFIX.length)].join(
-        "/"
-      )
-    )
-  ) {
-    return "Litestream replica state is excluded; the database is a completed snapshot.";
-  }
-
   if (snapshots.has(path)) {
-    return "Live databases are replaced by completed snapshots.";
+    return "Replaced by the database dump.";
   }
 
   return null;
-}
-
-async function snapshotOrgPluginDatabases(
-  rootDir: string,
-  snapshotParent: string
-): Promise<Map<string, string>> {
-  const snapshots = new Map<string, string>();
-  const orgsDir = join(rootDir, "orgs");
-
-  for (const org of await readDirentsIfPresent(rootDir, orgsDir)) {
-    if (!org.isDirectory()) {
-      continue;
-    }
-
-    const meetDirectory = join(orgsDir, org.name, "meet");
-    const meetDatabase = join(meetDirectory, "meetings.sqlite");
-
-    if (await pathExists(meetDatabase)) {
-      const relativePath = toZipPath(relative(rootDir, meetDatabase));
-      const target = join(snapshotParent, relativePath);
-      await snapshotDatabaseInto(rootDir, meetDatabase, target);
-      snapshots.set(relativePath, target);
-    }
-
-    const pluginsDir = join(orgsDir, org.name, "plugins");
-
-    for (const plugin of await readDirentsIfPresent(rootDir, pluginsDir)) {
-      if (!plugin.isDirectory()) {
-        continue;
-      }
-
-      const dbDir = join(pluginsDir, plugin.name, "db");
-
-      for (const entry of await readDirentsIfPresent(rootDir, dbDir)) {
-        if (!(entry.isFile() && entry.name.endsWith(".sqlite"))) {
-          continue;
-        }
-
-        const relativePath = toZipPath(
-          relative(rootDir, join(dbDir, entry.name))
-        );
-
-        if (!ORG_PLUGIN_SQLITE.test(relativePath)) {
-          continue;
-        }
-
-        const target = join(snapshotParent, relativePath);
-        await snapshotDatabaseInto(rootDir, join(dbDir, entry.name), target);
-        snapshots.set(relativePath, target);
-      }
-    }
-  }
-
-  return snapshots;
-}
-
-async function finalizeRestoredPlugins(
-  rootDir: string,
-  databasePath?: string | null
-): Promise<void> {
-  await quarantineInvalidPluginReleases(rootDir);
-
-  const candidates = [
-    databasePath ? resolve(databasePath) : "",
-    join(rootDir, "data/sqlite/airin.sqlite"),
-    join(rootDir, "airin.db"),
-  ].filter(Boolean);
-
-  const seen = new Set<string>();
-
-  for (const candidate of candidates) {
-    if (seen.has(candidate) || !(await pathExists(candidate))) {
-      continue;
-    }
-
-    seen.add(candidate);
-    await disableRestoredOrgPlugins(candidate);
-  }
-}
-
-async function disableRestoredOrgPlugins(databasePath: string): Promise<void> {
-  const { Database } = await import("bun:sqlite");
-  let db: InstanceType<typeof Database>;
-
-  try {
-    db = new Database(databasePath);
-  } catch {
-    return;
-  }
-
-  try {
-    db.exec("PRAGMA synchronous = EXTRA");
-    // SAFETY: This query returns one named column, `name`.
-
-    const tables = db
-      .query(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'org_plugins'"
-      )
-      .all() as Array<{ name: string }>;
-
-    if (tables.length === 0) {
-      return;
-    }
-
-    db.run(
-      `UPDATE org_plugins
-       SET lifecycle_state = 'disabled',
-           pending_operation = NULL,
-           revision = revision + 1,
-           updated_at = ?
-       WHERE lifecycle_state != 'retained'`,
-      [new Date().toISOString()]
-    );
-  } finally {
-    db.close(true);
-  }
 }
 
 function parseDataExportManifest<T>(input: T): DataExportManifest {
@@ -2667,26 +2435,6 @@ function rethrowIfUnreadable<T>(relativePath: string, error: T): void {
   }
 }
 
-/**
- * bun:sqlite reports a denied open only as SQLITE_CANTOPEN ("unable to open
- * database file"), without the OS error, so ask the filesystem why it failed.
- */
-async function snapshotDatabaseInto(
-  rootDir: string,
-  sourcePath: string,
-  targetPath: string
-): Promise<void> {
-  try {
-    await vacuumPluginDatabaseInto(sourcePath, targetPath);
-  } catch (error) {
-    await access(sourcePath, constants.R_OK).catch((accessError: Error) =>
-      rethrowIfUnreadable(toZipPath(relative(rootDir, sourcePath)), accessError)
-    );
-
-    throw error;
-  }
-}
-
 async function readDirentsIfPresent(
   rootDir: string,
   dir: string
@@ -2748,58 +2496,63 @@ function pathInsideRoot(
     : null;
 }
 
+const TRANSIENT_PREFIXES = [
+  RESTORE_PREFIX,
+  BACKUP_PREFIX,
+  EXPORT_PREFIX,
+  UPLOAD_PREFIX,
+  PLUGIN_SNAPSHOT_PREFIX,
+];
+
 /**
- * An archive from the other layout would otherwise restore its database where
- * this install never reads it, and the reopen creates an empty one instead.
+ * Root-relative POSIX paths a restore moves: every top-level entry, except
+ * that a directory holding a kept path (e.g. the embedded database inside
+ * `data/`) stays where it is and only its other children move.
  */
-async function moveArchiveDatabaseToLiveLayout(
-  stagedRoot: string,
-  rootDir: string,
-  liveDatabasePath: string | null
-): Promise<void> {
-  if (!liveDatabasePath) {
-    return;
-  }
+async function listMovableEntries(
+  base: string,
+  kept: readonly string[],
+  prefix = ""
+): Promise<string[]> {
+  const movable: string[] = [];
 
-  const liveLayout = relative(rootDir, liveDatabasePath).split(sep).join("/");
-  const target = join(stagedRoot, liveLayout);
+  for (const entry of await readdir(join(base, prefix), {
+    withFileTypes: true,
+  })) {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
 
-  if (
-    !MAIN_DATABASE_LAYOUTS.includes(liveLayout) ||
-    (await pathExists(target))
-  ) {
-    return;
-  }
-
-  for (const layout of MAIN_DATABASE_LAYOUTS) {
-    const archived = join(stagedRoot, layout);
-
-    if (layout !== liveLayout && (await pathExists(archived))) {
-      await mkdir(dirname(target), { mode: 0o700, recursive: true });
-      await rename(archived, target);
-
-      return;
+    if (
+      kept.includes(path) ||
+      (!prefix &&
+        TRANSIENT_PREFIXES.some((transient) =>
+          entry.name.startsWith(transient)
+        ))
+    ) {
+      continue;
     }
+
+    if (kept.some((keep) => keep.startsWith(`${path}/`))) {
+      if (entry.isDirectory()) {
+        movable.push(...(await listMovableEntries(base, kept, path)));
+      }
+
+      continue;
+    }
+
+    movable.push(path);
   }
+
+  return movable;
 }
 
-async function listMovableTopLevelEntries(
-  rootDir: string,
-  keptEntries: ReadonlySet<string>
-): Promise<string[]> {
-  const entries = await readdir(rootDir);
-
-  return entries.filter(
-    (name) =>
-      !(
-        keptEntries.has(name) ||
-        name.startsWith(RESTORE_PREFIX) ||
-        name.startsWith(BACKUP_PREFIX) ||
-        name.startsWith(EXPORT_PREFIX) ||
-        name.startsWith(UPLOAD_PREFIX) ||
-        name.startsWith(PLUGIN_SNAPSHOT_PREFIX)
-      )
-  );
+async function movePathInto(
+  fromRoot: string,
+  toRoot: string,
+  path: string
+): Promise<void> {
+  const to = join(toRoot, path);
+  await mkdir(dirname(to), { mode: 0o700, recursive: true });
+  await movePath(join(fromRoot, path), to);
 }
 
 async function movePath(from: string, to: string): Promise<void> {

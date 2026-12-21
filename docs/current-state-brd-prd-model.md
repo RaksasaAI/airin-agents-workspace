@@ -96,7 +96,7 @@ Server (Hono): rate limit → auth → (internal) → org → routes
         ↓
 AgentService → @airin/agent + tools + MCP + plugins
         ↓
-State: SQLite + ~/.airin soul/org MEMORY + config.ini + files
+State: Postgres (PGlite embedded / server) + ~/.airin soul/org MEMORY + config.ini + files
 Workers: PM2 (opsional tapi jalur resmi)
 ```
 

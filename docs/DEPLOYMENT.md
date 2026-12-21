@@ -100,13 +100,48 @@ What the file sets up:
 | --- | --- |
 | Image | `airin:${AIRIN_IMAGE_TAG:-local}`, built from the root `Dockerfile` |
 | Container settings | `airin-secrets.env` (env_file) plus `AIRIN_CONFIG_DIR=/airin/data`, `AIRIN_BACKUP_DIR=/airin/backups` |
-| Volumes | `airin-data` (data root), `airin-backups` (daily encrypted exports) |
+| Database | Embedded PGlite in `airin-data` (`/airin/data/sqlite/airin.pgdata`), unless `DATABASE_URL` in `airin-secrets.env` names a Postgres server |
+| Volumes | `airin-data` (data root), `airin-backups` (daily encrypted exports); `airin-postgres` only with the `postgres` profile |
 | Port | `4310:4310`; bind it to `127.0.0.1` or firewall it when a proxy is in front |
 | Health | `GET /health` (image `HEALTHCHECK`), `/healthz` liveness, `/readyz` readiness |
 
-Root `.env` only fills `${...}` in the Compose file (`AIRIN_IMAGE_TAG`). Put
-server settings such as `AIRIN_WEB_PUBLIC_URL`, `AIRIN_TRUST_PROXY` or the
-first-boot seed in `airin-secrets.env` or in the `environment:` list.
+Root `.env` only fills `${...}` in the Compose file (`AIRIN_IMAGE_TAG`,
+`COMPOSE_PROFILES`). Put server settings such as `DATABASE_URL`,
+`AIRIN_WEB_PUBLIC_URL`, `AIRIN_TRUST_PROXY` or the first-boot seed in
+`airin-secrets.env` or in the `environment:` list.
+
+### Database
+
+The default is embedded PGlite: Postgres in the server process, with its data
+in the `airin-data` volume. An `airin.sqlite` of an earlier release in the same
+folder is imported once on the first start; plugin, agent `sqlite` tool,
+Google Meet and agent group files are imported on first use. You do not need a
+database server. See [CONFIGURATION.md](CONFIGURATION.md#database-database_url).
+
+To test against a real Postgres server, use the optional `postgres` service
+(`postgres:16-alpine`, volume `airin-postgres`, port `127.0.0.1:55432`, a
+development password). It is off by default.
+
+1. Add `COMPOSE_PROFILES=postgres` to the root `.env`.
+2. Add `DATABASE_URL=postgres://airin:airin-dev@postgres:5432/airin` to
+   `airin-secrets.env`. Add `LEGACY_SQLITE_PATH=/airin/data/sqlite/airin.sqlite`
+   to import the data of an earlier release once (only into an empty
+   database; a marker row stops a second import).
+3. Run `make up` (or `deployment/compose.sh local up -d --build`).
+
+`make postgres-up` starts only the Postgres service, for example for tests from
+the checkout:
+
+```bash
+make postgres-up
+AIRIN_TEST_POSTGRES_URL=postgres://airin:airin-dev@127.0.0.1:55432/airin make test
+```
+
+Change the password with `AIRIN_DEV_POSTGRES_PASSWORD` in `.env` before the
+first start. Do not use this service in production: use a managed or
+separately run Postgres 14+ server, as in Kubernetes. Its database user needs
+`CREATEROLE`: plugin and agent SQL sandboxes are `airin_sbx_*` schemas with
+their own roles.
 
 ## Upgrades
 
@@ -130,6 +165,8 @@ restore the backup taken before the upgrade.
   the data root or the server refuses to start.
 - **On demand:** Settings → Workspace → Preferences → **Export ZIP** (platform
   admins). Import accepts the ZIP or the `.enc` file.
+- **Content:** a backup holds a dump of the database (JSON lines) and the
+  files of the data root, not a database file.
 - **Volumes:** back up `airin-data` and `airin-backups` with your host tooling,
   and keep `AIRIN_SECRETS_KEY` in a separate place. After a key rotation
   (`AIRIN_SECRETS_KEY_NEXT`) older backups need the old key.

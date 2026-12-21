@@ -12,9 +12,9 @@ Start with the [README](../README.md) for the overview, then [FEATURES.md](FEATU
 
 ## Run and operate
 
-- [Configuration](CONFIGURATION.md): environment variables, the data root, `config.ini`, saved secrets and the local auth token
-- [Deployment](DEPLOYMENT.md): local, Docker Compose, updater, backups, reverse proxy and PM2
-- [Kubernetes](../deployment/k8s/README.md): staging and production, deployed by GitHub Actions
+- [Configuration](CONFIGURATION.md): environment variables, the database (Postgres: embedded PGlite or a server, `DATABASE_URL`), the data root, `config.ini`, saved secrets and the local auth token
+- [Deployment](DEPLOYMENT.md): local, Docker Compose (with an optional Postgres server), updater, backups, reverse proxy and PM2
+- [Kubernetes](../deployment/k8s/README.md): staging and production, deployed by GitHub Actions; Postgres Secret and the SQLite-to-Postgres runbook
 - [`.env.example`](../.env.example): every variable the server and workers read
 - [`Makefile`](../Makefile): `make help` lists the developer and check commands
 

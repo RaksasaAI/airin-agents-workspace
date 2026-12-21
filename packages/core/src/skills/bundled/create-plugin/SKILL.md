@@ -36,7 +36,7 @@ Do these steps in order. After the user answers the questions, do steps 2 to 5 i
    It checks the manifest with the host's rules, bundles every `src/<name>.js` to its manifest entry and `src/ui.jsx` to `ui/app.js`, and lints the page style. It lists every problem at once: fix all of them, then run it again.
 5. **Hand off.** When the build passes, call `submit_plugin_draft` with the draft ID. If it fails, fix the reported problem, build, and call it again. Then report in one or two lines: what the plugin does, that the draft is not installed, and any choice you made for the user. An admin reviews the files, installs, enables, and gives profiles access from the card. Installed plugins have full server and browser privileges.
 
-To change an installed plugin, read `references/change-installed.md` first. For plugin skills, a SQLite database, or workers, read `references/skills-database-workers.md`.
+To change an installed plugin, read `references/change-installed.md` first. For plugin skills, a database, or workers, read `references/skills-database-workers.md`.
 
 ## Limits
 
@@ -54,7 +54,7 @@ To change an installed plugin, read `references/change-installed.md` first. For 
 
 When an action scrapes HTML, decode entities (`&amp;`, `&#39;`, `&quot;`) in every text it saves.
 
-Export `async function run(input, context)`. `context` has `orgId`, `pluginId`, `pluginVersion`, `actionKey`, `actor`, `invocationId`, `dataDir`, and `databasePath`; tool calls also get `profileId`, `sessionId`, and `workspaceRoot`. Write files under `context.dataDir`. For SQLite use `context.databasePath`, parameterized queries, and close the database in `finally`. Never take organization, role, or storage paths from input.
+Export `async function run(input, context)`. `context` has `orgId`, `pluginId`, `pluginVersion`, `actionKey`, `actor`, `invocationId`, `dataDir`, and `db` (only when the manifest declares migrations); tool calls also get `profileId`, `sessionId`, and `workspaceRoot`. Write files under `context.dataDir`. Store records with `context.db`: Postgres SQL with `$1, $2` placeholders, never string-built values; there is nothing to open or close. Never take organization, role, or storage paths from input.
 
 Host calls, one at a time: `await context.host({op:"profiles"})`, `{op:"tools",agentId}`, `{op:"execute_tool",agentId,name,input}`, `{op:"summarize",agentId,prompt,bag}`. The host checks profile access. Plugin tools cannot call plugin tools. Summaries have no tools.
 

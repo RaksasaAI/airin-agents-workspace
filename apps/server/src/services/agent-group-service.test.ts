@@ -1,22 +1,19 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { getProfileSoulDir, SOUL_TEMPLATE } from "@airin/core";
 import { groupRoster } from "@airin/core/agent-groups";
 import { setupTestConfigDir } from "../test-config-dir";
+import { setupTestSqlClient } from "../test-sql-client";
 import { groupMemoryTool } from "../tools/group-memory-tool";
-import {
-  appendAgentGroupMessage,
-  closeAgentGroupDatabases,
-  createAgentGroup,
-} from "./agent-group-store";
+import { appendAgentGroupMessage } from "./agent-group-message-store";
+import { createAgentGroup } from "./agent-group-store";
 import { ORG_ID, setup, USER_ID } from "./agent-group-test-setup";
 import { threadTranscript, transcript } from "./agent-group-turn";
 import { GROUP_MEMORY_CHARS, groupWorkspace } from "./agent-group-workspace";
 
-// Before the config dir cleanup, which Windows refuses while a file is open.
-afterEach(closeAgentGroupDatabases);
-
 setupTestConfigDir("airin-agent-group-service-");
+
+setupTestSqlClient();
 
 /** Writes the whole memory, as the user's editor would. */
 function seedMemory(sharedDir: string, content: string) {
@@ -62,13 +59,9 @@ describe("AgentGroupService", () => {
 
       const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
       const sessionId = await chat(group.id, "hello");
-      closeAgentGroupDatabases();
 
-      const messages = service.session(
-        ORG_ID,
-        USER_ID,
-        group.id,
-        sessionId
+      const messages = (
+        await service.session(ORG_ID, USER_ID, group.id, sessionId)
       ).messages;
 
       expect(messages).toHaveLength(3);
@@ -82,17 +75,18 @@ describe("AgentGroupService", () => {
         expect(reply.content).toBe("");
       }
 
-      await service.postThread(
-        ORG_ID,
-        USER_ID,
-        group.id,
-        sessionId,
-        reply.id,
-        "continue"
-      );
-      closeAgentGroupDatabases();
+      await (
+        await service.postThread(
+          ORG_ID,
+          USER_ID,
+          group.id,
+          sessionId,
+          reply.id,
+          "continue"
+        )
+      ).run;
 
-      const thread = service.thread(
+      const thread = await service.thread(
         ORG_ID,
         USER_ID,
         group.id,
@@ -102,7 +96,7 @@ describe("AgentGroupService", () => {
 
       expect(thread.messages.at(-1)?.memoryChanges).toEqual(changes);
       expect(
-        service.session(ORG_ID, USER_ID, group.id, sessionId).messages
+        (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages
       ).toHaveLength(3);
     }
   );
@@ -137,12 +131,12 @@ describe("AgentGroupService", () => {
     const sessionId = await chat(group.id, "@alpha start");
 
     expect(calls).toEqual(["a", "b"]);
-    expect(contents(group.id, sessionId)).toEqual([
+    expect(await contents(group.id, sessionId)).toEqual([
       "@alpha start",
       "over to @beta",
       "done",
     ]);
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
       { active: false, id: sessionId, title: "@alpha start" },
     ]);
   });
@@ -154,21 +148,22 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a"]);
     const sessionId = await chat(group.id, "plan the launch");
 
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
       { id: sessionId, title: "Launch Plan" },
     ]);
 
     state.title = "Other";
-    await service.post(ORG_ID, USER_ID, group.id, sessionId, "more");
+    await (await service.post(ORG_ID, USER_ID, group.id, sessionId, "more"))
+      .run;
 
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
       { id: sessionId, title: "Launch Plan" },
     ]);
   });
 
   test("a title the user set before the first reply stays", async () => {
     const { service, state } = setup(async () => {
-      service.updateSession(ORG_ID, USER_ID, group.id, session.id, {
+      await service.updateSession(ORG_ID, USER_ID, group.id, session.id, {
         title: "Mine",
       });
 
@@ -178,10 +173,17 @@ describe("AgentGroupService", () => {
     state.title = "Generated";
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a"]);
-    const { run, session } = service.start(ORG_ID, USER_ID, group.id, "hi");
+
+    const { run, session } = await service.start(
+      ORG_ID,
+      USER_ID,
+      group.id,
+      "hi"
+    );
+
     await run;
 
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toMatchObject([
       { id: session.id, title: "Mine" },
     ]);
   });
@@ -225,19 +227,21 @@ describe("AgentGroupService", () => {
     await chat(group.id, "@alpha the genre is noir");
     const sessionId = await chat(group.id, "@all hi");
 
-    const root = service.session(ORG_ID, USER_ID, group.id, sessionId)
+    const root = (await service.session(ORG_ID, USER_ID, group.id, sessionId))
       .messages[1];
 
-    await service.postThread(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId,
-      root!.id,
-      "and?"
-    );
+    await (
+      await service.postThread(
+        ORG_ID,
+        USER_ID,
+        group.id,
+        sessionId,
+        root!.id,
+        "and?"
+      )
+    ).run;
 
-    expect(contents(group.id, sessionId)).toHaveLength(3);
+    expect(await contents(group.id, sessionId)).toHaveLength(3);
     expect(tasks).toHaveLength(4);
 
     for (const task of tasks.slice(1)) {
@@ -375,13 +379,14 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "hello");
 
-    await service.post(ORG_ID, USER_ID, group.id, sessionId, "@beta hi");
+    await (await service.post(ORG_ID, USER_ID, group.id, sessionId, "@beta hi"))
+      .run;
     await service.post(ORG_ID, USER_ID, group.id, sessionId, "and you?");
     // A new session has no last speaker of its own.
     await chat(group.id, "fresh start");
 
     expect(calls).toEqual(["a", "b", "b", "b", "a", "a", "b"]);
-    expect(contents(group.id, sessionId)).toEqual([
+    expect(await contents(group.id, sessionId)).toEqual([
       "hello",
       "ok",
       "@beta hi",
@@ -413,12 +418,12 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "hello");
-    closeAgentGroupDatabases();
-    await service.post(ORG_ID, USER_ID, group.id, sessionId, "and you?");
+    await (await service.post(ORG_ID, USER_ID, group.id, sessionId, "and you?"))
+      .run;
 
     expect(calls).toEqual(["a", "b", "a", "b"]);
     expect(
-      service.session(ORG_ID, USER_ID, group.id, sessionId).messages[2]
+      (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages[2]
     ).toMatchObject({
       authorProfileId: "b",
       content: "",
@@ -453,17 +458,23 @@ describe("AgentGroupService", () => {
     );
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
-    const { run, session } = service.start(ORG_ID, USER_ID, group.id, "hello");
-    await started.promise;
-    await service.post(ORG_ID, USER_ID, group.id, session.id, "new question");
-    release.resolve();
-    await run;
 
-    const messages = service.session(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
-      session.id
+      "hello"
+    );
+
+    await started.promise;
+    await (
+      await service.post(ORG_ID, USER_ID, group.id, session.id, "new question")
+    ).run;
+    release.resolve();
+    await run;
+
+    const messages = (
+      await service.session(ORG_ID, USER_ID, group.id, session.id)
     ).messages;
 
     const replies = messages.slice(
@@ -485,33 +496,45 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "@alpha hello");
 
-    const { session } = service.session(ORG_ID, USER_ID, group.id, sessionId);
+    const { session } = await service.session(
+      ORG_ID,
+      USER_ID,
+      group.id,
+      sessionId
+    );
 
     let rootId = 0;
 
     // 41 spoken messages: the oldest must fall out, but notices must not.
     for (let index = 0; index < 39; index++) {
-      rootId = appendAgentGroupMessage(
-        ORG_ID,
-        session,
-        index % 2 === 0 ? "a" : null,
-        `History ${index}`
+      rootId = (
+        await appendAgentGroupMessage(
+          ORG_ID,
+          session,
+          index % 2 === 0 ? "a" : null,
+          `History ${index}`
+        )
       ).id;
     }
 
     const roster = groupRoster(group, profiles);
-    const mainBefore = transcript(ORG_ID, sessionId, roster);
+    const mainBefore = await transcript(ORG_ID, sessionId, roster);
     expect(mainBefore).not.toContain("@alpha hello");
     expect(mainBefore).toContain("Answer");
 
-    const threadBefore = threadTranscript(ORG_ID, sessionId, rootId, roster);
+    const threadBefore = await threadTranscript(
+      ORG_ID,
+      sessionId,
+      rootId,
+      roster
+    );
 
     // More notices than the entire context window must still consume no slots.
     for (const threadRootId of [
       ...Array<undefined>(41).fill(undefined),
       rootId,
     ]) {
-      appendAgentGroupMessage(
+      await appendAgentGroupMessage(
         ORG_ID,
         session,
         "b",
@@ -522,16 +545,17 @@ describe("AgentGroupService", () => {
       );
     }
 
-    expect(transcript(ORG_ID, sessionId, roster)).toBe(mainBefore);
-    expect(threadTranscript(ORG_ID, sessionId, rootId, roster)).toBe(
+    expect(await transcript(ORG_ID, sessionId, roster)).toBe(mainBefore);
+    expect(await threadTranscript(ORG_ID, sessionId, rootId, roster)).toBe(
       threadBefore
     );
     expect(
-      service.session(ORG_ID, USER_ID, group.id, sessionId).messages.at(-1)
-        ?.memoryChanges
+      (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages.at(
+        -1
+      )?.memoryChanges
     ).toHaveLength(1);
     expect(
-      service.session(ORG_ID, USER_ID, group.id, sessionId).messages
+      (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages
     ).toHaveLength(82);
   });
 
@@ -547,7 +571,7 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "hello");
 
-    expect(contents(group.id, sessionId)).toEqual([
+    expect(await contents(group.id, sessionId)).toEqual([
       "hello",
       "ask @beta",
       "on it",
@@ -566,7 +590,9 @@ describe("AgentGroupService", () => {
 
     expect(calls).toEqual(["a"]);
     expect(
-      service.session(ORG_ID, USER_ID, group.id, sessionId).messages.at(-1)
+      (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages.at(
+        -1
+      )
     ).toMatchObject({ authorProfileId: "b", content: "_Skipped: no access_" });
   });
 
@@ -592,11 +618,11 @@ describe("AgentGroupService", () => {
 
   test("a group saved without handles saves them on its first run", async () => {
     const { chat, service } = setup(() => "ok");
-    const group = createAgentGroup(ORG_ID, USER_ID, "Team", ["b", "a"]);
+    const group = await createAgentGroup(ORG_ID, USER_ID, "Team", ["b", "a"]);
 
     await chat(group.id, "hi");
 
-    expect(service.get(ORG_ID, USER_ID, group.id).handles).toEqual({
+    expect((await service.get(ORG_ID, USER_ID, group.id)).handles).toEqual({
       a: "alpha",
       b: "beta",
     });
@@ -605,12 +631,12 @@ describe("AgentGroupService", () => {
   test("an edit of a group saved without handles keeps its old ones", async () => {
     const { calls, chat, profiles, service } = setup(() => "ok");
     profiles.push({ ...profiles[0]!, id: "c" });
-    const group = createAgentGroup(ORG_ID, USER_ID, "Team", ["a", "c"]);
+    const group = await createAgentGroup(ORG_ID, USER_ID, "Team", ["a", "c"]);
 
     await service.update(ORG_ID, USER_ID, group.id, "Team", ["c"]);
     await chat(group.id, "@alpha-2 hi");
 
-    expect(service.get(ORG_ID, USER_ID, group.id).handles).toEqual({
+    expect((await service.get(ORG_ID, USER_ID, group.id)).handles).toEqual({
       a: "alpha",
       c: "alpha-2",
     });
@@ -643,7 +669,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -651,17 +677,19 @@ describe("AgentGroupService", () => {
     );
 
     await started.promise;
-    expect(service.sessions(ORG_ID, USER_ID, group.id)[0]?.active).toBe(true);
-    service.stop(ORG_ID, USER_ID, group.id, session.id);
+    expect((await service.sessions(ORG_ID, USER_ID, group.id))[0]?.active).toBe(
+      true
+    );
+    await service.stop(ORG_ID, USER_ID, group.id, session.id);
     await run;
 
     expect(calls).toEqual(["a"]);
-    expect(contents(group.id, session.id)).toEqual([
+    expect(await contents(group.id, session.id)).toEqual([
       "@alpha go",
       "half a thought",
     ]);
     expect(
-      service.session(ORG_ID, USER_ID, group.id, session.id).run
+      (await service.session(ORG_ID, USER_ID, group.id, session.id)).run
     ).toBeNull();
   });
 
@@ -691,7 +719,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -699,12 +727,12 @@ describe("AgentGroupService", () => {
     );
 
     await started.promise;
-    service.stop(ORG_ID, USER_ID, group.id, session.id);
+    await service.stop(ORG_ID, USER_ID, group.id, session.id);
     await run;
 
-    const stopped = service
-      .session(ORG_ID, USER_ID, group.id, session.id)
-      .messages.at(-1);
+    const stopped = (
+      await service.session(ORG_ID, USER_ID, group.id, session.id)
+    ).messages.at(-1);
 
     expect(stopped).toMatchObject({
       authorProfileId: "a",
@@ -727,34 +755,35 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "@alpha hi");
 
-    const [, root] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId
+    const [, root] = (
+      await service.session(ORG_ID, USER_ID, group.id, sessionId)
     ).messages;
 
     state.fail = true;
-    await service.post(ORG_ID, USER_ID, group.id, sessionId, "@alpha again");
-    await service.postThread(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId,
-      root!.id,
-      "more?"
-    );
+    await (
+      await service.post(ORG_ID, USER_ID, group.id, sessionId, "@alpha again")
+    ).run;
+    await (
+      await service.postThread(
+        ORG_ID,
+        USER_ID,
+        group.id,
+        sessionId,
+        root!.id,
+        "more?"
+      )
+    ).run;
 
-    expect(contents(group.id, sessionId)).toEqual([
+    expect(await contents(group.id, sessionId)).toEqual([
       "@alpha hi",
       "ok",
       "@alpha again",
       "_boom_",
     ]);
     expect(
-      service
-        .thread(ORG_ID, USER_ID, group.id, sessionId, root!.id)
-        .messages.map((message) => message.content)
+      (
+        await service.thread(ORG_ID, USER_ID, group.id, sessionId, root!.id)
+      ).messages.map((message) => message.content)
     ).toEqual(["ok", "more?", "_boom_"]);
   });
 
@@ -774,7 +803,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -783,7 +812,9 @@ describe("AgentGroupService", () => {
 
     await started.promise;
 
-    expect(service.session(ORG_ID, USER_ID, group.id, session.id).run).toEqual(
+    expect(
+      (await service.session(ORG_ID, USER_ID, group.id, session.id)).run
+    ).toEqual(
       expect.objectContaining({
         speakerProfileId: "a",
         steps: ["Searching the web"],
@@ -807,7 +838,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -815,8 +846,10 @@ describe("AgentGroupService", () => {
     );
 
     await started.promise;
-    service.stop(ORG_ID, USER_ID, group.id, session.id);
-    await service.post(ORG_ID, USER_ID, group.id, session.id, "@alpha again");
+    await service.stop(ORG_ID, USER_ID, group.id, session.id);
+    await (
+      await service.post(ORG_ID, USER_ID, group.id, session.id, "@alpha again")
+    ).run;
     held.resolve();
     await run;
 
@@ -839,7 +872,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -847,12 +880,14 @@ describe("AgentGroupService", () => {
     );
 
     await started.promise;
-    await service.post(ORG_ID, USER_ID, group.id, session.id, "@beta you too");
+    await (
+      await service.post(ORG_ID, USER_ID, group.id, session.id, "@beta you too")
+    ).run;
     held.resolve();
     await run;
 
     expect(calls).toEqual(["a", "b"]);
-    expect(contents(group.id, session.id)).toEqual([
+    expect(await contents(group.id, session.id)).toEqual([
       "@alpha go",
       "@beta you too",
       "noted",
@@ -873,7 +908,7 @@ describe("AgentGroupService", () => {
 
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -881,12 +916,12 @@ describe("AgentGroupService", () => {
     );
 
     await started.promise;
-    service.deleteSession(ORG_ID, USER_ID, group.id, session.id);
+    await service.deleteSession(ORG_ID, USER_ID, group.id, session.id);
     held.resolve();
     await run.catch(() => undefined);
 
     expect(calls).toEqual(["a"]);
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toEqual([]);
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toEqual([]);
   });
 
   test("a thread is answered by the agent it hangs from, and stays out of the main chat", async () => {
@@ -897,27 +932,29 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "@beta hello");
 
-    const [, root] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId
+    const [, root] = (
+      await service.session(ORG_ID, USER_ID, group.id, sessionId)
     ).messages;
 
     calls.length = 0;
-    await service.postThread(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId,
-      root!.id,
-      "more?"
-    );
+    await (
+      await service.postThread(
+        ORG_ID,
+        USER_ID,
+        group.id,
+        sessionId,
+        root!.id,
+        "more?"
+      )
+    ).run;
 
     expect(calls).toEqual(["b"]);
-    expect(contents(group.id, sessionId)).toEqual(["@beta hello", "b spoke"]);
+    expect(await contents(group.id, sessionId)).toEqual([
+      "@beta hello",
+      "b spoke",
+    ]);
 
-    const thread = service.thread(
+    const thread = await service.thread(
       ORG_ID,
       USER_ID,
       group.id,
@@ -932,7 +969,7 @@ describe("AgentGroupService", () => {
       "thread answer",
     ]);
     expect(
-      service.session(ORG_ID, USER_ID, group.id, sessionId).messages[1]
+      (await service.session(ORG_ID, USER_ID, group.id, sessionId)).messages[1]
     ).toMatchObject({ threadReplies: 2 });
   });
 
@@ -941,16 +978,13 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "@alpha hi");
 
-    const [, root] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId
+    const [, root] = (
+      await service.session(ORG_ID, USER_ID, group.id, sessionId)
     ).messages;
 
     calls.length = 0;
 
-    const run = service.postThread(
+    const { run } = await service.postThread(
       ORG_ID,
       USER_ID,
       group.id,
@@ -959,14 +993,14 @@ describe("AgentGroupService", () => {
       "more?"
     );
 
-    service.stopThread(ORG_ID, USER_ID, group.id, sessionId, root!.id);
+    await service.stopThread(ORG_ID, USER_ID, group.id, sessionId, root!.id);
     await run;
 
     expect(calls).toEqual([]);
     expect(
-      service
-        .thread(ORG_ID, USER_ID, group.id, sessionId, root!.id)
-        .messages.map((message) => message.content)
+      (
+        await service.thread(ORG_ID, USER_ID, group.id, sessionId, root!.id)
+      ).messages.map((message) => message.content)
     ).toEqual(["ok", "more?"]);
   });
 
@@ -975,15 +1009,11 @@ describe("AgentGroupService", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const sessionId = await chat(group.id, "@alpha hi");
 
-    const [own] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      sessionId
-    ).messages;
+    const [own] = (await service.session(ORG_ID, USER_ID, group.id, sessionId))
+      .messages;
 
-    expect(() =>
+    await expect(
       service.thread(ORG_ID, USER_ID, group.id, sessionId, own!.id)
-    ).toThrow(expect.objectContaining({ status: 404 }));
+    ).rejects.toMatchObject({ status: 404 });
   });
 });

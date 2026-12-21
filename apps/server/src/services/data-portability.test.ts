@@ -15,9 +15,15 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { AirinApiError } from "@airin/core";
-import { createDatabase, createSqliteDatabase } from "@airin/db";
+import { AIRIN_API_VERSION, type AirinApiError } from "@airin/core";
+import {
+  type Database as AirinDatabase,
+  createDatabase,
+  createPostgresAdapter,
+} from "@airin/db";
 import * as fflate from "fflate";
+// The legacy SQLite schema, to build a format-1 archive.
+import { migrateDatabase } from "../../../../packages/db/src/migrate";
 import {
   AIRIN_EXPORT_MANIFEST,
   AIRIN_ORG_EXPORT_MANIFEST,
@@ -42,6 +48,20 @@ import { writeBackup } from "./scheduled-backup";
 
 let rootDir = "";
 
+const openDatabases: AirinDatabase[] = [];
+
+/** An in-memory Postgres (PGlite) database with foreign keys on. */
+async function openDatabase(): Promise<AirinDatabase> {
+  const database = await createDatabase(":memory:");
+  openDatabases.push(database);
+
+  return database;
+}
+
+afterEach(async () => {
+  await Promise.all(openDatabases.splice(0).map((db) => db.close()));
+});
+
 beforeEach(async () => {
   rootDir = await mkdtemp(join(tmpdir(), "airin-data-portability-test-"));
 });
@@ -61,176 +81,155 @@ afterEach(async () => {
 
 describe("Airin data portability", () => {
   test("backup restore preserves current publication authority and shared history", async () => {
-    const databasePath = join(rootDir, "sqlite", "airin.sqlite");
-    const database = await createDatabase(`file:${databasePath}`);
-    const raw = new Database(databasePath);
+    const database = await openDatabase();
+    const sql = database.sql;
+    await sql.exec(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('parent','Parent','parent','now','now')"
+    );
+    await sql.exec(
+      "INSERT INTO organizations (id,name,slug,parent_org_id,created_at,updated_at) VALUES ('team','Team','team','parent','now','now')"
+    );
 
-    try {
-      raw.exec(
-        "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('parent','Parent','parent','now','now')"
+    for (const id of ["active", "revoked", "deleted", "replaced"]) {
+      await sql.run(
+        "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ($1,$2,'parent','now','now')",
+        [id, id]
       );
-      raw.exec(
-        "INSERT INTO organizations (id,name,slug,parent_org_id,created_at,updated_at) VALUES ('team','Team','team','parent','now','now')"
-      );
-
-      for (const id of ["active", "revoked", "deleted", "replaced"]) {
-        raw
-          .query(
-            "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES (?,?,'parent','now','now')"
-          )
-          .run(id, id);
-        await database.adapter.publishOrgSharedResource({
-          createdAt: "now",
-          id: `${id}_publication`,
-          orgId: "parent",
-          resourceId: id,
-          resourceKind: "agent",
-          updatedAt: "now",
-        });
-      }
-
-      const instance = await database.adapter.createSharedAgentInstance(
-        "team",
-        "revoked_publication",
-        "shared_instance",
-        "now"
-      );
-
-      raw.exec(
-        "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('unpublished','Unpublished','parent','now','now')"
-      );
-      raw
-        .query(
-          "INSERT INTO sessions (id,profile_id,channel,org_id,created_at,updated_at) VALUES ('history',?,'web','team','now','now')"
-        )
-        .run(instance.id);
-      raw.exec(
-        "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES ('message','history',0,'{\"role\":\"user\",\"content\":\"Team history\"}','now')"
-      );
-      const workspace = join(rootDir, "orgs", "team", "profiles", instance.id);
-      await mkdir(workspace, { recursive: true });
-      await writeFile(join(workspace, "MEMORY.md"), "Team memory");
-      const backup = await createAirinDataExport({ databasePath, rootDir });
-      raw.exec("DELETE FROM profiles WHERE id = 'deleted'");
-      raw.exec(
-        "UPDATE org_shared_resources SET resource_id = 'unpublished' WHERE id = 'replaced_publication'"
-      );
-      await restoreAirinDataImport(backup.data, {
-        beforeReplace: () => {
-          raw.exec(
-            "DELETE FROM org_shared_resources WHERE id = 'revoked_publication'"
-          );
-          raw.close();
-          database.release();
-        },
-        confirm: true,
-        databasePath,
-        rootDir,
+      await database.adapter.publishOrgSharedResource({
+        createdAt: "now",
+        id: `${id}_publication`,
+        orgId: "parent",
+        resourceId: id,
+        resourceKind: "agent",
+        updatedAt: "now",
       });
-      const restored = new Database(databasePath);
-
-      try {
-        expect(
-          restored
-            .query(
-              "SELECT id, parent_org_id FROM organizations WHERE id IN ('parent','team') ORDER BY id"
-            )
-            .all()
-        ).toEqual([
-          { id: "parent", parent_org_id: null },
-          { id: "team", parent_org_id: "parent" },
-        ]);
-        expect(
-          restored
-            .query("SELECT id FROM org_shared_resources ORDER BY id")
-            .all()
-        ).toEqual([{ id: "active_publication" }]);
-        expect(
-          restored.query("SELECT id FROM profiles WHERE id = 'deleted'").get()
-        ).toEqual({ id: "deleted" });
-        expect(
-          restored
-            .query(
-              "SELECT profile_id, team_org_id, source_profile_id, publication_id FROM shared_agent_instances"
-            )
-            .all()
-        ).toEqual([
-          {
-            profile_id: instance.id,
-            publication_id: "revoked_publication",
-            source_profile_id: "revoked",
-            team_org_id: "team",
-          },
-        ]);
-        expect(
-          restored
-            .query("SELECT session_id, payload FROM session_messages")
-            .all()
-        ).toEqual([
-          {
-            payload: '{"role":"user","content":"Team history"}',
-            session_id: "history",
-          },
-        ]);
-        expect(await readFile(join(workspace, "MEMORY.md"), "utf8")).toBe(
-          "Team memory"
-        );
-      } finally {
-        restored.close();
-      }
-
-      const freshRoot = join(rootDir, "fresh");
-      const freshDatabasePath = join(freshRoot, "sqlite", "airin.sqlite");
-      await restoreAirinDataImport(backup.data, {
-        confirm: true,
-        databasePath: freshDatabasePath,
-        rootDir: freshRoot,
-      });
-      const fresh = new Database(freshDatabasePath);
-
-      try {
-        expect(
-          fresh
-            .query(
-              "SELECT id, parent_org_id FROM organizations WHERE id IN ('parent','team') ORDER BY id"
-            )
-            .all()
-        ).toEqual([
-          { id: "parent", parent_org_id: null },
-          { id: "team", parent_org_id: "parent" },
-        ]);
-        expect(
-          fresh.query("SELECT id FROM org_shared_resources").all()
-        ).toEqual([]);
-        expect(
-          fresh.query("SELECT profile_id FROM shared_agent_instances").all()
-        ).toEqual([{ profile_id: instance.id }]);
-        expect(fresh.query("SELECT id FROM session_messages").all()).toEqual([
-          { id: "message" },
-        ]);
-      } finally {
-        fresh.close();
-      }
-    } finally {
-      raw.close();
-      database.release();
     }
+
+    const instance = await database.adapter.createSharedAgentInstance(
+      "team",
+      "revoked_publication",
+      "shared_instance",
+      "now"
+    );
+
+    await sql.exec(
+      "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('unpublished','Unpublished','parent','now','now')"
+    );
+    await sql.run(
+      "INSERT INTO sessions (id,profile_id,channel,org_id,created_at,updated_at) VALUES ('history',$1,'web','team','now','now')",
+      [instance.id]
+    );
+    await sql.exec(
+      "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES ('message','history',0,'{\"role\":\"user\",\"content\":\"Team history\"}','now')"
+    );
+    const workspace = join(rootDir, "orgs", "team", "profiles", instance.id);
+    await mkdir(workspace, { recursive: true });
+    await writeFile(join(workspace, "MEMORY.md"), "Team memory");
+
+    const backup = await createAirinDataExport({
+      database: sql,
+      databasePath: null,
+      rootDir,
+    });
+
+    const entries = Object.keys(fflate.unzipSync(backup.data));
+    expect(entries).toContain("airin-db/schema.json");
+    expect(entries).toContain("airin-db/public/profiles.jsonl");
+    expect(entries).not.toContain("airin-db/public/schema_migrations.jsonl");
+    await sql.exec("DELETE FROM profiles WHERE id = 'deleted'");
+    await sql.exec(
+      "UPDATE org_shared_resources SET resource_id = 'unpublished' WHERE id = 'replaced_publication'"
+    );
+    await restoreAirinDataImport(backup.data, {
+      beforeReplace: async () => {
+        await sql.exec(
+          "DELETE FROM org_shared_resources WHERE id = 'revoked_publication'"
+        );
+      },
+      confirm: true,
+      database: sql,
+      databasePath: null,
+      rootDir,
+    });
+
+    expect(
+      await sql.many(
+        "SELECT id, parent_org_id FROM organizations WHERE id IN ('parent','team') ORDER BY id"
+      )
+    ).toEqual([
+      { id: "parent", parent_org_id: null },
+      { id: "team", parent_org_id: "parent" },
+    ]);
+    expect(
+      await sql.many("SELECT id FROM org_shared_resources ORDER BY id")
+    ).toEqual([{ id: "active_publication" }]);
+    expect(
+      await sql.one("SELECT id FROM profiles WHERE id = 'deleted'")
+    ).toEqual({ id: "deleted" });
+    expect(
+      await sql.many(
+        "SELECT profile_id, team_org_id, source_profile_id, publication_id FROM shared_agent_instances"
+      )
+    ).toEqual([
+      {
+        profile_id: instance.id,
+        publication_id: "revoked_publication",
+        source_profile_id: "revoked",
+        team_org_id: "team",
+      },
+    ]);
+    expect(
+      await sql.many("SELECT session_id, payload FROM session_messages")
+    ).toEqual([
+      {
+        payload: '{"role":"user","content":"Team history"}',
+        session_id: "history",
+      },
+    ]);
+    expect(await readFile(join(workspace, "MEMORY.md"), "utf8")).toBe(
+      "Team memory"
+    );
+    expect(await readdir(rootDir)).not.toContain("airin-db");
+
+    const freshRoot = join(rootDir, "fresh");
+    const fresh = (await openDatabase()).sql;
+    await restoreAirinDataImport(backup.data, {
+      confirm: true,
+      database: fresh,
+      databasePath: null,
+      rootDir: freshRoot,
+    });
+    expect(
+      await fresh.many(
+        "SELECT id, parent_org_id FROM organizations WHERE id IN ('parent','team') ORDER BY id"
+      )
+    ).toEqual([
+      { id: "parent", parent_org_id: null },
+      { id: "team", parent_org_id: "parent" },
+    ]);
+    expect(await fresh.many("SELECT id FROM org_shared_resources")).toEqual([]);
+    expect(
+      await fresh.many("SELECT profile_id FROM shared_agent_instances")
+    ).toEqual([{ profile_id: instance.id }]);
+    expect(await fresh.many("SELECT id FROM session_messages")).toEqual([
+      { id: "message" },
+    ]);
   });
+
   test("team archives retain shared references and local history without parent or sibling data", async () => {
-    const databasePath = join(rootDir, "sqlite", "airin.sqlite");
-    const database = await createDatabase(`file:${databasePath}`);
-    const raw = new Database(databasePath);
+    const database = await openDatabase();
+    const raw = database.sql;
     const oldConfigDir = process.env.AIRIN_CONFIG_DIR;
     process.env.AIRIN_CONFIG_DIR = rootDir;
 
     try {
-      raw.exec(
+      await raw.exec(
         "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('parent','Parent','parent','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO organizations (id,name,slug,parent_org_id,created_at,updated_at) VALUES ('team','Team','team','parent','now','now'),('sibling','Sibling','sibling','parent','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('source','Source','parent','now','now'),('sibling_profile','Sibling profile','sibling','now','now')"
       );
 
@@ -258,20 +257,18 @@ describe("Airin data portability", () => {
         const workspace = join(rootDir, "orgs", orgId, "profiles", profileId!);
         await mkdir(workspace, { recursive: true });
         await writeFile(join(workspace, "MEMORY.md"), marker!);
-        raw
-          .query(
-            "INSERT INTO sessions (id,profile_id,channel,org_id,created_at,updated_at) VALUES (?,?, 'web',?,'now','now')"
-          )
-          .run(`${orgId}_session`, profileId!, orgId!);
-        raw
-          .query(
-            "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES (?,?,0,?,'now')"
-          )
-          .run(
+        await raw.run(
+          "INSERT INTO sessions (id,profile_id,channel,org_id,created_at,updated_at) VALUES ($1,$2,'web',$3,'now','now')",
+          [`${orgId}_session`, profileId!, orgId!]
+        );
+        await raw.run(
+          "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES ($1,$2,0,$3,'now')",
+          [
             `${orgId}_message`,
             `${orgId}_session`,
-            JSON.stringify({ content: marker, role: "user" })
-          );
+            JSON.stringify({ content: marker, role: "user" }),
+          ]
+        );
       }
 
       const expectedMessages =
@@ -343,7 +340,8 @@ describe("Airin data portability", () => {
         await expect(
           restoreAirinDataImport(exported.data, {
             confirm: true,
-            databasePath,
+            database: raw,
+            databasePath: null,
             rootDir,
           })
         ).rejects.toMatchObject({ status: 400 });
@@ -358,9 +356,6 @@ describe("Airin data portability", () => {
         ).toEqual(expectedMessages);
       }
     } finally {
-      database.release();
-      raw.close();
-
       if (oldConfigDir === undefined) {
         delete process.env.AIRIN_CONFIG_DIR;
       } else {
@@ -377,20 +372,19 @@ describe("Airin data portability", () => {
   ] as const)(
     "team exports exclude parent bytes through linked %s paths",
     async (mode) => {
-      const databasePath = join(rootDir, "sqlite", "airin.sqlite");
-      const database = await createDatabase(`file:${databasePath}`);
-      const raw = new Database(databasePath);
+      const database = await openDatabase();
+      const raw = database.sql;
       const previousConfigDir = process.env.AIRIN_CONFIG_DIR;
       process.env.AIRIN_CONFIG_DIR = rootDir;
 
       try {
-        raw.exec(
+        await raw.exec(
           "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('parent','Parent','parent','now','now')"
         );
-        raw.exec(
+        await raw.exec(
           "INSERT INTO organizations (id,name,slug,parent_org_id,created_at,updated_at) VALUES ('team','Team','team','parent','now','now')"
         );
-        raw.exec(
+        await raw.exec(
           "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('source','Source','parent','now','now'),('local','Local','team','now','now')"
         );
         const parent = join(rootDir, "orgs", "parent", "profiles", "source");
@@ -425,10 +419,10 @@ describe("Airin data portability", () => {
               join(parent, "MEMORY.md"),
               join(team, "attachments", "linked")
             );
-            raw.exec(
+            await raw.exec(
               "INSERT INTO sessions (id,profile_id,channel,org_id,created_at,updated_at) VALUES ('conversation','local','web','team','now','now')"
             );
-            raw.exec(
+            await raw.exec(
               "INSERT INTO attachments (id,org_id,profile_id,session_id,channel,kind,media_type,size_bytes,storage_path,created_at) VALUES ('linked','team','local','conversation','web','image','image/png',13,'unused','now')"
             );
           } else {
@@ -488,9 +482,6 @@ describe("Airin data portability", () => {
           await readFile(join(parentKnowledge, "private.txt"), "utf8")
         ).toBe("parent_unpublished");
       } finally {
-        raw.close();
-        database.release();
-
         if (previousConfigDir === undefined) {
           delete process.env.AIRIN_CONFIG_DIR;
         } else {
@@ -501,27 +492,23 @@ describe("Airin data portability", () => {
   );
 
   test("retirement preserves private bytes outside workspaces and normal exports, including orphan folders", async () => {
-    const databasePath = join(rootDir, "sqlite", "airin.sqlite");
-    const database = await createDatabase(`file:${databasePath}`);
-    const raw = new Database(databasePath);
+    const database = await openDatabase();
+    const raw = database.sql;
     const oldConfigDir = process.env.AIRIN_CONFIG_DIR;
     process.env.AIRIN_CONFIG_DIR = rootDir;
 
     try {
-      raw.exec(
+      await raw.exec(
         "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('o','Org','o','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('p','Profile','o','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO sessions (id,profile_id,channel,app_user_id,created_at,updated_at) VALUES ('old','p','web','alice','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO attachments (id,org_id,profile_id,session_id,channel,kind,media_type,size_bytes,storage_path,created_at) VALUES ('attachment','o','p','old','web','image','image/png',7,'unused','now')"
-      );
-      raw.exec(
-        "CREATE TABLE api_keys (secret_hash TEXT); INSERT INTO api_keys VALUES ('old-key')"
       );
       const profile = join(rootDir, "orgs", "o", "profiles", "p");
       const history = join(rootDir, "orgs", "o", "session-history");
@@ -542,12 +529,13 @@ describe("Airin data portability", () => {
       await writeFile(join(history, "old.jsonl"), "private history");
 
       const legacyBackup = await createAirinDataExport({
-        databasePath,
+        database: raw,
+        databasePath: null,
         rootDir,
       });
 
-      await retireAppUserData(rootDir, databasePath);
-      await retireAppUserData(rootDir, databasePath);
+      await retireAppUserData(rootDir, raw);
+      await retireAppUserData(rootDir, raw);
       const retired = join(rootDir, "retired-app-users", "o", "p");
       expect(
         await readFile(
@@ -578,10 +566,6 @@ describe("Airin data portability", () => {
         ).toBe(0o600);
       }
 
-      expect(
-        raw.query("SELECT name FROM sqlite_master WHERE name='api_keys'").get()
-      ).toBeNull();
-
       const normal = fflate.unzipSync(
         (await createAirinOrgDataExport(database.adapter, "o")).data
       );
@@ -594,42 +578,31 @@ describe("Airin data portability", () => {
           Object.values(normal).map((value) => Buffer.from(value))
         ).toString()
       ).not.toContain("private artifact");
-      const backup = await createAirinDataExport({ databasePath, rootDir });
+
+      const backup = await createAirinDataExport({
+        database: raw,
+        databasePath: null,
+        rootDir,
+      });
+
       expect(
         fflate.unzipSync(backup.data)[
           "retired-app-users/o/p/attachments/attachment"
         ]
       ).toEqual(new Uint8Array(Buffer.from("private attachment")));
-      database.release();
-      raw.close(true);
       await restoreAirinDataImport(legacyBackup.data, {
         confirm: true,
-        databasePath,
+        database: raw,
+        databasePath: null,
         rootDir,
       });
       expect(
         await readFile(join(retired, "attachments", "attachment"), "utf8")
       ).toBe("private attachment");
-      const restored = new Database(databasePath, { readonly: true });
-
-      try {
-        expect(
-          restored
-            .query("SELECT name FROM sqlite_master WHERE name='api_keys'")
-            .get()
-        ).toBeNull();
-        expect(
-          restored
-            .query("SELECT app_user_id FROM sessions WHERE id='old'")
-            .get()
-        ).toEqual({ app_user_id: "alice" });
-      } finally {
-        restored.close(true);
-      }
+      expect(
+        await raw.one("SELECT app_user_id FROM sessions WHERE id='old'")
+      ).toEqual({ app_user_id: "alice" });
     } finally {
-      raw.close(true);
-      database.release();
-
       if (oldConfigDir === undefined) {
         delete process.env.AIRIN_CONFIG_DIR;
       } else {
@@ -751,9 +724,11 @@ describe("Airin data portability", () => {
     process.env.AIRIN_SECRETS_KEY = key;
 
     try {
+      const database = (await openDatabase()).sql;
       await writeFile(join(rootDir, "config.ini"), "live");
 
       const base = await createAirinDataExport({
+        database,
         databasePath: null,
         rootDir,
       });
@@ -767,29 +742,28 @@ describe("Airin data portability", () => {
 
       await restoreAirinDataImport(archive, {
         confirm: true,
+        database,
         databasePath: null,
         rootDir,
       });
       expect(await readFile(join(rootDir, "config.ini"), "utf8")).not.toContain(
         "legacy-key"
       );
-      const databasePath = join(rootDir, "sqlite", "airin.sqlite");
-      const database = await createSqliteDatabase(`file:${databasePath}`);
+      expect(
+        (
+          await new ManagedSecrets(
+            createPostgresAdapter(database),
+            key
+          ).resolve("global", "provider:provider-a")
+        ).value
+      ).toBe("legacy-key");
 
-      try {
-        expect(
-          (
-            await new ManagedSecrets(database.adapter, key).resolve(
-              "global",
-              "provider:provider-a"
-            )
-          ).value
-        ).toBe("legacy-key");
-      } finally {
-        database.release();
-      }
+      const backup = await createAirinDataExport({
+        database,
+        databasePath: null,
+        rootDir,
+      });
 
-      const backup = await createAirinDataExport({ databasePath, rootDir });
       const liveConfig = await readFile(join(rootDir, "config.ini"), "utf8");
       process.env.AIRIN_SECRETS_KEY = Buffer.alloc(32, 3).toString("base64");
       let replacementStarted = false;
@@ -799,10 +773,11 @@ describe("Airin data portability", () => {
             replacementStarted = true;
           },
           confirm: true,
-          databasePath,
+          database,
+          databasePath: null,
           rootDir,
         })
-      ).rejects.toThrow();
+      ).rejects.toThrow("cannot be decrypted");
       expect(replacementStarted).toBe(false);
       expect(await readFile(join(rootDir, "config.ini"), "utf8")).toBe(
         liveConfig
@@ -816,36 +791,44 @@ describe("Airin data portability", () => {
     }
   });
 
-  test("built-in Meet snapshots round-trip saved transcripts while excluding temporary audio", async () => {
+  test("built-in Meet data round-trips through the database dump while excluding temporary audio", async () => {
+    const database = (await openDatabase()).sql;
     const directory = join(rootDir, "orgs", "a", "meet");
-    const store = new MeetingStore(directory, "a");
-    const meeting = store.importFile("notes.md", "Saved meeting", "alice");
-    store.close();
+    const store = new MeetingStore(directory, "a", database);
+
+    const meeting = await store.importFile(
+      "notes.md",
+      "Saved meeting",
+      "alice"
+    );
+
     await mkdir(join(directory, "audio"), { recursive: true });
     await writeFile(join(directory, "audio", "temporary.wav"), "audio");
 
     const exported = await createAirinDataExport({
+      database,
       databasePath: null,
       rootDir,
     });
 
     const files = Object.keys(fflate.unzipSync(exported.data));
-    expect(files).toContain("orgs/a/meet/meetings.sqlite");
+    expect(files).toContain("airin-db/public/google_meet_meetings.jsonl");
+    expect(files.some((path) => path.endsWith(".sqlite"))).toBe(false);
     expect(files.some((path) => path.includes("audio/"))).toBe(false);
-    await restoreAirinDataImport(exported.data, { confirm: true, rootDir });
-    const restored = new MeetingStore(directory, "a");
-
-    try {
-      expect(
-        restored
-          .transcript(meeting.id, 0)
-          .map((segment) => segment.text)
-          .join("")
-      ).toBe("Saved meeting");
-    } finally {
-      restored.close();
-    }
+    await database.exec("DELETE FROM google_meet_meetings");
+    await restoreAirinDataImport(exported.data, {
+      confirm: true,
+      database,
+      rootDir,
+    });
+    const restored = new MeetingStore(directory, "a", database);
+    expect(
+      (await restored.transcript(meeting.id, 0))
+        .map((segment) => segment.text)
+        .join("")
+    ).toBe("Saved meeting");
   });
+
   test("round-trips a backup at the restore entry-byte limit", async () => {
     const filePath = join(rootDir, "at-budget.bin");
     await writeFile(filePath, Buffer.alloc(MAX_IMPORT_ENTRY_BYTES));
@@ -879,44 +862,28 @@ describe("Airin data portability", () => {
     expect((await lstat(filePath)).size).toBe(MAX_IMPORT_ENTRY_BYTES);
   }, 90_000);
 
-  test("rejects an export whose SQLite snapshot exceeds the restore entry budget", async () => {
-    const databasePath = join(rootDir, "airin.sqlite");
-    const db = new Database(databasePath);
-
-    try {
-      db.exec("CREATE TABLE retained_data (payload BLOB)");
-      db.run("INSERT INTO retained_data VALUES (zeroblob(?))", [
-        MAX_IMPORT_ENTRY_BYTES + 1,
-      ]);
-    } finally {
-      db.close();
-    }
+  test("rejects an export whose database dump exceeds the restore entry budget", async () => {
+    const database = (await openDatabase()).sql;
+    await database.run(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('o',$1,'o','now','now')",
+      ["x".repeat(4096)]
+    );
 
     await expect(
       createAirinDataExport({
-        databasePath,
-        limits: {
-          ...DATA_IMPORT_LIMITS,
-          entryBytes: MAX_IMPORT_ENTRY_BYTES,
-        },
+        database,
+        databasePath: null,
+        limits: { ...DATA_IMPORT_LIMITS, entryBytes: 2048 },
         rootDir,
       })
     ).rejects.toMatchObject({ status: 413 });
-    expect(await readdir(rootDir)).toEqual(["airin.sqlite"]);
-    const original = new Database(databasePath, { readonly: true });
-
-    try {
-      expect(
-        original
-          .query("SELECT length(payload) AS size FROM retained_data")
-          .get()
-      ).toEqual({
-        size: MAX_IMPORT_ENTRY_BYTES + 1,
-      });
-    } finally {
-      original.close();
-    }
-  }, 90_000);
+    expect(await readdir(rootDir)).toEqual([]);
+    expect(
+      await database.one<{ size: number }>(
+        "SELECT length(name) AS size FROM organizations"
+      )
+    ).toEqual({ size: 4096 });
+  });
 
   test("counts the manifest against the export entry budget", async () => {
     for (let start = 0; start < MAX_IMPORT_ENTRIES; start += 100) {
@@ -1121,23 +1088,20 @@ describe("Airin data portability", () => {
       test.each([
         "orgs/o1/plugins/p/db/data.sqlite",
         "orgs/o1/meet/meetings.sqlite",
-        "data/sqlite/airin.sqlite",
-      ])("names %s when the server cannot open it", async (blocked) => {
+      ])("names %s when the server cannot read it", async (blocked) => {
         for (const path of [
           "orgs/o1/plugins/p/db/data.sqlite",
           "orgs/o1/meet/meetings.sqlite",
-          "data/sqlite/airin.sqlite",
         ]) {
           await mkdir(dirname(join(rootDir, path)), { recursive: true });
-          const db = new Database(join(rootDir, path));
-          db.exec("CREATE TABLE t (x)");
-          db.close(true);
+          await writeFile(join(rootDir, path), "not yet imported");
         }
 
         await chmod(join(rootDir, blocked), 0o000);
 
         const refusal = await createAirinDataExport({
-          databasePath: join(rootDir, "data/sqlite/airin.sqlite"),
+          database: null,
+          databasePath: null,
           rootDir,
         }).then(
           () => null,
@@ -1213,24 +1177,37 @@ describe("Airin data portability", () => {
     }
   );
 
-  test("leaves out Litestream state next to the snapshotted database", async () => {
+  test("leaves out the live database files and their Litestream state", async () => {
     const databasePath = join(rootDir, "sqlite/airin.sqlite");
     await mkdir(join(rootDir, "sqlite/.airin.sqlite-litestream/ltx/0"), {
       recursive: true,
     });
+    await mkdir(join(rootDir, "sqlite/airin.pgdata"), { recursive: true });
+    await writeFile(join(rootDir, "sqlite/airin.pgdata/PG_VERSION"), "17");
     await writeFile(
       join(rootDir, "sqlite/.airin.sqlite-litestream/ltx/0/a.ltx"),
       "a"
     );
-    new Database(databasePath).close();
+    await writeFile(databasePath, "old sqlite");
+    await writeFile(join(rootDir, "sqlite/notes.txt"), "kept");
 
-    const result = await createAirinDataExport({ databasePath, rootDir });
+    const result = await createAirinDataExport({
+      database: null,
+      databasePath,
+      rootDir,
+    });
+
     const entries = Object.keys(fflate.unzipSync(result.data));
 
-    expect(entries).toContain("sqlite/airin.sqlite");
-    expect(entries.some((name) => name.includes("-litestream"))).toBe(false);
-    expect(result.manifest.skipped.map((item) => item.path)).toContain(
-      "sqlite/.airin.sqlite-litestream"
+    expect(entries).toContain("sqlite/notes.txt");
+    expect(entries.some((name) => name.includes("airin.sqlite"))).toBe(false);
+    expect(entries.some((name) => name.includes("airin.pgdata"))).toBe(false);
+    expect(result.manifest.skipped.map((item) => item.path)).toEqual(
+      expect.arrayContaining([
+        "sqlite/.airin.sqlite-litestream",
+        "sqlite/airin.pgdata",
+        "sqlite/airin.sqlite",
+      ])
     );
   });
 
@@ -1312,7 +1289,7 @@ describe("Airin data portability", () => {
     ]);
   });
 
-  test("reports external database paths without copying them", async () => {
+  test("ignores database paths outside the root", async () => {
     const outsideDb = join(
       await mkdtemp(join(tmpdir(), "airin-external-db-")),
       "airin.db"
@@ -1322,16 +1299,12 @@ describe("Airin data portability", () => {
 
     try {
       const result = await createAirinDataExport({
+        database: null,
         databasePath: outsideDb,
         rootDir,
       });
 
-      expect(result.manifest.skipped).toEqual([
-        {
-          path: outsideDb,
-          reason: "Database path is outside the Airin root.",
-        },
-      ]);
+      expect(result.manifest.skipped).toEqual([]);
     } finally {
       await rm(join(outsideDb, ".."), { force: true, recursive: true });
     }
@@ -1394,43 +1367,108 @@ describe("Airin data portability", () => {
     expect(leftovers).toEqual([]);
   });
 
-  test("restore closes the live database before moving the data root", async () => {
-    // Windows cannot rename or delete an open SQLite file, so the server's
-    // handle must be released before live entries move to the backup.
-    const databasePath = join(rootDir, "sqlite", "airin.sqlite");
+  test("restore keeps the embedded database open and in place while it replaces rows and files", async () => {
+    const databasePath = join(rootDir, "data", "sqlite", "airin.sqlite");
     const database = await createDatabase(`file:${databasePath}`);
+    openDatabases.push(database);
+    const sql = database.sql;
+
+    await writeFile(join(rootDir, "config.ini"), "original");
+    await writeFile(join(rootDir, "data", "notes.txt"), "original");
+    await sql.exec(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('kept','Kept','kept','now','now')"
+    );
+
+    const exportResult = await createAirinDataExport({
+      database: sql,
+      databasePath,
+      rootDir,
+    });
+
+    expect(
+      Object.keys(fflate.unzipSync(exportResult.data)).some((name) =>
+        name.startsWith("data/sqlite/airin.pgdata")
+      )
+    ).toBe(false);
+
+    await writeFile(join(rootDir, "config.ini"), "changed");
+    await writeFile(join(rootDir, "data", "notes.txt"), "changed");
+    await writeFile(join(rootDir, "data", "sqlite", "extra.txt"), "new");
+    await sql.exec(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('later','Later','later','now','now')"
+    );
+
+    await restoreAirinDataImport(exportResult.data, {
+      confirm: true,
+      database: sql,
+      databasePath,
+      rootDir,
+    });
+
+    expect(await readFile(join(rootDir, "config.ini"), "utf8")).toBe(
+      "original"
+    );
+    expect(await readFile(join(rootDir, "data", "notes.txt"), "utf8")).toBe(
+      "original"
+    );
+    expect(
+      await Bun.file(join(rootDir, "data", "sqlite", "extra.txt")).exists()
+    ).toBe(false);
+    expect(await sql.many("SELECT id FROM organizations ORDER BY id")).toEqual(
+      expect.arrayContaining([{ id: "kept" }])
+    );
+    expect(
+      await sql.one("SELECT id FROM organizations WHERE id = 'later'")
+    ).toBeUndefined();
+    expect(
+      await Bun.file(
+        join(rootDir, "data", "sqlite", "airin.pgdata", "PG_VERSION")
+      ).exists()
+    ).toBe(true);
+
+    // The data directory still works after a reopen.
+    await database.reopen();
+    expect(
+      await database.sql.one("SELECT id FROM organizations WHERE id = 'kept'")
+    ).toEqual({ id: "kept" });
+  });
+
+  test("restore rolls back the database when moving files fails", async () => {
+    const sql = (await openDatabase()).sql;
+    await writeFile(join(rootDir, "config.ini"), "original");
+
+    const exportResult = await createAirinDataExport({
+      database: sql,
+      databasePath: null,
+      rootDir,
+    });
+
+    await writeFile(join(rootDir, "config.ini"), "changed");
+    await sql.exec(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('later','Later','later','now','now')"
+    );
+
+    const rename = spyOn(fsPromises, "rename").mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("denied"), { code: "EACCES" }))
+    );
 
     try {
-      await writeFile(join(rootDir, "config.ini"), "original");
-
-      const exportResult = await createAirinDataExport({
-        databasePath,
-        rootDir,
-      });
-
-      await writeFile(join(rootDir, "config.ini"), "changed");
-
-      const configsWhenClosed: string[] = [];
-      await restoreAirinDataImport(exportResult.data, {
-        beforeReplace: async () => {
-          configsWhenClosed.push(
-            await readFile(join(rootDir, "config.ini"), "utf8")
-          );
-          database.release();
-        },
-        confirm: true,
-        rootDir,
-      });
-
-      expect(configsWhenClosed).toEqual(["changed"]);
-      expect(await readFile(join(rootDir, "config.ini"), "utf8")).toBe(
-        "original"
-      );
-      await database.reopen();
-      expect(await database.adapter.countHumanUsers()).toBe(0);
+      await expect(
+        restoreAirinDataImport(exportResult.data, {
+          confirm: true,
+          database: sql,
+          databasePath: null,
+          rootDir,
+        })
+      ).rejects.toThrow("denied");
     } finally {
-      database.release();
+      rename.mockRestore();
     }
+
+    expect(await readFile(join(rootDir, "config.ini"), "utf8")).toBe("changed");
+    expect(
+      await sql.one("SELECT id FROM organizations WHERE id = 'later'")
+    ).toEqual({ id: "later" });
   });
 
   test("restore reopens the live database when it fails after closing it", async () => {
@@ -1564,144 +1602,179 @@ describe("Airin data portability", () => {
     );
   });
 
-  test("restore moves a server-layout database to where a desktop root reads it", async () => {
-    // The server defaults to data/sqlite/airin.sqlite; the desktop app reads sqlite/airin.sqlite.
-    const sourceRoot = await mkdtemp(join(tmpdir(), "airin-web-root-"));
+  test("restore imports the SQLite file of a format-1 archive and keeps it out of the root", async () => {
+    const legacyPath = join(
+      await mkdtemp(join(tmpdir(), "airin-v1-")),
+      "airin.sqlite"
+    );
 
     try {
-      const sourceDatabase = join(sourceRoot, "data", "sqlite", "airin.sqlite");
-
-      await mkdir(join(sourceRoot, "data", "sqlite"), { recursive: true });
-      const schema = await createDatabase(`file:${sourceDatabase}`);
-      schema.release();
-      const source = new Database(sourceDatabase);
-      source.exec(
+      const legacy = new Database(legacyPath);
+      migrateDatabase(legacy);
+      legacy.exec(
         "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('org-1','Org','org-1','now','now')"
       );
-      source.exec(
+      legacy.exec(
         "INSERT INTO org_plugins (org_id,plugin_id,lifecycle_state,revision,pending_operation,created_at,updated_at) VALUES ('org-1', 'notes', 'enabled', 1, NULL, 'now', '2026-09-30T00:00:00.000Z')"
       );
-      source.close(true);
+      legacy.close(true);
 
-      const exportResult = await createAirinDataExport({
-        databasePath: sourceDatabase,
-        rootDir: sourceRoot,
+      const archive = fflate.zipSync({
+        [AIRIN_EXPORT_MANIFEST]: Buffer.from(
+          JSON.stringify({
+            apiVersion: AIRIN_API_VERSION,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            fileCount: 2,
+            kind: "airin-export",
+            skipped: [],
+            sourceRootName: "data",
+            topLevelPaths: ["config.ini", "data"],
+            totalBytes: 1,
+            version: 1,
+          })
+        ),
+        "config.ini": Buffer.from("restored"),
+        "data/sqlite/airin.sqlite": new Uint8Array(await readFile(legacyPath)),
       });
 
-      const liveDatabase = join(rootDir, "sqlite", "airin.sqlite");
-      await restoreAirinDataImport(exportResult.data, {
+      const sql = (await openDatabase()).sql;
+
+      await restoreAirinDataImport(archive, {
         confirm: true,
-        databasePath: liveDatabase,
+        database: sql,
+        databasePath: null,
         rootDir,
       });
 
+      expect(await readFile(join(rootDir, "config.ini"), "utf8")).toBe(
+        "restored"
+      );
       expect(
         await Bun.file(join(rootDir, "data", "sqlite", "airin.sqlite")).exists()
       ).toBe(false);
-      const restored = new Database(liveDatabase, { readonly: true });
-
-      try {
-        expect(
-          restored.query("SELECT lifecycle_state FROM org_plugins").get()
-        ).toEqual({ lifecycle_state: "disabled" });
-      } finally {
-        restored.close(true);
-      }
+      expect(await sql.many("SELECT id FROM organizations")).toEqual([
+        { id: "org-1" },
+      ]);
+      expect(await sql.one("SELECT lifecycle_state FROM org_plugins")).toEqual({
+        lifecycle_state: "disabled",
+      });
     } finally {
-      await rm(sourceRoot, { force: true, recursive: true });
+      await rm(dirname(legacyPath), { force: true, recursive: true });
     }
   });
 
-  test("restore moves a desktop-layout database to where a server root reads it", async () => {
-    const sourceRoot = await mkdtemp(join(tmpdir(), "airin-desktop-root-"));
+  test("restore disables plugins and recreates SQL sandbox schemas", async () => {
+    const source = (await openDatabase()).sql;
+    await source.exec(
+      "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('org-1','Org','org-1','now','now')"
+    );
+    await source.exec(
+      "INSERT INTO org_plugins (org_id,plugin_id,lifecycle_state,revision,pending_operation,created_at,updated_at) VALUES ('org-1', 'notes', 'enabled', 1, NULL, 'now', '2026-09-30T00:00:00.000Z')"
+    );
+    await source.exec(`
+      CREATE SCHEMA airin_sbx_0123456789abcdef0123;
+      CREATE TABLE airin_sbx_0123456789abcdef0123.notes (
+        id bigserial PRIMARY KEY,
+        parent_id bigint REFERENCES airin_sbx_0123456789abcdef0123.notes (id),
+        body text NOT NULL DEFAULT 'empty',
+        tags text[],
+        created timestamp with time zone DEFAULT now()
+      );
+      CREATE UNIQUE INDEX notes_body ON airin_sbx_0123456789abcdef0123.notes (body);
+      INSERT INTO airin_sbx_0123456789abcdef0123.notes (id, parent_id, body, tags)
+        VALUES (2, NULL, 'parent', '{a,b}'), (3, 2, 'child', NULL);
+    `);
 
-    try {
-      const sourceDatabase = join(sourceRoot, "sqlite", "airin.sqlite");
-      await mkdir(join(sourceRoot, "sqlite"), { recursive: true });
-      const source = new Database(sourceDatabase, { create: true });
-      source.exec("CREATE TABLE marker (value TEXT)");
-      source.exec("INSERT INTO marker VALUES ('desktop')");
-      source.close(true);
+    const exportResult = await createAirinDataExport({
+      database: source,
+      databasePath: null,
+      rootDir,
+    });
 
-      const exportResult = await createAirinDataExport({
-        databasePath: sourceDatabase,
-        rootDir: sourceRoot,
-      });
+    expect(Object.keys(fflate.unzipSync(exportResult.data))).toContain(
+      "airin-db/airin_sbx_0123456789abcdef0123/notes.jsonl"
+    );
 
-      const liveDatabase = join(rootDir, "data", "sqlite", "airin.sqlite");
-      await restoreAirinDataImport(exportResult.data, {
-        confirm: true,
-        databasePath: liveDatabase,
-        rootDir,
-      });
+    const live = (await openDatabase()).sql;
+    await live.exec("CREATE SCHEMA airin_sbx_stale");
+    await restoreAirinDataImport(exportResult.data, {
+      confirm: true,
+      database: live,
+      databasePath: null,
+      rootDir,
+    });
 
-      expect(
-        await Bun.file(join(rootDir, "sqlite", "airin.sqlite")).exists()
-      ).toBe(false);
-      const restored = new Database(liveDatabase, { readonly: true });
-
-      try {
-        expect(restored.query("SELECT value FROM marker").get()).toEqual({
-          value: "desktop",
-        });
-      } finally {
-        restored.close(true);
-      }
-    } finally {
-      await rm(sourceRoot, { force: true, recursive: true });
-    }
+    expect(await live.one("SELECT lifecycle_state FROM org_plugins")).toEqual({
+      lifecycle_state: "disabled",
+    });
+    expect(
+      await live.one(
+        "SELECT 1 AS found FROM pg_namespace WHERE nspname = 'airin_sbx_stale'"
+      )
+    ).toBeUndefined();
+    expect(
+      await live.many(
+        "SELECT id, parent_id, body, tags FROM airin_sbx_0123456789abcdef0123.notes ORDER BY id"
+      )
+    ).toEqual([
+      { body: "parent", id: 2, parent_id: null, tags: ["a", "b"] },
+      { body: "child", id: 3, parent_id: 2, tags: null },
+    ]);
+    // Sequences continue after the restored ids; constraints came back.
+    expect(
+      await live.one(
+        "INSERT INTO airin_sbx_0123456789abcdef0123.notes (body) VALUES ('new') RETURNING id, body"
+      )
+    ).toEqual({ body: "new", id: 4 });
+    await expect(
+      live.exec(
+        "INSERT INTO airin_sbx_0123456789abcdef0123.notes (body) VALUES ('new')"
+      )
+    ).rejects.toThrow();
+    await expect(
+      live.exec(
+        "INSERT INTO airin_sbx_0123456789abcdef0123.notes (parent_id, body) VALUES (99, 'orphan')"
+      )
+    ).rejects.toThrow();
   });
 
-  test("restore disables plugins in the configured live database", async () => {
-    // The restore routes pass no databasePath, so the desktop app's
-    // sqlite/airin.sqlite comes only from DATABASE_URL.
-    const sourceRoot = await mkdtemp(join(tmpdir(), "airin-desktop-source-"));
-    const previousDatabaseUrl = process.env.DATABASE_URL;
+  test("restore rejects a dump whose sandbox schema description is unsafe", async () => {
+    const source = (await openDatabase()).sql;
+    await source.exec(
+      "CREATE SCHEMA airin_sbx_aa; CREATE TABLE airin_sbx_aa.t (x text)"
+    );
 
-    try {
-      const sourceDatabase = join(sourceRoot, "sqlite", "airin.sqlite");
-      await mkdir(join(sourceRoot, "sqlite"), { recursive: true });
-      const schema = await createDatabase(`file:${sourceDatabase}`);
-      schema.release();
-      const source = new Database(sourceDatabase);
-      source.exec(
-        "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('org-1','Org','org-1','now','now')"
-      );
-      source.exec(
-        "INSERT INTO org_plugins (org_id,plugin_id,lifecycle_state,revision,pending_operation,created_at,updated_at) VALUES ('org-1', 'notes', 'enabled', 1, NULL, 'now', '2026-09-30T00:00:00.000Z')"
-      );
-      source.close(true);
+    const entries = fflate.unzipSync(
+      (
+        await createAirinDataExport({
+          database: source,
+          databasePath: null,
+          rootDir,
+        })
+      ).data
+    );
 
-      const exportResult = await createAirinDataExport({
-        databasePath: sourceDatabase,
-        rootDir: sourceRoot,
-      });
+    const schema = JSON.parse(
+      Buffer.from(entries["airin-db/schema.json"]!).toString()
+    );
 
-      const liveDatabase = join(rootDir, "sqlite", "airin.sqlite");
-      process.env.DATABASE_URL = `file:${liveDatabase}`;
-      await restoreAirinDataImport(exportResult.data, {
+    schema.schemas[1].tables[0].columns[0].type = "text); DROP TABLE users; --";
+    entries["airin-db/schema.json"] = Buffer.from(JSON.stringify(schema));
+    const live = (await openDatabase()).sql;
+    let started = false;
+
+    await expect(
+      restoreAirinDataImport(fflate.zipSync(entries), {
+        beforeReplace: () => {
+          started = true;
+        },
         confirm: true,
+        database: live,
+        databasePath: null,
         rootDir,
-      });
-
-      const restored = new Database(liveDatabase, { readonly: true });
-
-      try {
-        expect(
-          restored.query("SELECT lifecycle_state FROM org_plugins").get()
-        ).toEqual({ lifecycle_state: "disabled" });
-      } finally {
-        restored.close(true);
-      }
-    } finally {
-      if (previousDatabaseUrl === undefined) {
-        delete process.env.DATABASE_URL;
-      } else {
-        process.env.DATABASE_URL = previousDatabaseUrl;
-      }
-
-      await rm(sourceRoot, { force: true, recursive: true });
-    }
+      })
+    ).rejects.toMatchObject({ status: 400 });
+    expect(started).toBe(false);
   });
 
   test("restore leaves the live database open when the archive is rejected", async () => {

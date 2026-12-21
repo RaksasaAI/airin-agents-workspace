@@ -186,12 +186,43 @@ export interface PluginExecutionActor {
   role: PluginActorRole;
 }
 
+export type PluginSqlParam =
+  | string
+  | number
+  | bigint
+  | boolean
+  | null
+  | Uint8Array;
+
+/**
+ * SQL access a plugin action gets as `context.db`. Postgres SQL with `$1`
+ * placeholders; every call runs in the plugin's own schema.
+ */
+export interface PluginDatabase {
+  /** Runs a script of statements without parameters (DDL). */
+  exec(sql: string): Promise<void>;
+  /** Returns every row. */
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- SQL rows are keyed by column names known only at runtime.
+  query<T = Record<string, unknown>>(
+    sql: string,
+    params?: readonly PluginSqlParam[]
+  ): Promise<T[]>;
+  /** Runs a write and returns the number of affected rows. */
+  run(sql: string, params?: readonly PluginSqlParam[]): Promise<number>;
+  /** Commits when `fn` resolves, rolls back when it throws; nests as a savepoint. */
+  transaction<T>(fn: (tx: PluginDatabase) => Promise<T>): Promise<T>;
+}
+
 export interface PluginExecutionContext {
   actionKey?: string;
   actor: PluginExecutionActor;
   apiVersion: typeof PLUGIN_MANIFEST_API_VERSION;
-  databasePath?: string;
   dataDir: string;
+  /**
+   * The plugin's private Postgres schema, when it declares migrations. Set by
+   * the plugin runner in the action process; never serialized.
+   */
+  db?: PluginDatabase;
   invocationId: string;
   orgId: string;
   pluginId: string;

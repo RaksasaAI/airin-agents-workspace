@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getGroupSharedDir } from "@airin/core";
 import { strToU8, type Zippable, zipSync } from "fflate";
 import { setupTestConfigDir } from "../test-config-dir";
-import { closeAgentGroupDatabases } from "./agent-group-store";
+import { setupTestSqlClient } from "../test-sql-client";
 import { ORG_ID, setup, USER_ID } from "./agent-group-test-setup";
 import { readGroupDocuments } from "./agent-group-turn";
 import { groupWorkspace } from "./agent-group-workspace";
@@ -18,10 +18,9 @@ const PNG = {
 const uploadsOf = (groupId: string) =>
   join(getGroupSharedDir(ORG_ID, groupId), "uploads");
 
-// Before the config dir cleanup, which Windows refuses while a file is open.
-afterEach(closeAgentGroupDatabases);
-
 setupTestConfigDir("airin-agent-group-attachments-");
+
+setupTestSqlClient();
 
 describe("group attachments", () => {
   test("an attached document reaches the agent, and the client sees only its name", async () => {
@@ -43,7 +42,7 @@ describe("group attachments", () => {
       },
     ]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -55,11 +54,8 @@ describe("group attachments", () => {
 
     expect(contexts[0]).toContain("Q3 revenue was 42");
 
-    const [message] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      session.id
+    const [message] = (
+      await service.session(ORG_ID, USER_ID, group.id, session.id)
     ).messages;
 
     expect(message?.files).toEqual(["notes.txt"]);
@@ -86,7 +82,7 @@ describe("group attachments", () => {
       },
     ]);
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -103,11 +99,8 @@ describe("group attachments", () => {
     ).toBe(true);
     expect(readFileSync(path)).toEqual(png);
 
-    const [message] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      session.id
+    const [message] = (
+      await service.session(ORG_ID, USER_ID, group.id, session.id)
     ).messages;
 
     expect(message?.files).toBeUndefined();
@@ -147,10 +140,10 @@ describe("group attachments", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
     const documents = await readGroupDocuments([PNG]);
 
-    expect(() =>
+    await expect(
       service.post(ORG_ID, USER_ID, group.id, "missing", "hi", documents)
-    ).toThrow(expect.objectContaining({ status: 404 }));
-    expect(() =>
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
       service.postThread(
         ORG_ID,
         USER_ID,
@@ -160,7 +153,7 @@ describe("group attachments", () => {
         "hi",
         documents
       )
-    ).toThrow(expect.objectContaining({ status: 404 }));
+    ).rejects.toMatchObject({ status: 404 });
     expect(existsSync(uploadsOf(group.id))).toBe(false);
   });
 
@@ -168,7 +161,7 @@ describe("group attachments", () => {
     const { service } = setup(() => "ok");
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
-    const first = service.start(
+    const first = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -176,7 +169,7 @@ describe("group attachments", () => {
       await readGroupDocuments([PNG])
     );
 
-    const second = service.start(
+    const second = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -187,13 +180,10 @@ describe("group attachments", () => {
     await Promise.all([first.run, second.run]);
     writeFileSync(join(getGroupSharedDir(ORG_ID, group.id), "plan.md"), "x");
 
-    service.deleteSession(ORG_ID, USER_ID, group.id, first.session.id);
+    await service.deleteSession(ORG_ID, USER_ID, group.id, first.session.id);
 
-    const [kept] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      second.session.id
+    const [kept] = (
+      await service.session(ORG_ID, USER_ID, group.id, second.session.id)
     ).messages;
 
     expect(readdirSync(uploadsOf(group.id))).toEqual(
@@ -213,7 +203,7 @@ describe("group attachments", () => {
     groupWorkspace(sharedDir).memory.replace("- noir", "");
     writeFileSync(join(sharedDir, "plan.md"), "x");
 
-    service.delete(ORG_ID, USER_ID, group.id);
+    await service.delete(ORG_ID, USER_ID, group.id);
 
     expect(existsSync(dirname(sharedDir))).toBe(false);
   });
@@ -235,7 +225,7 @@ describe("group attachments", () => {
       "src/run.py": strToU8("print(1)"),
     });
 
-    const { run, session } = service.start(
+    const { run, session } = await service.start(
       ORG_ID,
       USER_ID,
       group.id,
@@ -258,17 +248,14 @@ describe("group attachments", () => {
     expect(readFileSync(join(folder, "src/run.py"), "utf8")).toBe("print(1)");
     expect(existsSync(join(folder, "__MACOSX"))).toBe(false);
 
-    const [message] = service.session(
-      ORG_ID,
-      USER_ID,
-      group.id,
-      session.id
+    const [message] = (
+      await service.session(ORG_ID, USER_ID, group.id, session.id)
     ).messages;
 
     expect(message?.files).toEqual(["project.zip"]);
     expect(message?.images).toBeUndefined();
 
-    service.deleteSession(ORG_ID, USER_ID, group.id, session.id);
+    await service.deleteSession(ORG_ID, USER_ID, group.id, session.id);
 
     expect(existsSync(folder)).toBe(false);
   });
@@ -302,7 +289,7 @@ describe("group attachments", () => {
     const group = await service.create(ORG_ID, USER_ID, "Team", ["a", "b"]);
 
     // Past the checks of readGroupDocuments, as when the disk refuses a write.
-    expect(() =>
+    await expect(
       service.start(ORG_ID, USER_ID, group.id, "", [
         { filename: "ok.zip", files: [["ok.txt", strToU8("x")]], text: "" },
         {
@@ -311,9 +298,9 @@ describe("group attachments", () => {
           text: "",
         },
       ])
-    ).toThrow();
+    ).rejects.toThrow();
 
-    expect(service.sessions(ORG_ID, USER_ID, group.id)).toEqual([]);
+    expect(await service.sessions(ORG_ID, USER_ID, group.id)).toEqual([]);
     expect(readdirSync(uploadsOf(group.id))).toEqual([]);
   });
 

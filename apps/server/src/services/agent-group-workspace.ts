@@ -13,7 +13,7 @@ import {
   getGroupSharedDir,
 } from "@airin/core";
 import type { AgentGroupMemoryChange } from "@airin/core/agent-groups";
-import type { GroupDocument } from "./agent-group-store";
+import type { GroupDocument } from "./agent-group-message-store";
 
 /**
  * A posted attachment: a document's text, or an image or a ZIP's files not

@@ -1,19 +1,19 @@
 import { AirinApiError } from "@airin/core";
 import type { AgentGroup, AgentGroupMessage } from "@airin/core/agent-groups";
+import { getAgentGroupMessage } from "./agent-group-message-store";
 import {
   getAgentGroup,
-  getAgentGroupMessage,
   getGroupSession,
   type StoredGroupSession,
 } from "./agent-group-store";
 
 /** A thread opens on an agent's message in the main chat. */
-export function requireThreadRoot(
+export async function requireThreadRoot(
   orgId: string,
   sessionId: string,
   rootId: number
-): AgentGroupMessage {
-  const root = getAgentGroupMessage(orgId, sessionId, rootId);
+): Promise<AgentGroupMessage> {
+  const root = await getAgentGroupMessage(orgId, sessionId, rootId);
 
   if (!root?.authorProfileId) {
     throw new AirinApiError("Message not found", 404);
@@ -22,12 +22,12 @@ export function requireThreadRoot(
   return root;
 }
 
-export function requireGroup(
+export async function requireGroup(
   orgId: string,
   userId: string,
   groupId: string
-): AgentGroup {
-  const group = getAgentGroup(orgId, userId, groupId);
+): Promise<AgentGroup> {
+  const group = await getAgentGroup(orgId, userId, groupId);
 
   if (!group) {
     throw new AirinApiError("Group not found", 404);
@@ -36,13 +36,13 @@ export function requireGroup(
   return group;
 }
 
-export function requireSession(
+export async function requireSession(
   orgId: string,
   userId: string,
   groupId: string,
   sessionId: string
-): StoredGroupSession {
-  const session = getGroupSession(orgId, userId, groupId, sessionId);
+): Promise<StoredGroupSession> {
+  const session = await getGroupSession(orgId, userId, groupId, sessionId);
 
   if (!session) {
     throw new AirinApiError("Session not found", 404);

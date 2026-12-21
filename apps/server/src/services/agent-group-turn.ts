@@ -29,8 +29,8 @@ import {
   listAgentGroupMessages,
   listAgentGroupThreadMessages,
   listGroupMessageDocuments,
-  type StoredGroupSession,
-} from "./agent-group-store";
+} from "./agent-group-message-store";
+import type { StoredGroupSession } from "./agent-group-store";
 import {
   groupWorkspace,
   type PostedDocument,
@@ -200,12 +200,12 @@ function groupTask(
   ].join("\n");
 }
 
-function labelled(
+async function labelled(
   orgId: string,
   messages: AgentGroupMessage[],
   roster: GroupRoster
-): string[] {
-  const documents = listGroupMessageDocuments(
+): Promise<string[]> {
+  const documents = await listGroupMessageDocuments(
     orgId,
     messages.flatMap((message) =>
       message.files || message.images ? [message.id] : []
@@ -239,15 +239,17 @@ function labelled(
 }
 
 /** The session's recent messages as a labelled transcript for the speaker. */
-export function transcript(
+export async function transcript(
   orgId: string,
   sessionId: string,
   roster: GroupRoster
-): string {
-  return labelled(
-    orgId,
-    listAgentGroupMessages(orgId, sessionId, CONTEXT_MESSAGES, false),
-    roster
+): Promise<string> {
+  return (
+    await labelled(
+      orgId,
+      await listAgentGroupMessages(orgId, sessionId, CONTEXT_MESSAGES, false),
+      roster
+    )
   )
     .join("\n\n")
     .slice(-CONTEXT_CHARS);
@@ -271,25 +273,22 @@ function threadTask(
 }
 
 /** The group chat up to the thread's first message, then the thread itself. */
-export function threadTranscript(
+export async function threadTranscript(
   orgId: string,
   sessionId: string,
   rootId: number,
   roster: GroupRoster
-): string {
-  const main = listAgentGroupMessages(
-    orgId,
-    sessionId,
-    CONTEXT_MESSAGES,
-    false
+): Promise<string> {
+  const main = (
+    await listAgentGroupMessages(orgId, sessionId, CONTEXT_MESSAGES, false)
   ).filter((message) => message.id <= rootId);
 
-  const thread = listAgentGroupThreadMessages(orgId, sessionId, rootId);
+  const thread = await listAgentGroupThreadMessages(orgId, sessionId, rootId);
 
   return [
-    ...labelled(orgId, main, roster),
+    ...(await labelled(orgId, main, roster)),
     "--- Thread with the user ---",
-    ...labelled(orgId, thread, roster),
+    ...(await labelled(orgId, thread, roster)),
   ]
     .join("\n\n")
     .slice(-CONTEXT_CHARS);
@@ -482,7 +481,7 @@ export async function takeGroupTurn(
     );
 
   if (!(group && speaker)) {
-    store("_Skipped: no access_");
+    await store("_Skipped: no access_");
 
     return { kind: "silent" };
   }
@@ -493,7 +492,7 @@ export async function takeGroupTurn(
   const optional =
     !root &&
     mayPass(
-      listAgentGroupMessages(orgId, session.id, undefined, false),
+      await listAgentGroupMessages(orgId, session.id, undefined, false),
       profileId,
       roster
     );
@@ -504,8 +503,8 @@ export async function takeGroupTurn(
     .runGroupTurn({
       agentDepth: 1,
       context: root
-        ? threadTranscript(orgId, session.id, root.id, roster)
-        : transcript(orgId, session.id, roster),
+        ? await threadTranscript(orgId, session.id, root.id, roster)
+        : await transcript(orgId, session.id, roster),
       onActivity: turn.onActivity,
       onGroupMemoryChange: (change) => memoryChanges.push(change),
       onText: (chunk) => {
@@ -538,7 +537,7 @@ export async function takeGroupTurn(
 
   if (turn.signal?.aborted) {
     if (written.trim() || memoryChanges.length > 0) {
-      store(written.trim());
+      await store(written.trim());
     }
 
     return { kind: "ended" };
@@ -549,19 +548,19 @@ export async function takeGroupTurn(
   // A pass spends no hop, but a completed memory write must stay visible.
   if (optional && result.status === "success" && isPassReply(text)) {
     if (memoryChanges.length > 0) {
-      store("");
+      await store("");
     }
 
     return { kind: "silent" };
   }
 
   if (result.status === "success" && text) {
-    store(text);
+    await store(text);
 
     return { kind: "replied", text };
   }
 
-  store(`_${result.error ?? "No reply."}_`);
+  await store(`_${result.error ?? "No reply."}_`);
 
   return { kind: "ended" };
 }

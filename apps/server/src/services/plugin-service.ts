@@ -52,6 +52,7 @@ import type {
   PluginUpdateSummary,
   ReadLocalPluginFileRequest,
 } from "@airin/core/contract";
+import type { SqlClient } from "@airin/core/sql";
 import type {
   DatabaseAdapter,
   StoredOrgPluginRecord,
@@ -62,6 +63,23 @@ import * as pacote from "pacote";
 import { Parser } from "tar";
 import { z } from "zod";
 import { spawnJsonTool } from "./custom-tool-subprocess";
+import {
+  createPluginDbSession,
+  pluginDbError,
+  pluginDbRequestSchema,
+} from "./plugin-db-bridge";
+import {
+  applyPluginMigrations,
+  beginPluginMigrations,
+  closeFallbackPluginSandboxes,
+  countPendingPluginMigrations,
+  NO_PENDING_MIGRATION,
+  type PendingPluginMigration,
+  PluginMigrationError,
+  type PluginMigrationFile,
+  pluginSandboxId,
+  pluginSandboxProvider,
+} from "./plugin-sandbox";
 import type { WorkerManagerService } from "./worker-manager-service";
 
 const MAX_COMPRESSED_BYTES = 20 * 1024 * 1024;
@@ -189,6 +207,7 @@ const SPOOFABLE_INPUT_KEYS = new Set([
   "context",
   "databasePath",
   "dataDir",
+  "db",
   "dataDirectory",
   "invocationId",
   "orgId",
@@ -288,7 +307,9 @@ let exportPending = false;
 
 let activeMutations = 0;
 
-const MIGRATION_LEDGER_TABLE = "_airin_plugin_migrations";
+// Sandboxes whose migrations this process already applied, by sandbox id and
+// release; cleared when a sandbox is dropped.
+const preparedSandboxes = new Map<string, Promise<void>>();
 
 const DEFAULT_DRAIN_TIMEOUT_MS = 6000;
 
@@ -299,6 +320,8 @@ export async function resetPluginAdmissionForTests(): Promise<void> {
   pluginLifecycleTestHooks = {};
   exportPending = false;
   activeMutations = 0;
+  preparedSandboxes.clear();
+  await closeFallbackPluginSandboxes();
 }
 
 export class PluginExportBarrierError extends Error {
@@ -1064,6 +1087,14 @@ export class PluginService {
         invocationId: handle.invocationId,
         result: await this.spawnPluginModule({
           context,
+          database: manifest.database?.migrations.length
+            ? await this.openPluginDatabase(
+                input.orgId,
+                input.pluginId,
+                manifest,
+                install.databaseGeneration
+              )
+            : undefined,
           entry: action.entry,
           input: cleanedInput,
           label: "Plugin action",
@@ -1352,9 +1383,10 @@ export class PluginService {
       });
 
       let published = false;
+      let migration = NO_PENDING_MIGRATION;
 
       try {
-        await this.preparePluginDatabase({
+        migration = await this.preparePluginDatabase({
           install,
           manifest: release.manifest,
           orgId,
@@ -1376,6 +1408,13 @@ export class PluginService {
           selectedVersion: install.selectedVersion,
         });
         published = true;
+        await migration.commit();
+        await this.importLegacyPluginData(
+          orgId,
+          pluginId,
+          release.manifest,
+          targetGeneration
+        );
         await pluginLifecycleTestHooks.afterPublishBeforeFinalize?.();
 
         const enabled = await this.writeOrgPluginState({
@@ -1393,6 +1432,11 @@ export class PluginService {
 
         return enabled;
       } catch (error) {
+        // Before publication the old release keeps the schema it knows.
+        await (published ? migration.commit() : migration.rollback()).catch(
+          () => undefined
+        );
+
         if (error instanceof PluginHostError && error.code === "interrupted") {
           throw error;
         }
@@ -1540,10 +1584,11 @@ export class PluginService {
       });
 
       let published = false;
+      let migration = NO_PENDING_MIGRATION;
 
       try {
         await this.closePluginAdmission(orgId, pluginId);
-        await this.preparePluginDatabase({
+        migration = await this.preparePluginDatabase({
           install,
           manifest: target.manifest,
           orgId,
@@ -1564,6 +1609,13 @@ export class PluginService {
           selectedVersion: targetVersion,
         });
         published = true;
+        await migration.commit();
+        await this.importLegacyPluginData(
+          orgId,
+          pluginId,
+          target.manifest,
+          targetGeneration
+        );
         await pluginLifecycleTestHooks.afterPublishBeforeFinalize?.();
 
         return this.writeOrgPluginState({
@@ -1577,6 +1629,11 @@ export class PluginService {
           selectedVersion: targetVersion,
         });
       } catch (error) {
+        // Before publication the old release keeps the schema it knows.
+        await (published ? migration.commit() : migration.rollback()).catch(
+          () => undefined
+        );
+
         if (error instanceof PluginHostError && error.code === "interrupted") {
           throw error;
         }
@@ -1675,6 +1732,7 @@ export class PluginService {
         throw new PluginHostError("stale_revision");
       }
 
+      await this.dropPluginDatabase(orgId, pluginId);
       await rm(getOrgPluginDataDir(orgId, pluginId, this.configDir), {
         force: true,
         recursive: true,
@@ -2176,17 +2234,6 @@ export class PluginService {
       pluginVersion: input.manifest.version,
     };
 
-    const generation = input.install.databaseGeneration;
-
-    if (generation) {
-      context.databasePath = getOrgPluginDatabasePath(
-        input.orgId,
-        input.pluginId,
-        generation,
-        this.configDir
-      );
-    }
-
     if (input.profileId) {
       const toolContext = buildToolExecutionContext({
         orgId: input.orgId,
@@ -2217,6 +2264,8 @@ export class PluginService {
 
   private async spawnPluginModule(input: {
     context: PluginExecutionContext;
+    /** The plugin's sandbox; the child reaches it as `context.db`. */
+    database?: SqlClient;
     entry: string;
     input: PluginJsonValue;
     label: string;
@@ -2237,15 +2286,36 @@ export class PluginService {
 
     await ensureDir(input.context.dataDir);
 
+    const session = input.database
+      ? createPluginDbSession(input.database)
+      : undefined;
+
     const result = await spawnJsonTool({
       args: ["--no-install", PLUGIN_RUNNER_PATH, entryPath],
       bin: BUN_BIN,
       context: { signal: input.signal },
       cwd: input.releaseDir,
-      input: { context: input.context, input: input.input },
+      input: {
+        context: input.context,
+        database: Boolean(session),
+        input: input.input,
+      },
       label: input.label,
       transport: {
         includeConfigDir: false,
+        onDbRequest: session
+          ? async (request) => {
+              try {
+                return {
+                  result: await session.handle(
+                    pluginDbRequestSchema.parse(request)
+                  ),
+                };
+              } catch (error) {
+                return { error: pluginDbError(error) };
+              }
+            }
+          : undefined,
         onHostRequest: this.options.onHostRequest
           ? (request, signal) =>
               this.options.onHostRequest!(
@@ -2261,24 +2331,29 @@ export class PluginService {
             : undefined,
       },
       workspaceRoot: input.context.workspaceRoot,
-    }).catch((error) => {
-      // Plugin code that runs past its deadline failed like plugin code that
-      // throws: it is not a server bug. A deadline hit while the host still
-      // owed the plugin an answer is a host failure and keeps the 500 path.
-      if (
-        error instanceof Error &&
-        "timedOut" in error &&
-        "waitingOnHost" in error &&
-        !error.waitingOnHost
-      ) {
-        // The stderr tail is for the operator; members get the reason only.
-        console.warn(error.message);
+    })
+      .catch((error) => {
+        // Plugin code that runs past its deadline failed like plugin code that
+        // throws: it is not a server bug. A deadline hit while the host still
+        // owed the plugin an answer is a host failure and keeps the 500 path.
+        if (
+          error instanceof Error &&
+          "timedOut" in error &&
+          "waitingOnHost" in error &&
+          !error.waitingOnHost
+        ) {
+          // The stderr tail is for the operator; members get the reason only.
+          console.warn(error.message);
 
-        throw new PluginHostError("action_failed", `${input.label} timed out.`);
-      }
+          throw new PluginHostError(
+            "action_failed",
+            `${input.label} timed out.`
+          );
+        }
 
-      throw error;
-    });
+        throw error;
+      })
+      .finally(() => session?.close());
 
     const output = pluginRunnerOutputSchema.parse(result);
 
@@ -2424,9 +2499,15 @@ export class PluginService {
     }
   }
 
+  /**
+   * The generation is a marker that the plugin has a database; its data now
+   * lives in one Postgres sandbox per org and plugin, migrated in place in a
+   * single transaction (a failed migration leaves it untouched). The marker
+   * also names the pre-Postgres SQLite file imported on first open.
+   */
   private async planDatabaseGeneration(
-    orgId: string,
-    pluginId: string,
+    _orgId: string,
+    _pluginId: string,
     install: StoredOrgPluginRecord,
     manifest: PluginManifest
   ): Promise<string | null> {
@@ -2436,45 +2517,7 @@ export class PluginService {
       return install.databaseGeneration;
     }
 
-    if (!install.databaseGeneration) {
-      return newDatabaseGeneration();
-    }
-
-    const selectedPath = getOrgPluginDatabasePath(
-      orgId,
-      pluginId,
-      install.databaseGeneration,
-      this.configDir
-    );
-
-    if (!(await pathExists(selectedPath))) {
-      return newDatabaseGeneration();
-    }
-
-    const pending = await this.countPendingMigrations(selectedPath, manifest);
-
-    return pending > 0 ? newDatabaseGeneration() : install.databaseGeneration;
-  }
-
-  private async countPendingMigrations(
-    databasePath: string,
-    manifest: PluginManifest
-  ): Promise<number> {
-    const migrations = await this.loadMigrationFiles(manifest);
-    const db = new Database(databasePath);
-
-    try {
-      db.exec("PRAGMA synchronous = EXTRA");
-      ensureMigrationLedger(db);
-      const applied = readAppliedMigrations(db);
-      assertMigrationCompatibility(applied, migrations);
-
-      return migrations.filter(
-        (migration) => !applied.some((row) => row.id === migration.id)
-      ).length;
-    } finally {
-      db.close(true);
-    }
+    return install.databaseGeneration ?? newDatabaseGeneration();
   }
 
   private async preparePluginDatabase(input: {
@@ -2484,58 +2527,109 @@ export class PluginService {
     pluginId: string;
     targetGeneration: string | null;
     version: string;
-  }): Promise<void> {
+  }): Promise<PendingPluginMigration> {
     if (!input.targetGeneration) {
-      return;
+      return NO_PENDING_MIGRATION;
     }
 
-    const targetPath = getOrgPluginDatabasePath(
-      input.orgId,
-      input.pluginId,
-      input.targetGeneration,
-      this.configDir
+    const id = pluginSandboxId(input.orgId, input.pluginId);
+
+    const sandbox = await pluginSandboxProvider(this.configDir).openSandbox(
+      "plugin",
+      id
     );
 
-    await ensureDir(dirname(targetPath));
-    const sourceGeneration = input.install.databaseGeneration;
+    const migrations = await this.loadMigrationFiles(input.manifest);
 
-    if (
-      sourceGeneration &&
-      sourceGeneration !== input.targetGeneration &&
-      (await pathExists(
-        getOrgPluginDatabasePath(
-          input.orgId,
-          input.pluginId,
-          sourceGeneration,
-          this.configDir
-        )
-      ))
-    ) {
-      await vacuumPluginDatabaseInto(
-        getOrgPluginDatabasePath(
-          input.orgId,
-          input.pluginId,
-          sourceGeneration,
-          this.configDir
-        ),
-        targetPath
+    try {
+      return await beginPluginMigrations(sandbox, migrations);
+    } catch (error) {
+      throw toMigrationHostError(error);
+    }
+  }
+
+  /**
+   * Opens the plugin's sandbox with every migration of `manifest` applied,
+   * then imports the pre-Postgres SQLite file of `generation` once.
+   */
+  private async openPluginDatabase(
+    orgId: string,
+    pluginId: string,
+    manifest: PluginManifest,
+    generation: string | null
+  ): Promise<SqlClient> {
+    const provider = pluginSandboxProvider(this.configDir);
+    const id = pluginSandboxId(orgId, pluginId);
+    const sandbox = await provider.openSandbox("plugin", id);
+    const migrations = await this.loadMigrationFiles(manifest);
+    const key = `${id}\u0000${migrations.map((row) => `${row.id}:${row.checksum}`).join(",")}`;
+    let prepared = preparedSandboxes.get(key);
+
+    if (!prepared) {
+      prepared = applyPluginMigrations(sandbox, migrations).then(
+        () => undefined,
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
+        (error: unknown) => {
+          throw toMigrationHostError(error);
+        }
       );
+      preparedSandboxes.set(key, prepared);
+      prepared.catch(() => preparedSandboxes.delete(key));
     }
 
-    const migrations = await this.loadMigrationFiles(input.manifest);
-    applyPluginMigrations(targetPath, migrations);
+    await prepared;
+
+    if (generation) {
+      await provider.openSandbox("plugin", id, {
+        legacySqlitePath: getOrgPluginDatabasePath(
+          orgId,
+          pluginId,
+          generation,
+          this.configDir
+        ),
+      });
+    }
+
+    return sandbox;
+  }
+
+  /** Copies the pre-Postgres SQLite file in once its tables exist. */
+  private async importLegacyPluginData(
+    orgId: string,
+    pluginId: string,
+    manifest: PluginManifest,
+    generation: string | null
+  ): Promise<void> {
+    if (generation && manifest.database?.migrations.length) {
+      await this.openPluginDatabase(orgId, pluginId, manifest, generation);
+    }
+  }
+
+  private async dropPluginDatabase(
+    orgId: string,
+    pluginId: string
+  ): Promise<void> {
+    const id = pluginSandboxId(orgId, pluginId);
+
+    for (const key of preparedSandboxes.keys()) {
+      if (key.startsWith(`${id}\u0000`)) {
+        preparedSandboxes.delete(key);
+      }
+    }
+
+    await pluginSandboxProvider(this.configDir).dropSandbox("plugin", id);
   }
 
   private async loadMigrationFiles(
     manifest: PluginManifest
-  ): Promise<Array<{ checksum: string; id: string; sql: string }>> {
+  ): Promise<PluginMigrationFile[]> {
     const releaseDir = getPluginReleaseDir(
       manifest.id,
       manifest.version,
       this.configDir
     );
 
-    const loaded: Array<{ checksum: string; id: string; sql: string }> = [];
+    const loaded: PluginMigrationFile[] = [];
 
     for (const migration of manifest.database?.migrations ?? []) {
       const path = resolvePluginReleaseEntry(releaseDir, migration.path);
@@ -2556,19 +2650,14 @@ export class PluginService {
     selectedGeneration: string | null,
     targetGeneration: string | null
   ): Promise<void> {
-    if (!targetGeneration || targetGeneration === selectedGeneration) {
+    // A first enable that failed leaves an empty sandbox: drop it. With a
+    // selected generation the sandbox holds the published data; a failed
+    // migration already rolled itself back.
+    if (!targetGeneration || selectedGeneration) {
       return;
     }
 
-    await rm(
-      getOrgPluginDatabasePath(
-        orgId,
-        pluginId,
-        targetGeneration,
-        this.configDir
-      ),
-      { force: true }
-    );
+    await this.dropPluginDatabase(orgId, pluginId);
   }
 
   private async assertReinstallCompatible(
@@ -2581,29 +2670,21 @@ export class PluginService {
       return;
     }
 
-    const databasePath = getOrgPluginDatabasePath(
-      orgId,
-      pluginId,
-      install.databaseGeneration,
-      this.configDir
-    );
+    const provider = pluginSandboxProvider(this.configDir);
+    const id = pluginSandboxId(orgId, pluginId);
 
-    if (!(await pathExists(databasePath))) {
-      if (
-        install.selectedVersion &&
-        install.selectedVersion !== manifest.version
-      ) {
-        throw new PluginHostError("incompatible");
-      }
-
+    if (!(await provider.hasSandbox("plugin", id))) {
       return;
     }
 
     try {
-      await this.countPendingMigrations(databasePath, manifest);
+      await countPendingPluginMigrations(
+        await provider.openSandbox("plugin", id),
+        await this.loadMigrationFiles(manifest)
+      );
     } catch (error) {
-      if (error instanceof PluginHostError) {
-        throw error;
+      if (error instanceof PluginMigrationError) {
+        throw new PluginHostError("incompatible", error.reason);
       }
 
       throw new PluginHostError("incompatible");
@@ -2701,26 +2782,8 @@ export class PluginService {
       }
     }
 
-    if (install.databaseGeneration) {
-      const databasePath = getOrgPluginDatabasePath(
-        install.orgId,
-        install.pluginId,
-        install.databaseGeneration,
-        this.configDir
-      );
-
-      if (!(await pathExists(databasePath))) {
-        return "database_unavailable";
-      }
-
-      try {
-        const db = new Database(databasePath);
-        db.close(true);
-      } catch {
-        return "database_unavailable";
-      }
-    }
-
+    // Plugin data is a Postgres sandbox, provisioned on first use: there is
+    // no file that can go missing.
     return null;
   }
 
@@ -3747,88 +3810,20 @@ function materializeContributions(
   };
 }
 
-function ensureMigrationLedger(db: Database): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS ${MIGRATION_LEDGER_TABLE} (
-      id TEXT PRIMARY KEY NOT NULL,
-      checksum TEXT NOT NULL,
-      applied_at TEXT NOT NULL
-    )
-  `);
-}
-
-function readAppliedMigrations(
-  db: Database
-): Array<{ checksum: string; id: string }> {
-  const rows: unknown = db
-    .query(
-      `SELECT id, checksum FROM ${MIGRATION_LEDGER_TABLE} ORDER BY applied_at ASC`
-    )
-    .all();
-
-  return z
-    .array(z.object({ checksum: z.string(), id: z.string() }))
-    .parse(rows);
-}
-
-function assertMigrationCompatibility(
-  applied: Array<{ checksum: string; id: string }>,
-  incoming: Array<{ checksum: string; id: string }>
-): void {
-  if (applied.length > incoming.length) {
-    throw new PluginHostError("incompatible", "migration downgrade");
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Accepts untyped SQL driver or JSON values and narrows them here.
+function toMigrationHostError(error: unknown): PluginHostError {
+  if (error instanceof PluginHostError) {
+    return error;
   }
 
-  const incomingById = new Map(incoming.map((row) => [row.id, row]));
-
-  for (const row of applied) {
-    const expected = incomingById.get(row.id);
-
-    if (!expected) {
-      throw new PluginHostError("incompatible", "migration downgrade");
-    }
-
-    if (expected.checksum !== row.checksum) {
-      throw new PluginHostError("incompatible", "checksum_mismatch");
-    }
+  if (error instanceof PluginMigrationError) {
+    return new PluginHostError("incompatible", error.reason);
   }
-}
 
-function applyPluginMigrations(
-  databasePath: string,
-  migrations: Array<{ checksum: string; id: string; sql: string }>
-): void {
-  const db = new Database(databasePath);
-
-  try {
-    db.exec("PRAGMA synchronous = EXTRA");
-    ensureMigrationLedger(db);
-    const applied = readAppliedMigrations(db);
-    assertMigrationCompatibility(applied, migrations);
-    const appliedIds = new Set(applied.map((row) => row.id));
-
-    for (const migration of migrations) {
-      if (appliedIds.has(migration.id)) {
-        continue;
-      }
-
-      db.exec(migration.sql);
-      db.query(
-        `INSERT INTO ${MIGRATION_LEDGER_TABLE} (id, checksum, applied_at) VALUES (?, ?, ?)`
-      ).run(migration.id, migration.checksum, new Date().toISOString());
-    }
-  } catch (error) {
-    if (error instanceof PluginHostError) {
-      throw error;
-    }
-
-    throw new PluginHostError(
-      "migration_failed",
-      lifecycleErrorMessage(error instanceof Error ? error : String(error))
-    );
-  } finally {
-    db.close(true);
-  }
+  return new PluginHostError(
+    "migration_failed",
+    lifecycleErrorMessage(error instanceof Error ? error : String(error))
+  );
 }
 
 function sqlQuote(value: string): string {

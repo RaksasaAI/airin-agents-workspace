@@ -1,8 +1,10 @@
+import { Database as Sqlite } from "bun:sqlite";
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createDatabase } from "./index";
+import { migrateDatabase } from "./migrate";
+import { createDatabase } from "./pg/database";
 
 describe("database reopen after restore", () => {
   let rootDir = "";
@@ -14,87 +16,103 @@ describe("database reopen after restore", () => {
     }
   });
 
-  // 632ms locally, but it runs migrations twice against a real sqlite file and
-  // has gone past bun's 5s default on a runner building nine workspaces at once.
-  // The ENOENT that follows such a timeout is afterEach removing the temp dir
-  // underneath the timed-out body, not a second fault.
-  test("reopen reads the replacement sqlite file at the same path", async () => {
+  const T = "2026-01-01T00:00:00.000Z";
+
+  const userCount = async (
+    database: Awaited<ReturnType<typeof createDatabase>>
+  ) =>
+    (await database.sql.one<{ n: number }>("SELECT count(*) AS n FROM users"))
+      ?.n;
+
+  // A `file:…/airin.sqlite` URL opens embedded Postgres in `airin.pgdata`
+  // beside it; reopen must read whatever data directory is there now.
+  test("reopen reads the replacement data directory at the same path", async () => {
     rootDir = await mkdtemp(join(tmpdir(), "airin-db-reopen-"));
-    const databaseUrl = `file:${join(rootDir, "sqlite", "airin.sqlite")}`;
-    const now = new Date().toISOString();
 
-    const database = await createDatabase(databaseUrl);
-    await database.adapter.createUser({
-      createdAt: now,
-      email: "admin@example.com",
-      id: "user-1",
-      isPlatformAdmin: true,
-      name: "Admin",
-      passwordHash: "hash",
-      phone: null,
-      updatedAt: now,
-    });
-    expect(await database.adapter.countHumanUsers()).toBe(1);
-
-    const liveSqliteDir = join(rootDir, "sqlite");
-    const backupSqliteDir = join(rootDir, "sqlite-backup");
-    const stagedSqliteDir = join(rootDir, "sqlite-staged");
-    await mkdir(stagedSqliteDir, { recursive: true });
-
-    const staged = await createDatabase(
-      `file:${join(stagedSqliteDir, "airin.sqlite")}`
+    const database = await createDatabase(
+      `file:${join(rootDir, "sqlite", "airin.sqlite")}`
     );
 
-    await staged.adapter.createUser({
-      createdAt: now,
-      email: "restored@example.com",
-      id: "user-2",
-      isPlatformAdmin: true,
-      name: "Restored",
-      passwordHash: "hash",
-      phone: null,
-      updatedAt: now,
-    });
-    await writeFile(join(stagedSqliteDir, "marker.txt"), "restored");
-    staged.close();
+    await database.sql.run(
+      "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ('user-1', 'admin@example.com', 'hash', $1, $1)",
+      [T]
+    );
 
-    // A live restore releases its connection before moving the files.
-    expect(await database.adapter.countHumanUsers()).toBe(1);
-    database.release();
+    const stagedDir = join(rootDir, "sqlite-staged");
+    await mkdir(stagedDir, { recursive: true });
 
-    await rename(liveSqliteDir, backupSqliteDir);
-    await rename(stagedSqliteDir, liveSqliteDir);
+    const staged = await createDatabase(
+      `file:${join(stagedDir, "airin.sqlite")}`
+    );
+
+    await staged.sql.run(
+      "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ('user-2', 'restored@example.com', 'hash', $1, $1)",
+      [T]
+    );
+    await staged.close();
+
+    expect(await userCount(database)).toBe(1);
+    await database.release();
+
+    await rename(join(rootDir, "sqlite"), join(rootDir, "sqlite-backup"));
+    await rename(stagedDir, join(rootDir, "sqlite"));
     await database.reopen();
 
-    expect(await database.adapter.countHumanUsers()).toBe(1);
     expect(
-      await database.adapter.getUserByEmail("restored@example.com")
-    ).not.toBeNull();
-    expect(
-      await database.adapter.getUserByEmail("admin@example.com")
-    ).toBeNull();
+      await database.sql.many("SELECT email FROM users ORDER BY email")
+    ).toEqual([{ email: "restored@example.com" }]);
 
-    database.close();
-  }, 30_000);
+    await database.close();
+  }, 60_000);
 
-  test("release frees the sqlite file so its directory can move, then reopen recovers", async () => {
+  test("release frees the data directory so it can move, then reopen recovers", async () => {
     rootDir = await mkdtemp(join(tmpdir(), "airin-db-release-"));
 
     const database = await createDatabase(
       `file:${join(rootDir, "sqlite", "airin.sqlite")}`
     );
 
-    expect(await database.adapter.countHumanUsers()).toBe(0);
+    expect(await userCount(database)).toBe(0);
+    await database.release();
 
-    database.release();
-
-    // close() would leave the prepared statements, and the file, alive.
-    await expect(database.adapter.countHumanUsers()).rejects.toThrow();
+    await expect(userCount(database)).rejects.toThrow();
     await rename(join(rootDir, "sqlite"), join(rootDir, "sqlite-moved"));
     await rename(join(rootDir, "sqlite-moved"), join(rootDir, "sqlite"));
 
     await database.reopen();
-    expect(await database.adapter.countHumanUsers()).toBe(0);
-    database.release();
-  }, 30_000);
+    expect(await userCount(database)).toBe(0);
+    await database.release();
+  }, 60_000);
+
+  test("the first open imports the old SQLite file beside the data directory, once", async () => {
+    rootDir = await mkdtemp(join(tmpdir(), "airin-db-legacy-"));
+    const sqlitePath = join(rootDir, "data", "sqlite", "airin.sqlite");
+    await mkdir(join(rootDir, "data", "sqlite"), { recursive: true });
+    const legacy = new Sqlite(sqlitePath);
+    migrateDatabase(legacy);
+    legacy.run(
+      "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ('old', 'old@example.com', 'hash', ?1, ?1)",
+      [T]
+    );
+    legacy.close();
+
+    const database = await createDatabase("file:data/sqlite/airin.sqlite", {
+      baseDir: rootDir,
+    });
+
+    try {
+      expect(await database.sql.many("SELECT id FROM users")).toEqual([
+        { id: "old" },
+      ]);
+      // A user deleted after the import must not come back on reopen.
+      await database.sql.run("DELETE FROM users");
+      await database.reopen();
+      expect(await userCount(database)).toBe(0);
+      expect(
+        await Bun.file(join(rootDir, "data", "sqlite", "airin.sqlite")).exists()
+      ).toBe(true);
+    } finally {
+      await database.close();
+    }
+  }, 60_000);
 });

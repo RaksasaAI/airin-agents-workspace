@@ -125,8 +125,16 @@ COPY --chown=1000:1000 --from=runtime-deps /runtime-deps/node_modules node_modul
 
 RUN test -f apps/server/src/services/javascript-tool-runner.js \
   && test -f apps/server/src/services/plugin-runner.js \
-  && test -f node_modules/pm2/bin/pm2-runtime
+  && test -f node_modules/pm2/bin/pm2-runtime \
+  && test -f node_modules/@electric-sql/pglite/dist/pglite.wasm \
+  && test -f node_modules/@electric-sql/pglite/dist/pglite.data
 
+# The database is Postgres. This default file: URL selects embedded PGlite in
+# /airin/data/sqlite/airin.pgdata; an old airin.sqlite beside it is imported
+# once on first start. Set DATABASE_URL=postgres://... to use a Postgres server.
+# PGlite loads its .wasm/.data files from node_modules at run time, so the
+# server bundle keeps @electric-sql/pglite external (apps/server/package.json)
+# and .docker/runtime-deps installs it.
 ENV NODE_ENV=production \
     AIRIN_HOST=0.0.0.0 \
     AIRIN_PORT=4310 \

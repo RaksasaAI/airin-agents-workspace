@@ -1,8 +1,10 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+// Core cannot depend on @airin/db; the test borrows its in-memory sandbox.
+import { createSandboxProvider } from "../../../../db/src/pg/sandbox";
+import { pluginDatabaseFromSqlClient } from "../../plugin-database";
 import { discoverSkillDirectory } from "../discover";
 import { readBundledSkillMarkdown } from "./index";
 import { ensureBundledSkillFiles } from "./install";
@@ -161,16 +163,19 @@ describe("ensureBundledSkillFiles", () => {
     ]);
     expect(await readdir(join(draft, "src"))).not.toContain("greet.js");
 
-    const databasePath = join(draft, "test.sqlite");
-    const db = new Database(databasePath);
-    db.exec(
+    const sandboxes = createSandboxProvider();
+
+    const db = pluginDatabaseFromSqlClient(
+      await sandboxes.openSandbox("plugin", "org_test/book-log")
+    );
+
+    await db.exec(
       await readFile(join(draft, manifest.database.migrations[0].path), "utf8")
     );
-    db.close();
 
     const save = await import(join(draft, "actions", "save_item.js"));
     const list = await import(join(draft, "actions", "list_items.js"));
-    const context = { databasePath };
+    const context = { db };
 
     const { item } = await save.run({ name: "Dune", notes: "sci-fi" }, context);
     await save.run({ id: item.id, name: "Dune Messiah" }, context);
@@ -193,6 +198,7 @@ describe("ensureBundledSkillFiles", () => {
       "Emma",
     ]);
     await expect(remove.run({ id: item.id }, context)).rejects.toThrow();
+    await sandboxes.close();
 
     const page = await readFile(join(draft, "ui", "app.js"), "utf8");
 

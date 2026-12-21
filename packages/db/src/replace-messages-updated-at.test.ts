@@ -1,28 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
-import type { DatabaseAdapter } from "./types";
+import { createDatabase, type Database } from "./pg/database";
 
-async function seedSession(adapter: DatabaseAdapter): Promise<void> {
+async function seedSession(database: Database): Promise<void> {
   const now = "2020-01-01T00:00:00.000Z";
-  await adapter.upsertOrganization({
-    createdAt: now,
-    id: "org_test",
-    name: "Test",
-    slug: "test",
-    updatedAt: now,
-  });
-  await adapter.upsertProfile({
-    createdAt: now,
-    id: "profile_test",
-    isDefault: true,
-    isSuper: false,
-    model: "provider-1::profile-model",
-    name: "Test",
-    orgId: "org_test",
-    systemPrompt: "Test",
-    updatedAt: now,
-  });
-  await adapter.upsertSession({
+  // Org and profile are seeded directly: these tests are about sessions.
+  await database.sql.run(
+    "INSERT INTO organizations (id, name, slug, created_at, updated_at) VALUES ('org_test', 'Test', 'test', $1, $1)",
+    [now]
+  );
+  await database.sql.run(
+    "INSERT INTO profiles (id, name, org_id, is_default, model, system_prompt, created_at, updated_at) VALUES ('profile_test', 'Test', 'org_test', 1, 'provider-1::profile-model', 'Test', $1, $1)",
+    [now]
+  );
+  await database.adapter.upsertSession({
     agentQuestionnaire: null,
     agentTodos: [],
     channel: "web",
@@ -37,10 +27,10 @@ async function seedSession(adapter: DatabaseAdapter): Promise<void> {
 
 describe("replaceMessagesForSession bumps session updatedAt", () => {
   test("summary updatedAt advances past stale message createdAt", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
-      await seedSession(database.adapter);
+      await seedSession(database);
       const stale = "2020-06-01T00:00:00.000Z";
       const beforeReplace = new Date().toISOString();
 
@@ -63,15 +53,15 @@ describe("replaceMessagesForSession bumps session updatedAt", () => {
       expect(summaries[0]!.updatedAt > stale).toBe(true);
       expect(summaries[0]!.updatedAt >= beforeReplace).toBe(true);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("append after replace does not regress summary updatedAt", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
-      await seedSession(database.adapter);
+      await seedSession(database);
       const stale = "2020-06-01T00:00:00.000Z";
 
       await database.adapter.replaceMessagesForSession("session_test", [
@@ -105,17 +95,17 @@ describe("replaceMessagesForSession bumps session updatedAt", () => {
       expect(afterAppend).toBe(afterReplace);
       expect(afterAppend > stale).toBe(true);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });
 
 describe("appendMessagesForSession", () => {
-  test("sqlite preserves prior state when a batch fails", async () => {
-    const database = await createSqliteDatabase(":memory:");
+  test("preserves prior state when a batch fails", async () => {
+    const database = await createDatabase(":memory:");
 
     try {
-      await seedSession(database.adapter);
+      await seedSession(database);
       const createdAt = "2020-06-01T00:00:00.000Z";
       await database.adapter.appendMessagesForSession("session_test", [
         {
@@ -152,17 +142,17 @@ describe("appendMessagesForSession", () => {
         )
       ).toEqual(["msg_existing"]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });
 
 describe("replaceMessagesForSession atomicity", () => {
-  test("sqlite restores prior messages when a replacement batch fails", async () => {
-    const database = await createSqliteDatabase(":memory:");
+  test("restores prior messages when a replacement batch fails", async () => {
+    const database = await createDatabase(":memory:");
 
     try {
-      await seedSession(database.adapter);
+      await seedSession(database);
       const createdAt = "2020-06-01T00:00:00.000Z";
       await database.adapter.replaceMessagesForSession("session_test", [
         {
@@ -199,7 +189,7 @@ describe("replaceMessagesForSession atomicity", () => {
         )
       ).toEqual(["msg_keep"]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

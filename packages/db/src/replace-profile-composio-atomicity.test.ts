@@ -1,19 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
+import { createInMemoryDatabase } from "./index";
 
 describe("replaceProfileComposioToolkits atomicity", () => {
-  test("sqlite restores prior assignments when a replacement batch fails", async () => {
-    const database = await createSqliteDatabase(":memory:");
+  test("restores prior assignments when a replacement batch fails", async () => {
+    const database = createInMemoryDatabase({ foreignKeys: true });
 
     try {
       const now = "2020-01-01T00:00:00.000Z";
-      await database.adapter.upsertOrganization({
-        createdAt: now,
-        id: "org_test",
-        name: "Test",
-        slug: "test",
-        updatedAt: now,
-      });
+      await database.sql.run(
+        "INSERT INTO organizations (id, name, slug, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)",
+        ["org_test", "Test", "test", now]
+      );
       await database.adapter.upsertProfile({
         createdAt: now,
         id: "profile_1",
@@ -81,7 +78,7 @@ describe("replaceProfileComposioToolkits atomicity", () => {
         },
       ]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

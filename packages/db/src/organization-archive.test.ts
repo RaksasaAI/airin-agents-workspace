@@ -1,18 +1,30 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { SqlClient } from "@airin/core/sql";
 import {
-  createSqliteDatabase,
-  createSqliteMemoryAdapter,
-} from "./adapters/sqlite";
+  createDatabase,
+  createInMemoryDatabase,
+  createInMemoryDatabaseAdapter,
+} from "./index";
 import type {
   BeginOrgTeamCreationInput,
   DatabaseAdapter,
   StoredOrgSharedResourceRecord,
   StoredSkillRecord,
 } from "./types";
+
+async function injectInsertFailure(sql: SqlClient, table: string) {
+  await sql.exec(`
+    CREATE OR REPLACE FUNCTION reject_insert() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'injected failure'; END;
+    $$ LANGUAGE plpgsql;
+    CREATE TRIGGER reject_insert BEFORE INSERT ON ${table}
+      FOR EACH ROW EXECUTE FUNCTION reject_insert();
+  `);
+}
+
+async function removeInsertFailure(sql: SqlClient, table: string) {
+  await sql.exec(`DROP TRIGGER reject_insert ON ${table};`);
+}
 
 async function seedTwoActiveOrgs(db: DatabaseAdapter, createdAt: string) {
   await db.upsertOrganization({
@@ -33,7 +45,7 @@ async function seedTwoActiveOrgs(db: DatabaseAdapter, createdAt: string) {
 
 describe("organization archive persistence", () => {
   test("membership lists preserve each organization's curator clocks and quotas", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-10-25T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
     await db.upsertOrganization({
@@ -81,7 +93,7 @@ describe("organization archive persistence", () => {
   });
 
   test("parent round-trips through lookups and survives ordinary updates", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-10-11T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
 
@@ -136,7 +148,7 @@ describe("organization archive persistence", () => {
   });
 
   test("active teams prevent parent archive; all teams prevent parent deletion", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-10-11T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
     const parent = await db.getOrganizationById("org_a");
@@ -180,7 +192,7 @@ describe("organization archive persistence", () => {
   });
 
   test("upsert and get round-trip archivedAt", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const archivedAt = "2026-08-21T00:00:00.000Z";
 
     await db.upsertOrganization({
@@ -200,7 +212,7 @@ describe("organization archive persistence", () => {
   });
 
   test("listUserOrganizations omits archived orgs and keeps active ones", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-08-21T00:00:00.000Z";
 
     await db.upsertOrganization({
@@ -238,7 +250,7 @@ describe("organization archive persistence", () => {
   });
 
   test("tryMarkOrganizationArchived refuses the last active org", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-08-21T00:00:00.000Z";
     await db.upsertOrganization({
       createdAt: now,
@@ -253,7 +265,7 @@ describe("organization archive persistence", () => {
   });
 
   test("tryMarkOrganizationArchived archives when another org remains", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-08-21T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
 
@@ -262,7 +274,7 @@ describe("organization archive persistence", () => {
   });
 
   test("deleteOrganization removes dependent profiles and org-owned resources", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-08-21T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
     await db.upsertProfile({
@@ -297,7 +309,7 @@ describe("organization archive persistence", () => {
   });
 
   test("tryMarkOrganizationArchived stamps updated_at separately from archived_at", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
     const createdAt = "2026-01-01T00:00:00.000Z";
     const archivedAt = "2026-06-15T12:00:00.000Z";
@@ -318,14 +330,14 @@ describe("organization archive persistence", () => {
       expect(org!.updatedAt >= before).toBe(true);
       expect(org!.updatedAt <= after).toBe(true);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });
 
 describe("organization publications", () => {
   test("publication writes are idempotent and scoped to an active root", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-10-11T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
     await db.upsertOrganization({
@@ -378,7 +390,7 @@ describe("organization publications", () => {
   });
 
   test("SQL sources require valid ownership and their deletion removes publications", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const now = "2026-10-11T00:00:00.000Z";
     await seedTwoActiveOrgs(db, now);
 
@@ -559,7 +571,7 @@ async function seedSharedAgent(db: DatabaseAdapter) {
 
 describe("shared agent instance persistence", () => {
   test("unsupported ACP configuration cannot enter a team through selection or retry", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const { now, publication, source } = await seedSharedAgent(db);
 
     const instance = await db.createSharedAgentInstance(
@@ -597,7 +609,7 @@ describe("shared agent instance persistence", () => {
   });
 
   test("concurrent selections create one team profile without source history or assignments", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const { now, publication, source } = await seedSharedAgent(db);
     await db.upsertSession({
       agentQuestionnaire: null,
@@ -691,7 +703,7 @@ describe("shared agent instance persistence", () => {
   });
 
   test("revocation keeps source links and sessions; explicit selection can reconnect the same instance", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const { now, publication, source } = await seedSharedAgent(db);
 
     const instance = await db.createSharedAgentInstance(
@@ -756,16 +768,11 @@ describe("shared agent instance persistence", () => {
   });
 
   test("failed source-link insertion rolls back the new profile", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "airin-shared-agent-"));
-    const path = join(directory, "test.sqlite");
-    const database = await createSqliteDatabase(`file:${path}`);
-    const raw = new Database(path);
+    const database = createInMemoryDatabase({ foreignKeys: true });
 
     try {
       const { now, publication } = await seedSharedAgent(database.adapter);
-      raw.exec(
-        `CREATE TRIGGER reject_shared_instance BEFORE INSERT ON shared_agent_instances BEGIN SELECT RAISE(ABORT, 'injected failure'); END;`
-      );
+      await injectInsertFailure(database.sql, "shared_agent_instances");
       await expect(
         database.adapter.createSharedAgentInstance(
           "team_a",
@@ -778,7 +785,7 @@ describe("shared agent instance persistence", () => {
       expect(
         await database.adapter.getSharedAgentInstance("team_a", "instance")
       ).toBeNull();
-      raw.exec("DROP TRIGGER reject_shared_instance;");
+      await removeInsertFailure(database.sql, "shared_agent_instances");
       expect(
         (
           await database.adapter.createSharedAgentInstance(
@@ -789,11 +796,8 @@ describe("shared agent instance persistence", () => {
           )
         ).id
       ).toBe("instance");
-      expect(raw.query("PRAGMA foreign_key_check").all()).toEqual([]);
     } finally {
-      raw.close();
-      database.close();
-      rmSync(directory, { force: true, recursive: true });
+      await database.close();
     }
   });
 });
@@ -845,7 +849,7 @@ async function seedTeamCreation(
 
 describe("atomic team creation records", () => {
   test("retries retain one team and keep incomplete setup outside memberships", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const input = await seedTeamCreation(db);
 
     const [first, retry] = await Promise.all([
@@ -915,7 +919,7 @@ describe("atomic team creation records", () => {
   });
 
   test("failed setup cleanup preserves the parent and user accounts; archive serializes with creation", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const input = await seedTeamCreation(db);
     await expect(
       db.beginOrgTeamCreation({ ...input, creatorUserId: "member" })
@@ -971,34 +975,26 @@ describe("atomic team creation records", () => {
   test.each(["org_members", "org_team_creation_requests"])(
     "failure writing %s rolls back the child and admin",
     async (table) => {
-      const directory = mkdtempSync(join(tmpdir(), "airin-team-creation-"));
-      const path = join(directory, "test.sqlite");
-      const database = await createSqliteDatabase(`file:${path}`);
-      const raw = new Database(path);
+      const database = createInMemoryDatabase({ foreignKeys: true });
 
       try {
         const input = await seedTeamCreation(database.adapter);
-        raw.exec(
-          `CREATE TRIGGER reject_team_creation BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'injected failure'); END;`
-        );
+        await injectInsertFailure(database.sql, table);
         await expect(
           database.adapter.beginOrgTeamCreation(input)
         ).rejects.toThrow();
         expect(await database.adapter.getOrganizationById("team")).toBeNull();
         expect(await database.adapter.getOrgMember("team", "admin")).toBeNull();
         expect(
-          raw.query("SELECT * FROM org_team_creation_requests").all()
+          await database.sql.many("SELECT * FROM org_team_creation_requests")
         ).toEqual([]);
         expect(await database.adapter.getUserById("admin")).not.toBeNull();
-        raw.exec("DROP TRIGGER reject_team_creation;");
+        await removeInsertFailure(database.sql, table);
         expect(
           (await database.adapter.beginOrgTeamCreation(input)).teamOrgId
         ).toBe("team");
-        expect(raw.query("PRAGMA foreign_key_check").all()).toEqual([]);
       } finally {
-        raw.close();
-        database.close();
-        rmSync(directory, { force: true, recursive: true });
+        await database.close();
       }
     }
   );

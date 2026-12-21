@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteMemoryAdapter } from "./adapters/sqlite";
+import { createInMemoryDatabaseAdapter } from "./pg/database";
 import type { DatabaseAdapter, OrgRole } from "./types";
 
 const NOW = "2026-08-31T00:00:00.000Z";
@@ -50,7 +50,7 @@ async function adminCount(db: DatabaseAdapter): Promise<number> {
 // the statement instead.
 describe("last org admin", () => {
   test("refuses to delete the only admin", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [admin] = await seedOrgWithAdmins(db, ["admin"]);
 
     expect(await db.deleteOrgMember("org_a", admin!)).toBe(false);
@@ -58,7 +58,7 @@ describe("last org admin", () => {
   });
 
   test("refuses to demote the only admin", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [admin] = await seedOrgWithAdmins(db, ["admin"]);
 
     expect(await db.updateOrgMemberRole("org_a", admin!, "member")).toBe(false);
@@ -66,7 +66,7 @@ describe("last org admin", () => {
   });
 
   test("allows the change while a second admin remains", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [first] = await seedOrgWithAdmins(db, ["admin", "admin"]);
 
     expect(await db.updateOrgMemberRole("org_a", first!, "member")).toBe(true);
@@ -76,7 +76,7 @@ describe("last org admin", () => {
   // disabled_at lives on users and never touches org_members, so a disabled
   // admin row must not count as usable coverage inside the statement.
   test("refuses to delete the last usable admin while a disabled admin row remains", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
 
     const [first, second, disabled] = await seedOrgWithAdmins(db, [
       "admin",
@@ -96,7 +96,7 @@ describe("last org admin", () => {
   });
 
   test("refuses to demote the last usable admin while a disabled admin row remains", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
 
     const [first, second, disabled] = await seedOrgWithAdmins(db, [
       "admin",
@@ -160,7 +160,7 @@ describe("disable last usable admin", () => {
 
   for (const { first, name, second } of cases) {
     test(`${name}: the second write is refused`, async () => {
-      const db = createSqliteMemoryAdapter();
+      const db = createInMemoryDatabaseAdapter();
 
       const [a, b, disabled] = await seedOrgWithAdmins(db, [
         "admin",
@@ -177,7 +177,7 @@ describe("disable last usable admin", () => {
   }
 
   test("disables a plain member", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [, member] = await seedOrgWithAdmins(db, ["admin", "member"]);
 
     expect(await db.disableUserUnlessLastAdmin(member!, NOW)).toBe(true);
@@ -185,7 +185,7 @@ describe("disable last usable admin", () => {
   });
 
   test("an archived org does not block the disable", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [admin] = await seedOrgWithAdmins(db, ["admin"]);
 
     // The install refuses to archive its only live org.
@@ -202,7 +202,7 @@ describe("disable last usable admin", () => {
   });
 
   test("refuses to disable the last usable platform admin", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
 
     for (const id of ["platform_a", "platform_b"]) {
       await db.createUser({
@@ -233,7 +233,7 @@ describe("erase last usable admin", () => {
     });
 
   test("refuses to erase the only usable admin and writes nothing", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [admin, disabled] = await seedOrgWithAdmins(db, ["admin", "admin"]);
 
     expect(await db.disableUserUnlessLastAdmin(disabled!, NOW)).toBe(true);
@@ -244,7 +244,7 @@ describe("erase last usable admin", () => {
   });
 
   test("erases an admin while another usable admin remains", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     const [first] = await seedOrgWithAdmins(db, ["admin", "admin"]);
 
     expect(await erase(db, first!)).toBe(true);
@@ -253,7 +253,7 @@ describe("erase last usable admin", () => {
   });
 
   test("refuses to erase the last usable platform admin", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
 
     for (const id of ["platform_a", "platform_b"]) {
       await db.createUser({

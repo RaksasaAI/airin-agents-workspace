@@ -245,7 +245,7 @@ export function mcpConfigScope(serverId: string): string {
   return `mcp-server:${serverId}`;
 }
 
-async function encryptMcpConfig(
+export async function encryptMcpConfig(
   serverId: string,
   config: StoredMcpServerRecord["config"]
 ): Promise<string> {
@@ -268,7 +268,7 @@ async function decryptMcpConfig(row: McpServerRow): Promise<JsonValue> {
   );
 }
 
-async function toMcpServerRecord(
+export async function toMcpServerRecord(
   row: McpServerRow
 ): Promise<StoredMcpServerRecord> {
   return {

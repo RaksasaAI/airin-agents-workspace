@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteMemoryAdapter } from "./adapters/sqlite";
+import { createInMemoryDatabaseAdapter } from "./index";
 import type { StoredProfileRecord } from "./types";
 
 const NOW = "2020-01-01T00:00:00.000Z";
@@ -24,7 +24,7 @@ function profile(
 
 describe("profile id allocation", () => {
   test("a taken id is refused without touching the owner's row", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
 
     const owner = profile("shared", "org_a", {
       acpAgent: { args: ["--stdio"], command: "agent" },
@@ -56,7 +56,7 @@ describe("profile id allocation", () => {
   });
 
   test("deleteProfileForOrg only removes the importing org's profile", async () => {
-    const db = createSqliteMemoryAdapter();
+    const db = createInMemoryDatabaseAdapter();
     await db.createProfileIfAbsent(profile("moved", "org_a"));
 
     expect(await db.deleteProfileForOrg("moved", "org_b")).toBe(false);

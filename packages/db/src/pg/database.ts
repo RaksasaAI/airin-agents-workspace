@@ -96,7 +96,13 @@ export async function createDatabase(
     run: (text, params) => current.run(text, params),
     transaction: (fn) => current.transaction(fn),
   };
-  const close = () => current.close();
+  let isOpen = true;
+  const close = async () => {
+    if (isOpen) {
+      isOpen = false;
+      await current.close();
+    }
+  };
 
   return {
     adapter: createPostgresAdapter(sql),
@@ -105,10 +111,11 @@ export async function createDatabase(
       return current.kind;
     },
     release: close,
+    // Closes first: two embedded instances must never share a data directory.
     async reopen() {
-      const previous = current;
+      await close();
       current = await open();
-      await previous.close();
+      isOpen = true;
     },
     sql,
   };

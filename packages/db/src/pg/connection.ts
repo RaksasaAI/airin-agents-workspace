@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { PRIVATE_DIR_MODE } from "@airin/core";
 import {
   createSqlClient,
@@ -44,6 +44,9 @@ export async function openPglite(
 ): Promise<SqlConnection> {
   if (options.dataDir) {
     mkdirSync(options.dataDir, { mode: PRIVATE_DIR_MODE, recursive: true });
+    // mkdir leaves an existing directory's mode alone and applies the umask
+    // to a new one: the cluster holds every transcript, so tighten it.
+    chmodSync(options.dataDir, PRIVATE_DIR_MODE);
   }
 
   const db = new PGlite({

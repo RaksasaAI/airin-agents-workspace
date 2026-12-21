@@ -16,6 +16,7 @@
     "check:anti-slop": "oxlint",
     "check:ci": "oxlint && oxlint apps/server/src/http --ignore-pattern 'apps/server/src/http/routes/**'",
     "cli": "bun run apps/cli/src/index.ts",
+    "db:import-sqlite": "bun run packages/db/src/pg/import-cli.ts",
     "desktop": "bun run --cwd apps/desktop dev",
     "dev": "bun run dev:web",
     "dev:automation": "bun run --filter @airin/automation dev",

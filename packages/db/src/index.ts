@@ -13,6 +13,8 @@ export { LAUNDRY_SUMMIT_WAITLIST } from "./migrate-event-waitlist";
 
 export * from "./org-profiles";
 
+export { createPostgresAdapter } from "./pg/adapter";
+
 export { isPostgresUrl } from "./pg/connection";
 
 export {
@@ -23,6 +25,29 @@ export {
   type DatabaseTarget,
   resolveDatabaseTarget,
 } from "./pg/database";
+
+export {
+  importLegacySqlite,
+  type LegacyImportResult,
+} from "./pg/legacy-import";
+
+export {
+  insertJsonRows,
+  JsonRowBatcher,
+  resetSequences,
+} from "./pg/table-copy";
+
+export {
+  type ColumnLayout,
+  type ConstraintLayout,
+  orderByDependencies,
+  qualifiedName,
+  quoteIdent,
+  readSchemaLayout,
+  type SchemaLayout,
+  type TableLayout,
+  writableColumns,
+} from "./pg/table-layout";
 
 export * from "./seed";
 

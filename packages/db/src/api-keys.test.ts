@@ -3,11 +3,16 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createSqliteDatabase } from "./adapters/sqlite";
 import { migrateDatabase } from "./migrate";
+import { createDatabase } from "./pg/database";
+import { importLegacySqlite } from "./pg/legacy-import";
+import { openMemoryDatabase } from "./pg/memory";
 
-test("upgrades remove key storage idempotently and retain private session markers", () => {
-  const db = new Database(":memory:");
+test("upgrades remove key storage idempotently and retain private session markers", async () => {
+  const root = await mkdtemp(join(tmpdir(), "airin-api-keys-"));
+  const filename = join(root, "airin.sqlite");
+  const db = new Database(filename);
+  const sql = await openMemoryDatabase({ foreignKeys: true });
 
   try {
     migrateDatabase(db);
@@ -28,29 +33,39 @@ test("upgrades remove key storage idempotently and retain private session marker
     expect(
       db.query("SELECT name FROM sqlite_master WHERE name = 'api_keys'").get()
     ).toBeNull();
+    db.exec(
+      "CREATE TABLE api_keys (secret_hash TEXT); INSERT INTO api_keys VALUES ('old-secret')"
+    );
+    db.close();
+
+    // The Postgres import migrates its copy the same way: no key storage
+    // reaches Postgres, and the private marker survives.
+    await importLegacySqlite(sql, filename, { log: () => undefined });
+    expect(await sql.one("SELECT to_regclass('api_keys') AS t")).toEqual({
+      t: null,
+    });
     expect(
-      db.query("SELECT app_user_id FROM sessions WHERE id='private'").get()
+      await sql.one("SELECT app_user_id FROM sessions WHERE id='private'")
     ).toEqual({ app_user_id: "alice" });
   } finally {
-    db.close();
+    await sql.close();
+    await rm(root, { force: true, recursive: true });
   }
 });
 
 test("retired sessions cannot be read, paged, mutated or resurrected, including attachments", async () => {
-  const root = await mkdtemp(join(tmpdir(), "retired-sessions-"));
-  const filename = join(root, "airin.sqlite");
-  const database = await createSqliteDatabase(`file:${filename}`);
-  const raw = new Database(filename);
+  const database = await createDatabase(":memory:");
+  const raw = database.sql;
   const db = database.adapter;
 
   try {
-    raw.exec(
+    await raw.exec(
       "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('o','Org','o','now','now')"
     );
-    raw.exec(
+    await raw.exec(
       "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('p','Profile','o','now','now')"
     );
-    raw.exec(
+    await raw.exec(
       "INSERT INTO users (id,email,password_hash,created_at,updated_at) VALUES ('u','test@example.com','unused','now','now')"
     );
 
@@ -59,24 +74,21 @@ test("retired sessions cannot be read, paged, mutated or resurrected, including 
       ["empty-marker", ""],
       ["normal", null],
     ] as const) {
-      raw
-        .query(
-          "INSERT INTO sessions (id,profile_id,channel,app_user_id,user_id,created_at,updated_at,title) VALUES (?,'p','web',?,'u','now','now',?)"
-        )
-        .run(id, marker, id);
-      raw
-        .query(
-          "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES (?,?,0,?, 'now')"
-        )
-        .run(`msg-${id}`, id, JSON.stringify({ content: id, role: "user" }));
-      raw
-        .query(
-          "INSERT INTO attachments (id,org_id,profile_id,session_id,channel,kind,media_type,size_bytes,storage_path,created_at) VALUES (?,'o','p',?,'web','image','image/png',1,?,'now')"
-        )
-        .run(`att-${id}`, id, id);
+      await raw.run(
+        "INSERT INTO sessions (id,profile_id,channel,app_user_id,user_id,created_at,updated_at,title) VALUES ($1,'p','web',$2,'u','now','now',$1)",
+        [id, marker]
+      );
+      await raw.run(
+        "INSERT INTO session_messages (id,session_id,seq,payload,created_at) VALUES ($1,$2,0,$3, 'now')",
+        [`msg-${id}`, id, JSON.stringify({ content: id, role: "user" })]
+      );
+      await raw.run(
+        "INSERT INTO attachments (id,org_id,profile_id,session_id,channel,kind,media_type,size_bytes,storage_path,created_at) VALUES ($1,'o','p',$2,'web','image','image/png',1,$2,'now')",
+        [`att-${id}`, id]
+      );
     }
 
-    raw.exec(
+    await raw.exec(
       "INSERT INTO attachments (id,org_id,profile_id,session_id,channel,kind,media_type,size_bytes,storage_path,created_at,ephemeral) VALUES ('ephemeral','o','p',NULL,'web','image','image/png',1,'ephemeral','now',1)"
     );
     expect((await db.listSessions()).map((s) => s.id)).toEqual(["normal"]);
@@ -127,14 +139,13 @@ test("retired sessions cannot be read, paged, mutated or resurrected, including 
       ).rejects.toThrow();
       expect(await db.deleteSession(id)).toBe(false);
       expect(
-        raw.query("SELECT title FROM sessions WHERE id=?").get(id)
+        await raw.one("SELECT title FROM sessions WHERE id=$1", [id])
       ).toEqual({ title: id });
       expect(
-        raw
-          .query(
-            "SELECT count(*) AS n FROM session_messages WHERE session_id=?"
-          )
-          .get(id)
+        await raw.one(
+          "SELECT count(*) AS n FROM session_messages WHERE session_id=$1",
+          [id]
+        )
       ).toEqual({ n: 1 });
     }
 
@@ -144,8 +155,6 @@ test("retired sessions cannot be read, paged, mutated or resurrected, including 
     ]);
     expect(await db.getAttachment("ephemeral")).not.toBeNull();
   } finally {
-    raw.close(true);
-    database.release();
-    await rm(root, { force: true, recursive: true });
+    await database.close();
   }
 });

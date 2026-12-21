@@ -24,6 +24,11 @@ export {
   resolveDatabaseTarget,
 } from "./pg/database";
 
+export {
+  createSandboxProvider,
+  type SandboxProviderOptions,
+} from "./pg/sandbox";
+
 export * from "./seed";
 
 export * from "./types";

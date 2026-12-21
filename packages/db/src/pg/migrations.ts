@@ -11,6 +11,7 @@ import baselineIndexes from "../../sql/pg/0001_baseline_03_indexes.sql" with {
 import baselineTriggers from "../../sql/pg/0001_baseline_04_triggers.sql" with {
   type: "text",
 };
+import sandboxes from "../../sql/pg/0005_sandboxes.sql" with { type: "text" };
 
 interface Migration {
   id: string;
@@ -32,6 +33,7 @@ export const MIGRATIONS: readonly Migration[] = [
       baselineTriggers,
     ].join("\n"),
   },
+  { id: "0005_sandboxes", sql: sandboxes },
 ];
 
 /** Any constant works; it only has to be the same for every server process. */

@@ -113,6 +113,8 @@ export * from "./ollama-provider-config";
 
 export * from "./openrouter-model-slug";
 
+export * from "./plugin-database";
+
 export * from "./plugins";
 
 export * from "./profile-avatar";

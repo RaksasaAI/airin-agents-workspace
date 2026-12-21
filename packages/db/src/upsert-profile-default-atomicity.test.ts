@@ -1,19 +1,18 @@
-import { Database } from "bun:sqlite";
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createSqliteDatabase } from "./adapters/sqlite";
-import type { StoredProfileRecord } from "./types";
+import { describe, expect, test } from "bun:test";
+import type { SqlClient } from "@airin/core/sql";
+import { createDatabase, createInMemoryDatabase } from "./index";
+import type { DatabaseAdapter, StoredProfileRecord } from "./types";
+
+const NOW = "2020-01-01T00:00:00.000Z";
+const POSTGRES_URL = process.env.AIRIN_TEST_POSTGRES_URL?.trim();
 
 function profile(
   id: string,
   orgId: string,
-  isDefault: boolean,
-  now: string
+  isDefault: boolean
 ): StoredProfileRecord {
   return {
-    createdAt: now,
+    createdAt: NOW,
     id,
     isDefault,
     isSuper: false,
@@ -21,122 +20,116 @@ function profile(
     name: id,
     orgId,
     systemPrompt: "",
-    updatedAt: now,
+    updatedAt: NOW,
   };
 }
 
+async function insertOrg(sql: SqlClient, id: string): Promise<void> {
+  await sql.run(
+    "INSERT INTO organizations (id, name, slug, created_at, updated_at) VALUES ($1, $1, $1, $2, $2)",
+    [id, NOW]
+  );
+}
+
+async function defaultIds(
+  adapter: DatabaseAdapter,
+  orgId: string
+): Promise<string[]> {
+  return (await adapter.listProfilesForOrg(orgId))
+    .filter((row) => row.isDefault)
+    .map((row) => row.id);
+}
+
 describe("upsertProfile default atomicity", () => {
-  let rootDir = "";
-
-  afterEach(async () => {
-    if (rootDir) {
-      await rm(rootDir, { force: true, recursive: true });
-      rootDir = "";
-    }
-  });
-
-  test("sqlite keeps the prior default when clear-then-upsert rolls back", async () => {
-    rootDir = await mkdtemp(join(tmpdir(), "airin-upsert-default-"));
-    const databasePath = join(rootDir, "airin.sqlite");
-    const databaseUrl = `file:${databasePath}`;
-    const now = "2020-01-01T00:00:00.000Z";
-
-    const database = await createSqliteDatabase(databaseUrl);
+  test("keeps the prior default when clear-then-upsert rolls back", async () => {
+    const database = createInMemoryDatabase({ foreignKeys: true });
 
     try {
-      await database.adapter.upsertOrganization({
-        createdAt: now,
-        id: "org_test",
-        name: "Test",
-        slug: "test",
-        updatedAt: now,
-      });
+      await insertOrg(database.sql, "org_test");
       await database.adapter.upsertProfile(
-        profile("profile_a", "org_test", true, now)
+        profile("profile_a", "org_test", true)
       );
       await database.adapter.upsertProfile(
-        profile("profile_b", "org_test", false, now)
+        profile("profile_b", "org_test", false)
       );
-    } finally {
-      database.close();
-    }
+      await database.sql.exec(`
+        CREATE FUNCTION fail_default_upsert_profile_b() RETURNS trigger AS $$
+        BEGIN
+          IF NEW.id = 'profile_b' AND NEW.is_default = 1 THEN
+            RAISE EXCEPTION 'forced default upsert failure';
+          END IF;
+          RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
+        CREATE TRIGGER fail_default_upsert_profile_b
+        BEFORE UPDATE OF is_default ON profiles
+        FOR EACH ROW EXECUTE FUNCTION fail_default_upsert_profile_b();
+      `);
 
-    const raw = new Database(databasePath);
-    raw.exec(`
-      CREATE TRIGGER fail_default_upsert_profile_b
-      BEFORE UPDATE OF is_default ON profiles
-      WHEN NEW.id = 'profile_b' AND NEW.is_default = 1
-      BEGIN
-        SELECT RAISE(ABORT, 'forced default upsert failure');
-      END;
-    `);
-    raw.close();
-
-    const databaseWithTrigger = await createSqliteDatabase(databaseUrl);
-
-    try {
       await expect(
-        databaseWithTrigger.adapter.upsertProfile(
-          profile("profile_b", "org_test", true, now)
-        )
+        database.adapter.upsertProfile(profile("profile_b", "org_test", true))
       ).rejects.toThrow();
 
-      const defaults = (
-        await databaseWithTrigger.adapter.listProfilesForOrg("org_test")
-      ).filter((row) => row.isDefault);
-
-      expect(defaults.map((row) => row.id)).toEqual(["profile_a"]);
+      expect(await defaultIds(database.adapter, "org_test")).toEqual([
+        "profile_a",
+      ]);
     } finally {
-      databaseWithTrigger.close();
+      await database.close();
     }
   });
 
-  test("sqlite concurrent default upserts leave exactly one default", async () => {
-    rootDir = await mkdtemp(join(tmpdir(), "airin-upsert-default-race-"));
-    const databasePath = join(rootDir, "airin.sqlite");
-    const databaseUrl = `file:${databasePath}`;
-    const now = "2020-01-01T00:00:00.000Z";
-
-    const seed = await createSqliteDatabase(databaseUrl);
+  test("concurrent default upserts leave exactly one default", async () => {
+    const database = createInMemoryDatabase({ foreignKeys: true });
 
     try {
-      await seed.adapter.upsertOrganization({
-        createdAt: now,
-        id: "org_test",
-        name: "Test",
-        slug: "test",
-        updatedAt: now,
-      });
-      await seed.adapter.upsertProfile(
-        profile("profile_a", "org_test", false, now)
+      await insertOrg(database.sql, "org_test");
+      await database.adapter.upsertProfile(
+        profile("profile_a", "org_test", false)
       );
-      await seed.adapter.upsertProfile(
-        profile("profile_b", "org_test", false, now)
-      );
-    } finally {
-      seed.close();
-    }
-
-    const left = await createSqliteDatabase(databaseUrl);
-    const right = await createSqliteDatabase(databaseUrl);
-
-    try {
       await Promise.all([
-        left.adapter.upsertProfile(profile("profile_a", "org_test", true, now)),
-        right.adapter.upsertProfile(
-          profile("profile_b", "org_test", true, now)
-        ),
+        database.adapter.upsertProfile(profile("profile_a", "org_test", true)),
+        database.adapter.upsertProfile(profile("profile_b", "org_test", true)),
       ]);
 
-      const defaults = (
-        await left.adapter.listProfilesForOrg("org_test")
-      ).filter((row) => row.isDefault);
+      const defaults = await defaultIds(database.adapter, "org_test");
 
       expect(defaults).toHaveLength(1);
-      expect(["profile_a", "profile_b"]).toContain(defaults[0]!.id);
+      expect(["profile_a", "profile_b"]).toContain(defaults[0]!);
     } finally {
-      left.close();
-      right.close();
+      await database.close();
     }
   });
+
+  test.skipIf(!POSTGRES_URL)(
+    "concurrent default upserts on separate connections leave one default",
+    async () => {
+      const left = await createDatabase(POSTGRES_URL!);
+      const right = await createDatabase(POSTGRES_URL!);
+      const suffix = crypto.randomUUID();
+      const orgId = `org_default_race_${suffix}`;
+
+      try {
+        await insertOrg(left.sql, orgId);
+        await left.adapter.upsertProfile(profile(`a_${suffix}`, orgId, false));
+
+        // New rows on both sides: only the per-org lock keeps this at one.
+        for (let round = 0; round < 5; round += 1) {
+          await Promise.all([
+            left.adapter.upsertProfile(
+              profile(`l${round}_${suffix}`, orgId, true)
+            ),
+            right.adapter.upsertProfile(
+              profile(`r${round}_${suffix}`, orgId, true)
+            ),
+          ]);
+
+          expect(await defaultIds(left.adapter, orgId)).toHaveLength(1);
+        }
+      } finally {
+        await left.sql.run("DELETE FROM organizations WHERE id = $1", [orgId]);
+        await left.close();
+        await right.close();
+      }
+    }
+  );
 });

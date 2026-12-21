@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { loadConfig } from "./config";
 import type { JsonValue } from "./contract";
 import {
   ensureDir,
@@ -10,6 +11,12 @@ import {
   removeFile,
   writeTextFile,
 } from "./fs";
+import {
+  advisoryLockKey,
+  isAdvisoryLockHeld,
+  isPostgresUrl,
+  tryAcquireAdvisoryLock,
+} from "./worker-lock-postgres";
 
 const DEFAULT_WORKER_HEARTBEAT_MAX_AGE_MS = 45_000;
 
@@ -65,6 +72,13 @@ export function isHeartbeatAlive(
 export function createWorkerHeartbeatStore<
   T extends WorkerHeartbeatBase,
 >(options: {
+  /**
+   * Where the lock lives; defaults to the configured DATABASE_URL. A
+   * postgres:// URL takes an advisory lock there, so workers on different
+   * hosts exclude each other. Anything else (PGlite, SQLite) keeps the local
+   * SQLite file lock: an embedded database cannot be shared by processes.
+   */
+  databaseUrl?: string;
   getDir: () => string;
   /** Shape/validate after base pid + updatedAt pass. Return null to reject. */
   parse?: (
@@ -79,8 +93,27 @@ export function createWorkerHeartbeatStore<
   const getLeasePath = (): string =>
     join(options.getDir(), "worker-lock.sqlite");
 
-  let lease: Database | null = null;
+  const getPostgresUrl = (): string | null => {
+    const url = options.databaseUrl ?? loadConfig().databaseUrl;
+
+    return isPostgresUrl(url) ? url : null;
+  };
+
+  let lease: { close: () => unknown } | null = null;
   let usesLease = false;
+
+  const acquirePostgres = async (url: string): Promise<void> => {
+    const holder = await tryAcquireAdvisoryLock(
+      url,
+      advisoryLockKey(options.getDir())
+    );
+
+    if (!holder) {
+      throw new Error("This connection already has a running worker");
+    }
+
+    lease = holder;
+  };
 
   // SQLite's OS file lock is released on process death, including SIGKILL.
   const acquire = async (): Promise<void> => {
@@ -88,6 +121,14 @@ export function createWorkerHeartbeatStore<
 
     if (lease) {
       throw new Error("Worker already owns this connection");
+    }
+
+    const postgresUrl = getPostgresUrl();
+
+    if (postgresUrl) {
+      await acquirePostgres(postgresUrl);
+
+      return;
     }
 
     await ensureDir(options.getDir());
@@ -160,8 +201,9 @@ export function createWorkerHeartbeatStore<
         await removeFile(path);
       }
     } finally {
-      lease?.close();
+      const held = lease;
       lease = null;
+      await held?.close();
     }
   };
 
@@ -191,6 +233,15 @@ export function createWorkerHeartbeatStore<
    * heartbeat pid can belong to another process; the OS lock cannot.
    */
   const isLeaseHeld = async (): Promise<boolean> => {
+    const postgresUrl = getPostgresUrl();
+
+    if (postgresUrl) {
+      return await isAdvisoryLockHeld(
+        postgresUrl,
+        advisoryLockKey(options.getDir())
+      );
+    }
+
     if (!(await pathExists(getLeasePath()))) {
       return false;
     }

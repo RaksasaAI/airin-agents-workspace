@@ -1,9 +1,8 @@
-import type { ImageAttachment, OrgRole, ProfileSummary } from "@airin/core";
+import type { ImageAttachment } from "@airin/core";
 import { AirinApiError } from "@airin/core";
 import {
   type AgentGroup,
   type AgentGroupMessage,
-  type AgentGroupRun,
   type AgentGroupSession,
   type AgentGroupSessionDetail,
   type AgentGroupThreadDetail,
@@ -21,8 +20,22 @@ import {
   requireThreadRoot,
 } from "./agent-group-lookup";
 import {
+  listAgentGroupMessages,
+  listAgentGroupThreadMessages,
+  listGroupSessionUploads,
+} from "./agent-group-message-store";
+import {
+  type ActiveRun,
+  appendUserMessage,
+  enqueue,
+  type GroupAccess,
+  halt,
+  type PostedMessage,
+  type ThreadRun,
+  threadKey,
+} from "./agent-group-runs";
+import {
   addAgentGroupHandles,
-  appendAgentGroupMessage,
   createAgentGroup,
   createGroupSession,
   deleteAgentGroup,
@@ -30,11 +43,8 @@ import {
   deleteGroupSession,
   getAgentGroup,
   getAgentGroupAvatar,
-  listAgentGroupMessages,
   listAgentGroups,
-  listAgentGroupThreadMessages,
   listGroupSessions,
-  listGroupSessionUploads,
   type StoredGroupSession,
   setAgentGroupAvatar,
   updateAgentGroup,
@@ -47,56 +57,6 @@ import type { AgentService } from "./agent-service";
 
 /** Agent replies allowed per user message, so two agents cannot loop forever. */
 const MAX_GROUP_HOPS = 6;
-
-interface GroupAccess {
-  orgRole?: OrgRole;
-  profiles: ProfileSummary[];
-}
-
-interface ActiveRun extends AgentGroupRun {
-  groupId: string;
-  /** Aborts the hop in progress. */
-  hop: AbortController | null;
-  hopsLeft: number;
-  /** User messages not yet turned into speakers. */
-  inbox: string[];
-  lastSpeaker: string | null;
-  queue: string[];
-  steps: string[];
-  text: string;
-  /** The session title being generated from the first reply. */
-  titling: Promise<void> | null;
-}
-
-/** An agent answering the user in one thread; at most one per thread. */
-interface ThreadRun extends AgentGroupRun {
-  /** The user wrote again while the agent was replying. */
-  again: boolean;
-  /** Aborts the reply in progress. */
-  hop: AbortController | null;
-}
-
-/**
- * Saves the user's message with its uploads. When the message cannot be saved,
- * such as on a session deleted meanwhile, its uploads are removed again.
- */
-function appendUserMessage(
-  orgId: string,
-  session: StoredGroupSession,
-  content: string,
-  rootId: number | undefined,
-  posted: PostedDocument[]
-): void {
-  const workspace = workspaceOfGroup(orgId, session.groupId);
-  const documents = workspace.saveUploads(posted);
-
-  try {
-    appendAgentGroupMessage(orgId, session, null, content, rootId, documents);
-  } catch (error) {
-    workspace.removeUploads(documents.flatMap((d) => d.path ?? d.folder ?? []));
-    throw error;
-  }
-}
 
 export class AgentGroupService {
   // ponytail: run state lives in this process. A restart ends a run (saved
@@ -116,11 +76,11 @@ export class AgentGroupService {
     >
   ) {}
 
-  list(orgId: string, userId: string): AgentGroup[] {
+  list(orgId: string, userId: string): Promise<AgentGroup[]> {
     return listAgentGroups(orgId, userId);
   }
 
-  get(orgId: string, userId: string, groupId: string): AgentGroup {
+  get(orgId: string, userId: string, groupId: string): Promise<AgentGroup> {
     return requireGroup(orgId, userId, groupId);
   }
 
@@ -133,7 +93,14 @@ export class AgentGroupService {
   ): Promise<AgentGroup> {
     const handles = await this.assertMembers(orgId, userId, memberIds, {});
 
-    return createAgentGroup(orgId, userId, name, memberIds, brief, handles);
+    return await createAgentGroup(
+      orgId,
+      userId,
+      name,
+      memberIds,
+      brief,
+      handles
+    );
   }
 
   /** Members kept from before may have lost access; only new ones are checked. */
@@ -145,15 +112,23 @@ export class AgentGroupService {
     memberIds: string[],
     brief = ""
   ): Promise<AgentGroup> {
-    const group = requireGroup(orgId, userId, groupId);
+    const group = await requireGroup(orgId, userId, groupId);
     const handles = await this.assertMembers(orgId, userId, memberIds, group);
-    updateAgentGroup(orgId, userId, groupId, name, memberIds, brief, handles);
+    await updateAgentGroup(
+      orgId,
+      userId,
+      groupId,
+      name,
+      memberIds,
+      brief,
+      handles
+    );
 
-    return requireGroup(orgId, userId, groupId);
+    return await requireGroup(orgId, userId, groupId);
   }
 
-  delete(orgId: string, userId: string, groupId: string): void {
-    if (!deleteAgentGroup(orgId, userId, groupId)) {
+  async delete(orgId: string, userId: string, groupId: string): Promise<void> {
+    if (!(await deleteAgentGroup(orgId, userId, groupId))) {
       throw new AirinApiError("Group not found", 404);
     }
 
@@ -166,12 +141,12 @@ export class AgentGroupService {
     workspaceOfGroup(orgId, groupId).remove();
   }
 
-  setAvatar(
+  async setAvatar(
     orgId: string,
     userId: string,
     groupId: string,
     image: ImageAttachment
-  ): void {
+  ): Promise<void> {
     validateImageAttachments([image]);
 
     const base64 = image.data.includes(",")
@@ -179,24 +154,24 @@ export class AgentGroupService {
       : image.data;
 
     if (
-      !setAgentGroupAvatar(
+      !(await setAgentGroupAvatar(
         orgId,
         userId,
         groupId,
         image.mediaType,
         Buffer.from(base64, "base64")
-      )
+      ))
     ) {
       throw new AirinApiError("Group not found", 404);
     }
   }
 
-  avatar(
+  async avatar(
     orgId: string,
     userId: string,
     groupId: string
-  ): { bytes: Uint8Array; mediaType: string } {
-    const avatar = getAgentGroupAvatar(orgId, userId, groupId);
+  ): Promise<{ bytes: Uint8Array; mediaType: string }> {
+    const avatar = await getAgentGroupAvatar(orgId, userId, groupId);
 
     if (!avatar) {
       throw new AirinApiError("Group image not found", 404);
@@ -205,36 +180,41 @@ export class AgentGroupService {
     return avatar;
   }
 
-  removeAvatar(orgId: string, userId: string, groupId: string): void {
-    requireGroup(orgId, userId, groupId);
-    deleteAgentGroupAvatar(orgId, userId, groupId);
-  }
-
-  sessions(
+  async removeAvatar(
     orgId: string,
     userId: string,
     groupId: string
-  ): AgentGroupSession[] {
-    requireGroup(orgId, userId, groupId);
+  ): Promise<void> {
+    await requireGroup(orgId, userId, groupId);
+    await deleteAgentGroupAvatar(orgId, userId, groupId);
+  }
 
-    return listGroupSessions(orgId, userId, groupId).map((session) =>
+  async sessions(
+    orgId: string,
+    userId: string,
+    groupId: string
+  ): Promise<AgentGroupSession[]> {
+    await requireGroup(orgId, userId, groupId);
+
+    return (await listGroupSessions(orgId, userId, groupId)).map((session) =>
       this.withActive(session)
     );
   }
 
-  session(
+  async session(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string
-  ): AgentGroupSessionDetail {
-    const group = requireGroup(orgId, userId, groupId);
-    const session = requireSession(orgId, userId, groupId, sessionId);
+  ): Promise<AgentGroupSessionDetail> {
+    const group = await requireGroup(orgId, userId, groupId);
+    const session = await requireSession(orgId, userId, groupId, sessionId);
+    const messages = await listAgentGroupMessages(orgId, sessionId);
     const run = this.runs.get(sessionId);
 
     return {
       group,
-      messages: listAgentGroupMessages(orgId, sessionId),
+      messages,
       run: run
         ? {
             activity: run.activity,
@@ -253,23 +233,25 @@ export class AgentGroupService {
     };
   }
 
-  thread(
+  async thread(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string,
     rootId: number
-  ): AgentGroupThreadDetail {
-    requireGroup(orgId, userId, groupId);
-    requireSession(orgId, userId, groupId, sessionId);
-    const root = requireThreadRoot(orgId, sessionId, rootId);
+  ): Promise<AgentGroupThreadDetail> {
+    await requireGroup(orgId, userId, groupId);
+    await requireSession(orgId, userId, groupId, sessionId);
+    const root = await requireThreadRoot(orgId, sessionId, rootId);
+    const replies = await listAgentGroupThreadMessages(
+      orgId,
+      sessionId,
+      rootId
+    );
     const run = this.threadRuns.get(threadKey(sessionId, rootId));
 
     return {
-      messages: [
-        root,
-        ...listAgentGroupThreadMessages(orgId, sessionId, rootId),
-      ],
+      messages: [root, ...replies],
       profileId: root.authorProfileId ?? "",
       rootId,
       run: run
@@ -287,7 +269,7 @@ export class AgentGroupService {
    * it in the background. A message sent while the agent replies is answered
    * in the same run, once.
    */
-  postThread(
+  async postThread(
     orgId: string,
     userId: string,
     groupId: string,
@@ -295,70 +277,77 @@ export class AgentGroupService {
     rootId: number,
     content: string,
     posted: PostedDocument[] = []
-  ): Promise<void> {
-    const session = requireSession(orgId, userId, groupId, sessionId);
-    const root = requireThreadRoot(orgId, sessionId, rootId);
+  ): Promise<PostedMessage> {
+    const session = await requireSession(orgId, userId, groupId, sessionId);
+    const root = await requireThreadRoot(orgId, sessionId, rootId);
     const key = threadKey(sessionId, rootId);
-    const active = this.threadRuns.get(key);
 
-    appendUserMessage(orgId, session, content, rootId, posted);
+    await appendUserMessage(orgId, session, content, rootId, posted);
+
+    // Checked after the save, so a run cannot end between check and save.
+    const active = this.threadRuns.get(key);
 
     if (active) {
       active.again = true;
       active.stopping = false;
 
-      return Promise.resolve();
+      return { run: Promise.resolve() };
     }
 
     const run: ThreadRun = {
       activity: null,
       again: true,
+      groupId,
       hop: null,
       speakerProfileId: root.authorProfileId,
       stopping: false,
+      userId,
     };
 
     this.threadRuns.set(key, run);
 
-    return this.replyInThread(orgId, userId, session, root, run).finally(() => {
-      if (this.threadRuns.get(key) === run) {
-        this.threadRuns.delete(key);
-      }
-    });
+    return {
+      run: this.replyInThread(orgId, userId, session, root, run).finally(() => {
+        if (this.threadRuns.get(key) === run) {
+          this.threadRuns.delete(key);
+        }
+      }),
+    };
   }
 
-  stopThread(
+  async stopThread(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string,
     rootId: number
-  ): void {
-    requireSession(orgId, userId, groupId, sessionId);
-
+  ): Promise<void> {
+    // Stopped before the check awaits, so a reply about to start sees it.
     const run = this.threadRuns.get(threadKey(sessionId, rootId));
 
-    if (run) {
+    if (run?.userId === userId && run.groupId === groupId) {
       run.stopping = true;
       run.again = false;
       run.hop?.abort();
     }
+
+    await requireSession(orgId, userId, groupId, sessionId);
   }
 
   /**
    * Opens a session with its first message and starts the reply run. The
    * session is returned at once; the run comes back as `run` for the caller.
    */
-  start(
+  async start(
     orgId: string,
     userId: string,
     groupId: string,
     content: string,
     documents: PostedDocument[] = []
-  ) {
-    requireGroup(orgId, userId, groupId);
+  ): Promise<PostedMessage & { session: AgentGroupSession }> {
+    await requireGroup(orgId, userId, groupId);
 
-    const session = createGroupSession(
+    const session = await createGroupSession(
       orgId,
       groupId,
       groupSessionTitle(
@@ -369,40 +358,49 @@ export class AgentGroupService {
       )
     );
 
-    let run: Promise<void>;
+    let posted: PostedMessage;
 
     try {
-      run = this.post(orgId, userId, groupId, session.id, content, documents);
+      posted = await this.post(
+        orgId,
+        userId,
+        groupId,
+        session.id,
+        content,
+        documents
+      );
     } catch (error) {
       // A first message that cannot be saved leaves no empty chat behind.
-      deleteGroupSession(orgId, userId, groupId, session.id);
+      await deleteGroupSession(orgId, userId, groupId, session.id);
       throw error;
     }
 
-    return { run, session: this.withActive(session) };
+    return { run: posted.run, session: this.withActive(session) };
   }
 
-  updateSession(
+  async updateSession(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string,
     changes: { pinned?: boolean; title?: string }
-  ): void {
-    if (!updateGroupSession(orgId, userId, groupId, sessionId, changes)) {
+  ): Promise<void> {
+    if (
+      !(await updateGroupSession(orgId, userId, groupId, sessionId, changes))
+    ) {
       throw new AirinApiError("Session not found", 404);
     }
   }
 
-  deleteSession(
+  async deleteSession(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string
-  ): void {
-    const uploads = listGroupSessionUploads(orgId, sessionId);
+  ): Promise<void> {
+    const uploads = await listGroupSessionUploads(orgId, sessionId);
 
-    if (!deleteGroupSession(orgId, userId, groupId, sessionId)) {
+    if (!(await deleteGroupSession(orgId, userId, groupId, sessionId))) {
       throw new AirinApiError("Session not found", 404);
     }
 
@@ -410,74 +408,112 @@ export class AgentGroupService {
     workspaceOfGroup(orgId, groupId).removeUploads(uploads);
   }
 
-  stop(
+  async stop(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string
-  ): void {
-    requireSession(orgId, userId, groupId, sessionId);
-    this.stopRun(sessionId);
+  ): Promise<void> {
+    // Halted before the check awaits, so a reply about to start sees it.
+    const run = this.runs.get(sessionId);
+
+    if (run?.userId === userId && run.groupId === groupId) {
+      halt(run);
+    }
+
+    await requireSession(orgId, userId, groupId, sessionId);
   }
 
   /**
    * Saves the user message. With agents already replying it joins that run,
    * so the user can keep talking; otherwise it starts a run and returns it.
-   * Synchronous up to `runs.set`, so two posts cannot start two runs.
    */
-  post(
+  async post(
     orgId: string,
     userId: string,
     groupId: string,
     sessionId: string,
     content: string,
     posted: PostedDocument[] = []
-  ): Promise<void> {
-    const session = requireSession(orgId, userId, groupId, sessionId);
-    const active = this.runs.get(sessionId);
+  ): Promise<PostedMessage> {
+    const session = await requireSession(orgId, userId, groupId, sessionId);
 
-    if (active) {
-      appendUserMessage(orgId, session, content, undefined, posted);
-      active.inbox.push(content);
-      // A new message outranks an earlier Stop.
-      active.stopping = false;
-
-      return Promise.resolve();
+    if (!this.runs.has(sessionId)) {
+      return await this.startRun(orgId, userId, session, content, posted);
     }
 
+    await appendUserMessage(orgId, session, content, undefined, posted);
+
+    // Looked up after the save: a run that ended meanwhile never sees it.
+    const active = this.runs.get(sessionId);
+
+    if (!active) {
+      return await this.startRun(orgId, userId, session, content, null);
+    }
+
+    active.inbox.push(content);
+    // A new message outranks an earlier Stop.
+    active.stopping = false;
+
+    return { run: Promise.resolve() };
+  }
+
+  /**
+   * Registers the run before the first await, so two posts cannot start two
+   * runs. `posted` is null when the message is already saved.
+   */
+  private async startRun(
+    orgId: string,
+    userId: string,
+    session: StoredGroupSession,
+    content: string,
+    posted: PostedDocument[] | null
+  ): Promise<PostedMessage> {
     const run: ActiveRun = {
       activity: null,
-      groupId,
+      groupId: session.groupId,
       hop: null,
       hopsLeft: 0,
       inbox: [content],
-      lastSpeaker:
-        listAgentGroupMessages(orgId, sessionId, undefined, false).findLast(
-          (message) =>
-            message.authorProfileId !== null && message.content !== ""
-        )?.authorProfileId ?? null,
+      lastSpeaker: null,
       queue: [],
       speakerProfileId: null,
       steps: [],
       stopping: false,
       text: "",
       titling: null,
+      userId,
     };
 
-    this.runs.set(sessionId, run);
+    this.runs.set(session.id, run);
 
     try {
-      appendUserMessage(orgId, session, content, undefined, posted);
+      if (posted) {
+        await appendUserMessage(orgId, session, content, undefined, posted);
+      }
+
+      run.lastSpeaker =
+        (
+          await listAgentGroupMessages(orgId, session.id, undefined, false)
+        ).findLast(
+          (message) =>
+            message.authorProfileId !== null && message.content !== ""
+        )?.authorProfileId ?? null;
     } catch (error) {
-      this.runs.delete(sessionId);
+      if (this.runs.get(session.id) === run) {
+        this.runs.delete(session.id);
+      }
+
       throw error;
     }
 
-    return this.reply(orgId, userId, session, run).finally(() => {
-      if (this.runs.get(sessionId) === run) {
-        this.runs.delete(sessionId);
-      }
-    });
+    return {
+      run: this.reply(orgId, userId, session, run).finally(() => {
+        if (this.runs.get(session.id) === run) {
+          this.runs.delete(session.id);
+        }
+      }),
+    };
   }
 
   private async reply(
@@ -489,9 +525,9 @@ export class AgentGroupService {
     for (;;) {
       // Re-read every hop: the group may be edited or deleted, and sharing or
       // membership may change mid-run.
-      const group = getAgentGroup(orgId, userId, session.groupId);
+      const group = await getAgentGroup(orgId, userId, session.groupId);
       const access = await this.access(orgId, userId);
-      const roster = this.roster(orgId, group, access);
+      const roster = await this.roster(orgId, group, access);
 
       for (const message of run.inbox.splice(0)) {
         const woken = addressedMembers(message, roster, run.lastSpeaker);
@@ -579,7 +615,7 @@ export class AgentGroupService {
     while (run.again && !run.stopping && profileId) {
       run.again = false;
 
-      const group = getAgentGroup(orgId, userId, session.groupId);
+      const group = await getAgentGroup(orgId, userId, session.groupId);
       const access = await this.access(orgId, userId);
 
       // Stop may land while access loads, before there is a hop to abort.
@@ -598,7 +634,7 @@ export class AgentGroupService {
         orgRole: access.orgRole,
         profileId,
         root,
-        roster: this.roster(orgId, group, access),
+        roster: await this.roster(orgId, group, access),
         session,
         signal: run.hop.signal,
         userId,
@@ -648,11 +684,11 @@ export class AgentGroupService {
    * The group's roster for a turn. A group saved before handles were kept
    * saves them here, before any agent reads a mention.
    */
-  private roster(
+  private async roster(
     orgId: string,
     group: AgentGroup | null,
     access: GroupAccess
-  ): GroupRoster {
+  ): Promise<GroupRoster> {
     if (!group) {
       return groupRoster({ handles: {}, memberIds: [] }, []);
     }
@@ -664,7 +700,7 @@ export class AgentGroupService {
     );
 
     if (Object.keys(handles).length > Object.keys(group.handles).length) {
-      addAgentGroupHandles(orgId, group.id, handles);
+      await addAgentGroupHandles(orgId, group.id, handles);
     }
 
     return groupRoster({ ...group, handles }, access.profiles);
@@ -705,27 +741,4 @@ export class AgentGroupService {
       halt(run);
     }
   }
-}
-
-/**
- * Drops the queued speakers with the flag, so a message sent after Stop
- * wakes only the agents it mentions.
- */
-function halt(run: ActiveRun): void {
-  run.stopping = true;
-  run.hop?.abort();
-  run.queue.length = 0;
-  run.inbox.length = 0;
-}
-
-function enqueue(queue: string[], ids: string[]): void {
-  for (const id of ids) {
-    if (!queue.includes(id)) {
-      queue.push(id);
-    }
-  }
-}
-
-function threadKey(sessionId: string, rootId: number): string {
-  return `${sessionId}:${rootId}`;
 }

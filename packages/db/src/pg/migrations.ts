@@ -11,6 +11,12 @@ import baselineIndexes from "../../sql/pg/0001_baseline_03_indexes.sql" with {
 import baselineTriggers from "../../sql/pg/0001_baseline_04_triggers.sql" with {
   type: "text",
 };
+import agentGroups from "../../sql/pg/0002_agent_groups.sql" with {
+  type: "text",
+};
+import googleMeet from "../../sql/pg/0003_google_meet.sql" with {
+  type: "text",
+};
 
 interface Migration {
   id: string;
@@ -32,6 +38,8 @@ export const MIGRATIONS: readonly Migration[] = [
       baselineTriggers,
     ].join("\n"),
   },
+  { id: "0002_agent_groups", sql: agentGroups },
+  { id: "0003_google_meet", sql: googleMeet },
 ];
 
 /** Any constant works; it only has to be the same for every server process. */

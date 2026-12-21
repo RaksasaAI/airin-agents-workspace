@@ -48,16 +48,26 @@ export function setup(
 
   /** Opens a session with `content` and waits for the replies. */
   async function chat(groupId: string, content: string) {
-    const { run, session } = service.start(ORG_ID, USER_ID, groupId, content);
+    const { run, session } = await service.start(
+      ORG_ID,
+      USER_ID,
+      groupId,
+      content
+    );
     await run;
 
     return session.id;
   }
 
-  function contents(groupId: string, sessionId: string) {
-    return service
-      .session(ORG_ID, USER_ID, groupId, sessionId)
-      .messages.map((message) => message.content);
+  async function contents(groupId: string, sessionId: string) {
+    const { messages } = await service.session(
+      ORG_ID,
+      USER_ID,
+      groupId,
+      sessionId
+    );
+
+    return messages.map((message) => message.content);
   }
 
   return { calls, chat, contents, profiles, service, state };

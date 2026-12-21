@@ -223,9 +223,9 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "List your agent groups",
     },
-    (_c, { orgId, status, userId }) =>
+    async (_c, { orgId, status, userId }) =>
       json<ListAgentGroupsResponse>(
-        { groups: service.list(orgId, userId) },
+        { groups: await service.list(orgId, userId) },
         status
       )
   );
@@ -263,8 +263,8 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "Get an agent group",
     },
-    (_c, { params, orgId, status, userId }) =>
-      json<AgentGroup>(service.get(orgId, userId, params.groupId), status)
+    async (_c, { params, orgId, status, userId }) =>
+      json<AgentGroup>(await service.get(orgId, userId, params.groupId), status)
   );
 
   route(
@@ -301,8 +301,8 @@ export function registerAgentGroupRoutes(
       status: 204,
       summary: "Delete a group and its chats",
     },
-    (c, { params, orgId, status, userId }) => {
-      service.delete(orgId, userId, params.groupId);
+    async (c, { params, orgId, status, userId }) => {
+      await service.delete(orgId, userId, params.groupId);
 
       return c.body(null, status);
     }
@@ -316,8 +316,8 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "Get a group's photo",
     },
-    (_c, { params, orgId, status, userId }) => {
-      const avatar = service.avatar(orgId, userId, params.groupId);
+    async (_c, { params, orgId, status, userId }) => {
+      const avatar = await service.avatar(orgId, userId, params.groupId);
 
       return new Response(new Uint8Array(avatar.bytes), {
         headers: { "Content-Type": avatar.mediaType },
@@ -336,7 +336,7 @@ export function registerAgentGroupRoutes(
       summary: "Replace a group's photo",
     },
     async (c, { params, orgId, readBody, status, userId }) => {
-      service.setAvatar(orgId, userId, params.groupId, await readBody());
+      await service.setAvatar(orgId, userId, params.groupId, await readBody());
 
       return c.body(null, status);
     }
@@ -350,8 +350,8 @@ export function registerAgentGroupRoutes(
       status: 204,
       summary: "Remove a group's photo",
     },
-    (c, { params, orgId, status, userId }) => {
-      service.removeAvatar(orgId, userId, params.groupId);
+    async (c, { params, orgId, status, userId }) => {
+      await service.removeAvatar(orgId, userId, params.groupId);
 
       return c.body(null, status);
     }
@@ -367,7 +367,7 @@ export function registerAgentGroupRoutes(
       summary: "List a shared folder",
     },
     async (_c, { params, orgId, readQuery, status, userId }) => {
-      const group = service.get(orgId, userId, params.groupId);
+      const group = await service.get(orgId, userId, params.groupId);
       const { folder } = readQuery();
 
       return json(await listGroupFiles(orgId, group.id, folder), status);
@@ -384,7 +384,7 @@ export function registerAgentGroupRoutes(
       summary: "Download a file from a group's shared folder",
     },
     async (_c, { params, orgId, readQuery, status, userId }) => {
-      const group = service.get(orgId, userId, params.groupId);
+      const group = await service.get(orgId, userId, params.groupId);
       const query = readQuery();
 
       const file = await readGroupFile(orgId, group.id, query.path, {
@@ -415,8 +415,8 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "Read a group's memory",
     },
-    (_c, { params, orgId, status, userId }) => {
-      const group = service.get(orgId, userId, params.groupId);
+    async (_c, { params, orgId, status, userId }) => {
+      const group = await service.get(orgId, userId, params.groupId);
 
       return json<AgentGroupMemory>(
         {
@@ -439,7 +439,7 @@ export function registerAgentGroupRoutes(
     },
     async (_c, { params, orgId, readBody, status, userId }) => {
       // An unknown group is a 404 even when the body is bad.
-      const group = service.get(orgId, userId, params.groupId);
+      const group = await service.get(orgId, userId, params.groupId);
       const { base, content } = await readBody();
       const { memory } = workspaceOfGroup(orgId, group.id);
 
@@ -458,9 +458,9 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "List a group's chats",
     },
-    (_c, { params, orgId, status, userId }) =>
+    async (_c, { params, orgId, status, userId }) =>
       json<ListAgentGroupSessionsResponse>(
-        { sessions: service.sessions(orgId, userId, params.groupId) },
+        { sessions: await service.sessions(orgId, userId, params.groupId) },
         status
       )
   );
@@ -477,7 +477,7 @@ export function registerAgentGroupRoutes(
     async (_c, { params, orgId, readBody, status, userId }) => {
       const { content, documents } = await readBody();
 
-      const { run, session } = service.start(
+      const { run, session } = await service.start(
         orgId,
         userId,
         params.groupId,
@@ -500,9 +500,9 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "Get a chat, its messages and its run",
     },
-    (_c, { params, orgId, status, userId }) =>
+    async (_c, { params, orgId, status, userId }) =>
       json<AgentGroupSessionDetail>(
-        service.session(orgId, userId, params.groupId, params.sessionId),
+        await service.session(orgId, userId, params.groupId, params.sessionId),
         status
       )
   );
@@ -517,7 +517,7 @@ export function registerAgentGroupRoutes(
       summary: "Rename or pin a chat",
     },
     async (c, { params, orgId, readBody, status, userId }) => {
-      service.updateSession(
+      await service.updateSession(
         orgId,
         userId,
         params.groupId,
@@ -537,8 +537,13 @@ export function registerAgentGroupRoutes(
       status: 204,
       summary: "Delete a chat",
     },
-    (c, { params, orgId, status, userId }) => {
-      service.deleteSession(orgId, userId, params.groupId, params.sessionId);
+    async (c, { params, orgId, status, userId }) => {
+      await service.deleteSession(
+        orgId,
+        userId,
+        params.groupId,
+        params.sessionId
+      );
 
       return c.body(null, status);
     }
@@ -556,16 +561,16 @@ export function registerAgentGroupRoutes(
     async (c, { params, orgId, readBody, status, userId }) => {
       const { content, documents } = await readBody();
 
-      service
-        .post(
-          orgId,
-          userId,
-          params.groupId,
-          params.sessionId,
-          content,
-          await readGroupDocuments(documents)
-        )
-        .catch(logRunFailure(params.groupId));
+      const { run } = await service.post(
+        orgId,
+        userId,
+        params.groupId,
+        params.sessionId,
+        content,
+        await readGroupDocuments(documents)
+      );
+
+      run.catch(logRunFailure(params.groupId));
 
       return c.body(null, status);
     }
@@ -579,8 +584,8 @@ export function registerAgentGroupRoutes(
       status: 204,
       summary: "Stop after the current reply",
     },
-    (c, { params, orgId, status, userId }) => {
-      service.stop(orgId, userId, params.groupId, params.sessionId);
+    async (c, { params, orgId, status, userId }) => {
+      await service.stop(orgId, userId, params.groupId, params.sessionId);
 
       return c.body(null, status);
     }
@@ -594,9 +599,9 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "Get a thread on an agent's message",
     },
-    (_c, { params, orgId, status, userId }) =>
+    async (_c, { params, orgId, status, userId }) =>
       json<AgentGroupThreadDetail>(
-        service.thread(
+        await service.thread(
           orgId,
           userId,
           params.groupId,
@@ -622,17 +627,17 @@ export function registerAgentGroupRoutes(
       const messageId = messageIdOf(params.messageId);
       const { content, documents } = await readBody();
 
-      service
-        .postThread(
-          orgId,
-          userId,
-          params.groupId,
-          params.sessionId,
-          messageId,
-          content,
-          await readGroupDocuments(documents)
-        )
-        .catch(logRunFailure(params.groupId));
+      const { run } = await service.postThread(
+        orgId,
+        userId,
+        params.groupId,
+        params.sessionId,
+        messageId,
+        content,
+        await readGroupDocuments(documents)
+      );
+
+      run.catch(logRunFailure(params.groupId));
 
       return c.body(null, status);
     }
@@ -646,8 +651,8 @@ export function registerAgentGroupRoutes(
       status: 204,
       summary: "Stop a thread's reply",
     },
-    (c, { params, orgId, status, userId }) => {
-      service.stopThread(
+    async (c, { params, orgId, status, userId }) => {
+      await service.stopThread(
         orgId,
         userId,
         params.groupId,
@@ -668,9 +673,9 @@ export function registerAgentGroupRoutes(
       status: 200,
       summary: "List the agents and groups pinned in the rail",
     },
-    (_c, { orgId, status, userId }) =>
+    async (_c, { orgId, status, userId }) =>
       json<ListRailPinsResponse>(
-        { itemIds: listRailPins(orgId, userId) },
+        { itemIds: await listRailPins(orgId, userId) },
         status
       )
   );
@@ -682,12 +687,12 @@ export function registerAgentGroupRoutes(
     route(
       app,
       { method, path: "/v1/rail-pins/{itemId}", status: 204, summary },
-      (c, { params, orgId, status, userId }) => {
+      async (c, { params, orgId, status, userId }) => {
         if (params.itemId.length > 200) {
           throw new AirinApiError("Invalid item id", 400);
         }
 
-        setRailPin(orgId, userId, params.itemId, method === "put");
+        await setRailPin(orgId, userId, params.itemId, method === "put");
 
         return c.body(null, status);
       }

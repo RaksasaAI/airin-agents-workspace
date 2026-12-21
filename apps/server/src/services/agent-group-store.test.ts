@@ -1,13 +1,12 @@
-import { Database } from "bun:sqlite";
-import { afterEach, describe, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
-import { join } from "node:path";
-import { getOrgConfigDir } from "@airin/core";
+import { describe, expect, test } from "bun:test";
 import { setupTestConfigDir } from "../test-config-dir";
+import { setupTestSqlClient } from "../test-sql-client";
+import {
+  appendAgentGroupMessage,
+  listAgentGroupMessages,
+} from "./agent-group-message-store";
 import {
   addAgentGroupHandles,
-  appendAgentGroupMessage,
-  closeAgentGroupDatabases,
   createAgentGroup,
   createGroupSession,
   deleteAgentGroup,
@@ -16,7 +15,6 @@ import {
   getAgentGroup,
   getAgentGroupAvatar,
   getGroupSession,
-  listAgentGroupMessages,
   listAgentGroups,
   listGroupSessions,
   listRailPins,
@@ -28,57 +26,26 @@ import {
 
 const ORG_ID = "org_test";
 
-// Before the config dir cleanup, which Windows refuses while a file is open.
-afterEach(closeAgentGroupDatabases);
-
 setupTestConfigDir("airin-agent-group-store-");
+setupTestSqlClient();
 
 describe("agent group store", () => {
-  test("migrates existing messages without inventing memory changes", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Team", ["p1"]);
-    const session = createGroupSession(ORG_ID, group.id, "Existing chat");
-    appendAgentGroupMessage(ORG_ID, session, "p1", "Old reply");
-    closeAgentGroupDatabases();
+  test("only the owner sees a group, its sessions, and its image", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+    const session = await createGroupSession(ORG_ID, group.id, "Kickoff");
 
-    const old = new Database(
-      join(getOrgConfigDir(ORG_ID), "agent-groups.sqlite")
-    );
-
-    old.exec("ALTER TABLE messages DROP COLUMN memory_changes");
-    old.close();
-
+    expect(await getAgentGroup(ORG_ID, "u2", group.id)).toBeNull();
+    expect(await getAgentGroup("org_other", "u1", group.id)).toBeNull();
+    expect(await listAgentGroups(ORG_ID, "u2")).toEqual([]);
+    expect(await listGroupSessions(ORG_ID, "u2", group.id)).toEqual([]);
     expect(
-      listAgentGroupMessages(ORG_ID, session.id)[0]?.memoryChanges
-    ).toBeUndefined();
-    const changes = [{ newEntry: "- New", oldEntry: "- Old" }];
-    appendAgentGroupMessage(
-      ORG_ID,
-      session,
-      "p1",
-      "New reply",
-      undefined,
-      [],
-      changes
-    );
-    closeAgentGroupDatabases();
+      await getGroupSession(ORG_ID, "u2", group.id, session.id)
+    ).toBeNull();
     expect(
-      listAgentGroupMessages(ORG_ID, session.id)[1]?.memoryChanges
-    ).toEqual(changes);
-  });
-
-  test("only the owner sees a group, its sessions, and its image", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
-    const session = createGroupSession(ORG_ID, group.id, "Kickoff");
-
-    expect(getAgentGroup(ORG_ID, "u2", group.id)).toBeNull();
-    expect(listAgentGroups(ORG_ID, "u2")).toEqual([]);
-    expect(listGroupSessions(ORG_ID, "u2", group.id)).toEqual([]);
-    expect(getGroupSession(ORG_ID, "u2", group.id, session.id)).toBeNull();
-    expect(updateAgentGroup(ORG_ID, "u2", group.id, "X", ["p1", "p2"])).toBe(
-      false
-    );
+      await updateAgentGroup(ORG_ID, "u2", group.id, "X", ["p1", "p2"])
+    ).toBe(false);
     expect(
-      setAgentGroupAvatar(
+      await setAgentGroupAvatar(
         ORG_ID,
         "u2",
         group.id,
@@ -86,52 +53,41 @@ describe("agent group store", () => {
         new Uint8Array([1])
       )
     ).toBe(false);
-    expect(deleteGroupSession(ORG_ID, "u2", group.id, session.id)).toBe(false);
-    expect(deleteAgentGroup(ORG_ID, "u2", group.id)).toBe(false);
+    expect(await deleteGroupSession(ORG_ID, "u2", group.id, session.id)).toBe(
+      false
+    );
+    expect(await deleteAgentGroup(ORG_ID, "u2", group.id)).toBe(false);
   });
 
-  test("renames a group and swaps its members", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+  test("renames a group and swaps its members", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
 
-    expect(updateAgentGroup(ORG_ID, "u1", group.id, "Ship", ["p2", "p3"])).toBe(
-      true
-    );
-    expect(getAgentGroup(ORG_ID, "u1", group.id)).toMatchObject({
+    expect(
+      await updateAgentGroup(ORG_ID, "u1", group.id, "Ship", ["p2", "p3"])
+    ).toBe(true);
+    expect(await getAgentGroup(ORG_ID, "u1", group.id)).toMatchObject({
       memberIds: ["p2", "p3"],
       name: "Ship",
     });
   });
 
-  test("migrates groups saved before handles with none", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Team", ["p1"], "", {
-      p1: "writer",
-    });
-
-    closeAgentGroupDatabases();
-
-    const old = new Database(
-      join(getOrgConfigDir(ORG_ID), "agent-groups.sqlite")
+  test("only adds handles: a saved handle never changes", async () => {
+    const group = await createAgentGroup(
+      ORG_ID,
+      "u1",
+      "Launch",
+      ["p1", "p2"],
+      "",
+      { p1: "writer", p2: "writer-2" }
     );
 
-    old.exec("ALTER TABLE groups DROP COLUMN handles");
-    old.close();
-
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.handles).toEqual({});
-  });
-
-  test("only adds handles: a saved handle never changes", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"], "", {
-      p1: "writer",
-      p2: "writer-2",
-    });
-
-    updateAgentGroup(ORG_ID, "u1", group.id, "Launch", ["p2", "p3"], "", {
+    await updateAgentGroup(ORG_ID, "u1", group.id, "Launch", ["p2", "p3"], "", {
       p2: "editor",
       p3: "writer-3",
     });
-    addAgentGroupHandles(ORG_ID, group.id, { p3: "other", p4: "ads" });
+    await addAgentGroupHandles(ORG_ID, group.id, { p3: "other", p4: "ads" });
 
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.handles).toEqual({
+    expect((await getAgentGroup(ORG_ID, "u1", group.id))?.handles).toEqual({
       p1: "writer",
       p2: "writer-2",
       p3: "writer-3",
@@ -139,8 +95,8 @@ describe("agent group store", () => {
     });
   });
 
-  test("keeps a group's brief across create and update", () => {
-    const group = createAgentGroup(
+  test("keeps a group's brief across create and update", async () => {
+    const group = await createAgentGroup(
       ORG_ID,
       "u1",
       "Launch",
@@ -148,46 +104,56 @@ describe("agent group store", () => {
       "Ship v2"
     );
 
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.brief).toBe("Ship v2");
+    expect((await getAgentGroup(ORG_ID, "u1", group.id))?.brief).toBe(
+      "Ship v2"
+    );
 
-    updateAgentGroup(ORG_ID, "u1", group.id, "Launch", ["p1", "p2"], "Ship v3");
+    await updateAgentGroup(
+      ORG_ID,
+      "u1",
+      group.id,
+      "Launch",
+      ["p1", "p2"],
+      "Ship v3"
+    );
 
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.brief).toBe("Ship v3");
+    expect((await getAgentGroup(ORG_ID, "u1", group.id))?.brief).toBe(
+      "Ship v3"
+    );
   });
 
-  test("keeps each session's messages apart and lists the latest session first", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
-    const first = createGroupSession(ORG_ID, group.id, "First");
-    const second = createGroupSession(ORG_ID, group.id, "Second");
+  test("keeps each session's messages apart and lists the latest session first", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+    const first = await createGroupSession(ORG_ID, group.id, "First");
+    const second = await createGroupSession(ORG_ID, group.id, "Second");
 
-    appendAgentGroupMessage(ORG_ID, second, null, "two");
-    appendAgentGroupMessage(ORG_ID, first, null, "one");
-    appendAgentGroupMessage(ORG_ID, first, "p1", "reply");
+    await appendAgentGroupMessage(ORG_ID, second, null, "two");
+    await appendAgentGroupMessage(ORG_ID, first, null, "one");
+    await appendAgentGroupMessage(ORG_ID, first, "p1", "reply");
 
     expect(
-      listAgentGroupMessages(ORG_ID, first.id).map((m) => m.content)
+      (await listAgentGroupMessages(ORG_ID, first.id)).map((m) => m.content)
     ).toEqual(["one", "reply"]);
-    expect(listAgentGroupMessages(ORG_ID, second.id, 1)[0]?.content).toBe(
-      "two"
-    );
-    expect(listGroupSessions(ORG_ID, "u1", group.id).map((s) => s.id)).toEqual([
-      first.id,
-      second.id,
-    ]);
+    expect(
+      (await listAgentGroupMessages(ORG_ID, second.id, 1))[0]?.content
+    ).toBe("two");
+    expect(
+      (await listGroupSessions(ORG_ID, "u1", group.id)).map((s) => s.id)
+    ).toEqual([first.id, second.id]);
   });
 
-  test("memory-only notices preserve the group preview across sessions", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Team", ["p1", "p2"]);
-    const first = createGroupSession(ORG_ID, group.id, "First");
-    const second = createGroupSession(ORG_ID, group.id, "Second");
-    appendAgentGroupMessage(ORG_ID, first, "p1", "Answer");
-    const preview = getAgentGroup(ORG_ID, "u1", group.id)?.lastMessage;
+  test("memory-only notices preserve the group preview across sessions", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Team", ["p1", "p2"]);
+    const first = await createGroupSession(ORG_ID, group.id, "First");
+    const second = await createGroupSession(ORG_ID, group.id, "Second");
+    await appendAgentGroupMessage(ORG_ID, first, "p1", "Answer");
+    const preview = (await getAgentGroup(ORG_ID, "u1", group.id))?.lastMessage;
 
     if (preview === undefined) {
       throw new Error("Expected the group to exist.");
     }
 
-    appendAgentGroupMessage(
+    await appendAgentGroupMessage(
       ORG_ID,
       second,
       "p2",
@@ -196,90 +162,99 @@ describe("agent group store", () => {
       [],
       [{ newEntry: "- Saved fact", oldEntry: null }]
     );
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.lastMessage).toEqual(preview);
-    expect(listAgentGroups(ORG_ID, "u1")[0]?.lastMessage).toEqual(preview);
+    expect((await getAgentGroup(ORG_ID, "u1", group.id))?.lastMessage).toEqual(
+      preview
+    );
+    expect((await listAgentGroups(ORG_ID, "u1"))[0]?.lastMessage).toEqual(
+      preview
+    );
     expect(
-      listAgentGroupMessages(ORG_ID, second.id)[0]?.memoryChanges
+      (await listAgentGroupMessages(ORG_ID, second.id))[0]?.memoryChanges
     ).toHaveLength(1);
 
     // Empty user messages can carry attachments and must not be skipped.
-    appendAgentGroupMessage(ORG_ID, second, null, "", undefined, [
+    await appendAgentGroupMessage(ORG_ID, second, null, "", undefined, [
       { filename: "notes.txt", text: "Attached fact" },
+      { filename: "photo.png", path: "uploads/ab.png", text: "" },
     ]);
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.lastMessage).toMatchObject({
-      authorProfileId: null,
-      content: "",
+    expect(
+      (await getAgentGroup(ORG_ID, "u1", group.id))?.lastMessage
+    ).toMatchObject({ authorProfileId: null, content: "" });
+    expect((await listAgentGroupMessages(ORG_ID, second.id))[1]).toMatchObject({
+      files: ["notes.txt"],
+      images: ["uploads/ab.png"],
     });
   });
 
-  test("renames and pins a session, and deleting it drops its messages", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
-    const session = createGroupSession(ORG_ID, group.id, "Kickoff");
-    appendAgentGroupMessage(ORG_ID, session, null, "hello");
+  test("renames and pins a session, and deleting it drops its messages", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+    const session = await createGroupSession(ORG_ID, group.id, "Kickoff");
+    await appendAgentGroupMessage(ORG_ID, session, null, "hello");
 
     expect(
-      updateGroupSession(ORG_ID, "u1", group.id, session.id, { pinned: true })
+      await updateGroupSession(ORG_ID, "u1", group.id, session.id, {
+        pinned: true,
+      })
     ).toBe(true);
     expect(
-      updateGroupSession(ORG_ID, "u1", group.id, session.id, { title: "Plan" })
+      await updateGroupSession(ORG_ID, "u1", group.id, session.id, {
+        title: "Plan",
+      })
     ).toBe(true);
-    expect(getGroupSession(ORG_ID, "u1", group.id, session.id)).toMatchObject({
-      pinned: true,
-      title: "Plan",
-    });
+    expect(
+      await getGroupSession(ORG_ID, "u1", group.id, session.id)
+    ).toMatchObject({ pinned: true, title: "Plan" });
 
-    expect(deleteGroupSession(ORG_ID, "u1", group.id, session.id)).toBe(true);
-    expect(listAgentGroupMessages(ORG_ID, session.id)).toEqual([]);
-    expect(() =>
+    expect(await deleteGroupSession(ORG_ID, "u1", group.id, session.id)).toBe(
+      true
+    );
+    expect(await listAgentGroupMessages(ORG_ID, session.id)).toEqual([]);
+    await expect(
       appendAgentGroupMessage(ORG_ID, session, "p1", "late")
-    ).toThrow();
+    ).rejects.toThrow();
   });
 
-  test("stores, replaces, and removes the group image", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+  test("stores, replaces, and removes the group image", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
 
     expect(group.avatarVersion).toBeNull();
-    setAgentGroupAvatar(
+    await setAgentGroupAvatar(
       ORG_ID,
       "u1",
       group.id,
       "image/png",
       new Uint8Array([7])
     );
-    expect(getAgentGroupAvatar(ORG_ID, "u1", group.id)).toEqual({
-      bytes: new Uint8Array([7]),
-      mediaType: "image/png",
-    });
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.avatarVersion).toBeString();
+    const avatar = await getAgentGroupAvatar(ORG_ID, "u1", group.id);
+    expect(avatar?.mediaType).toBe("image/png");
+    expect([...(avatar?.bytes ?? [])]).toEqual([7]);
+    expect(
+      (await getAgentGroup(ORG_ID, "u1", group.id))?.avatarVersion
+    ).toBeString();
 
-    expect(deleteAgentGroupAvatar(ORG_ID, "u1", group.id)).toBe(true);
-    expect(getAgentGroup(ORG_ID, "u1", group.id)?.avatarVersion).toBeNull();
+    expect(await deleteAgentGroupAvatar(ORG_ID, "u1", group.id)).toBe(true);
+    expect(
+      (await getAgentGroup(ORG_ID, "u1", group.id))?.avatarVersion
+    ).toBeNull();
   });
 
-  test("keeps rail pins per user, latest first, and drops a deleted group's pin", () => {
-    const group = createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
+  test("keeps rail pins per user, latest first, and drops a deleted group's pin", async () => {
+    const group = await createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
 
-    setRailPin(ORG_ID, "u1", "agent-a", true);
-    setRailPin(ORG_ID, "u1", group.id, true);
-    setRailPin(ORG_ID, "u2", "agent-b", true);
+    await setRailPin(ORG_ID, "u1", "agent-a", true);
+    await setRailPin(ORG_ID, "u1", group.id, true);
+    await setRailPin(ORG_ID, "u2", "agent-b", true);
 
-    expect(listRailPins(ORG_ID, "u1")).toEqual([group.id, "agent-a"]);
+    expect(await listRailPins(ORG_ID, "u1")).toEqual([group.id, "agent-a"]);
 
-    setRailPin(ORG_ID, "u1", "agent-a", false);
-    deleteAgentGroup(ORG_ID, "u1", group.id);
+    // A re-pin moves the item to the top.
+    await setRailPin(ORG_ID, "u1", "agent-a", true);
+    expect(await listRailPins(ORG_ID, "u1")).toEqual(["agent-a", group.id]);
 
-    expect(listRailPins(ORG_ID, "u1")).toEqual([]);
-    expect(listRailPins(ORG_ID, "u2")).toEqual(["agent-b"]);
-  });
+    await setRailPin(ORG_ID, "u1", "agent-a", false);
+    await deleteAgentGroup(ORG_ID, "u1", group.id);
 
-  test("reads the file on disk again once its handle is closed", () => {
-    createAgentGroup(ORG_ID, "u1", "Launch", ["p1", "p2"]);
-    closeAgentGroupDatabases();
-
-    // Replaced as a data restore would. A kept handle would still read the
-    // old file on POSIX, and Windows refuses to delete an open one.
-    rmSync(join(getOrgConfigDir(ORG_ID), "agent-groups.sqlite"));
-
-    expect(listAgentGroups(ORG_ID, "u1")).toEqual([]);
+    expect(await listRailPins(ORG_ID, "u1")).toEqual([]);
+    expect(await listRailPins(ORG_ID, "u2")).toEqual(["agent-b"]);
   });
 });

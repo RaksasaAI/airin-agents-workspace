@@ -3,8 +3,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
+import { setupTestSqlClient } from "../../test-sql-client";
 import * as recordingImport from "../meet-recording-import";
 import { GoogleMeetService } from "./service";
+
+setupTestSqlClient();
 
 let root: string;
 

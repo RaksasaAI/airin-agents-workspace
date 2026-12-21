@@ -13,6 +13,25 @@ export function isPostgresUrl(databaseUrl: string): boolean {
   return /^postgres(ql)?:\/\//i.test(databaseUrl.trim());
 }
 
+/** The URL without its password, for logs. Non-URLs come back unchanged. */
+export function redactDatabaseUrl(databaseUrl: string): string {
+  if (!isPostgresUrl(databaseUrl)) {
+    return databaseUrl;
+  }
+
+  try {
+    const url = new URL(databaseUrl.trim());
+
+    if (url.password) {
+      url.password = "***";
+    }
+
+    return url.toString();
+  } catch {
+    return "postgres://(unparsable URL)";
+  }
+}
+
 function connection(
   client: SqlClient,
   kind: SqlConnection["kind"],

@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { SqlConnection } from "@airin/core/sql";
 import { isUniqueViolation } from "@airin/core/sql";
-import { openPostgresServer, openSqlConnection } from "./connection";
+import {
+  openPostgresServer,
+  openSqlConnection,
+  redactDatabaseUrl,
+} from "./connection";
 import { lazySqlClient, openMemoryDatabase } from "./memory";
 import { MIGRATIONS, migratePostgres } from "./migrations";
 
@@ -151,5 +155,14 @@ describe.skipIf(!serverUrl)("Postgres server", () => {
     } finally {
       await sql.close();
     }
+  });
+});
+
+describe("redactDatabaseUrl", () => {
+  test("hides the password of a postgres URL and leaves other targets alone", () => {
+    expect(redactDatabaseUrl("postgres://airin:s3cret@db:5432/airin")).toBe(
+      "postgres://airin:***@db:5432/airin"
+    );
+    expect(redactDatabaseUrl("file:data/pglite")).toBe("file:data/pglite");
   });
 });

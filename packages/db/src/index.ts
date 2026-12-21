@@ -15,7 +15,7 @@ export * from "./org-profiles";
 
 export { createPostgresAdapter } from "./pg/adapter";
 
-export { isPostgresUrl } from "./pg/connection";
+export { isPostgresUrl, redactDatabaseUrl } from "./pg/connection";
 
 export {
   createDatabase,

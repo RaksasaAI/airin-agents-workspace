@@ -59,6 +59,7 @@ import {
   createDatabase,
   type Database,
   ensureBundledSkillsAssigned,
+  redactDatabaseUrl,
   seedDatabase,
 } from "@airin/db";
 import { createHonoApp, MAX_HTTP_REQUEST_BODY_LIMIT_BYTES } from "./http/app";
@@ -664,7 +665,7 @@ if (server.port !== requestedPort) {
 
 console.log(`Airin server listening on ${serverUrl}`);
 
-console.log(`Airin database ready at ${config.databaseUrl}`);
+console.log(`Airin database ready at ${redactDatabaseUrl(config.databaseUrl)}`);
 
 void initializeOptionalServices({
   agent,

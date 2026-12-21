@@ -58,11 +58,15 @@ It holds, among other things:
 | `sqlite/airin.pgdata/` | Embedded PGlite database when `DATABASE_URL` is a `file:` URL (the default). |
 | `sqlite/airin.sqlite` | Database of earlier releases. Imported once into Postgres, then not used. Keep it until you no longer need it for a rollback. |
 | `local-auth-token` | Local auth token (see below). |
-| Channel and plugin folders | Per-org Telegram, Discord, Slack configuration (`config.ini` each), plugin data and workspaces. |
+| Channel and plugin folders | Per-org Telegram, Discord, Slack configuration (`config.ini` each), plugin files and workspaces. With embedded PGlite, plugin data and the agent `sqlite` tool data are PGlite data directories here (`orgs/<org>/plugins/<plugin>/db/pglite/`, `orgs/<org>/workflow-data.pglite/`). |
 
 Keep backups (`AIRIN_BACKUP_DIR`) outside the data root; the server refuses to
-start otherwise. Export ZIPs hold a dump of the database (JSON lines) and the
-files of the data root, and are sensitive.
+start otherwise. Export ZIPs hold a dump of the database (`airin-db/`: JSON
+lines per table of `public` and of every `airin_sbx_*` sandbox schema) and the
+files of the data root, and are sensitive. The live database's own files
+(`airin.pgdata/`, the old `airin.sqlite`) are not in the ZIP. A restore
+replaces the rows in one transaction; ZIPs of earlier releases (with
+`airin.sqlite` inside) still restore through the SQLite import.
 
 ## Database (`DATABASE_URL`)
 
@@ -77,11 +81,13 @@ The database is Postgres. `DATABASE_URL` selects where it runs:
 | Variable | Use |
 | --- | --- |
 | `DATABASE_POOL_MAX` | Connections to a Postgres server per process. Default `10`. |
-| `LEGACY_SQLITE_PATH` | With a `postgres://` URL: an old `airin.sqlite` to import once. |
+| `LEGACY_SQLITE_PATH` | With a `postgres://` URL: an old `airin.sqlite` to import once, on the first start against an empty database (see below). |
 | `AIRIN_TEST_POSTGRES_URL` | Tests only: a server for the tests that need one. The user needs `CREATEDB`. |
 
-The Postgres user needs `CREATEROLE`: each plugin sandbox is a schema
-`airin_sbx_*` with its own role. The server applies migrations at start.
+The Postgres user needs `CREATEROLE` (and `CREATE` on the database): every
+SQL sandbox (plugin data, the agent `sqlite` tool) is a schema `airin_sbx_*`
+with its own login role, created on first use. It does not need `SUPERUSER`
+or `CREATEDB`. The server applies migrations at start.
 
 Import of an old SQLite database (earlier releases):
 
@@ -96,8 +102,16 @@ Import of an old SQLite database (earlier releases):
   `make db-import-sqlite SQLITE=<path>`) imports into the database of
   `DATABASE_URL`. `--force` (`FORCE=1`) replaces the data that is there.
 
-Other SQLite files stay SQLite: for example the agent `sqlite` tool data and
-the Google Meet store (`meetings.sqlite`).
+All data is in Postgres now. The other SQLite files of earlier releases are
+imported on first use, each once, and then renamed to `<file>.migrated`:
+
+| Old file | Goes to |
+| --- | --- |
+| `orgs/<org>/plugins/<plugin>/db/*.sqlite` (plugin data) | The plugin's `airin_sbx_*` sandbox |
+| `orgs/<org>/workflow-data.sqlite` (agent `sqlite` tool) | The org's `airin_sbx_*` sandbox |
+| `orgs/<org>/meet/meetings.sqlite` (Google Meet) | Tables `google_meet_*` |
+| `orgs/<org>/agent-groups.sqlite` (agent groups) | Tables `agent_group*` |
+| `.kb-search.sqlite` (knowledge base index) | Not copied: deleted, and table `kb_search_docs` is rebuilt from the files |
 
 ## Local auth token
 

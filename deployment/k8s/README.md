@@ -31,7 +31,7 @@ empty.
 Ingress (INGRESS_CLASS, INGRESS_HOST, TLS at the ingress controller)
   -> new-airin Service :SERVICE_PORT -> pod :AIRIN_PORT (4310)
        DATABASE_URL    Secret airin-postgres  Postgres server (not in this repository)
-       /airin/data     PVC new-airin-data     uploads, WhatsApp sessions, tools, old SQLite file
+       /airin/data     PVC new-airin-data     uploads, WhatsApp sessions, tools, old SQLite files
        /airin/backups  PVC new-airin-backups  daily encrypted export
 ```
 
@@ -162,6 +162,13 @@ server copies it into Postgres once, but only when the Postgres database has
 no users and no earlier import. A marker row (table `legacy_sqlite_imports`)
 stops a second import. The SQLite file is not changed or deleted.
 
+The other SQLite files on the volume move on first use, each once, and are
+then renamed to `<file>.migrated`: plugin data and the agent `sqlite` tool
+data go to `airin_sbx_*` sandbox schemas (this is why the role needs
+`CREATEROLE`), Google Meet (`meetings.sqlite`) and agent groups
+(`agent-groups.sqlite`) go to their tables. The knowledge base index is
+rebuilt from the files. Nothing stays in SQLite.
+
 Do these steps on staging first. Do them on production only after staging
 works.
 
@@ -178,8 +185,9 @@ works.
    ```
 
 6. Verify: sign in, open some chats, agents, channels and settings, and check
-   that `/readyz` answers. Compare some row counts with the old file if you
-   want.
+   that `/readyz` answers. Open each enabled plugin, a Google Meet note and an
+   agent group once so their files are imported (look for `.migrated` files
+   on the volume). Compare some row counts with the old file if you want.
 7. Later (for example with the next release), remove `LEGACY_SQLITE_PATH`
    from `deployment.yaml`. This is not urgent: the marker row already
    prevents a second import. Keep the SQLite file until you no longer need it
@@ -192,7 +200,11 @@ from a checkout, set `DATABASE_URL` to the server and run
 that is already there.
 
 To go back to the earlier release, deploy it and restore the volume snapshot
-of step 1: the earlier release reads only the SQLite file.
+of step 1: the earlier release reads only the SQLite files (the `.migrated`
+renames happen only on the live volume, not in the snapshot).
+
+Backups made by this release (`AIRIN_BACKUP_DIR`, Settings export) hold a
+Postgres dump, not `airin.sqlite`; the earlier release cannot restore them.
 
 ## Check without a cluster
 

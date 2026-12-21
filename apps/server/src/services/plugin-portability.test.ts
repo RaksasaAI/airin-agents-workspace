@@ -1,8 +1,7 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   chmod,
-  copyFile,
+  cp,
   mkdtemp,
   readdir,
   rm,
@@ -13,11 +12,20 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   getCustomToolsDir,
-  getOrgPluginDatabasePath,
   getOrgPluginDataDir,
   pathExists,
 } from "@airin/core";
-import { createInMemoryDatabaseAdapter, createSqliteDatabase } from "@airin/db";
+import {
+  getSandboxProvider,
+  type SandboxProvider,
+  type SqlClient,
+  setSandboxProvider,
+} from "@airin/core/sql";
+import {
+  createDatabase,
+  createInMemoryDatabaseAdapter,
+  type Database,
+} from "@airin/db";
 import { unzipSync } from "fflate";
 import {
   closePluginPackageRegistry,
@@ -27,6 +35,7 @@ import {
   createAirinDataExport,
   restoreAirinDataImport,
 } from "./data-portability";
+import { pluginSandboxId } from "./plugin-sandbox";
 import {
   PluginService,
   quarantineInvalidPluginReleases,
@@ -39,8 +48,51 @@ import {
   importProfilePack,
   previewProfilePackImport,
 } from "./profile-portability";
+import { createServerSandboxProvider } from "./sql-sandboxes";
 
 afterEach(closePluginPackageRegistry);
+
+const openDatabases: Database[] = [];
+
+let sandboxes: SandboxProvider | undefined;
+
+/** An in-memory Postgres (PGlite) main database. */
+async function openDatabase(): Promise<Database> {
+  const database = await createDatabase(":memory:");
+  openDatabases.push(database);
+
+  return database;
+}
+
+/**
+ * Plugin sandboxes as the desktop app keeps them: one PGlite data directory
+ * per plugin inside `root`, so they travel in a backup as files.
+ */
+async function useSandboxes(admin: SqlClient, root: string): Promise<void> {
+  await sandboxes?.close();
+  sandboxes = createServerSandboxProvider(admin, "file:airin.sqlite", root);
+  setSandboxProvider(sandboxes);
+}
+
+async function pluginRows(
+  orgId: string,
+  pluginId: string,
+  query: string
+): Promise<unknown[]> {
+  const sandbox = await getSandboxProvider().openSandbox(
+    "plugin",
+    pluginSandboxId(orgId, pluginId)
+  );
+
+  return await sandbox.many(query);
+}
+
+afterEach(async () => {
+  await sandboxes?.close();
+  sandboxes = undefined;
+  setSandboxProvider(undefined);
+  await Promise.all(openDatabases.splice(0).map((db) => db.close()));
+});
 
 const ACTOR = { id: "admin_1", role: "admin" as const };
 
@@ -204,15 +256,12 @@ describe("plugin portability", () => {
   }, 30_000);
 
   test("Supermemory backup preserves namespace and restricts restored credentials", async () => {
-    const source = await createSqliteDatabase(
-      `file:${join(configDir, "airin.db")}`
-    );
+    const source = await openDatabase();
+    await useSandboxes(source.sql, configDir);
 
     const restoreRoot = await mkdtemp(
       join(tmpdir(), "airin-supermemory-restore-")
     );
-
-    let restored: Awaited<ReturnType<typeof createSqliteDatabase>> | undefined;
 
     try {
       const now = new Date().toISOString();
@@ -251,31 +300,26 @@ describe("plugin portability", () => {
         actionKey: "save_settings",
         input: { token: "backup-secret", url: "http://localhost:6767" },
       });
-      const installed = await source.adapter.getOrgPlugin(ORG, "supermemory");
-
-      const sourcePlugin = new Database(
-        getOrgPluginDatabasePath(
-          ORG,
-          "supermemory",
-          installed!.databaseGeneration!,
-          configDir
-        )
+      const identity = await pluginRows(
+        ORG,
+        "supermemory",
+        "SELECT namespace, org_id FROM dataset"
       );
+      expect(identity).toHaveLength(1);
 
-      const identity = sourcePlugin
-        .query("SELECT namespace,org_id FROM dataset")
-        .get();
-
-      sourcePlugin.close(true);
-      const exported = await createAirinDataExport({ rootDir: configDir });
+      const exported = await createAirinDataExport({
+        database: source.sql,
+        databasePath: null,
+        rootDir: configDir,
+      });
+      const restored = await openDatabase();
+      await useSandboxes(restored.sql, restoreRoot);
       await restoreAirinDataImport(exported.data, {
         confirm: true,
-        databasePath: join(restoreRoot, "airin.db"),
+        database: restored.sql,
+        databasePath: null,
         rootDir: restoreRoot,
       });
-      restored = await createSqliteDatabase(
-        `file:${join(restoreRoot, "airin.db")}`
-      );
 
       const restoredService = new PluginService(
         restored.adapter,
@@ -294,24 +338,18 @@ describe("plugin portability", () => {
         )?.source
       ).toBe("official");
 
-      const enabled = await restoredService.enableOrgPlugin(
+      await restoredService.enableOrgPlugin(
         ORG,
         "supermemory",
         disabled!.revision
       );
-
-      const restoredPath = getOrgPluginDatabasePath(
-        ORG,
-        "supermemory",
-        enabled.databaseGeneration!,
-        restoreRoot
-      );
-
-      const snapshot = new Database(restoredPath);
       expect(
-        snapshot.query("SELECT namespace,org_id FROM dataset").get()
+        await pluginRows(
+          ORG,
+          "supermemory",
+          "SELECT namespace, org_id FROM dataset"
+        )
       ).toEqual(identity);
-      snapshot.close(true);
 
       const credentials = join(
         getOrgPluginDataDir(ORG, "supermemory", restoreRoot),
@@ -346,20 +384,13 @@ describe("plugin portability", () => {
       });
       await restoredService.installOfficialPlugin(DEST, "supermemory", ACTOR);
 
-      const destination = await restored.adapter.getOrgPlugin(
-        DEST,
-        "supermemory"
-      );
-
-      await copyFile(
-        restoredPath,
-        getOrgPluginDatabasePath(
-          DEST,
-          "supermemory",
-          destination!.databaseGeneration!,
-          restoreRoot
-        )
-      );
+      // Another org's sandbox copied in keeps the source org's identity.
+      await sandboxes?.close();
+      const sandboxDir = (orgId: string) =>
+        join(getOrgPluginDataDir(orgId, "supermemory", restoreRoot), "db");
+      await rm(sandboxDir(DEST), { force: true, recursive: true });
+      await cp(sandboxDir(ORG), sandboxDir(DEST), { recursive: true });
+      await useSandboxes(restored.sql, restoreRoot);
       await expect(
         restoredService.invokePluginAction({
           ...request,
@@ -369,15 +400,13 @@ describe("plugin portability", () => {
         })
       ).rejects.toThrow();
     } finally {
-      await restored?.close();
-      await source.close();
       await rm(restoreRoot, { force: true, recursive: true });
     }
   });
 
   test("export during a plugin write snapshots consistently and restore leaves plugins disabled", async () => {
-    const databasePath = join(configDir, "airin.db");
-    const database = await createSqliteDatabase(`file:${databasePath}`);
+    const database = await openDatabase();
+    await useSandboxes(database.sql, configDir);
     await database.adapter.upsertOrganization({
       createdAt: new Date().toISOString(),
       id: ORG,
@@ -411,6 +440,8 @@ describe("plugin portability", () => {
     await Promise.race([started.promise, write]);
 
     const exported = await createAirinDataExport({
+      database: database.sql,
+      databasePath: null,
       drainTimeoutMs: 2000,
       rootDir: configDir,
     });
@@ -420,70 +451,43 @@ describe("plugin portability", () => {
     const restoreRoot = await mkdtemp(join(tmpdir(), "airin-plugin-restore-"));
 
     try {
+      const restored = await openDatabase();
+      await useSandboxes(restored.sql, restoreRoot);
       await restoreAirinDataImport(exported.data, {
         confirm: true,
-        databasePath: join(restoreRoot, "airin.db"),
+        database: restored.sql,
+        databasePath: null,
         rootDir: restoreRoot,
       });
 
-      const restoredDb = new Database(join(restoreRoot, "airin.db"));
-
-      // SAFETY: The test fixture matches the contract used by this test.
-      const install = restoredDb
-        .query(
-          `SELECT o.lifecycle_state AS lifecycle_state, r.digest AS digest
+      const install = await restored.sql.one<{
+        digest: string;
+        lifecycle_state: string;
+      }>(
+        `SELECT o.lifecycle_state AS lifecycle_state, r.digest AS digest
            FROM org_plugins o
            JOIN plugin_releases r
              ON r.plugin_id = o.plugin_id AND r.version = o.selected_version
-           WHERE o.plugin_id = 'slow'`
-        )
-        .get() as { digest: string; lifecycle_state: string };
-
-      expect(install.lifecycle_state).toBe("disabled");
-      expect(install.digest.length).toBe(64);
-      restoredDb.close(true);
-
-      const restoredAdapter = await createSqliteDatabase(
-        `file:${join(restoreRoot, "airin.db")}`
+          WHERE o.plugin_id = 'slow'`
       );
 
-      const restoredService = new PluginService(
-        restoredAdapter.adapter,
-        restoreRoot
-      );
+      expect(install?.lifecycle_state).toBe("disabled");
+      expect(install?.digest.length).toBe(64);
 
-      const row = await restoredAdapter.adapter.getOrgPlugin(ORG, "slow");
+      const restoredService = new PluginService(restored.adapter, restoreRoot);
+      const row = await restored.adapter.getOrgPlugin(ORG, "slow");
       expect(row?.lifecycleState).toBe("disabled");
-
-      const enabled = await restoredService.enableOrgPlugin(
-        ORG,
-        "slow",
-        row!.revision
-      );
-
-      const snapshot = new Database(
-        getOrgPluginDatabasePath(
-          ORG,
-          "slow",
-          enabled.databaseGeneration ?? "",
-          restoreRoot
-        )
-      );
-
-      expect(snapshot.query("SELECT id, body FROM items").all()).toEqual([
-        { body: "kept", id: "n1" },
-      ]);
-      snapshot.close(true);
-      await restoredAdapter.close();
+      await restoredService.enableOrgPlugin(ORG, "slow", row!.revision);
+      expect(
+        await pluginRows(ORG, "slow", "SELECT id, body FROM items")
+      ).toEqual([{ body: "kept", id: "n1" }]);
     } finally {
       await rm(restoreRoot, { force: true, recursive: true });
     }
-
-    await database.close();
   });
 
   test.each(["explicit", "configured"])(
-    "export snapshots %s main database WAL rows and preserves unrelated sidecars",
+    "export leaves out the %s legacy main database and keeps other database files",
     async (pathSource) => {
       const databasePath = join(configDir, "airin.db");
       const previousDatabaseUrl = process.env.DATABASE_URL;
@@ -492,60 +496,27 @@ describe("plugin portability", () => {
         process.env.DATABASE_URL = `file:${databasePath}`;
       }
 
-      const live = new Database(databasePath);
-      const otherPath = join(configDir, "other.db");
-      const other = new Database(otherPath);
-      const restoreRoot = await mkdtemp(join(tmpdir(), "airin-wal-restore-"));
-
       try {
-        for (const db of [live, other]) {
-          db.exec(`
-          PRAGMA journal_mode=WAL;
-          CREATE TABLE notes (body TEXT);
-          PRAGMA wal_checkpoint(TRUNCATE);
-          INSERT INTO notes VALUES ('committed');
-        `);
+        for (const name of ["airin.db", "airin.db-wal", "other.db"]) {
+          await writeFile(join(configDir, name), name);
         }
 
-        const exportOptions: Parameters<typeof createAirinDataExport>[0] = {
+        const exported = await createAirinDataExport({
+          database: null,
           rootDir: configDir,
-        };
-
-        if (pathSource === "explicit") {
-          exportOptions.databasePath = databasePath;
-        }
-
-        const exported = await createAirinDataExport(exportOptions);
-
-        const entries = unzipSync(exported.data);
-        expect(entries["airin.db-wal"]).toBeUndefined();
-        expect(entries["other.db-wal"]).toBeDefined();
-        await restoreAirinDataImport(exported.data, {
-          confirm: true,
-          rootDir: restoreRoot,
+          ...(pathSource === "explicit" ? { databasePath } : {}),
         });
 
-        for (const name of ["airin.db", "other.db"]) {
-          const restored = new Database(join(restoreRoot, name));
-
-          try {
-            expect(restored.query("SELECT body FROM notes").all()).toEqual([
-              { body: "committed" },
-            ]);
-          } finally {
-            restored.close();
-          }
-        }
+        const entries = unzipSync(exported.data);
+        expect(entries["airin.db"]).toBeUndefined();
+        expect(entries["airin.db-wal"]).toBeUndefined();
+        expect(Buffer.from(entries["other.db"]!).toString()).toBe("other.db");
       } finally {
         if (previousDatabaseUrl === undefined) {
           delete process.env.DATABASE_URL;
         } else {
           process.env.DATABASE_URL = previousDatabaseUrl;
         }
-
-        live.close(true);
-        other.close(true);
-        await rm(restoreRoot, { force: true, recursive: true });
       }
     }
   );
@@ -656,8 +627,7 @@ describe("plugin portability", () => {
   });
 
   test("invalid restored package hashes stay unavailable", async () => {
-    const databasePath = join(configDir, "airin.db");
-    const database = await createSqliteDatabase(`file:${databasePath}`);
+    const database = await openDatabase();
     await database.adapter.upsertOrganization({
       createdAt: new Date().toISOString(),
       id: ORG,
@@ -668,15 +638,20 @@ describe("plugin portability", () => {
     const service = new PluginService(database.adapter, configDir);
     await service.installPluginPackage(notesBundle());
     await service.addOrgPlugin(ORG, "notes");
-    const exported = await createAirinDataExport({ rootDir: configDir });
-    await database.close();
+    const exported = await createAirinDataExport({
+      database: database.sql,
+      databasePath: null,
+      rootDir: configDir,
+    });
+    const restored = await openDatabase();
 
     const restoreRoot = await mkdtemp(join(tmpdir(), "airin-plugin-badhash-"));
 
     try {
       await restoreAirinDataImport(exported.data, {
         confirm: true,
-        databasePath: join(restoreRoot, "airin.db"),
+        database: restored.sql,
+        databasePath: null,
         rootDir: restoreRoot,
       });
       await writeFile(
@@ -684,10 +659,6 @@ describe("plugin portability", () => {
         "export async function run() { return { notes: [] }; }\n"
       );
       await quarantineInvalidPluginReleases(restoreRoot);
-
-      const restored = await createSqliteDatabase(
-        `file:${join(restoreRoot, "airin.db")}`
-      );
 
       const restoredService = new PluginService(restored.adapter, restoreRoot);
       const row = await restored.adapter.getOrgPlugin(ORG, "notes");
@@ -697,15 +668,13 @@ describe("plugin portability", () => {
       expect(
         await restored.adapter.getPluginRelease("notes", "1.0.0")
       ).toMatchObject({ digest: expect.any(String) });
-      await restored.close();
     } finally {
       await rm(restoreRoot, { force: true, recursive: true });
     }
   });
 
   test("orphan restored integrity markers are removed without failing quarantine", async () => {
-    const databasePath = join(configDir, "airin.db");
-    const database = await createSqliteDatabase(`file:${databasePath}`);
+    const database = await openDatabase();
     const now = new Date().toISOString();
     await database.adapter.upsertOrganization({
       createdAt: now,
@@ -728,8 +697,6 @@ describe("plugin portability", () => {
     });
 
     await service.installOfficialPlugin(ORG, "supermemory", ACTOR);
-
-    await database.close();
 
     const pluginDir = join(configDir, "plugins", "supermemory");
     // Restored exports can carry a marker whose release directory was empty

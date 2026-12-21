@@ -56,7 +56,6 @@ import {
   createDatabase,
   type Database,
   ensureBundledSkillsAssigned,
-  resolveDatabasePath,
   seedDatabase,
 } from "@airin/db";
 import { createHonoApp, MAX_HTTP_REQUEST_BODY_LIMIT_BYTES } from "./http/app";
@@ -184,10 +183,7 @@ try {
 
 await claimLegacyCustomTools(database.adapter);
 
-await retireAppUserData(
-  getUserConfigDir(),
-  resolveDatabasePath(config.databaseUrl, { baseDir: getUserConfigDir() })
-);
+await retireAppUserData(getUserConfigDir(), database.sql);
 
 let managedSecrets: ManagedSecrets;
 
@@ -598,14 +594,10 @@ const app = createHonoApp({
   databaseAdapter: database.adapter,
   googleMeetService,
   mcpService,
-  // Windows cannot move an open SQLite file; POSIX restores keep the handle open as before.
+  // The database stays open: a restore replaces its rows, not its files.
   onBeforeDataRestore: async () => {
     await workerManager.pauseDataWorkers();
     await googleMeetService.close();
-
-    if (process.platform === "win32") {
-      database.release();
-    }
   },
   onDataRestored: async () => {
     await database.reopen();

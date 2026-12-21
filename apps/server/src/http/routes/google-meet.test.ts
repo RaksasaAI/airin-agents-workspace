@@ -1,11 +1,11 @@
-import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { z } from "zod";
 import { setupTestConfigDir } from "../../test-config-dir";
+import { setupTestSqlClient } from "../../test-sql-client";
 import { base, cleanups, setup } from "./google-meet-extension-setup";
+
+const testSql = setupTestSqlClient();
 
 setupTestConfigDir("airin-meet-extension-test-");
 
@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe("Meet extension pairing", () => {
   test("pairs once with a code and returns the key exactly once", async () => {
-    const { action, admin, poll, root, startPairing, status } = await setup();
+    const { action, admin, poll, startPairing, status } = await setup();
     const { code, expiresIn, pairId } = await startPairing();
 
     expect(code).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
@@ -59,14 +59,13 @@ describe("Meet extension pairing", () => {
     ]);
 
     // Only the hash is stored.
-    const path = join(root, "orgs", admin.orgId, "meet", "meetings.sqlite");
-    expect(readFileSync(path).includes(collected.key)).toBe(false);
-    const db = new Database(path, { readonly: true });
-    const row = db.query("SELECT keyHash FROM extension_keys").get();
-    db.close();
-    expect(row).toEqual({
-      keyHash: createHash("sha256").update(collected.key).digest("hex"),
-    });
+    const stored = await testSql
+      .current()
+      .sql.many("SELECT * FROM google_meet_extension_keys");
+    expect(JSON.stringify(stored).includes(collected.key)).toBe(false);
+    expect(stored.map((row) => (row as { key_hash: string }).key_hash)).toEqual(
+      [createHash("sha256").update(collected.key).digest("hex")]
+    );
   });
 
   test("a code expires after five minutes", async () => {

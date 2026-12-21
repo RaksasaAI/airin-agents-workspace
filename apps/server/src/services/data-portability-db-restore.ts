@@ -13,20 +13,26 @@ import {
 } from "@airin/db";
 import {
   DATABASE_DUMP_MANIFEST,
-  type DatabaseDumpManifest,
   DATABASE_DUMP_VERSION,
+  type DatabaseDumpManifest,
   type DumpSchema,
   type DumpTable,
   dumpTablePath,
   SANDBOX_SCHEMA,
   UNDUMPED_TABLES,
 } from "./data-portability-db";
-import { createSandboxSchema, validateSandboxSchema } from "./data-portability-db-sandbox";
+import {
+  createSandboxSchema,
+  validateSandboxSchema,
+} from "./data-portability-db-sandbox";
 
 const MAX_DUMP_MANIFEST_BYTES = 16 * 1024 * 1024;
 
 function invalidDump(detail: string): never {
-  throw new AirinApiError(`The database dump in this backup is invalid: ${detail}`, 400);
+  throw new AirinApiError(
+    `The database dump in this backup is invalid: ${detail}`,
+    400
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -102,7 +108,11 @@ export async function readDatabaseDump(
         invalidDump(`a table in ${schema.name} has an invalid shape.`);
       }
 
-      if (!(await pathExists(join(stagedRoot, dumpTablePath(schema.name, table.name))))) {
+      if (
+        !(await pathExists(
+          join(stagedRoot, dumpTablePath(schema.name, table.name))
+        ))
+      ) {
         invalidDump(`rows of ${schema.name}.${table.name} are missing.`);
       }
     }
@@ -115,8 +125,16 @@ async function* readLines(path: string): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let pending = "";
 
-  for await (const chunk of Bun.file(path).stream()) {
-    pending += decoder.decode(chunk, { stream: true });
+  const reader = Bun.file(path).stream().getReader();
+
+  for (;;) {
+    const { done, value } = await reader.read();
+
+    if (done) {
+      break;
+    }
+
+    pending += decoder.decode(value, { stream: true });
     let index = pending.indexOf("\n");
 
     while (index >= 0) {
@@ -141,7 +159,10 @@ async function* readLines(path: string): AsyncGenerator<string> {
 type JsonRow = Record<string, unknown>;
 
 /** Rows of a self-referencing table, each after the row it points at. */
-function parentsFirst(rows: JsonRow[], keys: { columns: string[]; parentColumns: string[] }[]): JsonRow[] {
+function parentsFirst(
+  rows: JsonRow[],
+  keys: { columns: string[]; parentColumns: string[] }[]
+): JsonRow[] {
   const id = (row: JsonRow, columns: string[]) =>
     JSON.stringify(columns.map((column) => row[column] ?? null));
   const byKey = keys.map(
@@ -228,6 +249,32 @@ async function loadTable(
 
   await batcher.finish();
   await resetSequences(tx, schema, live);
+}
+
+/**
+ * Inserts the dumped rows of the named `public` tables into an empty
+ * database (the secrets pre-check loads its tables into a scratch one).
+ */
+export async function loadPublicTables(
+  tx: SqlClient,
+  stagedRoot: string,
+  dump: DatabaseDumpManifest,
+  names: readonly string[]
+): Promise<void> {
+  const layout = await readSchemaLayout(tx, "public");
+  const dumped = new Map(
+    (dump.schemas.find((schema) => schema.name === "public")?.tables ?? []).map(
+      (table) => [table.name, table]
+    )
+  );
+
+  for (const table of layout.tables) {
+    const rows = dumped.get(table.name);
+
+    if (rows && names.includes(table.name)) {
+      await loadTable(tx, stagedRoot, "public", table, rows, []);
+    }
+  }
 }
 
 /**
@@ -336,61 +383,4 @@ async function restoreSandboxSchema(
       }
     }
   });
-}
-
-/** Publications the live install allows now, read before it is replaced. */
-export async function readPermittedPublications(
-  sql: SqlClient
-): Promise<Set<string>> {
-  const rows = await sql.many<{
-    id: string;
-    org_id: string;
-    resource_id: string;
-    resource_kind: string;
-  }>("SELECT id, org_id, resource_kind, resource_id FROM org_shared_resources");
-
-  return new Set(
-    rows.map((row) =>
-      JSON.stringify([row.id, row.org_id, row.resource_kind, row.resource_id])
-    )
-  );
-}
-
-/**
- * A backup must not bring back a publication revoked since it was taken,
- * and restored plugins stay disabled until an admin enables them again.
- */
-export async function sanitizeRestoredDatabase(
-  tx: SqlClient,
-  permittedPublications: ReadonlySet<string>
-): Promise<void> {
-  const publications = await tx.many<{
-    id: string;
-    org_id: string;
-    resource_id: string;
-    resource_kind: string;
-  }>("SELECT id, org_id, resource_kind, resource_id FROM org_shared_resources");
-
-  for (const publication of publications) {
-    const key = JSON.stringify([
-      publication.id,
-      publication.org_id,
-      publication.resource_kind,
-      publication.resource_id,
-    ]);
-
-    if (!permittedPublications.has(key)) {
-      await tx.run("DELETE FROM org_shared_resources WHERE id = $1", [
-        publication.id,
-      ]);
-    }
-  }
-
-  await tx.run(
-    `UPDATE org_plugins
-        SET lifecycle_state = 'disabled', pending_operation = NULL,
-            revision = revision + 1, updated_at = $1
-      WHERE lifecycle_state <> 'retained'`,
-    [new Date().toISOString()]
-  );
 }

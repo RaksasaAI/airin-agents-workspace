@@ -1,11 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { SqlClient } from "@airin/core/sql";
-import {
-  qualifiedName,
-  readSchemaLayout,
-  type TableLayout,
-} from "@airin/db";
+import { qualifiedName, readSchemaLayout, type TableLayout } from "@airin/db";
 
 /** Top-level archive folder that holds the database dump. */
 export const DATABASE_DUMP_DIR = "airin-db";
@@ -20,7 +16,7 @@ export const UNDUMPED_TABLES = new Set([
   "legacy_sqlite_imports",
 ]);
 
-/** Plugin sandboxes live in their own schemas (see plugin-service). */
+/** SQL sandboxes (plugin data, the agent `sqlite` tool) live in these. */
 export const SANDBOX_SCHEMA = /^airin_sbx_[a-z0-9_]{1,50}$/;
 
 export interface DumpColumn {
@@ -44,26 +40,23 @@ export interface DumpForeignKey {
   parentTable: string;
 }
 
-export interface DumpGrant {
-  grantee: string;
-  privilege: string;
-}
-
 export interface DumpTable {
   columns: DumpColumn[];
+  foreignKeys: DumpForeignKey[];
   /** Plain column indexes and unique constraints (sandbox schemas only). */
   indexes: DumpIndex[];
-  foreignKeys: DumpForeignKey[];
-  grants: DumpGrant[];
   name: string;
   primaryKey: string[];
   rows: number;
 }
 
+/**
+ * A sandbox schema is recreated owned by the app's database user; the
+ * sandbox provider hands it (and its tables) to the sandbox's own role the
+ * next time a plugin or the agent opens it (provisionPostgresSandbox).
+ */
 export interface DumpSchema {
-  grants: DumpGrant[];
   name: string;
-  owner: string;
   tables: DumpTable[];
 }
 
@@ -161,47 +154,6 @@ async function readIndexes(
   return byTable;
 }
 
-async function readGrants(
-  tx: SqlClient,
-  schema: string
-): Promise<{ schema: DumpGrant[]; tables: Map<string, DumpGrant[]> }> {
-  const rows = await tx.many<{
-    grantee: string;
-    privilege: string;
-    table_name: string | null;
-  }>(
-    `SELECT NULL AS table_name, g.grantee::regrole::text AS grantee,
-            g.privilege_type AS privilege
-       FROM pg_namespace n, aclexplode(n.nspacl) AS g
-      WHERE n.nspname = $1 AND g.grantee <> 0 AND g.grantee <> n.nspowner
-     UNION ALL
-     SELECT c.relname, g.grantee::regrole::text, g.privilege_type
-       FROM pg_class c
-       JOIN pg_namespace n ON n.oid = c.relnamespace,
-            aclexplode(c.relacl) AS g
-      WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
-        AND g.grantee <> 0 AND g.grantee <> c.relowner`,
-    [schema]
-  );
-  const tables = new Map<string, DumpGrant[]>();
-  const schemaGrants: DumpGrant[] = [];
-
-  for (const row of rows) {
-    const grant = { grantee: row.grantee, privilege: row.privilege };
-
-    if (row.table_name === null) {
-      schemaGrants.push(grant);
-    } else {
-      tables.set(row.table_name, [
-        ...(tables.get(row.table_name) ?? []),
-        grant,
-      ]);
-    }
-  }
-
-  return { schema: schemaGrants, tables };
-}
-
 function primaryKeyOf(table: TableLayout): string[] {
   const definition = table.constraints.find((c) => c.type === "p")?.definition;
   const match = definition?.match(/^PRIMARY KEY \((.+)\)$/);
@@ -220,13 +172,6 @@ async function dumpSchema(
 ): Promise<DumpSchema> {
   const layout = await readSchemaLayout(tx, schema);
   const indexes = withDdl ? await readIndexes(tx, schema) : new Map();
-  const grants = withDdl
-    ? await readGrants(tx, schema)
-    : { schema: [], tables: new Map<string, DumpGrant[]>() };
-  const owner = await tx.one<{ owner: string }>(
-    "SELECT nspowner::regrole::text AS owner FROM pg_namespace WHERE nspname = $1",
-    [schema]
-  );
   await mkdir(join(dir, encodeURIComponent(schema)), {
     mode: 0o700,
     recursive: true,
@@ -242,7 +187,11 @@ async function dumpSchema(
       tx,
       schema,
       table.name,
-      join(dir, encodeURIComponent(schema), `${encodeURIComponent(table.name)}.jsonl`)
+      join(
+        dir,
+        encodeURIComponent(schema),
+        `${encodeURIComponent(table.name)}.jsonl`
+      )
     );
     tables.push({
       columns: table.columns
@@ -264,7 +213,6 @@ async function dumpSchema(
               parentTable,
             }))
         : [],
-      grants: grants.tables.get(table.name) ?? [],
       indexes: indexes.get(table.name) ?? [],
       name: table.name,
       primaryKey: withDdl ? primaryKeyOf(table) : [],
@@ -272,16 +220,11 @@ async function dumpSchema(
     });
   }
 
-  return {
-    grants: grants.schema,
-    name: schema,
-    owner: owner?.owner ?? "",
-    tables,
-  };
+  return { name: schema, tables };
 }
 
 /**
- * Writes a consistent dump of `public` and every plugin sandbox schema to
+ * Writes a consistent dump of `public` and every SQL sandbox schema to
  * `<parent>/airin-db/`. One repeatable-read snapshot covers every table.
  * Returns the archive paths it wrote.
  */
@@ -293,9 +236,7 @@ export async function writeDatabaseDump(
   await mkdir(dir, { mode: 0o700, recursive: true });
 
   const manifest = await sql.transaction(async (tx) => {
-    await tx.exec(
-      "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
-    );
+    await tx.exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
     const migrations = (
       await tx.many<{ id: string }>(
         "SELECT id FROM schema_migrations ORDER BY id"

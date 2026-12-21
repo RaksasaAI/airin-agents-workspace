@@ -3,7 +3,6 @@ import type { SqlClient } from "@airin/core/sql";
 import { qualifiedName, quoteIdent } from "@airin/db";
 import {
   type DumpColumn,
-  type DumpGrant,
   type DumpSchema,
   SANDBOX_SCHEMA,
 } from "./data-portability-db";
@@ -43,18 +42,6 @@ const ON_DELETE: Record<string, string> = {
   r: "RESTRICT",
 };
 
-const PRIVILEGES = new Set([
-  "CREATE",
-  "DELETE",
-  "INSERT",
-  "REFERENCES",
-  "SELECT",
-  "TRIGGER",
-  "TRUNCATE",
-  "UPDATE",
-  "USAGE",
-]);
-
 function invalid(detail: string): never {
   throw new AirinApiError(
     `The database dump in this backup is invalid: ${detail}`,
@@ -81,34 +68,16 @@ function identifiers(value: unknown): string[] {
   return value.map(identifier);
 }
 
-/** regrole::text quotes names that need it. */
-function roleName(value: string): string {
-  return value.startsWith('"') && value.endsWith('"')
-    ? value.slice(1, -1).replaceAll('""', '"')
-    : value;
-}
-
-function checkGrants(grants: unknown): void {
-  if (!Array.isArray(grants)) {
-    invalid("grants must be a list.");
-  }
-
-  for (const grant of grants as DumpGrant[]) {
-    identifier(roleName(String(grant?.grantee ?? "")));
-
-    if (!PRIVILEGES.has(String(grant?.privilege))) {
-      invalid(`privilege ${String(grant?.privilege)} is not allowed.`);
-    }
-  }
-}
-
 /** Throws a 400 unless every part of the schema description is safe. */
 export function validateSandboxSchema(schema: DumpSchema): void {
   if (!SANDBOX_SCHEMA.test(schema.name)) {
-    invalid(`schema ${schema.name} is not a plugin sandbox schema.`);
+    invalid(`schema ${schema.name} is not a SQL sandbox schema.`);
   }
 
-  checkGrants(schema.grants);
+  if (!Array.isArray(schema.tables)) {
+    invalid(`tables of ${schema.name} must be a list.`);
+  }
+
   const tables = new Set<string>();
 
   for (const table of schema.tables) {
@@ -116,8 +85,29 @@ export function validateSandboxSchema(schema: DumpSchema): void {
   }
 
   for (const table of schema.tables) {
+    if (
+      !(
+        Array.isArray(table.columns) &&
+        Array.isArray(table.primaryKey) &&
+        Array.isArray(table.indexes) &&
+        Array.isArray(table.foreignKeys)
+      )
+    ) {
+      invalid(`table ${table.name} has an invalid shape.`);
+    }
+
     for (const column of table.columns) {
       identifier(column.name);
+
+      if (
+        !(
+          typeof column.identity === "boolean" &&
+          typeof column.notNull === "boolean" &&
+          (column.default === null || typeof column.default === "string")
+        )
+      ) {
+        invalid(`column ${column.name} has an invalid shape.`);
+      }
 
       if (!TYPE.test(String(column.type))) {
         invalid(`column type ${String(column.type)} is not allowed.`);
@@ -156,8 +146,6 @@ export function validateSandboxSchema(schema: DumpSchema): void {
         invalid(`a foreign key of ${table.name} is not allowed.`);
       }
     }
-
-    checkGrants(table.grants);
   }
 }
 
@@ -181,41 +169,10 @@ function columnSql(column: DumpColumn): string {
   return column.notNull ? `${sql} NOT NULL` : sql;
 }
 
-/** Runs one optional statement; a role that is gone must not fail a restore. */
-async function bestEffort(tx: SqlClient, statement: string): Promise<void> {
-  try {
-    await tx.transaction((inner) => inner.exec(statement));
-  } catch (error) {
-    console.warn(`Restore skipped: ${statement}`, error);
-  }
-}
-
-async function roleExists(tx: SqlClient, role: string): Promise<boolean> {
-  return Boolean(
-    await tx.one("SELECT 1 FROM pg_roles WHERE rolname = $1", [role])
-  );
-}
-
-async function grant(
-  tx: SqlClient,
-  grants: DumpGrant[],
-  target: string
-): Promise<void> {
-  for (const entry of grants) {
-    const role = roleName(entry.grantee);
-
-    if (await roleExists(tx, role)) {
-      await bestEffort(
-        tx,
-        `GRANT ${entry.privilege} ON ${target} TO ${quoteIdent(role)}`
-      );
-    }
-  }
-}
-
 /**
  * Creates the schema and its tables, runs `load` to insert the rows, then
- * adds unique indexes, foreign keys, grants and the owner.
+ * adds indexes and foreign keys. The schema stays owned by the app's user
+ * until the sandbox provider provisions it again.
  */
 export async function createSandboxSchema(
   tx: SqlClient,
@@ -229,7 +186,9 @@ export async function createSandboxSchema(
     const parts = table.columns.map(columnSql);
 
     if (table.primaryKey.length > 0) {
-      parts.push(`PRIMARY KEY (${table.primaryKey.map(quoteIdent).join(", ")})`);
+      parts.push(
+        `PRIMARY KEY (${table.primaryKey.map(quoteIdent).join(", ")})`
+      );
     }
 
     await tx.exec(
@@ -251,36 +210,6 @@ export async function createSandboxSchema(
     for (const key of table.foreignKeys) {
       await tx.exec(
         `ALTER TABLE ${target} ADD FOREIGN KEY (${key.columns.map(quoteIdent).join(", ")}) REFERENCES ${qualifiedName(schema.name, key.parentTable)} (${key.parentColumns.map(quoteIdent).join(", ")}) ON DELETE ${ON_DELETE[key.onDelete]}`
-      );
-    }
-  }
-
-  await grant(tx, schema.grants, `SCHEMA ${name}`);
-
-  for (const table of schema.tables) {
-    await grant(
-      tx,
-      table.grants,
-      `TABLE ${qualifiedName(schema.name, table.name)}`
-    );
-  }
-
-  const owner = roleName(schema.owner ?? "");
-
-  const ownerRole =
-    owner &&
-    (await tx.one(
-      "SELECT 1 FROM pg_roles WHERE rolname = $1 AND NOT rolsuper",
-      [owner]
-    ));
-
-  if (ownerRole) {
-    await bestEffort(tx, `ALTER SCHEMA ${name} OWNER TO ${quoteIdent(owner)}`);
-
-    for (const table of schema.tables) {
-      await bestEffort(
-        tx,
-        `ALTER TABLE ${qualifiedName(schema.name, table.name)} OWNER TO ${quoteIdent(owner)}`
       );
     }
   }

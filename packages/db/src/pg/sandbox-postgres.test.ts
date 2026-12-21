@@ -103,6 +103,12 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
       tryEscape("SET SESSION AUTHORIZATION postgres")
     ).rejects.toThrow(/permission denied/);
     await expect(
+      tryEscape("SET session_authorization = postgres")
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      tryEscape("SET SESSION AUTHORIZATION DEFAULT")
+    ).rejects.toThrow(/permission denied/);
+    await expect(
       b.transaction(async (tx) => {
         await tx.exec(`SET LOCAL search_path TO ${schemaA}, public`);
 
@@ -117,6 +123,73 @@ describe.skipIf(!serverUrl)("Postgres sandboxes", () => {
     await expect(tryEscape(`SET ROLE ${roleA}`)).rejects.toThrow(
       /permission denied/
     );
+  });
+
+  test("pg_catalog and server functions reveal no other sandbox's data", async () => {
+    const a = await provider.openSandbox("plugin", idA);
+    const b = await provider.openSandbox("plugin", idB);
+    const schemaA = sandboxSchemaName("plugin", idA);
+    // A's own ANALYZE fills pg_statistic with samples of its rows.
+    await a.exec("ANALYZE notes");
+    expect(
+      await admin.many(
+        "SELECT 1 FROM pg_stats WHERE schemaname = $1 AND tablename = 'notes'",
+        [schemaA]
+      )
+    ).not.toEqual([]);
+
+    // pg_stats only shows columns the reader may SELECT.
+    expect(
+      await b.many("SELECT * FROM pg_stats WHERE schemaname = $1", [schemaA])
+    ).toEqual([]);
+    await expect(b.many("SELECT * FROM pg_statistic")).rejects.toThrow(
+      /permission denied/
+    );
+    await expect(b.many("SELECT * FROM pg_authid")).rejects.toThrow(
+      /permission denied/
+    );
+    // Other sessions' SQL text is hidden from a non-member role.
+    const foreign = await b.many<{ query: string | null }>(
+      "SELECT query FROM pg_stat_activity WHERE usename <> current_user AND query IS NOT NULL AND query <> '<insufficient privilege>'"
+    );
+    expect(foreign).toEqual([]);
+    await expect(
+      b.many("SELECT pg_read_file('postgresql.conf')")
+    ).rejects.toThrow(/permission denied/);
+    await expect(b.exec(`COPY (SELECT 1) TO PROGRAM 'true'`)).rejects.toThrow(
+      /permission denied|must be superuser/
+    );
+    await expect(
+      b.exec("CREATE EXTENSION IF NOT EXISTS dblink")
+    ).rejects.toThrow(/permission denied|not available|must be/);
+    await expect(b.many("SELECT lo_import('/etc/passwd')")).rejects.toThrow(
+      /permission denied|must be superuser/
+    );
+  });
+
+  test("dropSandbox removes the role, the schema and the stored password", async () => {
+    const id = `org_${run}_dropped`;
+    const schema = sandboxSchemaName("plugin", id);
+    const sql = await provider.openSandbox("plugin", id);
+    const role = (
+      await sql.one<{ user: string }>("SELECT current_user AS user")
+    )?.user;
+    expect(role).toMatch(/^airin_sbr_/);
+    await sql.exec("CREATE TABLE t (v TEXT)");
+
+    await provider.dropSandbox("plugin", id);
+
+    expect(
+      await admin.one("SELECT 1 FROM pg_roles WHERE rolname = $1", [role!])
+    ).toBeUndefined();
+    expect(
+      await admin.one("SELECT 1 FROM pg_namespace WHERE nspname = $1", [schema])
+    ).toBeUndefined();
+    expect(
+      await admin.one("SELECT 1 FROM sql_sandboxes WHERE schema_name = $1", [
+        schema,
+      ])
+    ).toBeUndefined();
   });
 
   test("a restored schema owned by the app is handed to its sandbox role", async () => {

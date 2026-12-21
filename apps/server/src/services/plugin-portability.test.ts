@@ -128,11 +128,8 @@ export async function run(input, context) {
 function slowWriteBundle(): ReturnType<typeof pluginPackage> {
   return pluginPackage({
     "actions/write.js": Buffer.from(`
-import { Database } from "bun:sqlite";
 export async function run(input, context) {
-  const db = new Database(context.databasePath);
-  db.run("INSERT INTO items (id, body) VALUES (?, ?)", [input.id, input.body]);
-  db.close();
+  await context.db.run("INSERT INTO items (id, body) VALUES ($1, $2)", [input.id, input.body]);
   await context.host({ op: "profiles" });
   await Bun.sleep(200);
   return { ok: true };

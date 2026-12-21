@@ -1,12 +1,11 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  getOrgPluginDatabasePath,
   getOrgPluginDataDir,
+  getPluginReleaseDir,
   PLUGIN_MANIFEST_API_VERSION,
 } from "@airin/core";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
@@ -14,6 +13,7 @@ import {
   closePluginPackageRegistry,
   pluginPackage,
 } from "../testing/plugin-package-fixture";
+import { pluginSandboxId, pluginSandboxProvider } from "./plugin-sandbox";
 import {
   PluginHostError,
   PluginService,
@@ -56,16 +56,13 @@ SELECT * FROM __airin_missing_table;
 `;
 
 const writeJs = `
-import { Database } from "bun:sqlite";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export async function run(input, context) {
-  const db = new Database(context.databasePath);
-  db.run("INSERT INTO items (id, body) VALUES (?, ?)", [input.id, input.body]);
+  await context.db.run("INSERT INTO items (id, body) VALUES ($1, $2)", [input.id, input.body]);
   writeFileSync(join(context.dataDir, \`\${input.id}.txt\`), input.body);
-  const rows = db.query("SELECT id, body FROM items ORDER BY id").all();
-  db.close();
+  const rows = await context.db.query("SELECT id, body FROM items ORDER BY id");
   return { dataDir: context.dataDir, rows };
 }
 `;
@@ -241,6 +238,21 @@ describe("plugin lifecycle", () => {
     await rm(configDir, { force: true, recursive: true });
   });
 
+  const sandboxOf = (orgId: string) =>
+    pluginSandboxProvider(configDir).openSandbox(
+      "plugin",
+      pluginSandboxId(orgId, "notes")
+    );
+
+  const tableNames = async (orgId: string) =>
+    (
+      await (
+        await sandboxOf(orgId)
+      ).many<{ name: string }>(
+        'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY table_name COLLATE "C"'
+      )
+    ).map((row) => row.name);
+
   test("AE2: same package writes different database rows and files per org", async () => {
     const db = createInMemoryDatabaseAdapter();
     const service = new PluginService(db, configDir);
@@ -276,19 +288,11 @@ describe("plugin lifecycle", () => {
       getOrgPluginDataDir("org_b", "notes", configDir)
     );
 
-    const dbA = new Database(
-      getOrgPluginDatabasePath(
-        "org_a",
-        "notes",
-        (await db.getOrgPlugin("org_a", "notes"))?.databaseGeneration ?? "",
-        configDir
-      )
-    );
+    const dbA = await sandboxOf("org_a");
 
-    expect(dbA.query("SELECT id, body FROM items").all()).toEqual([
+    expect(await dbA.many("SELECT id, body FROM items")).toEqual([
       { body: "alpha", id: "n1" },
     ]);
-    dbA.close();
     expect(existsSync(join(resultB.dataDir, "n1.txt"))).toBe(true);
     expect(
       existsSync(
@@ -338,11 +342,8 @@ describe("plugin lifecycle", () => {
 
     expect(tools.map((tool) => tool.pluginKey).sort()).toEqual(["write"]);
 
-    const gens = await readdir(
-      join(getOrgPluginDataDir("org_a", "notes", configDir), "db")
-    );
-
-    expect(gens).toEqual([`${generationBefore}.sqlite`]);
+    // The failed migration rolled back: v1's schema only.
+    expect(await tableNames("org_a")).toEqual(["_plugin_migrations", "items"]);
   });
 
   test("recover before host publication keeps the old pair and removes the orphan", async () => {
@@ -396,11 +397,8 @@ describe("plugin lifecycle", () => {
       selectedVersion: "1.0.0",
     });
 
-    const gens = await readdir(
-      join(getOrgPluginDataDir("org_a", "notes", configDir), "db")
-    );
-
-    expect(gens).toEqual([`${disabled.databaseGeneration}.sqlite`]);
+    // Interrupted before publication: the v2 migration never committed.
+    expect(await tableNames("org_a")).toEqual(["_plugin_migrations", "items"]);
   });
 
   test("after publication, code-only update, and missing bytes recover without enabling incompatible code", async () => {
@@ -444,14 +442,10 @@ describe("plugin lifecycle", () => {
     expect(updated.selectedVersion).toBe("1.0.1");
     expect(updated.lifecycleState).toBe("disabled");
 
-    await rm(
-      getOrgPluginDatabasePath(
-        "org_a",
-        "notes",
-        updated.databaseGeneration ?? "",
-        configDir
-      )
-    );
+    await rm(getPluginReleaseDir("notes", "1.0.1", configDir), {
+      force: true,
+      recursive: true,
+    });
     await recovered.recoverInterruptedPluginOperations();
     const missing = await db.getOrgPlugin("org_a", "notes");
     expect(missing?.lifecycleState).toBe("disabled");
@@ -510,13 +504,9 @@ describe("plugin lifecycle", () => {
 
     expect(retained.lifecycleState).toBe("retained");
     expect(
-      existsSync(
-        getOrgPluginDatabasePath(
-          "org_a",
-          "notes",
-          retained.databaseGeneration ?? "",
-          configDir
-        )
+      await pluginSandboxProvider(configDir).hasSandbox(
+        "plugin",
+        pluginSandboxId("org_a", "notes")
       )
     ).toBe(true);
 
@@ -527,19 +517,10 @@ describe("plugin lifecycle", () => {
     });
     const reinstalled = await db.getOrgPlugin("org_a", "notes");
 
-    const dbA = new Database(
-      getOrgPluginDatabasePath(
-        "org_a",
-        "notes",
-        reinstalled?.databaseGeneration ?? "",
-        configDir
-      )
-    );
-
-    expect(dbA.query("SELECT body FROM items").all()).toEqual([
-      { body: "keep-me" },
-    ]);
-    dbA.close();
+    expect(reinstalled?.databaseGeneration).toBe(retained.databaseGeneration);
+    expect(
+      await (await sandboxOf("org_a")).many("SELECT body FROM items")
+    ).toEqual([{ body: "keep-me" }]);
 
     const stalePurge = service.deleteRetainedPluginData(
       "org_a",
@@ -565,13 +546,23 @@ describe("plugin lifecycle", () => {
     expect(existsSync(getOrgPluginDataDir("org_a", "notes", configDir))).toBe(
       false
     );
+    expect(
+      await pluginSandboxProvider(configDir).hasSandbox(
+        "plugin",
+        pluginSandboxId("org_a", "notes")
+      )
+    ).toBe(false);
+    // The neighbor's sandbox is untouched.
+    expect(
+      await pluginSandboxProvider(configDir).hasSandbox(
+        "plugin",
+        pluginSandboxId("org_b", "notes")
+      )
+    ).toBe(true);
     expect(await db.getOrgPlugin("org_b", "notes")).toMatchObject({
       lifecycleState: "enabled",
       revision: enabledB.revision,
     });
-    expect(existsSync(getOrgPluginDataDir("org_b", "notes", configDir))).toBe(
-      true
-    );
   });
 
   test("enable/disable/update race: only the winner mutates and disable closes admission", async () => {
@@ -660,26 +651,11 @@ describe("plugin lifecycle", () => {
 
     const install = await db.getOrgPlugin("org_a", "notes");
 
-    const selected = new Database(
-      getOrgPluginDatabasePath(
-        "org_a",
-        "notes",
-        install?.databaseGeneration ?? "",
-        configDir
-      )
-    );
-
+    expect(install?.lastLifecycleError).toContain("transaction statements");
+    expect(await tableNames("org_a")).not.toContain("leaked");
     expect(
-      selected
-        .query(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'leaked'"
-        )
-        .get()
-    ).toBeNull();
-    expect(selected.query("SELECT COUNT(*) AS n FROM items").get()).toEqual({
-      n: 0,
-    });
-    selected.close();
+      await (await sandboxOf("org_a")).one("SELECT count(*) AS n FROM items")
+    ).toEqual({ n: 0 });
     expect(install).toMatchObject({
       lifecycleState: "disabled",
       selectedVersion: "1.0.0",

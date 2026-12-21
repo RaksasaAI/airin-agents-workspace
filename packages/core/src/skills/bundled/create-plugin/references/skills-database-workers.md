@@ -16,6 +16,7 @@ Actions get `context.db` when the manifest declares migrations:
 - `await context.db.run(sql, params)` returns the number of rows changed.
 - `await context.db.exec(sql)` runs statements without parameters.
 - `await context.db.transaction(async (tx) => { … })` commits when the callback resolves and rolls back when it throws; use `tx`, not `context.db`, inside it.
+- Migrations and `context.db` calls must not contain `BEGIN`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`. A failed query's error has `code` (Postgres SQLSTATE, `23505` = unique violation).
 
 Use `$1, $2` placeholders. Upsert with `INSERT … ON CONFLICT (id) DO UPDATE SET …`. Use `RETURNING *` to read back what a write changed; there is no last-insert id. Match text case-insensitively with `ILIKE`. Postgres sorts NULLs last in ascending order; add `NULLS FIRST` when needed.
 

@@ -5193,9 +5193,8 @@ function textInput(input, kind) {
   }
   return content;
 }
-var PLUGIN_LOCK_KEY = 4310201;
 async function lockPlugin(tx) {
-  await tx.query("SELECT pg_advisory_xact_lock($1::bigint)", [PLUGIN_LOCK_KEY]);
+  await tx.query("SELECT pg_advisory_xact_lock(hashtextextended(current_schema(), 0))");
 }
 async function run(input, context) {
   if (context.actor.role !== "admin" && context.actor.role !== "member") {

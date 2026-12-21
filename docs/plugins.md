@@ -183,6 +183,8 @@ Each installed plugin gets a private Postgres schema; its SQL cannot read other 
 
 SQL is Postgres with `$1, $2` placeholders. Use `ON CONFLICT … DO UPDATE` for upserts and `RETURNING` instead of a last-insert id. Columns: `BIGINT` for integers and millisecond timestamps, `TEXT`, `DOUBLE PRECISION`, `BYTEA`; store JSON as `TEXT` unless jsonb operators are needed, and insert a JSON string into a `JSONB` column as `$1::text::jsonb`. Workers do not get `context.db`.
 
+Migrations run in one transaction (a failing one changes nothing) and are recorded in the schema's `_plugin_migrations` table; they must not contain `BEGIN`, `COMMIT`, `ROLLBACK` or `SAVEPOINT`, and neither may `context.db` calls (use `transaction()`). A failed query rejects with an `Error` whose `code` is the Postgres SQLSTATE (`23505` for a unique violation). To serialize work across concurrent actions, take `SELECT pg_advisory_xact_lock(hashtextextended(current_schema(), 0))` inside a transaction: keying on the schema keeps other plugins from waiting on it.
+
 **Breaking change:** `context.databasePath` and `bun:sqlite` access are gone, and SQLite-dialect migrations no longer run. Plugins built for the SQLite host must rewrite their migrations in Postgres SQL and their actions against `context.db`. An existing SQLite plugin file is copied into the new schema once on first use and renamed to `.migrated`.
 
 ## Host calls

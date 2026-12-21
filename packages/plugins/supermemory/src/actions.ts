@@ -127,11 +127,13 @@ function textInput(input: Input, kind: Kind) {
 }
 
 // Stands in for SQLite's immediate write lock: dataset setup, settings changes
-// and receipt reservations run one at a time across action processes.
-const PLUGIN_LOCK_KEY = 4_310_201;
-
+// and receipt reservations run one at a time across action processes. The
+// key is this plugin's own schema, so other plugins on the same Postgres
+// server never wait on it.
 async function lockPlugin(tx: PluginDatabase): Promise<void> {
-  await tx.query("SELECT pg_advisory_xact_lock($1::bigint)", [PLUGIN_LOCK_KEY]);
+  await tx.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended(current_schema(), 0))"
+  );
 }
 
 export async function run(input: Input, context: Context): Promise<JsonValue> {

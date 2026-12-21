@@ -40,7 +40,7 @@ The API target for initial contract verification is **Supermemory server 0.0.8**
 
 The plugin derives distinct memory/knowledge container tags from its persisted namespace, organization and validated profile. Tools use host profile context; the page passes `agentId`. It uses `/v4/memories` for explicit facts, memory-only `/v4/search`, and document-only `/v3/search` for knowledge. Search hits must match local receipts and the metadata written by this installation. Failed remote removal leaves a local tombstone, immediately excluding the item from plugin recall.
 
-Each save requires a stable `submissionKey`. Receipts reserve it under a SQLite uniqueness constraint before HTTP; changing content under the same key fails. Documents use a deterministic `customId`; unresolved memories reconcile with a scoped metadata-filtered list. No ambiguous write is automatically replayed. A process interrupted during submission becomes unknown after 30 seconds.
+Each save requires a stable `submissionKey`. Receipts reserve it under a database uniqueness constraint before HTTP; changing content under the same key fails. Documents use a deterministic `customId`; unresolved memories reconcile with a scoped metadata-filtered list. No ambiguous write is automatically replayed. A process interrupted during submission becomes unknown after 30 seconds.
 
 Connection settings live in an atomic, owner-only `connection.json` under the plugin data directory. Redacted reads never return tokens. Settings updates and receipt reservations share the database write lock, without holding it during HTTP. The host restores files with owner-only permissions, which the plugin rechecks on use. Same-org backups preserve the namespace; a different-org dataset fails closed. Full backups contain credentials and need appropriate protection. External Supermemory data needs its own backup. Managed server data lives under the organization’s plugin data directory. Airin stops plugin workers during export and resumes them afterwards; restored plugins stay disabled. Re-downloadable worker caches are excluded, and normal export/import size limits still apply.
 
@@ -157,7 +157,7 @@ Action `key` values become agent tool names as `plugin_<id>__<key>` when `expose
 
 ## Compatibility
 
-Installing the same id/version/digest is idempotent. Different bytes for an existing version conflict. Updates run only while the organization plugin is disabled. A failed migration keeps the previous code and database generation selected and disabled.
+Installing the same id/version/digest is idempotent. Different bytes for an existing version conflict. Updates run only while the organization plugin is disabled. A failed migration rolls back, keeping the previous code and database selected and disabled.
 
 ## Action context
 
@@ -167,10 +167,25 @@ Installing the same id/version/digest is idempotent. Different bytes for an exis
 - `actor.id`, `actor.role`
 - `invocationId`
 - `dataDir` — organization plugin files
-- `databasePath` — selected generation, when the plugin declares migrations
+- `db` — the plugin's Postgres database, when the plugin declares migrations (see below)
 - `profileId`, `sessionId`, `workspaceRoot` — tool calls only
 
-Spoofed org, role, or path fields in input are stripped. Use `bun:sqlite` against `context.databasePath`. Write extra files under `context.dataDir`.
+Spoofed org, role, or path fields in input are stripped. Write extra files under `context.dataDir`.
+
+### Plugin database
+
+Each installed plugin gets a private Postgres schema; its SQL cannot read other plugins' schemas or Airin's own tables. On a Postgres server the schema is reached through its own login role; on embedded PGlite it is a separate database. Actions use it through `context.db` (the action process never sees connection details):
+
+- `await context.db.query(sql, params)` → rows
+- `await context.db.run(sql, params)` → number of affected rows
+- `await context.db.exec(sql)` → runs parameterless statements (DDL)
+- `await context.db.transaction(async (tx) => …)` → commits when the callback resolves, rolls back when it throws; nested calls are savepoints
+
+SQL is Postgres with `$1, $2` placeholders. Use `ON CONFLICT … DO UPDATE` for upserts and `RETURNING` instead of a last-insert id. Columns: `BIGINT` for integers and millisecond timestamps, `TEXT`, `DOUBLE PRECISION`, `BYTEA`; store JSON as `TEXT` unless jsonb operators are needed, and insert a JSON string into a `JSONB` column as `$1::text::jsonb`. Workers do not get `context.db`.
+
+Migrations run in one transaction (a failing one changes nothing) and are recorded in the schema's `_plugin_migrations` table; they must not contain `BEGIN`, `COMMIT`, `ROLLBACK` or `SAVEPOINT`, and neither may `context.db` calls (use `transaction()`). A failed query rejects with an `Error` whose `code` is the Postgres SQLSTATE (`23505` for a unique violation). To serialize work across concurrent actions, take `SELECT pg_advisory_xact_lock(hashtextextended(current_schema(), 0))` inside a transaction: keying on the schema keeps other plugins from waiting on it.
+
+**Breaking change:** `context.databasePath` and `bun:sqlite` access are gone, and SQLite-dialect migrations no longer run. Plugins built for the SQLite host must rewrite their migrations in Postgres SQL and their actions against `context.db`. An existing SQLite plugin file is copied into the new schema once on first use and renamed to `.migrated`.
 
 ## Host calls
 
@@ -178,13 +193,13 @@ Actions can call `await context.host(request)` sequentially through the invocati
 
 Supported operations: `profiles`; `tools` with `agentId`; `execute_tool` with `agentId`, `name`, and `input`; and `summarize` with `agentId`, `prompt`, and a `bag` of step results. A summary has no tools. Requests cannot choose the organization or actor. Viewers and cross-organization profiles are rejected; Airin requires an admin.
 
-The official Workflows plugin additionally uses host operations to read its legacy data for import and inspect the existing organization SQLite tool data. Legacy import is admin-only and read-only at the source. Its plugin database records completion so reinstalling does not resurrect deleted workflows.
+The official Workflows plugin additionally uses host operations to read its legacy data for import and inspect the organization's agent SQL tool data. Legacy import is admin-only and read-only at the source. Its plugin database records completion so reinstalling does not resurrect deleted workflows.
 
 The official workflow run action has a five-minute execution budget; other actions retain the normal custom-tool timeout.
 
 ## Schema and migrations
 
-List migrations in order with immutable ids. Airin applies them to a private database generation, records checksums, then publishes the generation with the release.
+List migrations in order with immutable ids, written in Postgres SQL. Airin applies all pending migrations to the plugin's schema in one transaction, records checksums, and commits only when the release is published; a failure rolls the schema back. Migrations must not contain `BEGIN`, `COMMIT`, `ROLLBACK`, or other transaction control.
 
 ## Lifecycle
 
@@ -196,7 +211,7 @@ Relative to `AIRIN_CONFIG_DIR` (default `~/.airin`):
 
 - Packages: `plugins/{pluginId}/{version}/`
 - Organization data: `orgs/{orgId}/plugins/{pluginId}/`
-- Selected SQLite: `orgs/{orgId}/plugins/{pluginId}/db/{generation}.sqlite`
+- Plugin database: schema `airin_sbx_<hash>` on a Postgres server, or an embedded PGlite data directory under `orgs/{orgId}/plugins/{pluginId}/db/`
 
 Do not resolve paths from the repository working directory.
 

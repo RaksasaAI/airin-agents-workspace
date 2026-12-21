@@ -8,11 +8,20 @@ import {
   isHeartbeatAlive,
 } from "./worker-heartbeat";
 
+// The file lock, whatever DATABASE_URL the test environment has.
+const LOCAL_URL = "pglite";
+
 describe("worker-heartbeat store", () => {
   test("only one worker acquires a connection and release permits a replacement", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-lock-"));
-    const first = createWorkerHeartbeatStore({ getDir: () => dir });
-    const second = createWorkerHeartbeatStore({ getDir: () => dir });
+    const first = createWorkerHeartbeatStore({
+      databaseUrl: LOCAL_URL,
+      getDir: () => dir,
+    });
+    const second = createWorkerHeartbeatStore({
+      databaseUrl: LOCAL_URL,
+      getDir: () => dir,
+    });
 
     try {
       await first.acquire();
@@ -32,8 +41,14 @@ describe("worker-heartbeat store", () => {
   });
   test("a reused pid in an old heartbeat does not count as a running worker", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-reused-pid-"));
-    const previous = createWorkerHeartbeatStore({ getDir: () => dir });
-    const checker = createWorkerHeartbeatStore({ getDir: () => dir });
+    const previous = createWorkerHeartbeatStore({
+      databaseUrl: LOCAL_URL,
+      getDir: () => dir,
+    });
+    const checker = createWorkerHeartbeatStore({
+      databaseUrl: LOCAL_URL,
+      getDir: () => dir,
+    });
 
     try {
       expect(await checker.isLeaseHeld()).toBe(false);
@@ -45,7 +60,10 @@ describe("worker-heartbeat store", () => {
       expect(await checker.isLeaseHeld()).toBe(true);
       await previous.clear();
       // The worker is gone, but its pid now names a live process.
-      await createWorkerHeartbeatStore({ getDir: () => dir }).write({
+      await createWorkerHeartbeatStore({
+        databaseUrl: LOCAL_URL,
+        getDir: () => dir,
+      }).write({
         pid: process.pid,
         updatedAt: new Date().toISOString(),
       });
@@ -79,7 +97,10 @@ describe("worker-heartbeat store", () => {
 
   test("write/read/clear round-trip", async () => {
     const dir = await mkdtemp(join(tmpdir(), "airin-worker-heartbeat-"));
-    const store = createWorkerHeartbeatStore({ getDir: () => dir });
+    const store = createWorkerHeartbeatStore({
+      databaseUrl: LOCAL_URL,
+      getDir: () => dir,
+    });
 
     try {
       await store.write({
@@ -106,14 +127,17 @@ test("a killed worker releases its operating-system connection lock", async () =
     new URL("./worker-heartbeat.ts", import.meta.url)
   );
 
-  const script = `import {createWorkerHeartbeatStore} from ${JSON.stringify(modulePath)}; const store = createWorkerHeartbeatStore({getDir: () => process.argv[1]}); await store.acquire(); console.log("ready"); setInterval(() => store.read(), 1000);`;
+  const script = `import {createWorkerHeartbeatStore} from ${JSON.stringify(modulePath)}; const store = createWorkerHeartbeatStore({databaseUrl: "pglite", getDir: () => process.argv[1]}); await store.acquire(); console.log("ready"); setInterval(() => store.read(), 1000);`;
 
   const child = Bun.spawn([process.execPath, "-e", script, dir], {
     stderr: "pipe",
     stdout: "pipe",
   });
 
-  const replacement = createWorkerHeartbeatStore({ getDir: () => dir });
+  const replacement = createWorkerHeartbeatStore({
+    databaseUrl: LOCAL_URL,
+    getDir: () => dir,
+  });
 
   try {
     const reader = child.stdout.getReader();

@@ -207,6 +207,7 @@
       "version": "0.1.0",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
       },
@@ -216,6 +217,7 @@
       "version": "0.1.0",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
         "react": "^19.3.0",
@@ -226,6 +228,7 @@
       "version": "1.0.1",
       "devDependencies": {
         "@airin/core": "workspace:*",
+        "@airin/db": "workspace:*",
         "@airin/ui": "workspace:*",
         "@types/react": "^19.3.0",
       },

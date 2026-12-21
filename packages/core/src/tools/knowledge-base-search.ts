@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { realpath } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { z } from "zod";
@@ -22,7 +21,17 @@ import {
   listOrganizationKnowledgeBaseDocuments,
 } from "../knowledge-base/store";
 import { getProfileSoulDir } from "../soul/resolve";
+import { getSharedSqlClient } from "../sql/shared";
 import { getOrgConfigDir } from "../user-config";
+import {
+  type FtsOperator,
+  joinFtsTerms,
+  parseFtsTerms,
+  queryCollection,
+  removeCollection,
+  removeLegacyIndexFile,
+  syncCollection,
+} from "./knowledge-base-search-index";
 import { guardFilePath, resolveWorkspaceRoot } from "./paths";
 import { buildRipgrepArgs, type RipgrepMatch, runRipgrep } from "./ripgrep";
 import {
@@ -55,8 +64,6 @@ type ScopedMatch = RipgrepMatch & {
 };
 
 const searchIndexLock = createChatLock();
-
-const SEARCH_INDEX_FILE = ".kb-search.sqlite";
 
 export interface KnowledgeBaseSearchOutput {
   matchCount: number;
@@ -497,339 +504,92 @@ async function runLexicalSearchTargets(
   return searchIndexLock.withLock(profileRoot, async () => {
     await ensureDir(profileRoot);
     const canonicalProfileRoot = await realpath(profileRoot);
+    await removeLegacyIndexFile(canonicalProfileRoot);
+    const sql = getSharedSqlClient();
+    const terms = parseFtsTerms(parsed.query);
 
-    const db = new Database(join(canonicalProfileRoot, SEARCH_INDEX_FILE), {
-      create: true,
-    });
+    const collections = await Promise.all(
+      targets.map(async (target) => {
+        if (target.kind === "missing") {
+          await removeCollection(sql, canonicalProfileRoot, target.scope);
 
-    try {
-      db.exec("PRAGMA synchronous = EXTRA");
-      db.run(
-        "CREATE TABLE IF NOT EXISTS docs (id INTEGER PRIMARY KEY, collection TEXT NOT NULL, path TEXT NOT NULL, mtime_ms REAL NOT NULL, size INTEGER NOT NULL, UNIQUE (collection, path))"
-      );
+          return null;
+        }
 
-      db.run(
-        "CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(body, tokenize='porter unicode61')"
-      );
+        const root =
+          target.kind === "file" ? dirname(target.root) : target.root;
 
-      const terms = parseFtsTerms(parsed.query);
+        if (target.scope === "parent") {
+          await removeCollection(sql, canonicalProfileRoot, target.scope);
+        }
 
-      const collections = await Promise.all(
-        targets.map(async (target) => {
-          if (target.kind === "missing") {
-            removeCollection(db, target.scope);
+        const patterns =
+          target.kind === "file" ? [basename(target.root)] : target.globs;
 
-            return null;
-          }
+        const paths = await syncCollection(
+          sql,
+          canonicalProfileRoot,
+          target.scope,
+          root,
+          patterns
+        );
 
-          const root =
-            target.kind === "file" ? dirname(target.root) : target.root;
+        return paths.length > 0 ? { paths, target } : null;
+      })
+    );
 
-          if (target.scope === "parent") {
-            removeCollection(db, target.scope);
-          }
+    if (!terms) {
+      return targets.map(() => ({ matches: [], truncated: false }));
+    }
 
-          const patterns =
-            target.kind === "file" ? [basename(target.root)] : target.globs;
-
-          const paths = await syncCollection(db, target.scope, root, patterns);
-
-          return paths.length > 0 ? { paths, target } : null;
-        })
-      );
-
-      if (!terms) {
-        return targets.map(() => ({ matches: [], truncated: false }));
-      }
-
-      const queryCollections = (operator: FtsOperator) =>
+    const queryCollections = (operator: FtsOperator) =>
+      Promise.all(
         collections.map((collection) =>
           collection
             ? queryCollection(
-                db,
-                collection,
+                sql,
+                canonicalProfileRoot,
+                collection.target.scope,
+                collection.paths,
                 joinFtsTerms(terms, operator),
                 parsed.maxResults + 1
               )
             : []
-        );
+        )
+      );
 
-      const strict = queryCollections("AND");
+    const strict = await queryCollections("AND");
 
-      // Every term must match first. When that finds nothing anywhere, a
-      // question such as "how do I reset my password" still deserves the
-      // documents that hold most of its words, ranked by bm25.
-      const results =
-        terms.positive.length > 1 && strict.every((rows) => rows.length === 0)
-          ? queryCollections("OR")
-          : strict;
+    // Every term must match first. When that finds nothing anywhere, a
+    // question such as "how do I reset my password" still deserves the
+    // documents that hold most of its words, ranked by ts_rank_cd.
+    const results =
+      terms.positive.length > 1 && strict.every((rows) => rows.length === 0)
+        ? await queryCollections("OR")
+        : strict;
 
-      return results.map((rows, index) => {
-        const collection = collections[index];
+    return results.map((rows, index) => {
+      const collection = collections[index];
 
-        if (!collection) {
-          return { matches: [], truncated: false };
-        }
+      if (!collection) {
+        return { matches: [], truncated: false };
+      }
 
-        return {
-          matches: rows.slice(0, parsed.maxResults).flatMap((row) => {
-            const { snippet } = row;
+      return {
+        matches: rows.slice(0, parsed.maxResults).flatMap((row) => {
+          const { snippet } = row;
 
-            return scopeSearchMatch(collection.target, {
-              file:
-                collection.target.scope === "profile"
-                  ? relative(
-                      workspaceRoot,
-                      join(canonicalProfileRoot, row.path)
-                    )
-                  : row.path,
-              line: snippet.line,
-              text: snippet.text,
-            });
-          }),
-          truncated: rows.length > parsed.maxResults,
-        };
-      });
-    } finally {
-      // Finalize prepared statements so Windows releases the index file.
-      db.close(true);
-    }
-  });
-}
-
-function removeCollection(db: Database, collection: string): void {
-  db.run(
-    "DELETE FROM docs_fts WHERE rowid IN (SELECT id FROM docs WHERE collection = ?)",
-    [collection]
-  );
-  db.run("DELETE FROM docs WHERE collection = ?", [collection]);
-}
-
-/**
- * Brings the index up to date for the files `patterns` match under `root` and
- * returns their relative paths. Rows for files that no longer exist are
- * dropped; rows for files outside this pattern stay, so alternating filename
- * filters do not rebuild the index.
- */
-async function syncCollection(
-  db: Database,
-  collection: string,
-  root: string,
-  patterns: string[]
-): Promise<string[]> {
-  const paths: string[] = [];
-
-  for (const pattern of patterns) {
-    for await (const path of new Bun.Glob(pattern).scan({ cwd: root })) {
-      paths.push(path);
-    }
-  }
-
-  const known = new Map(
-    db
-      .query<
-        { id: number; mtime_ms: number; path: string; size: number },
-        [string]
-      >("SELECT id, path, mtime_ms, size FROM docs WHERE collection = ?")
-      .all(collection)
-      .map((row) => [row.path, row])
-  );
-
-  const remove = (id: number) => {
-    db.run("DELETE FROM docs_fts WHERE rowid = ?", [id]);
-    db.run("DELETE FROM docs WHERE id = ?", [id]);
-  };
-
-  const scanned = new Set(paths);
-
-  for (const [path, row] of known) {
-    if (!(scanned.has(path) || (await Bun.file(join(root, path)).exists()))) {
-      remove(row.id);
-    }
-  }
-
-  for (const path of paths) {
-    const file = Bun.file(join(root, path));
-    const previous = known.get(path);
-
-    if (
-      previous &&
-      previous.mtime_ms === file.lastModified &&
-      previous.size === file.size
-    ) {
-      continue;
-    }
-
-    const body = await file.text();
-
-    if (previous) {
-      remove(previous.id);
-    }
-
-    const { lastInsertRowid } = db.run(
-      "INSERT INTO docs (collection, path, mtime_ms, size) VALUES (?, ?, ?, ?)",
-      [collection, path, file.lastModified, file.size]
-    );
-
-    db.run("INSERT INTO docs_fts (rowid, body) VALUES (?, ?)", [
-      lastInsertRowid,
-      body,
-    ]);
-  }
-
-  return paths;
-}
-
-interface IndexedCollection {
-  paths: string[];
-  target: SearchTarget;
-}
-
-interface RankedRow {
-  /** The document body with every matched token wrapped in highlight marks. */
-  marked: string;
-  path: string;
-}
-
-const HIGHLIGHT_OPEN = "\u0002";
-
-const HIGHLIGHT_CLOSE = "\u0003";
-
-/**
- * `highlight()` returns the whole document per hit, so each row is reduced to
- * its snippet before the next one is read. Collecting the rows first held
- * every matching document in memory at once.
- */
-function queryCollection(
-  db: Database,
-  collection: IndexedCollection,
-  ftsQuery: string,
-  limit: number
-): Array<{ path: string; snippet: SnippetResult }> {
-  const rows = db
-    .query<RankedRow, [string, string, string, string, string, number]>(
-      `SELECT d.path AS path, highlight(docs_fts, 0, ?, ?) AS marked
-       FROM docs_fts
-       JOIN docs d ON d.id = docs_fts.rowid
-       WHERE docs_fts MATCH ?
-         AND d.collection = ?
-         AND d.path IN (SELECT value FROM json_each(?))
-       ORDER BY bm25(docs_fts)
-       LIMIT ?`
-    )
-    .iterate(
-      HIGHLIGHT_OPEN,
-      HIGHLIGHT_CLOSE,
-      ftsQuery,
-      collection.target.scope,
-      JSON.stringify(collection.paths),
-      limit
-    );
-
-  return Array.from(rows, (row) => ({
-    path: row.path,
-    snippet: extractSnippet(row.marked, 16_000),
-  }));
-}
-
-type FtsOperator = "AND" | "OR";
-
-interface FtsTerm {
-  phrase: boolean;
-  text: string;
-}
-
-interface FtsTerms {
-  negative: FtsTerm[];
-  positive: FtsTerm[];
-}
-
-/**
- * Splits free text into FTS5 terms: quoted phrases and hyphenated or dotted
- * tokens (`gpt-4`, `3.14.0`) are phrases, and a leading `-` excludes a term.
- * Returns null when nothing searchable is left.
- */
-function parseFtsTerms(query: string): FtsTerms | null {
-  const positive: FtsTerm[] = [];
-  const negative: FtsTerm[] = [];
-
-  for (const match of query.matchAll(/(-?)(?:"([^"]*)"|(\S+))/gu)) {
-    const negated = match[1] === "-" || (match[3]?.startsWith("-") ?? false);
-    const text = match[2] ?? match[3]?.replace(/^-/u, "") ?? "";
-    const parts = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-    if (parts.length === 0) {
-      continue;
-    }
-
-    (negated ? negative : positive).push({
-      phrase: match[2] !== undefined || parts.length > 1,
-      text: parts.join(" "),
+          return scopeSearchMatch(collection.target, {
+            file:
+              collection.target.scope === "profile"
+                ? relative(workspaceRoot, join(canonicalProfileRoot, row.path))
+                : row.path,
+            line: snippet.line,
+            text: snippet.text,
+          });
+        }),
+        truncated: rows.length > parsed.maxResults,
+      };
     });
-  }
-
-  return positive.length > 0 ? { negative, positive } : null;
-}
-
-/**
- * Builds the FTS5 query. Plain words match as prefixes, except that a word of
- * one or two characters only matches itself under `OR`: there `do` or `I`
- * would otherwise pull in every document with `does` or `is`. Excluded terms
- * always stay excluded.
- */
-function joinFtsTerms(terms: FtsTerms, operator: FtsOperator): string {
-  const format = (term: FtsTerm) =>
-    term.phrase || (operator === "OR" && term.text.length < 3)
-      ? `"${term.text}"`
-      : `"${term.text}"*`;
-
-  return [
-    `(${terms.positive.map(format).join(` ${operator} `)})`,
-    ...terms.negative.map(format),
-  ].join(" NOT ");
-}
-
-interface SnippetResult {
-  line: number;
-  text: string;
-}
-
-/**
- * Picks the line with the most distinct highlighted tokens and returns it with
- * context. FTS5 marked the tokens with the search tokenizer, so stems, prefixes
- * and phrases point at the line that matched, and excluded terms never do.
- */
-function extractSnippet(marked: string, maxLength: number): SnippetResult {
-  const markedLines = marked.split("\n");
-
-  let bestLine = 0;
-  let bestScore = 0;
-
-  for (const [index, line] of markedLines.entries()) {
-    const tokens = new Set(
-      Array.from(
-        line.matchAll(/\u0002([^\u0003]*)/gu),
-        (match) => match[1]?.toLowerCase() ?? ""
-      )
-    );
-
-    if (tokens.size > bestScore) {
-      bestLine = index;
-      bestScore = tokens.size;
-    }
-  }
-
-  const lines = markedLines.map((line) =>
-    line.replaceAll(HIGHLIGHT_OPEN, "").replaceAll(HIGHLIGHT_CLOSE, "")
-  );
-
-  const start = Math.max(0, bestLine - 1);
-  const snippetLines = lines.slice(start, bestLine + 3);
-  const text = snippetLines.join("\n");
-  const header = `@@ -${start + 1},${snippetLines.length} @@ (${start} before, ${Math.max(0, lines.length - start - snippetLines.length)} after)`;
-
-  return {
-    line: bestLine + 1,
-    text: `${header}\n${text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text}`,
-  };
+  });
 }

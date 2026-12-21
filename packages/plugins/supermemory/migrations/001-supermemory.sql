@@ -1,4 +1,4 @@
-CREATE TABLE dataset (id INTEGER PRIMARY KEY CHECK (id = 1), namespace TEXT NOT NULL, org_id TEXT NOT NULL);
+CREATE TABLE dataset (id BIGINT PRIMARY KEY CHECK (id = 1), namespace TEXT NOT NULL, org_id TEXT NOT NULL);
 CREATE TABLE receipts (
   id TEXT PRIMARY KEY,
   profile_id TEXT NOT NULL,
@@ -10,8 +10,8 @@ CREATE TABLE receipts (
   title TEXT NOT NULL,
   source TEXT NOT NULL,
   state TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
   UNIQUE (profile_id, kind, operation_key)
 );
 CREATE INDEX receipts_profile_kind ON receipts(profile_id, kind, created_at);

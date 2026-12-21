@@ -1,7 +1,13 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { Database } from "bun:sqlite";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+// Core cannot depend on @airin/db (db depends on core); tests reach the
+// provider through its source path.
+import { createSandboxProvider } from "../../../db/src/pg/sandbox";
+import { type SandboxProvider, setSandboxProvider } from "../sql/sandbox";
 import {
   getOrgWorkflowSqlitePath,
   inspectWorkflowSqlite,
@@ -10,7 +16,17 @@ import {
 
 const previousConfigDir = process.env.AIRIN_CONFIG_DIR;
 
-afterEach(() => {
+let provider: SandboxProvider;
+
+beforeEach(() => {
+  provider = createSandboxProvider();
+  setSandboxProvider(provider);
+});
+
+afterEach(async () => {
+  setSandboxProvider(undefined);
+  await provider.close();
+
   if (previousConfigDir === undefined) {
     delete process.env.AIRIN_CONFIG_DIR;
   } else {
@@ -18,14 +34,13 @@ afterEach(() => {
   }
 });
 
-describe("sqlite tool", () => {
+const org = (name: string) => ({ orgId: name });
+
+describe("sqlite tool (Postgres sandbox)", () => {
   test("stops at the row limit instead of reading every row", async () => {
     const result = await runSqliteTool(
-      {
-        sql: "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000000) SELECT i FROM n",
-      },
-      { orgId: "org_test" },
-      { databasePath: ":memory:" }
+      { sql: "SELECT i FROM generate_series(1, 3000000) AS i" },
+      org("org_rows")
     );
 
     expect(result).toMatchObject({ truncated: true });
@@ -35,146 +50,147 @@ describe("sqlite tool", () => {
   test("stops at the size limit when rows are large", async () => {
     const result = await runSqliteTool(
       {
-        sql: "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100) SELECT i, replace(hex(zeroblob(50000)), '0', 'x') AS big FROM n",
+        sql: "SELECT i, repeat('x', 100000) AS big FROM generate_series(1, 100) AS i",
       },
-      { orgId: "org_test" },
-      { databasePath: ":memory:" }
+      org("org_size")
     );
 
     expect(result).toMatchObject({ truncated: true });
     expect("rows" in result && result.rows.length).toBeLessThan(11);
   });
 
-  test("returns columns and rows for SELECT", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "airin-sqlite-"));
-    const databasePath = join(dir, "workflow-data.sqlite");
-
-    try {
-      expect(
-        await runSqliteTool(
-          { sql: "PRAGMA synchronous" },
-          { orgId: "org_test" },
-          { databasePath }
-        )
-      ).toEqual({ columns: ["synchronous"], rows: [{ synchronous: 3 }] });
+  test("creates, writes and reads in the org's own schema", async () => {
+    await runSqliteTool(
+      { sql: "CREATE TABLE items (name TEXT, qty BIGINT)" },
+      org("org_a")
+    );
+    expect(
       await runSqliteTool(
-        { sql: "CREATE TABLE items (name TEXT)" },
-        { orgId: "org_test" },
-        { databasePath }
-      );
+        {
+          params: ["alpha", 2],
+          sql: "INSERT INTO items (name, qty) VALUES ($1, $2)",
+        },
+        org("org_a")
+      )
+    ).toEqual({ changes: 1 });
+    expect(
       await runSqliteTool(
-        { params: ["alpha"], sql: "INSERT INTO items (name) VALUES (?)" },
-        { orgId: "org_test" },
-        { databasePath }
-      );
-
-      const selected = await runSqliteTool(
-        { sql: "SELECT name FROM items" },
-        { orgId: "org_test" },
-        { databasePath }
-      );
-
-      expect(selected).toEqual({
-        columns: ["name"],
-        rows: [{ name: "alpha" }],
-      });
-    } finally {
-      await rm(dir, { force: true, recursive: true });
-    }
+        {
+          params: ["alpha"],
+          sql: "SELECT name, qty FROM items WHERE name = $1",
+        },
+        org("org_a")
+      )
+    ).toEqual({ columns: ["name", "qty"], rows: [{ name: "alpha", qty: 2 }] });
+    expect(
+      await runSqliteTool(
+        { sql: "UPDATE items SET qty = qty + 1 RETURNING qty" },
+        org("org_a")
+      )
+    ).toEqual({ columns: ["qty"], rows: [{ qty: 3 }] });
+    // Another org has its own sandbox and does not see the table.
+    await expect(
+      runSqliteTool({ sql: "SELECT * FROM items" }, org("org_b"))
+    ).rejects.toThrow();
   });
 
-  test("rejects ATTACH and multiple statements", async () => {
-    await expect(
-      runSqliteTool(
-        { sql: "ATTACH DATABASE '/tmp/other.sqlite' AS other" },
-        { orgId: "org_test" },
-        { databasePath: ":memory:" }
+  test("a WITH that writes still runs", async () => {
+    await runSqliteTool({ sql: "CREATE TABLE log (v TEXT)" }, org("org_w"));
+    expect(
+      await runSqliteTool(
+        {
+          sql: "WITH added AS (INSERT INTO log VALUES ('x') RETURNING v) SELECT v FROM added",
+        },
+        org("org_w")
       )
-    ).rejects.toThrow("ATTACH");
+    ).toEqual({ columns: ["v"], rows: [{ v: "x" }] });
+  });
 
+  test("rejects several statements and transaction control", async () => {
     await expect(
-      runSqliteTool(
-        { sql: "SELECT 1; SELECT 2" },
-        { orgId: "org_test" },
-        { databasePath: ":memory:" }
-      )
+      runSqliteTool({ sql: "SELECT 1; SELECT 2" }, org("org_t"))
     ).rejects.toThrow("one SQL statement");
+    await expect(runSqliteTool({ sql: "BEGIN" }, org("org_t"))).rejects.toThrow(
+      "Transaction"
+    );
+    // A `;` inside a string is not a second statement.
+    expect(
+      await runSqliteTool({ sql: "SELECT 'a;b' AS v;" }, org("org_t"))
+    ).toEqual({ columns: ["v"], rows: [{ v: "a;b" }] });
   });
 
-  test("requires orgId when no override path is given", async () => {
+  test("requires orgId", async () => {
     await expect(runSqliteTool({ sql: "SELECT 1" }, {})).rejects.toThrow(
       "orgId"
     );
   });
 
   test("inspects tables and preview rows", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "airin-sqlite-inspect-"));
-    const databasePath = join(dir, "workflow-data.sqlite");
+    await runSqliteTool(
+      { sql: "CREATE TABLE items (name TEXT)" },
+      org("org_i")
+    );
+    await runSqliteTool(
+      { params: ["alpha"], sql: "INSERT INTO items (name) VALUES ($1)" },
+      org("org_i")
+    );
+    expect(await inspectWorkflowSqlite("org_i")).toEqual({
+      preview: null,
+      tables: [{ name: "items", rowCount: 1 }],
+    });
+    expect(
+      (await inspectWorkflowSqlite("org_i", { table: "items" })).preview
+    ).toEqual({
+      columns: ["name"],
+      rows: [{ name: "alpha" }],
+      table: "items",
+      total: 1,
+    });
+  });
+
+  test("inspects a missing sandbox as empty and rejects unknown tables", async () => {
+    await expect(inspectWorkflowSqlite("org_none")).resolves.toEqual({
+      preview: null,
+      tables: [],
+    });
+    await expect(
+      inspectWorkflowSqlite("org_none", { table: "items" })
+    ).rejects.toThrow("Table not found");
+    await runSqliteTool(
+      { sql: "CREATE TABLE items (name TEXT)" },
+      org("org_none")
+    );
+    await expect(
+      inspectWorkflowSqlite("org_none", { table: "items; DROP TABLE items" })
+    ).rejects.toThrow("Table not found");
+  });
+
+  test("imports the org's old SQLite file on first use", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "airin-sqlite-legacy-"));
+    process.env.AIRIN_CONFIG_DIR = dir;
 
     try {
-      await runSqliteTool(
-        { sql: "CREATE TABLE items (name TEXT)" },
-        { orgId: "org_test" },
-        { databasePath }
+      const legacy = getOrgWorkflowSqlitePath("org_old");
+      await mkdir(dirname(legacy), { recursive: true });
+      const source = new Database(legacy);
+      source.exec(
+        "CREATE TABLE leads (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO leads VALUES (1, 'Ana')"
       );
-      await runSqliteTool(
-        { params: ["alpha"], sql: "INSERT INTO items (name) VALUES (?)" },
-        { orgId: "org_test" },
-        { databasePath }
-      );
-      const listed = await inspectWorkflowSqlite("org_test", { databasePath });
-      expect(listed).toEqual({
-        preview: null,
-        tables: [{ name: "items", rowCount: 1 }],
-      });
+      source.close();
 
-      const previewed = await inspectWorkflowSqlite("org_test", {
-        databasePath,
-        table: "items",
-      });
-
-      expect(previewed.preview).toEqual({
-        columns: ["name"],
-        rows: [{ name: "alpha" }],
-        table: "items",
-        total: 1,
-      });
+      expect(
+        await runSqliteTool(
+          { sql: "SELECT id, name FROM leads" },
+          org("org_old")
+        )
+      ).toEqual({ columns: ["id", "name"], rows: [{ id: 1, name: "Ana" }] });
+      expect(existsSync(`${legacy}.migrated`)).toBe(true);
     } finally {
       await rm(dir, { force: true, recursive: true });
     }
   });
 
-  test("inspects a missing file as empty and rejects unknown tables", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "airin-sqlite-missing-"));
-    const databasePath = join(dir, "workflow-data.sqlite");
-
-    try {
-      await expect(
-        inspectWorkflowSqlite("org_test", { databasePath })
-      ).resolves.toEqual({
-        preview: null,
-        tables: [],
-      });
-      await expect(
-        inspectWorkflowSqlite("org_test", { databasePath, table: "items" })
-      ).rejects.toThrow("Table not found");
-      await runSqliteTool(
-        { sql: "CREATE TABLE items (name TEXT)" },
-        { orgId: "org_test" },
-        { databasePath }
-      );
-      await expect(
-        inspectWorkflowSqlite("org_test", {
-          databasePath,
-          table: "items; DROP TABLE items",
-        })
-      ).rejects.toThrow("Table not found");
-    } finally {
-      await rm(dir, { force: true, recursive: true });
-    }
-  });
-
-  test("resolves a per-org file under the config dir", async () => {
+  test("resolves the legacy per-org file under the config dir", () => {
     process.env.AIRIN_CONFIG_DIR = "/tmp/airin-config-test";
     expect(getOrgWorkflowSqlitePath("org_abc")).toBe(
       join("/tmp/airin-config-test", "orgs", "org_abc", "workflow-data.sqlite")

@@ -1,3 +1,4 @@
+-- Postgres SQL. Runs once, inside the enable/update transaction: no BEGIN or COMMIT.
 CREATE TABLE IF NOT EXISTS items (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -6,4 +7,4 @@ CREATE TABLE IF NOT EXISTS items (
   updated_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS items_updated_at_idx ON items(updated_at);
+CREATE INDEX IF NOT EXISTS items_updated_at_idx ON items (updated_at);

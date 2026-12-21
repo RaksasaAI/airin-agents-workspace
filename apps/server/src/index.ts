@@ -7,10 +7,11 @@ import {
   installErrorHandlers,
   installErrorTrackingSink,
 } from "@airin/core";
-import { setSharedSqlClient } from "@airin/core/sql";
+import { setSandboxProvider, setSharedSqlClient } from "@airin/core/sql";
 import type { Server, WebSocketHandler } from "bun";
 import { ensureProcessPath } from "./lib/ensure-process-path";
 import { createPluginAgentHost } from "./services/plugin-agent-host";
+import { createServerSandboxProvider } from "./services/sql-sandboxes";
 
 ensureProcessPath();
 
@@ -159,6 +160,9 @@ const database = await createDatabase(config.databaseUrl, {
 });
 
 setSharedSqlClient(database.sql);
+setSandboxProvider(
+  createServerSandboxProvider(database.sql, config.databaseUrl)
+);
 
 if (process.env.AIRIN_CHECK_SECRETS_KEY === "1") {
   await new ManagedSecrets(database.adapter).checkIntegrity();

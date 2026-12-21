@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { createSqliteMemoryAdapter } from "./adapters/sqlite";
+import { createInMemoryDatabaseAdapter } from "./pg/database";
 
 test("creating a passkey challenge prunes an expired challenge with the same id", async () => {
-  const db = createSqliteMemoryAdapter();
+  const db = createInMemoryDatabaseAdapter();
   const now = "2026-01-01T00:00:00.000Z";
   const expiresAt = "2026-01-01T00:05:00.000Z";
 
@@ -40,7 +40,7 @@ test("creating a passkey challenge prunes an expired challenge with the same id"
 });
 
 test("counts only unused backup codes", async () => {
-  const db = createSqliteMemoryAdapter();
+  const db = createInMemoryDatabaseAdapter();
   const now = "2026-01-01T00:00:00.000Z";
 
   await db.createUser({
@@ -71,7 +71,7 @@ test("counts only unused backup codes", async () => {
 });
 
 test("generic passkey challenges can be consumed by the credential owner", async () => {
-  const db = createSqliteMemoryAdapter();
+  const db = createInMemoryDatabaseAdapter();
   const now = "2026-01-01T00:00:00.000Z";
 
   await db.createUser({

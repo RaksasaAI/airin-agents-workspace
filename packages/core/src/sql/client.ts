@@ -191,6 +191,17 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 export {
+  getSandboxProvider,
+  hasSandboxProvider,
+  type OpenSandboxOptions,
+  SANDBOX_SCHEMA_PREFIX,
+  type SandboxKind,
+  type SandboxProvider,
+  sandboxSchemaName,
+  setSandboxProvider,
+} from "./sandbox";
+export { isTransactionControlStatement, splitSqlStatements } from "./script";
+export {
   getSharedSqlClient,
   hasSharedSqlClient,
   setSharedSqlClient,

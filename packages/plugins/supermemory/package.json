@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@airin/core": "workspace:*",
+    "@airin/db": "workspace:*",
     "@airin/ui": "workspace:*",
     "@types/react": "^19.3.0",
     "react": "^19.3.0"

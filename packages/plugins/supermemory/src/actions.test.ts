@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
   mkdirSync,
@@ -10,9 +9,16 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type PluginDatabase, pluginDatabaseFromSqlClient } from "@airin/core";
+import type { SandboxProvider } from "@airin/core/sql";
+import { createSandboxProvider } from "@airin/db";
 import { type JsonRecord, type JsonValue, run } from "./actions";
 
 let dir: string;
+
+let provider: SandboxProvider;
+
+let db: PluginDatabase;
 
 const originalFetch = globalThis.fetch;
 
@@ -56,23 +62,24 @@ function stringField(record: JsonRecord, key: string): string {
   return value;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "airin-supermemory-"));
-  const databasePath = join(dir, "plugin.sqlite");
-  const db = new Database(databasePath);
-  db.exec(
+  provider = createSandboxProvider();
+  db = pluginDatabaseFromSqlClient(
+    await provider.openSandbox("plugin", "org-a/supermemory")
+  );
+  await db.exec(
     readFileSync(
       new URL("../migrations/001-supermemory.sql", import.meta.url),
       "utf8"
     )
   );
-  db.close();
   context = {
     actionKey: "remember",
     actor: { id: "admin", role: "admin" },
     apiVersion: 1,
-    databasePath,
     dataDir: dir,
+    db,
     host: async () => [
       { id: "alice", name: "Alice" },
       { id: "bob", name: "Bob" },
@@ -98,8 +105,9 @@ beforeEach(() => {
   };
 });
 
-afterEach(() => {
+afterEach(async () => {
   globalThis.fetch = originalFetch;
+  await provider.close();
   rmSync(dir, { force: true, recursive: true });
 });
 
@@ -405,13 +413,9 @@ test("concurrent saves reserve once, preserve URL/token pairing, and rotate same
   });
   complete!(Response.json({ memories: [{ id: "one" }] }));
   expect(await first).toMatchObject({ state: "ready" });
-  const db = new Database(context.databasePath!);
   expect(
-    db
-      .query<{ count: number }, []>("SELECT count(*) AS count FROM receipts")
-      .get()?.count
-  ).toBe(1);
-  db.close();
+    await db.query<{ count: number }>("SELECT count(*) AS count FROM receipts")
+  ).toEqual([{ count: 1 }]);
 });
 
 test("a late reconciliation cannot resurrect a forgotten memory", async () => {
@@ -449,9 +453,7 @@ test("a late reconciliation cannot resurrect a forgotten memory", async () => {
 
   const savedId = stringField(saved, "id");
 
-  const db = new Database(context.databasePath!);
-  db.query("UPDATE receipts SET state='unknown' WHERE id=?").run(savedId);
-  db.close();
+  await db.run("UPDATE receipts SET state='unknown' WHERE id=$1", [savedId]);
   const transport = globalThis.fetch;
   let release: ((response: Response) => void) | undefined;
   let listingStarted: () => void = () => {};
@@ -516,11 +518,10 @@ test("an interrupted submission reconciles without creating again", async () => 
 
   const saved = asJsonRecord(await invoke("remember", input));
   const savedId = stringField(saved, "id");
-  const db = new Database(context.databasePath!);
-  db.query(
-    "UPDATE receipts SET state='submitting',upstream_id=NULL,updated_at=0 WHERE id=?"
-  ).run(savedId);
-  db.close();
+  await db.run(
+    "UPDATE receipts SET state='submitting',upstream_id=NULL,updated_at=0 WHERE id=$1",
+    [savedId]
+  );
   expect(await invoke("remember", input)).toMatchObject({
     id: savedId,
     state: "ready",

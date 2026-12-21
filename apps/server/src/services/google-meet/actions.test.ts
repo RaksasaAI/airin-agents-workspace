@@ -3,10 +3,13 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MeetImportProgress } from "@airin/core/google-meet";
+import { setupTestSqlClient } from "../../test-sql-client";
 import * as recordingImport from "../meet-recording-import";
 import type { MeetExecutionContext } from "./actions";
 import { openaiProviderKey, run } from "./actions";
 import { MeetingStore } from "./store";
+
+setupTestSqlClient();
 
 test("settings are admin-only, credentials never returned, meetings are scoped to actor and profile", async () => {
   const dir = mkdtempSync(join(tmpdir(), "meet-actions-"));
@@ -44,7 +47,7 @@ test("settings are admin-only, credentials never returned, meetings are scoped t
     )) as { id: string };
 
     const store = new MeetingStore(dir, "org");
-    store.addSegment(meeting.id, {
+    await store.addSegment(meeting.id, {
       id: "turn",
       receivedAt: 1,
       text: "Saved speech",
@@ -99,7 +102,7 @@ test("settings are admin-only, credentials never returned, meetings are scoped t
     const deletion = { ...context, actionKey: "delete" };
     await expect(run({ meetingId: meeting.id }, deletion)).rejects.toThrow();
     const finished = new MeetingStore(dir, "org");
-    finished.update(meeting.id, "finished");
+    await finished.update(meeting.id, "finished");
     finished.close();
 
     for (const denied of [
@@ -114,9 +117,9 @@ test("settings are admin-only, credentials never returned, meetings are scoped t
       deleted: true,
     });
     const reopened = new MeetingStore(dir, "org");
-    expect(reopened.get(meeting.id)).toBeNull();
-    expect(reopened.transcript(meeting.id)).toEqual([]);
-    expect(reopened.list()).toEqual([]);
+    expect(await reopened.get(meeting.id)).toBeNull();
+    expect(await reopened.transcript(meeting.id)).toEqual([]);
+    expect(await reopened.list()).toEqual([]);
     reopened.close();
     expect(
       existsSync(join(dir, "transcripts", `meeting-${meeting.id}.txt`))
@@ -174,15 +177,16 @@ test("uploads preserve Markdown and use Airin's host for audio without plugin cr
 
     try {
       expect(
-        store
-          .transcript(meeting.id)
+        (await store.transcript(meeting.id))
           .map((segment) => segment.text)
           .join("")
       ).toBe(content);
-      expect(store.transcript(imported.id)[0]?.text).toBe("Audio transcript");
-      expect(store.list("a", "p")).toHaveLength(2);
-      expect(store.list("b", "p")).toEqual([]);
-      expect(store.list("a", "other")).toEqual([]);
+      expect((await store.transcript(imported.id))[0]?.text).toBe(
+        "Audio transcript"
+      );
+      expect(await store.list("a", "p")).toHaveLength(2);
+      expect(await store.list("b", "p")).toEqual([]);
+      expect(await store.list("a", "other")).toEqual([]);
     } finally {
       store.close();
     }
@@ -216,7 +220,7 @@ test("uploads preserve Markdown and use Airin's host for audio without plugin cr
       run({ content: audio, filename: "meeting.wav" }, context)
     ).rejects.toThrow();
     const afterFailure = new MeetingStore(dir, "org");
-    expect(afterFailure.list()).toHaveLength(2);
+    expect(await afterFailure.list()).toHaveLength(2);
     afterFailure.close();
   } finally {
     rmSync(dir, { force: true, recursive: true });
@@ -282,13 +286,12 @@ test("recording import saves only a complete Whisper result in the member's hist
     expect(meeting.state).toBe("finished");
     const store = new MeetingStore(dir, "org");
     expect(
-      store
-        .transcript(meeting.id)
+      (await store.transcript(meeting.id))
         .map((segment) => segment.text)
         .join("")
     ).toBe("Decision one.\n\nDecision two.");
-    expect(store.list("member", "profile")).toHaveLength(1);
-    expect(store.list("other", "profile")).toEqual([]);
+    expect(await store.list("member", "profile")).toHaveLength(1);
+    expect(await store.list("other", "profile")).toEqual([]);
     store.close();
     importer.mockRejectedValueOnce(new Error("Whisper unavailable"));
     await expect(
@@ -301,7 +304,7 @@ test("recording import saves only a complete Whisper result in the member's hist
       )
     ).rejects.toThrow();
     const after = new MeetingStore(dir, "org");
-    expect(after.list("member", "profile")).toHaveLength(1);
+    expect(await after.list("member", "profile")).toHaveLength(1);
     after.close();
     await expect(
       run(

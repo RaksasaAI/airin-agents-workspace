@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
+import { createDatabase } from "./index";
 import {
   isCodingAgentProviderPassthroughEnabled,
   mergeWorkspaceSettings,
@@ -70,8 +70,8 @@ describe("workspace settings merge", () => {
     expect(merged.visionModel).toBeNull();
   });
 
-  test("persists the automation polling interval in SQLite", async () => {
-    const database = await createSqliteDatabase(":memory:");
+  test("persists the automation polling interval", async () => {
+    const database = await createDatabase(":memory:");
 
     try {
       const initial = await database.adapter.getWorkspaceSettings();
@@ -85,12 +85,12 @@ describe("workspace settings merge", () => {
           ?.automationWorkerPollIntervalMs
       ).toBe(10 * 60 * 1000);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("defaults the automation polling interval for legacy direct writes", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
 
     try {
       // SAFETY: This legacy direct write omits the field under test.
@@ -110,7 +110,7 @@ describe("workspace settings merge", () => {
           ?.automationWorkerPollIntervalMs
       ).toBe(5 * 60 * 1000);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

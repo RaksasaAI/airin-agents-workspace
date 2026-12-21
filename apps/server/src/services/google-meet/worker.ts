@@ -17,9 +17,22 @@ export function createStreamMeeting(
   let transcription: TranscriptionSession | undefined;
   let failure: Error | undefined;
   let queue = Promise.resolve();
+  // Store writes from the transcription callbacks, kept in arrival order.
+  let writes = Promise.resolve();
   let closing: Promise<void> | undefined;
   const abort = new AbortController();
   const combined = AbortSignal.any([signal, abort.signal]);
+
+  function write(operation: () => Promise<unknown>) {
+    writes = writes.then(operation).then(
+      () => undefined,
+      (error) => {
+        failure ??=
+          error instanceof Error ? error : new Error("Meeting capture failed");
+        abort.abort();
+      }
+    );
+  }
 
   const started = (async () => {
     if (!apiKey) {
@@ -33,11 +46,13 @@ export function createStreamMeeting(
         failure = error;
         abort.abort();
       },
-      onProgress: (seconds) => store.setPending(meeting.id, seconds),
-      onSegment: (segment) => store.addSegment(meeting.id, segment),
+      onProgress: (seconds) =>
+        write(() => store.setPending(meeting.id, seconds)),
+      onSegment: (segment) =>
+        write(() => store.addSegment(meeting.id, segment)),
       signal: combined,
     });
-    store.update(meeting.id, "recording");
+    await store.update(meeting.id, "recording");
   })().catch((error) => {
     failure =
       error instanceof Error ? error : new Error("Meeting capture failed");
@@ -59,7 +74,7 @@ export function createStreamMeeting(
         await started.catch(() => undefined);
 
         if (transcription) {
-          store.update(meeting.id, "transcribing");
+          await store.update(meeting.id, "transcribing");
 
           try {
             await transcription.finish();
@@ -78,8 +93,9 @@ export function createStreamMeeting(
         }
 
         abort.abort();
-        store.setPending(meeting.id, 0);
-        store.update(
+        await writes;
+        await store.setPending(meeting.id, 0);
+        await store.update(
           meeting.id,
           failure || signal.aborted || !requestedStop ? "failed" : "finished",
           failure?.message ??
@@ -122,14 +138,14 @@ export async function generateNextMeetingTitle(
   signal: AbortSignal,
   meetingId?: string
 ) {
-  const meeting = store.nextUntitled(meetingId);
+  const meeting = await store.nextUntitled(meetingId);
 
   if (!meeting || signal.aborted) {
     return;
   }
 
   // Keep a readable fallback if title generation fails, without repeated paid requests.
-  store.setTitle(
+  await store.setTitle(
     meeting.id,
     meeting.text.replace(/\s+/g, " ").trim().slice(0, 80)
   );
@@ -193,7 +209,7 @@ export async function generateNextMeetingTitle(
       .slice(0, 80);
 
     if (title && !signal.aborted) {
-      store.setTitle(meeting.id, title);
+      await store.setTitle(meeting.id, title);
     }
   } catch {
     console.warn(

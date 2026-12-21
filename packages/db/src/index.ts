@@ -27,6 +27,11 @@ export {
 } from "./pg/database";
 
 export {
+  createSandboxProvider,
+  type SandboxProviderOptions,
+} from "./pg/sandbox";
+
+export {
   importLegacySqlite,
   type LegacyImportResult,
 } from "./pg/legacy-import";

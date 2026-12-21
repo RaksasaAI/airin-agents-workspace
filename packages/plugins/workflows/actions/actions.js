@@ -79,9 +79,9 @@ function executeCompare(input) {
   const left = input.left;
   const right = input.right;
   if (input.op === "eq") {
-    const ok2 = deepEqual(left, right);
-    const result = { left, ok: ok2, right };
-    if (!ok2) {
+    const ok = deepEqual(left, right);
+    const result = { left, ok, right };
+    if (!ok) {
       result.diff = { left, right };
     }
     return result;
@@ -98,11 +98,11 @@ function executeCompare(input) {
         right
       };
     }
-    const ok2 = Math.abs(leftNum - rightNum) <= tolerance;
+    const ok = Math.abs(leftNum - rightNum) <= tolerance;
     return {
-      diff: ok2 ? undefined : { delta: leftNum - rightNum, left, right },
+      diff: ok ? undefined : { delta: leftNum - rightNum, left, right },
       left,
-      ok: ok2,
+      ok,
       right
     };
   }
@@ -593,7 +593,6 @@ function readToolError(output) {
 }
 
 // src/workflow-service.ts
-import { Database } from "bun:sqlite";
 function validateWorkflowInput(input) {
   const name = input.name?.trim() ?? "";
   if (!name) {
@@ -603,26 +602,21 @@ function validateWorkflowInput(input) {
     throw new Error("Workflow steps are required.");
   }
 }
+var RUN_LEASE_MS = 300000;
 
 class WorkflowService {
-  orgId;
   db;
-  constructor(path, orgId) {
+  orgId;
+  constructor(db, orgId) {
+    this.db = db;
     this.orgId = orgId;
-    this.db = new Database(path, { strict: true });
-    if (path !== ":memory:") {
-      this.db.exec("PRAGMA synchronous = EXTRA");
-    }
-    this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-  }
-  close() {
-    this.db.close();
   }
   async listForOrg() {
-    return this.db.query("SELECT data FROM workflows ORDER BY rowid DESC").all().map((row) => JSON.parse(row.data));
+    const rows = await this.db.query("SELECT data FROM workflows ORDER BY seq DESC");
+    return rows.map((row) => JSON.parse(row.data));
   }
   async get(id) {
-    const row = this.db.query("SELECT data FROM workflows WHERE id = ?").get(id);
+    const [row] = await this.db.query("SELECT data FROM workflows WHERE id = $1", [id]);
     return row ? JSON.parse(row.data) : null;
   }
   async create(input, profileId, allowedTools) {
@@ -642,7 +636,10 @@ class WorkflowService {
       updatedAt: now,
       version: 1
     };
-    this.db.query("INSERT INTO workflows VALUES (?, ?)").run(workflow.id, JSON.stringify(workflow));
+    await this.db.run("INSERT INTO workflows (id, data) VALUES ($1, $2)", [
+      workflow.id,
+      JSON.stringify(workflow)
+    ]);
     return workflow;
   }
   async update(id, input, allowedTools) {
@@ -660,53 +657,58 @@ class WorkflowService {
     };
     validateWorkflowInput(workflow);
     validateWorkflowSteps(workflow.steps, allowedTools);
-    this.db.query("UPDATE workflows SET data = ? WHERE id = ?").run(JSON.stringify(workflow), id);
+    await this.db.run("UPDATE workflows SET data = $1 WHERE id = $2", [
+      JSON.stringify(workflow),
+      id
+    ]);
     return workflow;
   }
   async delete(id) {
-    this.expireRuns();
-    return this.db.transaction(() => {
-      if (this.db.query("SELECT id FROM runs WHERE workflow_id = ? AND lease_until IS NOT NULL").get(id)) {
+    await this.expireRuns();
+    return this.db.transaction(async (tx) => {
+      const [locked] = await tx.query("SELECT id FROM workflows WHERE id = $1 FOR UPDATE", [id]);
+      if (!locked) {
+        return false;
+      }
+      const [running] = await tx.query("SELECT id FROM runs WHERE workflow_id = $1 AND lease_until IS NOT NULL", [id]);
+      if (running) {
         throw new Error("Workflow is running.");
       }
-      return this.db.query("DELETE FROM workflows WHERE id = ?").run(id).changes > 0;
-    }).immediate();
-  }
-  expireRuns() {
-    this.db.transaction(() => {
-      const expired = this.db.query("SELECT id, data FROM runs WHERE lease_until < ?").all(Date.now());
-      for (const row of expired) {
-        const data = {
-          ...JSON.parse(row.data),
-          completedAt: new Date().toISOString(),
-          error: "Workflow execution was interrupted.",
-          status: "failed"
-        };
-        this.db.query("UPDATE runs SET data = ?, lease_until = NULL WHERE id = ?").run(JSON.stringify(data), row.id);
-      }
-    }).immediate();
-  }
-  async listRuns(workflowId) {
-    this.expireRuns();
-    return this.db.query("SELECT data FROM runs WHERE workflow_id = ? ORDER BY rowid DESC LIMIT 20").all(workflowId).map((row) => {
-      const run = JSON.parse(row.data);
-      return { ...run, steps: this.steps(run.id) };
+      return await tx.run("DELETE FROM workflows WHERE id = $1", [id]) > 0;
     });
   }
-  steps(runId) {
-    return this.db.query("SELECT data FROM steps WHERE run_id = ? ORDER BY position").all(runId).map((row) => JSON.parse(row.data));
+  async expireRuns() {
+    await this.db.run(`UPDATE runs
+          SET data = (data::jsonb || jsonb_build_object(
+                'completedAt', $2::text,
+                'error', 'Workflow execution was interrupted.',
+                'status', 'failed'))::text,
+              lease_until = NULL
+        WHERE lease_until < $1::bigint`, [Date.now(), new Date().toISOString()]);
+  }
+  async listRuns(workflowId) {
+    await this.expireRuns();
+    const rows = await this.db.query("SELECT data FROM runs WHERE workflow_id = $1 ORDER BY seq DESC LIMIT 20", [workflowId]);
+    return Promise.all(rows.map(async (row) => {
+      const run = JSON.parse(row.data);
+      return { ...run, steps: await this.steps(run.id) };
+    }));
+  }
+  async steps(runId) {
+    const rows = await this.db.query("SELECT data FROM steps WHERE run_id = $1 ORDER BY position", [runId]);
+    return rows.map((row) => JSON.parse(row.data));
   }
   async getRun(workflowId, runId) {
-    this.expireRuns();
-    const row = this.db.query("SELECT data FROM runs WHERE workflow_id = ? AND id = ?").get(workflowId, runId);
-    return row ? { ...JSON.parse(row.data), steps: this.steps(runId) } : null;
+    await this.expireRuns();
+    const [row] = await this.db.query("SELECT data FROM runs WHERE workflow_id = $1 AND id = $2", [workflowId, runId]);
+    return row ? { ...JSON.parse(row.data), steps: await this.steps(runId) } : null;
   }
   async deleteRun(workflowId, runId) {
-    this.expireRuns();
-    return this.db.query("DELETE FROM runs WHERE id = ? AND workflow_id = ? AND lease_until IS NULL").run(runId, workflowId).changes > 0;
+    await this.expireRuns();
+    return await this.db.run("DELETE FROM runs WHERE id = $1 AND workflow_id = $2 AND lease_until IS NULL", [runId, workflowId]) > 0;
   }
   async createRun(workflowId, input) {
-    this.expireRuns();
+    await this.expireRuns();
     const run = {
       completedAt: null,
       error: null,
@@ -717,13 +719,18 @@ class WorkflowService {
       status: "running",
       workflowId
     };
-    this.db.transaction(() => {
-      if (this.db.query("SELECT id FROM runs WHERE workflow_id = ? AND lease_until IS NOT NULL").get(workflowId)) {
+    await this.db.transaction(async (tx) => {
+      const claimed = await tx.query(`INSERT INTO runs (id, workflow_id, data, lease_until)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (workflow_id) WHERE lease_until IS NOT NULL DO NOTHING
+         RETURNING id`, [run.id, workflowId, JSON.stringify(run), Date.now() + RUN_LEASE_MS]);
+      if (claimed.length === 0) {
         throw new Error("Workflow is already running.");
       }
-      this.db.query("INSERT INTO runs VALUES (?, ?, ?, ?)").run(run.id, workflowId, JSON.stringify(run), Date.now() + 300000);
-      this.db.query("UPDATE workflows SET data = json_set(data, '$.lastRunAt', ?) WHERE id = ?").run(run.startedAt, workflowId);
-    }).immediate();
+      await tx.run(`UPDATE workflows
+            SET data = (data::jsonb || jsonb_build_object('lastRunAt', $1::text))::text
+          WHERE id = $2`, [run.startedAt, workflowId]);
+    });
     return run;
   }
   async createRunStep(runId, step, position) {
@@ -739,22 +746,26 @@ class WorkflowService {
       status: "running",
       stepId: step.id
     };
-    this.db.query("INSERT INTO steps VALUES (?, ?, ?, ?)").run(record.id, runId, position, JSON.stringify(record));
+    await this.db.run("INSERT INTO steps (id, run_id, position, data) VALUES ($1, $2, $3, $4)", [record.id, runId, position, JSON.stringify(record)]);
     return record;
   }
   async updateRunStep(runId, id, result) {
-    const record = this.steps(runId).find((step) => step.id === id);
+    const record = (await this.steps(runId)).find((step) => step.id === id);
     if (!record) {
       throw new Error("Workflow run step not found.");
     }
-    this.db.query("UPDATE steps SET data = ? WHERE id = ? AND run_id = ?").run(JSON.stringify({
-      ...record,
-      ...result,
-      completedAt: new Date().toISOString()
-    }), id, runId);
+    await this.db.run("UPDATE steps SET data = $1 WHERE id = $2 AND run_id = $3", [
+      JSON.stringify({
+        ...record,
+        ...result,
+        completedAt: new Date().toISOString()
+      }),
+      id,
+      runId
+    ]);
   }
   async completeRun(id, workflowId, result) {
-    const row = this.db.query("SELECT data FROM runs WHERE id = ? AND workflow_id = ?").get(id, workflowId);
+    const [row] = await this.db.query("SELECT data FROM runs WHERE id = $1 AND workflow_id = $2", [id, workflowId]);
     if (!row) {
       throw new Error("Workflow run not found.");
     }
@@ -765,19 +776,21 @@ class WorkflowService {
       completedAt: new Date().toISOString(),
       status: result.error ? "failed" : skipped ? "skipped" : "completed"
     };
-    const { changes } = this.db.query("UPDATE runs SET data = ?, lease_until = NULL WHERE id = ? AND lease_until IS NOT NULL").run(JSON.stringify(run), id);
+    const changes = await this.db.run("UPDATE runs SET data = $1, lease_until = NULL WHERE id = $2 AND lease_until IS NOT NULL", [JSON.stringify(run), id]);
     if (!changes) {
-      const stored = this.db.query("SELECT data FROM runs WHERE id = ?").get(id);
+      const [stored] = await this.db.query("SELECT data FROM runs WHERE id = $1", [id]);
       if (!stored) {
         throw new Error("Workflow run not found.");
       }
-      return { ...JSON.parse(stored.data), steps: this.steps(id) };
+      return { ...JSON.parse(stored.data), steps: await this.steps(id) };
     }
-    return { ...run, steps: this.steps(id) };
+    return { ...run, steps: await this.steps(id) };
   }
   importLegacy(workflows) {
-    return this.db.transaction(() => {
-      if (this.db.query("SELECT value FROM metadata WHERE key = 'legacy_imported'").get()) {
+    return this.db.transaction(async (tx) => {
+      const claimed = await tx.query(`INSERT INTO metadata (key, value) VALUES ('legacy_imported', 'true')
+         ON CONFLICT (key) DO NOTHING RETURNING key`);
+      if (claimed.length === 0) {
         return { imported: 0 };
       }
       let imported = 0;
@@ -785,8 +798,8 @@ class WorkflowService {
         if (workflow.orgId !== this.orgId) {
           throw new Error("Workflow organization mismatch.");
         }
-        const inserted = this.db.query("INSERT OR IGNORE INTO workflows VALUES (?, ?)").run(workflow.id, JSON.stringify(workflow));
-        if (!inserted.changes) {
+        const inserted = await tx.run("INSERT INTO workflows (id, data) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [workflow.id, JSON.stringify(workflow)]);
+        if (!inserted) {
           continue;
         }
         imported++;
@@ -802,159 +815,154 @@ class WorkflowService {
               status: "failed"
             });
           }
-          this.db.query("INSERT INTO runs VALUES (?, ?, ?, NULL)").run(run.id, workflow.id, JSON.stringify(data));
+          await tx.run("INSERT INTO runs (id, workflow_id, data, lease_until) VALUES ($1, $2, $3, NULL)", [run.id, workflow.id, JSON.stringify(data)]);
           for (const [position, step] of steps.entries()) {
-            this.db.query("INSERT INTO steps VALUES (?, ?, ?, ?)").run(step.id, run.id, position, JSON.stringify(step));
+            await tx.run("INSERT INTO steps (id, run_id, position, data) VALUES ($1, $2, $3, $4)", [step.id, run.id, position, JSON.stringify(step)]);
           }
         }
       }
-      this.db.query("INSERT INTO metadata VALUES ('legacy_imported', 'true')").run();
       return { imported };
-    }).immediate();
+    });
   }
 }
 
 // src/actions.ts
 async function run(input, context) {
-  if (!context.databasePath) {
+  if (!context.db) {
     throw new Error("Workflow database is unavailable.");
   }
-  const service = new WorkflowService(context.databasePath, context.orgId);
+  const service = new WorkflowService(context.db, context.orgId);
   const host = context.host;
-  try {
-    if (context.actionKey === "database") {
-      return input.table ? host({ op: "workflow_database", table: input.table }) : host({ op: "workflow_database" });
-    }
-    if (context.actionKey === "profiles") {
-      return host({ op: "profiles" });
-    }
-    if (context.actionKey === "import_legacy") {
-      const legacy = await host({ op: "legacy_workflows" });
-      return parseWorkflowValue(await service.importLegacy(legacy));
-    }
-    if (context.actionKey === "list_workflows") {
-      return parseWorkflowValue(await service.listForOrg());
-    }
-    const existing = input.workflowId ? await service.get(input.workflowId) : null;
-    if (input.workflowId && !existing) {
-      throw new Error("Workflow not found.");
-    }
-    if (context.actionKey === "get_workflow") {
-      return parseWorkflowValue(existing);
-    }
-    if (context.actionKey === "runs") {
-      return parseWorkflowValue(await service.listRuns(input.workflowId));
-    }
-    if (context.actionKey === "get_run") {
-      return parseWorkflowValue(await service.getRun(input.workflowId, input.runId));
-    }
-    if (context.actionKey === "delete_run") {
-      return {
-        deleted: await service.deleteRun(input.workflowId, input.runId)
-      };
-    }
-    if (context.actionKey === "delete_workflow") {
-      return { deleted: await service.delete(input.workflowId) };
-    }
-    const profileId = input.agentId || existing?.profileId || context.profileId;
-    const profiles = await host({ op: "profiles" });
-    const agentId = profileId || profiles.find((profile) => profile.isDefault)?.id;
-    if (!(agentId && profiles.some((profile) => profile.id === agentId))) {
-      throw new Error("Profile not found.");
-    }
-    if (context.actionKey === "tools") {
-      return host({ agentId, op: "tools" });
-    }
-    const runner = new WorkflowRunner(service, {
-      executeTool: (id, name, args, runId, workflowId) => host({
-        agentId: id,
-        input: args,
-        name,
-        op: "execute_tool",
-        runId,
-        workflowId
-      }),
-      runWorkflowSummarize: async (_org, id, prompt, bag) => host({ agentId: id, bag, op: "summarize", prompt })
-    });
-    if (context.actionKey === "test_step") {
-      const started = Date.now();
-      try {
-        const steps = input.steps ?? [];
-        const index = steps.findIndex((entry) => entry.id === input.stepId);
-        const step = steps[index];
-        if (!step || step.kind === "summarize") {
-          throw new Error("Choose a tool, compare, assert, template, or agent step.");
-        }
-        const earlier = steps.slice(0, index);
-        const tools = await host({ agentId, op: "tools" });
-        validateWorkflowSteps([
-          ...earlier,
-          step,
-          { id: "__try_summary", kind: "summarize", prompt: "-" }
-        ], new Set([
-          ...tools.map((tool) => tool.name),
-          ...earlier.flatMap((entry) => entry.kind === "tool" ? [entry.tool] : [])
-        ]));
-        const [latest] = existing ? await service.listRuns(existing.id) : [];
-        const outputs = Object.fromEntries((latest?.steps ?? []).filter((receipt) => receipt.status === "completed").map((receipt) => [
-          receipt.stepId,
-          parseWorkflowValue(receipt.output)
-        ]));
-        const result = await runner.executeDataStep(step, buildReceiptBag(input.input ?? parseWorkflowRecord(latest?.input ?? {}), outputs), {
-          orgId: context.orgId,
-          profileId: agentId,
-          runId: `test_${crypto.randomUUID()}`,
-          workflowId: existing?.id ?? "draft"
-        });
-        return { ...result, durationMs: Date.now() - started };
-      } catch (error) {
-        return {
-          durationMs: Date.now() - started,
-          error: error instanceof Error ? error.message : String(error)
-        };
-      }
-    }
-    if (context.actionKey === "create_workflow" || context.actionKey === "update_workflow") {
-      const tools = await host({ agentId, op: "tools" });
-      const allowed = new Set(tools.map((tool) => tool.name));
-      const changes = { profileId: agentId };
-      for (const key of ["name", "description", "steps", "enabled"]) {
-        if (input[key] !== undefined) {
-          Object.assign(changes, { [key]: input[key] });
-        }
-      }
-      if (context.actionKey === "create_workflow") {
-        if (!(changes.name && changes.steps)) {
-          throw new Error("Workflow name and steps are required.");
-        }
-        const request = {
-          ...changes,
-          description: changes.description ?? changes.name,
-          name: changes.name,
-          steps: changes.steps
-        };
-        return parseWorkflowValue(await service.create(request, agentId, allowed));
-      }
-      return parseWorkflowValue(await service.update(input.workflowId, changes, allowed));
-    }
-    if (context.actionKey === "run_workflow") {
-      const result = await runner.run(input.workflowId, input.input ?? {});
-      if (result.skipped) {
-        throw new Error(result.error ?? "Workflow run skipped.");
-      }
-      const completed = await service.getRun(input.workflowId, result.runId);
-      return {
-        ...result,
-        name: existing.name,
-        run: completed,
-        status: result.status,
-        workflowId: existing.id
-      };
-    }
-    throw new Error("Unknown workflow action.");
-  } finally {
-    service.close();
+  if (context.actionKey === "database") {
+    return input.table ? host({ op: "workflow_database", table: input.table }) : host({ op: "workflow_database" });
   }
+  if (context.actionKey === "profiles") {
+    return host({ op: "profiles" });
+  }
+  if (context.actionKey === "import_legacy") {
+    const legacy = await host({ op: "legacy_workflows" });
+    return parseWorkflowValue(await service.importLegacy(legacy));
+  }
+  if (context.actionKey === "list_workflows") {
+    return parseWorkflowValue(await service.listForOrg());
+  }
+  const existing = input.workflowId ? await service.get(input.workflowId) : null;
+  if (input.workflowId && !existing) {
+    throw new Error("Workflow not found.");
+  }
+  if (context.actionKey === "get_workflow") {
+    return parseWorkflowValue(existing);
+  }
+  if (context.actionKey === "runs") {
+    return parseWorkflowValue(await service.listRuns(input.workflowId));
+  }
+  if (context.actionKey === "get_run") {
+    return parseWorkflowValue(await service.getRun(input.workflowId, input.runId));
+  }
+  if (context.actionKey === "delete_run") {
+    return {
+      deleted: await service.deleteRun(input.workflowId, input.runId)
+    };
+  }
+  if (context.actionKey === "delete_workflow") {
+    return { deleted: await service.delete(input.workflowId) };
+  }
+  const profileId = input.agentId || existing?.profileId || context.profileId;
+  const profiles = await host({ op: "profiles" });
+  const agentId = profileId || profiles.find((profile) => profile.isDefault)?.id;
+  if (!(agentId && profiles.some((profile) => profile.id === agentId))) {
+    throw new Error("Profile not found.");
+  }
+  if (context.actionKey === "tools") {
+    return host({ agentId, op: "tools" });
+  }
+  const runner = new WorkflowRunner(service, {
+    executeTool: (id, name, args, runId, workflowId) => host({
+      agentId: id,
+      input: args,
+      name,
+      op: "execute_tool",
+      runId,
+      workflowId
+    }),
+    runWorkflowSummarize: async (_org, id, prompt, bag) => host({ agentId: id, bag, op: "summarize", prompt })
+  });
+  if (context.actionKey === "test_step") {
+    const started = Date.now();
+    try {
+      const steps = input.steps ?? [];
+      const index = steps.findIndex((entry) => entry.id === input.stepId);
+      const step = steps[index];
+      if (!step || step.kind === "summarize") {
+        throw new Error("Choose a tool, compare, assert, template, or agent step.");
+      }
+      const earlier = steps.slice(0, index);
+      const tools = await host({ agentId, op: "tools" });
+      validateWorkflowSteps([
+        ...earlier,
+        step,
+        { id: "__try_summary", kind: "summarize", prompt: "-" }
+      ], new Set([
+        ...tools.map((tool) => tool.name),
+        ...earlier.flatMap((entry) => entry.kind === "tool" ? [entry.tool] : [])
+      ]));
+      const [latest] = existing ? await service.listRuns(existing.id) : [];
+      const outputs = Object.fromEntries((latest?.steps ?? []).filter((receipt) => receipt.status === "completed").map((receipt) => [
+        receipt.stepId,
+        parseWorkflowValue(receipt.output)
+      ]));
+      const result = await runner.executeDataStep(step, buildReceiptBag(input.input ?? parseWorkflowRecord(latest?.input ?? {}), outputs), {
+        orgId: context.orgId,
+        profileId: agentId,
+        runId: `test_${crypto.randomUUID()}`,
+        workflowId: existing?.id ?? "draft"
+      });
+      return { ...result, durationMs: Date.now() - started };
+    } catch (error) {
+      return {
+        durationMs: Date.now() - started,
+        error: error instanceof Error ? error.message : String(error)
+      };
+    }
+  }
+  if (context.actionKey === "create_workflow" || context.actionKey === "update_workflow") {
+    const tools = await host({ agentId, op: "tools" });
+    const allowed = new Set(tools.map((tool) => tool.name));
+    const changes = { profileId: agentId };
+    for (const key of ["name", "description", "steps", "enabled"]) {
+      if (input[key] !== undefined) {
+        Object.assign(changes, { [key]: input[key] });
+      }
+    }
+    if (context.actionKey === "create_workflow") {
+      if (!(changes.name && changes.steps)) {
+        throw new Error("Workflow name and steps are required.");
+      }
+      const request = {
+        ...changes,
+        description: changes.description ?? changes.name,
+        name: changes.name,
+        steps: changes.steps
+      };
+      return parseWorkflowValue(await service.create(request, agentId, allowed));
+    }
+    return parseWorkflowValue(await service.update(input.workflowId, changes, allowed));
+  }
+  if (context.actionKey === "run_workflow") {
+    const result = await runner.run(input.workflowId, input.input ?? {});
+    if (result.skipped) {
+      throw new Error(result.error ?? "Workflow run skipped.");
+    }
+    const completed = await service.getRun(input.workflowId, result.runId);
+    return {
+      ...result,
+      name: existing.name,
+      run: completed,
+      status: result.status,
+      workflowId: existing.id
+    };
+  }
+  throw new Error("Unknown workflow action.");
 }
 export {
   run

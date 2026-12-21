@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -7,7 +6,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   derivePluginToolName,
-  getOrgPluginDatabasePath,
   getOrgPluginDataDir,
   PLUGIN_MANIFEST_API_VERSION,
 } from "@airin/core";
@@ -16,6 +14,7 @@ import {
   closePluginPackageRegistry,
   pluginPackage,
 } from "../testing/plugin-package-fixture";
+import { pluginSandboxId, pluginSandboxProvider } from "./plugin-sandbox";
 import {
   PluginHostError,
   PluginService,
@@ -42,6 +41,7 @@ export async function run(input, context) {
     actorRole: context.actor.role,
     apiVersion: context.apiVersion,
     databasePath: context.databasePath ?? null,
+    hasDb: context.db !== undefined,
     dataDir: context.dataDir,
     input,
     invocationId: context.invocationId,
@@ -223,20 +223,13 @@ describe("plugin runtime", () => {
     });
     const installed = await db.getOrgPlugin("org_a", "supermemory");
 
-    const path = getOrgPluginDatabasePath(
-      "org_a",
-      "supermemory",
-      installed!.databaseGeneration!,
-      configDir
+    expect(installed?.databaseGeneration).toBeTruthy();
+    const sandbox = await pluginSandboxProvider(configDir).openSandbox(
+      "plugin",
+      pluginSandboxId("org_a", "supermemory")
     );
-
-    const dataset = new Database(path);
-
-    const identity = dataset
-      .query("SELECT namespace, org_id FROM dataset")
-      .get();
-
-    dataset.close();
+    const identity = await sandbox.one("SELECT namespace, org_id FROM dataset");
+    expect(identity).toBeDefined();
     await service.installOfficialPlugin("org_a", "supermemory", actor, {
       expectedRevision: installed!.revision,
     });
@@ -246,18 +239,9 @@ describe("plugin runtime", () => {
     });
     const reinstalled = await db.getOrgPlugin("org_a", "supermemory");
 
-    const restoredPath = getOrgPluginDatabasePath(
-      "org_a",
-      "supermemory",
-      reinstalled!.databaseGeneration!,
-      configDir
+    expect(await sandbox.one("SELECT namespace, org_id FROM dataset")).toEqual(
+      identity
     );
-
-    const retained = new Database(restoredPath);
-    expect(
-      retained.query("SELECT namespace, org_id FROM dataset").get()
-    ).toEqual(identity);
-    retained.close();
     await expect(
       service.invokePluginAction({
         access: "tool",
@@ -283,7 +267,12 @@ describe("plugin runtime", () => {
       "supermemory",
       disabled!.revision
     );
-    expect(existsSync(restoredPath)).toBe(true);
+    expect(
+      await pluginSandboxProvider(configDir).hasSandbox(
+        "plugin",
+        pluginSandboxId("org_a", "supermemory")
+      )
+    ).toBe(true);
     expect(
       existsSync(
         join(
@@ -371,9 +360,9 @@ describe("plugin runtime", () => {
     expect(uiResult.dataDir).toBe(
       getOrgPluginDataDir("org_a", "echoer", configDir)
     );
-    expect(uiResult.databasePath).toBe(
-      getOrgPluginDatabasePath("org_a", "echoer", "gen_u3", configDir)
-    );
+    // No migrations, no database; there is no file path any more either.
+    expect(uiResult.databasePath).toBeNull();
+    expect(uiResult.hasDb).toBe(false);
   });
 
   test("spoofed identity fields in input cannot change host-derived context", async () => {
@@ -406,9 +395,8 @@ describe("plugin runtime", () => {
 
     expect(result.orgId).toBe("org_a");
     expect(result.actorRole).toBe("member");
-    expect(result.databasePath).toBe(
-      getOrgPluginDatabasePath("org_a", "echoer", "gen_u3", configDir)
-    );
+    expect(result.databasePath).toBeNull();
+    expect(result.hasDb).toBe(false);
     expect(result.profileId).toBeNull();
     expect(result.input).toEqual({ message: "hello" });
   });

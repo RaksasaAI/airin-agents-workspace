@@ -1,6 +1,5 @@
 // @bun
 // src/actions.ts
-import { Database } from "bun:sqlite";
 import { randomUUID } from "crypto";
 var SHEET_URL = /\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/;
 var GID = /[#&?]gid=(\d+)/;
@@ -272,92 +271,110 @@ function applyEdits(row, edits) {
   return next;
 }
 async function run(input, context) {
-  if (!context.databasePath) {
+  const db = context.db;
+  if (!db) {
     throw new Error("Data View database is unavailable.");
   }
-  const db = new Database(context.databasePath);
-  const load = (id) => {
-    const row = db.query("SELECT * FROM sheets WHERE id = ?").get(text(id, "sheetId"));
+  const load = async (id) => {
+    const [row] = await db.query("SELECT * FROM sheets WHERE id = $1", [text(id, "sheetId")]);
     if (!row) {
       throw new Error("Sheet not found.");
     }
     return row;
   };
-  try {
-    if (context.actionKey === "list_sheets") {
-      return db.query("SELECT * FROM sheets ORDER BY fetched_at DESC").all().map(summary);
-    }
-    if (context.actionKey === "add_sheet") {
-      const url = text(input.url, "url");
-      const { gid, spreadsheetId } = parseSheetUrl(url);
-      const existing = db.query("SELECT * FROM sheets WHERE spreadsheet_id = ? AND gid = ?").get(spreadsheetId, gid);
-      if (existing) {
-        return summary(existing);
-      }
-      const fetched = await fetchSheet(context, spreadsheetId, gid);
-      const grid = normalizeGrid(fetched.grid);
-      assertGridSize(grid);
-      const id = randomUUID();
-      const name = input.name === String(input.name) ? input.name.trim() : "";
-      db.query("INSERT INTO sheets (id, url, spreadsheet_id, gid, title, tab_title, base, data, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, url, spreadsheetId, gid, name || fetched.title, fetched.tabTitle, JSON.stringify(grid), JSON.stringify(grid), Date.now());
-      return summary(load(id));
-    }
-    const row = load(input.sheetId);
-    if (context.actionKey === "read_sheet") {
-      return readSheet(row, input);
-    }
-    if (context.actionKey === "get_sheet") {
-      const data = JSON.parse(row.data);
-      return { ...summary(row), changed: changedKeys(row.base, data), data };
-    }
-    if (context.actionKey === "update_cells") {
-      const data = applyEdits(row, input.edits);
-      db.query("UPDATE sheets SET data = ? WHERE id = ?").run(JSON.stringify(data), row.id);
-      return { ...summary(load(row.id)), changed: changedKeys(row.base, data) };
-    }
-    if (context.actionKey === "delete_sheet") {
-      db.query("DELETE FROM sheets WHERE id = ?").run(row.id);
-      return { deleted: true };
-    }
-    if (context.actionKey === "refresh_sheet") {
-      const pending = summary(row).pendingEdits;
-      if (pending && input.discardEdits !== true) {
-        throw new Error(`Sync or discard ${pending} unsynced edits first.`);
-      }
-      const fetched = await fetchSheet(context, row.spreadsheet_id, row.gid);
-      const grid = normalizeGrid(fetched.grid);
-      assertGridSize(grid);
-      db.query("UPDATE sheets SET base = ?, data = ?, fetched_at = ?, tab_title = COALESCE(?, tab_title) WHERE id = ?").run(JSON.stringify(grid), JSON.stringify(grid), Date.now(), fetched.tabTitle, row.id);
-      return summary(load(row.id));
-    }
-    if (context.actionKey === "sync_sheet") {
-      const data = JSON.parse(row.data);
-      const changes = changedCells(JSON.parse(row.base), data);
-      if (!changes.length) {
-        return { ...summary(row), written: 0 };
-      }
-      const tabTitle = row.tab_title ?? (await spreadsheetInfo(context, row.spreadsheet_id, row.gid)).tabTitle;
-      await callSheets(context, {
-        action: "write",
-        data: changes.map((change) => ({
-          range: `${quoteTab(tabTitle)}!${columnLetter(change.column)}${change.row + 1}`,
-          values: [[change.value]]
-        })),
-        op: "google_sheets",
-        spreadsheetId: row.spreadsheet_id
-      });
-      db.query("UPDATE sheets SET base = ?, tab_title = ?, synced_at = ? WHERE id = ?").run(row.data, tabTitle, Date.now(), row.id);
-      return { ...summary(load(row.id)), written: changes.length };
-    }
-    throw new Error("Unknown Data View action.");
-  } finally {
-    db.close();
+  if (context.actionKey === "list_sheets") {
+    return (await db.query("SELECT * FROM sheets ORDER BY fetched_at DESC")).map(summary);
   }
+  if (context.actionKey === "add_sheet") {
+    const url = text(input.url, "url");
+    const { gid, spreadsheetId } = parseSheetUrl(url);
+    const [existing] = await db.query("SELECT * FROM sheets WHERE spreadsheet_id = $1 AND gid = $2", [spreadsheetId, gid]);
+    if (existing) {
+      return summary(existing);
+    }
+    const fetched = await fetchSheet(context, spreadsheetId, gid);
+    const grid = normalizeGrid(fetched.grid);
+    assertGridSize(grid);
+    const id = randomUUID();
+    const name = input.name === String(input.name) ? input.name.trim() : "";
+    await db.run("INSERT INTO sheets (id, url, spreadsheet_id, gid, title, tab_title, base, data, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
+      id,
+      url,
+      spreadsheetId,
+      gid,
+      name || fetched.title,
+      fetched.tabTitle,
+      JSON.stringify(grid),
+      JSON.stringify(grid),
+      Date.now()
+    ]);
+    return summary(await load(id));
+  }
+  const row = await load(input.sheetId);
+  if (context.actionKey === "read_sheet") {
+    return readSheet(row, input);
+  }
+  if (context.actionKey === "get_sheet") {
+    const data = JSON.parse(row.data);
+    return { ...summary(row), changed: changedKeys(row.base, data), data };
+  }
+  if (context.actionKey === "update_cells") {
+    const data = applyEdits(row, input.edits);
+    await db.run("UPDATE sheets SET data = $1 WHERE id = $2", [
+      JSON.stringify(data),
+      row.id
+    ]);
+    return {
+      ...summary(await load(row.id)),
+      changed: changedKeys(row.base, data)
+    };
+  }
+  if (context.actionKey === "delete_sheet") {
+    await db.run("DELETE FROM sheets WHERE id = $1", [row.id]);
+    return { deleted: true };
+  }
+  if (context.actionKey === "refresh_sheet") {
+    const pending = summary(row).pendingEdits;
+    if (pending && input.discardEdits !== true) {
+      throw new Error(`Sync or discard ${pending} unsynced edits first.`);
+    }
+    const fetched = await fetchSheet(context, row.spreadsheet_id, row.gid);
+    const grid = normalizeGrid(fetched.grid);
+    assertGridSize(grid);
+    await db.run("UPDATE sheets SET base = $1, data = $2, fetched_at = $3, tab_title = COALESCE($4::text, tab_title) WHERE id = $5", [
+      JSON.stringify(grid),
+      JSON.stringify(grid),
+      Date.now(),
+      fetched.tabTitle,
+      row.id
+    ]);
+    return summary(await load(row.id));
+  }
+  if (context.actionKey === "sync_sheet") {
+    const data = JSON.parse(row.data);
+    const changes = changedCells(JSON.parse(row.base), data);
+    if (!changes.length) {
+      return { ...summary(row), written: 0 };
+    }
+    const tabTitle = row.tab_title ?? (await spreadsheetInfo(context, row.spreadsheet_id, row.gid)).tabTitle;
+    await callSheets(context, {
+      action: "write",
+      data: changes.map((change) => ({
+        range: `${quoteTab(tabTitle)}!${columnLetter(change.column)}${change.row + 1}`,
+        values: [[change.value]]
+      })),
+      op: "google_sheets",
+      spreadsheetId: row.spreadsheet_id
+    });
+    await db.run("UPDATE sheets SET base = $1, tab_title = $2, synced_at = $3 WHERE id = $4", [row.data, tabTitle, Date.now(), row.id]);
+    return { ...summary(await load(row.id)), written: changes.length };
+  }
+  throw new Error("Unknown Data View action.");
 }
 export {
-  run,
-  parseSheetUrl,
-  parseCsv,
+  changedCells,
   columnLetter,
-  changedCells
+  parseCsv,
+  parseSheetUrl,
+  run
 };

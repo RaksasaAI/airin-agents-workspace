@@ -3,9 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { asTestFetch } from "../../providers/test-helpers";
+import { setupTestSqlClient } from "../../test-sql-client";
 import { MeetingStore } from "./store";
 import * as transcription from "./transcription";
 import { createStreamMeeting, generateNextMeetingTitle } from "./worker";
+
+setupTestSqlClient();
 
 test.each([true, false])(
   "saved meetings get a persistent title with API success=%s",
@@ -27,14 +30,14 @@ test.each([true, false])(
     );
 
     try {
-      const meeting = store.create(
+      const meeting = await store.create(
         "https://meet.google.com/abc-defg-hij",
         "user",
         undefined,
         1
       );
 
-      store.addSegment(meeting.id, {
+      await store.addSegment(meeting.id, {
         id: "one",
         receivedAt: 1,
         text: "Plan the September launch",
@@ -45,7 +48,7 @@ test.each([true, false])(
         new AbortController().signal
       );
       expect(request).not.toHaveBeenCalled();
-      store.update(meeting.id, "finished");
+      await store.update(meeting.id, "finished");
       await generateNextMeetingTitle(
         store,
         "test",
@@ -57,18 +60,18 @@ test.each([true, false])(
         new AbortController().signal
       );
       expect(request).toHaveBeenCalledTimes(1);
-      expect(store.list()[0]?.title).toBe(
+      expect((await store.list())[0]?.title).toBe(
         success ? "September Launch Plan" : "Plan the September launch"
       );
-      expect(store.get(meeting.id)?.state).toBe("finished");
-      expect(store.transcript(meeting.id)[0]?.text).toBe(
+      expect((await store.get(meeting.id))?.state).toBe("finished");
+      expect((await store.transcript(meeting.id))[0]?.text).toBe(
         "Plan the September launch"
       );
       const reopened = new MeetingStore(directory, "org");
 
       try {
-        expect(reopened.get(meeting.id)?.title).toBe(
-          store.get(meeting.id)?.title
+        expect((await reopened.get(meeting.id))?.title).toBe(
+          (await store.get(meeting.id))?.title
         );
       } finally {
         reopened.close();
@@ -87,7 +90,7 @@ test("streams PCM frames to OpenAI and persists the final transcript", async () 
   const connect = spyOn(transcription, "connectTranscription");
 
   try {
-    const meeting = store.create(
+    const meeting = await store.create(
       "https://meet.google.com/abc-defg-hij",
       "user",
       undefined,
@@ -122,10 +125,10 @@ test("streams PCM frames to OpenAI and persists the final transcript", async () 
     await stream.close(true);
     await stream.close(true);
     expect(frames).toHaveLength(1);
-    expect(store.get(meeting.id)?.state).toBe("finished");
-    expect(store.transcript(meeting.id).map((segment) => segment.text)).toEqual(
-      ["Hello from Meet"]
-    );
+    expect((await store.get(meeting.id))?.state).toBe("finished");
+    expect(
+      (await store.transcript(meeting.id)).map((segment) => segment.text)
+    ).toEqual(["Hello from Meet"]);
   } finally {
     connect.mockRestore();
     store.close();
@@ -146,7 +149,7 @@ test("Stop acknowledges captured audio while final transcription drains and reje
   let finishes = 0;
 
   try {
-    const meeting = store.create(
+    const meeting = await store.create(
       "https://meet.google.com/abc-defg-hij",
       "user",
       undefined,
@@ -177,19 +180,19 @@ test("Stop acknowledges captured audio while final transcription drains and reje
     );
 
     await stream.ready;
-    expect(store.get(meeting.id)?.state).toBe("recording");
+    expect((await store.get(meeting.id))?.state).toBe("recording");
     await stream.push(new Uint8Array(256));
     const done = stream.close(true);
     await stream.captured();
     await Bun.sleep(0);
-    expect(store.get(meeting.id)?.state).toBe("transcribing");
+    expect((await store.get(meeting.id))?.state).toBe("transcribing");
     await expect(stream.push(new Uint8Array(256))).rejects.toThrow();
     release();
     await done;
     await stream.close(false);
     expect(finishes).toBe(1);
-    expect(store.get(meeting.id)?.state).toBe("finished");
-    expect(store.transcript(meeting.id)[0]?.text).toBe("Final words");
+    expect((await store.get(meeting.id))?.state).toBe("finished");
+    expect((await store.transcript(meeting.id))[0]?.text).toBe("Final words");
   } finally {
     release();
     connect.mockRestore();

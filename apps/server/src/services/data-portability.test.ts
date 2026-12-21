@@ -819,7 +819,11 @@ describe("Airin data portability", () => {
   test("built-in Meet snapshots round-trip saved transcripts while excluding temporary audio", async () => {
     const directory = join(rootDir, "orgs", "a", "meet");
     const store = new MeetingStore(directory, "a");
-    const meeting = store.importFile("notes.md", "Saved meeting", "alice");
+    const meeting = await store.importFile(
+      "notes.md",
+      "Saved meeting",
+      "alice"
+    );
     store.close();
     await mkdir(join(directory, "audio"), { recursive: true });
     await writeFile(join(directory, "audio", "temporary.wav"), "audio");
@@ -837,8 +841,7 @@ describe("Airin data portability", () => {
 
     try {
       expect(
-        restored
-          .transcript(meeting.id, 0)
+        (await restored.transcript(meeting.id, 0))
           .map((segment) => segment.text)
           .join("")
       ).toBe("Saved meeting");

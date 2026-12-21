@@ -117,7 +117,7 @@ Runtime deps come from committed lockfiles. To change them, edit the manifest in
 - `apps/{server,web,cli}`; channel workers in `apps/platform/{telegram,whatsapp,discord,automation}`
 - `packages/core` — soul, tools, skills, contracts
 - `packages/agent` — chat loop, prompts, compaction
-- `packages/db` — DB
+- `packages/db` — DB: Postgres (embedded PGlite or a server), `sql/pg/` migrations, `src/pg/adapter/`
 - `packages/client` — API client
 
 ## Code maps

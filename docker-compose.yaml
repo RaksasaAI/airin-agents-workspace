@@ -20,6 +20,14 @@ services:
       # tools and org/profile skill code are refused. Set AIRIN_TENANT_BASH=1
       # in .env only when every org admin is also the operator.
       - AIRIN_TENANT_BASH=${AIRIN_TENANT_BASH:-0}
+      # Database: the image default DATABASE_URL is embedded PGlite (Postgres
+      # in the process) in the data volume; an old airin.sqlite beside it is
+      # imported once. To test against a Postgres server instead:
+      #   root .env:          COMPOSE_PROFILES=postgres
+      #   airin-secrets.env:  DATABASE_URL=postgres://airin:airin-dev@postgres:5432/airin
+      #                       LEGACY_SQLITE_PATH=/airin/data/sqlite/airin.sqlite (optional)
+      # Not here, and not DATABASE_URL in root .env: Bun loads that file for
+      # `bun run dev:server` too, where the host name postgres does not resolve.
       # Optional: skip the browser setup wizard on first boot.
       # All three must be set together or none at all.
       # - AIRIN_SEED_ADMIN_EMAIL=admin@example.com
@@ -31,8 +39,37 @@ services:
     volumes:
       - airin-data:/airin/data
       - airin-backups:/airin/backups
+    # Waits for the postgres service only when its profile is on.
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  # Optional Postgres server for local tests (`make postgres-up`, or
+  # COMPOSE_PROFILES=postgres). Off by default. Development only: the password
+  # is a local default, and the port is published on 127.0.0.1 alone. The user
+  # is a superuser here, so it has CREATEROLE (plugin sandboxes are roles) and
+  # CREATEDB (AIRIN_TEST_POSTGRES_URL tests make scratch databases).
+  postgres:
+    image: postgres:16-alpine
+    profiles: [postgres]
+    environment:
+      - POSTGRES_USER=airin
+      - POSTGRES_PASSWORD=${AIRIN_DEV_POSTGRES_PASSWORD:-airin-dev}
+      - POSTGRES_DB=airin
+    ports:
+      - "127.0.0.1:${AIRIN_DEV_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - airin-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airin -d airin"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
 
 volumes:
   airin-data:
   airin-backups:
+  airin-postgres:

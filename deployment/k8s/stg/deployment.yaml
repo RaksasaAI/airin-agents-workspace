@@ -3,7 +3,9 @@
 # come from Vault (agent injector), nothing is set here by hand.
 #
 # One container serves the API, the web dashboard and the channel workers, as
-# in docker-compose.yaml. It keeps SQLite on a ReadWriteOnce volume, so it runs
+# in docker-compose.yaml. The database is a Postgres server (DATABASE_URL from
+# the Secret airin-postgres), but uploads, WhatsApp sessions and tools stay on a
+# ReadWriteOnce volume and the channel workers run in this process. So it runs
 # exactly one replica with the Recreate strategy: never scale it out, and expect
 # a short outage on every rollout. The server applies database migrations at
 # start, so there is no migration Job.
@@ -36,7 +38,7 @@ spec:
         vault.hashicorp.com/agent-inject-template-airin.env: |
           {{- with secret "${VAULT_SECRET_PATH}" -}}
           {{- range $k, $v := .Data.data }}
-          {{- if not (or (eq $k "NODE_ENV") (eq $k "AIRIN_HOST") (eq $k "AIRIN_PORT") (eq $k "AIRIN_CONFIG_DIR") (eq $k "DATABASE_URL") (eq $k "AIRIN_BACKUP_DIR") (eq $k "AIRIN_WEB_PUBLIC_URL") (eq $k "AIRIN_TRUST_PROXY") (eq $k "AIRIN_TENANT_BASH")) }}
+          {{- if not (or (eq $k "NODE_ENV") (eq $k "AIRIN_HOST") (eq $k "AIRIN_PORT") (eq $k "AIRIN_CONFIG_DIR") (eq $k "DATABASE_URL") (eq $k "LEGACY_SQLITE_PATH") (eq $k "AIRIN_BACKUP_DIR") (eq $k "AIRIN_WEB_PUBLIC_URL") (eq $k "AIRIN_TRUST_PROXY") (eq $k "AIRIN_TENANT_BASH")) }}
           export {{ $k }}='{{ printf "%v" $v | replaceAll "'" "'\\''" }}'
           {{- end }}
           {{- end }}
@@ -67,8 +69,19 @@ spec:
               value: "${AIRIN_PORT}"
             - name: AIRIN_CONFIG_DIR
               value: /airin/data
+            # postgres://USER:PASSWORD@HOST:5432/DB from a Kubernetes Secret
+            # (deployment/k8s/README.md). The pod does not start without it.
             - name: DATABASE_URL
-              value: file:/airin/data/sqlite/airin.sqlite
+              valueFrom:
+                secretKeyRef:
+                  name: airin-postgres
+                  key: DATABASE_URL
+            # One-time import of the SQLite database of the earlier releases.
+            # It runs only while the Postgres database has no users and no
+            # earlier import, and does nothing when the file is missing.
+            # Remove it after the import succeeded.
+            - name: LEGACY_SQLITE_PATH
+              value: /airin/data/sqlite/airin.sqlite
             # Daily encrypted export, newest 7 kept, on its own volume.
             - name: AIRIN_BACKUP_DIR
               value: /airin/backups

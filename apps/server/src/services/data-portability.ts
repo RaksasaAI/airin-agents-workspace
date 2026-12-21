@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { once } from "node:events";
 import { constants, createWriteStream, type Dirent } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
@@ -53,12 +52,28 @@ import {
   readAttachmentBytes,
 } from "@airin/core";
 import {
-  createSqliteDatabase,
+  getSharedSqlClient,
+  hasSharedSqlClient,
+  type SqlClient,
+} from "@airin/core/sql";
+import {
+  createInMemoryDatabase,
+  createPostgresAdapter,
   type DatabaseAdapter,
-  resolveDatabasePath,
+  importLegacySqlite,
+  isPostgresUrl,
+  resolveDatabaseTarget,
 } from "@airin/db";
 import { Zip, ZipDeflate, ZipPassThrough, zipSync } from "fflate";
 import * as yauzl from "yauzl";
+import { DATABASE_DUMP_DIR, writeDatabaseDump } from "./data-portability-db";
+import {
+  loadPublicTables,
+  readDatabaseDump,
+  readPermittedPublications,
+  restoreDatabaseDump,
+  sanitizeRestoredDatabase,
+} from "./data-portability-db-restore";
 import { decodeSecretsKey, ManagedSecrets } from "./managed-secrets";
 import {
   PluginExportBarrierError,
@@ -74,7 +89,13 @@ import {
 
 export const AIRIN_EXPORT_MANIFEST = "airin-export.json";
 
-export const AIRIN_EXPORT_FORMAT_VERSION = 1;
+/**
+ * 2: the database is a Postgres dump under `airin-db/`. 1 carried the SQLite
+ * file itself; a restore still accepts it through the legacy importer.
+ */
+export const AIRIN_EXPORT_FORMAT_VERSION = 2;
+
+const SQLITE_EXPORT_FORMAT_VERSION = 1;
 
 export const AIRIN_USER_EXPORT_MANIFEST = "airin-user-export.json";
 
@@ -169,6 +190,9 @@ const MAX_IMPORT_ARCHIVE_BASE64_CHARS =
   Math.ceil(MAX_IMPORT_ARCHIVE_BYTES / 3) * 4;
 
 export interface CreateDataExportOptions {
+  /** Database to dump; defaults to the server's shared client. null skips it. */
+  database?: SqlClient | null;
+  /** The configured database file (DATABASE_URL path); null for none. */
   databasePath?: string | null;
   drainTimeoutMs?: number;
   limits?: ImportLimits;
@@ -208,6 +232,8 @@ export interface RestoreDataImportOptions {
    */
   beforeReplace?: () => Promise<void> | void;
   confirm: boolean;
+  /** Database to replace; defaults to the server's shared client. null skips it. */
+  database?: SqlClient | null;
   databasePath?: string | null;
   limits?: ImportLimits;
   /** Defaults to `PM2_HOME` in the desktop app. A live pm2 home that is a top-level entry stays in place. */
@@ -262,19 +288,75 @@ function resolveAirinRootDir(rootDir?: string): string {
   return resolve(raw);
 }
 
-function resolveConfiguredDatabasePath(
+interface DatabaseFiles {
+  /** Embedded Postgres (PGlite) data directory, when the install uses one. */
+  dataDir: string | null;
+  /** Pre-Postgres SQLite file the server imported from, if any. */
+  legacySqlite: string | null;
+}
+
+/**
+ * Files that belong to the live database. They stay where they are on a
+ * restore and stay out of an export: the database travels as a dump.
+ */
+function resolveDatabaseFiles(
   rootDir: string,
   databasePath: string | null | undefined
-): string | null {
-  return databasePath === undefined
-    ? resolveDatabasePath(loadConfig().databaseUrl, { baseDir: rootDir })
-    : databasePath;
+): DatabaseFiles {
+  const url =
+    databasePath === undefined
+      ? loadConfig().databaseUrl
+      : databasePath && `file:${databasePath}`;
+
+  if (!url) {
+    return { dataDir: null, legacySqlite: null };
+  }
+
+  const target = resolveDatabaseTarget(url, { baseDir: rootDir });
+
+  return {
+    dataDir:
+      isPostgresUrl(target.connect) || target.connect === ":memory:"
+        ? null
+        : target.connect,
+    legacySqlite: target.legacySqlitePath ?? null,
+  };
+}
+
+/** Root-relative POSIX paths of the live database files inside rootDir. */
+function databaseFilePaths(rootDir: string, files: DatabaseFiles): string[] {
+  const paths: string[] = [];
+
+  for (const path of [
+    files.dataDir,
+    files.legacySqlite,
+    files.legacySqlite && `${files.legacySqlite}-wal`,
+    files.legacySqlite && `${files.legacySqlite}-shm`,
+  ]) {
+    const inside = pathInsideRoot(rootDir, path || null);
+
+    if (inside) {
+      paths.push(toZipPath(relative(rootDir, inside)));
+    }
+  }
+
+  return paths;
+}
+
+function resolveSqlClient(
+  database: SqlClient | null | undefined
+): SqlClient | null {
+  if (database !== undefined) {
+    return database;
+  }
+
+  return hasSharedSqlClient() ? getSharedSqlClient() : null;
 }
 
 /** Keep retired data in full backups, outside every active profile workspace. */
 export async function retireAppUserData(
   rootDir: string,
-  databasePath: string | null
+  database: SqlClient | null
 ): Promise<void> {
   const root = await realpath(resolveAirinRootDir(rootDir));
   const retired = join(root, "retired-app-users");
@@ -285,47 +367,25 @@ export async function retireAppUserData(
   const attachments: Array<{ id: string; org_id: string; profile_id: string }> =
     [];
 
-  if (
-    databasePath &&
-    databasePath !== ":memory:" &&
-    (await pathExists(databasePath))
-  ) {
-    // Staged restores may predate these columns. Upgrade before inventorying.
-    const migrated = await createSqliteDatabase(`file:${databasePath}`);
-
-    // At startup the main connection already holds this file and its schema is
-    // current, so the migration above commits nothing. Closing this second
-    // connection can still raise "database is locked" (bun on macOS) while the
-    // main connection is busy — that must not kill boot. In the restore flow
-    // the live database is already released, so the close there keeps working.
-    try {
-      migrated.release();
-    } catch {
-      // Best effort: the handle is dropped when the adapter is collected.
-    }
-
-    const db = new Database(databasePath, { readonly: true });
-
-    try {
-      sessions.push(
-        // SAFETY: The SELECT names the three columns in the sessions row contract.
-        ...(db
-          .query(`SELECT s.id, p.org_id, s.profile_id
+  if (database) {
+    sessions.push(
+      ...(await database.many<{
+        id: string;
+        org_id: string;
+        profile_id: string;
+      }>(`SELECT s.id, p.org_id, s.profile_id
         FROM sessions s JOIN profiles p ON p.id = s.profile_id
-        WHERE s.app_user_id IS NOT NULL`)
-          .all() as typeof sessions)
-      );
-      attachments.push(
-        // SAFETY: The SELECT names the three columns in the attachments row contract.
-        ...(db
-          .query(`SELECT a.id, a.org_id, a.profile_id
+        WHERE s.app_user_id IS NOT NULL`))
+    );
+    attachments.push(
+      ...(await database.many<{
+        id: string;
+        org_id: string;
+        profile_id: string;
+      }>(`SELECT a.id, a.org_id, a.profile_id
         FROM attachments a JOIN sessions s ON s.id = a.session_id
-        WHERE s.app_user_id IS NOT NULL`)
-          .all() as typeof attachments)
-      );
-    } finally {
-      db.close(true);
-    }
+        WHERE s.app_user_id IS NOT NULL`))
+    );
   }
 
   async function checkedStat(target: string) {
@@ -470,9 +530,10 @@ export async function createAirinDataExportFile(
   const createdAt = (options.now ?? new Date()).toISOString();
   const limits = options.limits ?? getDataImportLimits();
 
-  const configuredDatabasePath = resolveConfiguredDatabasePath(
+  const database = resolveSqlClient(options.database);
+  const databaseFiles = databaseFilePaths(
     rootDir,
-    options.databasePath
+    resolveDatabaseFiles(rootDir, options.databasePath)
   );
 
   try {
@@ -492,33 +553,20 @@ export async function createAirinDataExportFile(
             snapshotParent
           );
 
-          const outsideDatabases: DataExportSkippedItem[] = [];
-
-          if (configuredDatabasePath && configuredDatabasePath !== ":memory:") {
-            const databasePath = resolve(configuredDatabasePath);
-            const relativeDatabasePath = relative(rootDir, databasePath);
-
-            if (
-              relativeDatabasePath.startsWith("..") ||
-              isAbsolute(relativeDatabasePath)
-            ) {
-              outsideDatabases.push({
-                path: databasePath,
-                reason: "Database path is outside the Airin root.",
-              });
-            } else if (await pathExists(databasePath)) {
-              const target = join(snapshotParent, relativeDatabasePath);
-              await snapshotDatabaseInto(rootDir, databasePath, target);
-              snapshots.set(toZipPath(relativeDatabasePath), target);
+          if (database) {
+            for (const path of await writeDatabaseDump(
+              database,
+              snapshotParent
+            )) {
+              snapshots.set(path, join(snapshotParent, path));
             }
           }
 
           const { files, skipped } = await inventoryConfigRoot(
             rootDir,
-            snapshots
+            snapshots,
+            databaseFiles
           );
-
-          skipped.push(...outsideDatabases);
 
           const manifest = await writeExportArchive({
             archivePath,
@@ -2014,7 +2062,8 @@ export async function restoreAirinDataImportFile(
 
 async function inventoryConfigRoot(
   rootDir: string,
-  snapshots: ReadonlyMap<string, string>
+  snapshots: ReadonlyMap<string, string>,
+  databaseFiles: readonly string[]
 ): Promise<{
   files: InventoryItem[];
   skipped: DataExportSkippedItem[];
@@ -2055,7 +2104,9 @@ async function inventoryConfigRoot(
       const absolutePath = join(currentDir, entry.name);
       const relativePath = toZipPath(relative(rootDir, absolutePath));
 
-      const skipReason = skipRelativePathReason(relativePath, snapshots);
+      const skipReason = databaseFiles.includes(relativePath)
+        ? "The database is exported as rows under airin-db/."
+        : skipRelativePathReason(relativePath, snapshots);
 
       if (skipReason) {
         const first = firstSegment(relativePath);
@@ -2423,6 +2474,10 @@ function skipRelativePathReason(
     parts[6] === "cache"
   ) {
     return "Re-downloadable plugin worker cache is excluded.";
+  }
+
+  if (first === DATABASE_DUMP_DIR && !snapshots.has(path)) {
+    return "Reserved for the database dump.";
   }
 
   if (parts[0] === "plugins" && parts[1] === ".staging") {

@@ -12,6 +12,12 @@
 #   airin-secrets.env  env_file passed into the container (AIRIN_SECRETS_KEY).
 #                      `local` creates it with a new random key when missing;
 #                      `server` refuses to start without it.
+#
+# Database: embedded PGlite in the data volume by default. To test against a
+# Postgres server, set COMPOSE_PROFILES=postgres in .env (or the shell), add
+# DATABASE_URL=postgres://airin:airin-dev@postgres:5432/airin to
+# airin-secrets.env, and run `up` again. `make postgres-up` starts only the
+# postgres service (127.0.0.1:55432).
 # Everything after the environment name goes to `docker compose` unchanged.
 set -euo pipefail
 

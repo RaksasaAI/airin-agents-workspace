@@ -15,7 +15,7 @@ In scope:
 - the Hono HTTP server, authentication, organization context, and role guards
 - agent prompts, providers, tools, MCP, Composio, plugins, and coding harnesses
 - workers, automations, notifications, attachments, and public artifact shares
-- SQLite and the configured Airin data root
+- The Postgres database (embedded PGlite in the data root, or a Postgres server) and the configured Airin data root
 - operator-controlled ingress, egress, backups, and deployment configuration
 
 Out of scope:
@@ -54,7 +54,7 @@ Out of scope:
 | Org membership and role assignments | They decide which tenant and mutations a principal can access. |
 | Soul, memory, session history, todos, knowledge files, and attachments | They contain user and organization data and influence agent behavior. |
 | Tool, skill, MCP, plugin, and automation configuration | They decide what code or external action an agent can invoke. |
-| SQLite records and the Airin data root | They are the durable source for tenant state and recovery. |
+| Database records and the Airin data root | They are the durable source for tenant state and recovery. |
 | Audit events, request IDs, worker logs, and error reports | They support attribution and incident investigation. |
 | Public artifact-share tokens and snapshots | Possession grants unauthenticated access to a published copy until revocation. |
 
@@ -64,7 +64,7 @@ Out of scope:
 flowchart LR
   user[User or channel account] --> edge[HTTPS / channel provider]
   edge --> server[Airin HTTP server]
-  server --> tenant[Org-scoped services and SQLite]
+  server --> tenant[Org-scoped services and Postgres]
   server --> runtime[Agent and tool runtime]
   runtime --> provider[LLM / SaaS / MCP / mail providers]
   runtime --> child[Plugins / custom tools / stdio MCP / coding processes]
@@ -113,12 +113,12 @@ Evidence anchors: `apps/server/src/http/app.ts`,
 | Spoofing | A profile, session, attachment, or member identifier from another org is presented as local. | Services resolve records with active org/profile context and reject missing or mismatched ownership. | Identifier checks must stay adjacent to every new read/write path; raw database helpers are not an authorization boundary by themselves. |
 | Tampering | A user edits another profile's soul, memory, session, skill, or attachment through path traversal or an unscoped update. | Profile workspaces resolve below org/profile roots; service and database operations carry org identifiers; filesystem helpers constrain managed paths. | Host tools and third-party code run with process filesystem access and can bypass service-level checks. Treat their assignment as code-execution authority. |
 | Repudiation | Durable data changes cannot be tied back to a principal. | Selected HTTP mutations enter the audit log and sessions preserve message history. | Direct filesystem writes by tools and child processes are not comprehensively attributed. |
-| Information disclosure | SQLite, the data root, export ZIP, or a backup exposes every tenant and credential. | The stock image runs as non-root. Sensitive generated files and staging areas use private modes. Export/import is platform-admin only. | The data root and backups remain high-value plaintext to the service account. Encrypt backup storage and restrict host access. |
+| Information disclosure | The database, its `DATABASE_URL` credentials, the data root, export ZIP, or a backup exposes every tenant and credential. | The stock image runs as non-root. Sensitive generated files and staging areas use private modes. Export/import is platform-admin only. | The data root and backups remain high-value plaintext to the service account. Encrypt backup storage and restrict host access. |
 | Denial of service | One org fills disk with messages, attachments, artifacts, plugin data, or automation history. | File and payload limits exist on selected upload and extraction paths. | There is no claim of complete per-org disk or provider-cost quotas. Monitor capacity and enforce host-level limits. |
 | Elevation of privilege | A lower role changes membership, tools, plugins, or org policy. | Mutation authority follows route guards and the role table in `ARCHITECTURE.md`. | Recheck authorization when a feature moves between platform and org scope. |
 
-Evidence anchors: `packages/db/sql/schema.sql`,
-`packages/db/src/adapters/sqlite.ts`, `packages/core/src/soul/resolve.ts`,
+Evidence anchors: `packages/db/sql/pg/`,
+`packages/db/src/pg/adapter/`, `packages/core/src/soul/resolve.ts`,
 `apps/server/src/services/profile-service.ts`, and
 `apps/server/src/services/data-portability.ts`.
 
@@ -179,7 +179,7 @@ Evidence anchors: `apps/platform/{telegram,whatsapp,discord,slack}/src/`,
 | Tampering | A shared file changes after review or an executable artifact runs in a browser. | Publishing creates a snapshot. Refresh replaces that snapshot deliberately. Browser-executable MIME types are forced to download rather than render inline. | A downloaded file can still be dangerous to its recipient. Scan or restrict artifacts according to operator policy. |
 | Repudiation | A share, export, restore, or deletion cannot be investigated. | Share records contain creator/time and support revocation; selected events enter the audit log; restore is an explicit confirmed operation. | Files copied directly from the data root bypass application logging. |
 | Information disclosure | Public links, local logs, exports, or backup media expose messages, files, credentials, or tenant data. | Public reads require the bearer token; error reports are scrubbed; exports are platform-admin operations. | Local logs and backups are sensitive. Encrypt backups, restrict log access, and avoid publishing secrets as artifacts. |
-| Denial of service | Large uploads, shares, logs, or backups consume disk and block SQLite writes. | Selected size limits and bounded queues apply to attachments, document extraction, reports, and plugin packages. | Capacity is a host-level responsibility; monitor disk and test restore time. |
+| Denial of service | Large uploads, shares, logs, or backups consume disk and block database writes. | Selected size limits and bounded queues apply to attachments, document extraction, reports, and plugin packages. | Capacity is a host-level responsibility; monitor disk and test restore time. |
 | Elevation of privilege | Crafted archive paths, MIME types, or restore contents write outside the data root or execute. | Import and managed-file helpers normalize paths, stage changes, and set private modes; executable browser types are not rendered inline. | Treat every backup as trusted administrative input. Restore only archives from a controlled chain. |
 
 Evidence anchors: `packages/core/src/channel-artifacts.ts`,
@@ -196,7 +196,7 @@ Evidence anchors: `packages/core/src/channel-artifacts.ts`,
 | Tampering | A proxy strips headers, buffers SSE, or a mutable image changes between environments. | Deployment docs specify public origin and SSE proxy behavior; release artifacts and plugin packages carry integrity metadata where supported. | Pin tested image tags/digests and control proxy configuration. `latest` is convenient, not immutable. |
 | Repudiation | Operational changes cannot be reconstructed. | Structured logs, request IDs, image versions, audit events, and automation history provide evidence. | Host firewall, proxy, container, and secret-manager changes need the operator's own audit trail. |
 | Information disclosure | Port `4310`, `/metrics`, the data volume, or debug output becomes public. | Metrics are off by default. The stock container is non-root and stores data under the mounted root. | TLS, firewalling, volume permissions, and metrics isolation are not automatic. Follow the hardening guide. |
-| Denial of service | One server, SQLite database, provider, or channel outage stops service. | Liveness/readiness probes, worker restart management, timeouts, and backup/restore flows support recovery. | The default topology is a single-container, single-database deployment. High availability is not claimed. |
+| Denial of service | One server, one database, provider, or channel outage stops service. | Liveness/readiness probes, worker restart management, timeouts, and backup/restore flows support recovery. | The default topology is a single-container, single-database deployment. High availability is not claimed. |
 | Elevation of privilege | Privileged containers or broad mounts turn a service compromise into host compromise. | The stock image uses UID `1000` and requires no privileged mode for normal operation. | Adding root, `--privileged`, Docker socket, host home, or devices broadens the boundary and is an operator decision. |
 
 Evidence anchors: `Dockerfile`, `docker-compose.yaml`, `apps/server/src/index.ts`,
@@ -213,7 +213,7 @@ Evidence anchors: `Dockerfile`, `docker-compose.yaml`, `apps/server/src/index.ts
 | R4 | Host `bash`, skill scripts, custom code, stdio MCP, plugins, browser automation, and coding agents can create arbitrary egress and access service-readable mounts. | Operator; isolate the runtime or leave these capabilities unassigned. |
 | R5 | Public artifact shares are bearer links without automatic expiry. | Publisher/operator; distribute carefully and revoke manually. |
 | R6 | Org admins can still use the deliberate direct-add membership path outside the invite-domain slice. | Product decision tracked in [#375](https://github.com/ahmadrosid/airin/issues/375). |
-| R7 | The default deployment is a single host and SQLite database without a complete per-org resource quota claim. | Operator/product; monitor capacity, apply external limits, and test restores. |
+| R7 | The default deployment is a single host and one database without a complete per-org resource quota claim. | Operator/product; monitor capacity, apply external limits, and test restores. |
 | R8 | Vulnerability response commitments and legal processor/subprocessor statements are not defined by this technical model. | Project maintainers in [#1118](https://github.com/ahmadrosid/airin/issues/1118). |
 
 ## Security-review map

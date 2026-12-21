@@ -1,10 +1,6 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createSqliteDatabase } from "./adapters/sqlite";
-import { migrateDatabase } from "./migrate";
+import type { SqlClient } from "@airin/core/sql";
+import { createDatabase } from "./pg/database";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -12,22 +8,20 @@ const T0 = Date.parse("2026-01-01T00:00:00.000Z");
 
 async function withDatabase(
   run: (context: {
-    db: Awaited<ReturnType<typeof createSqliteDatabase>>["adapter"];
-    raw: Database;
+    db: Awaited<ReturnType<typeof createDatabase>>["adapter"];
+    raw: SqlClient;
     seedAutomation: () => Promise<void>;
   }) => Promise<void>
 ) {
-  const root = await mkdtemp(join(tmpdir(), "automation-webhook-"));
-  const filename = join(root, "airin.sqlite");
-  const database = await createSqliteDatabase(`file:${filename}`);
-  const raw = new Database(filename);
+  const database = await createDatabase(":memory:");
+  const raw = database.sql;
   const now = new Date(T0).toISOString();
 
   try {
-    raw.exec(
+    await raw.exec(
       "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('o','Org','o','now','now')"
     );
-    raw.exec(
+    await raw.exec(
       "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('p','Profile','o','now','now')"
     );
 
@@ -48,9 +42,7 @@ async function withDatabase(
         }),
     });
   } finally {
-    raw.close();
-    database.close();
-    await rm(root, { force: true, recursive: true });
+    await database.close();
   }
 }
 
@@ -109,9 +101,9 @@ describe("automation webhook deliveries", () => {
       await db.insertAutomationRun({ ...run, id: "run_exhausted" });
 
       const stored = (id: string) =>
-        raw
-          .query("SELECT input, source FROM automation_runs WHERE id = ?")
-          .get(id);
+        raw.one("SELECT input, source FROM automation_runs WHERE id = $1", [
+          id,
+        ]);
 
       // A resumed run still has its input while it runs.
       expect(
@@ -125,11 +117,14 @@ describe("automation webhook deliveries", () => {
         output: "ok",
         status: "completed",
       });
-      expect(stored("run_done")).toEqual({ input: null, source: "webhook" });
+      expect(await stored("run_done")).toEqual({
+        input: null,
+        source: "webhook",
+      });
 
       // Runs that used up their resumes fail and lose their input too.
       expect(await db.claimInterruptedAutomationRuns(1)).toEqual([]);
-      expect(stored("run_exhausted")).toEqual({
+      expect(await stored("run_exhausted")).toEqual({
         input: null,
         source: "webhook",
       });
@@ -147,7 +142,7 @@ describe("automation webhook secrets", () => {
 
   test("upserts one row per automation and cascades on delete", async () => {
     await withDatabase(async ({ db, raw, seedAutomation }) => {
-      raw.exec(
+      await raw.exec(
         "INSERT INTO users (id,email,password_hash,created_at,updated_at) VALUES ('u1','a@x','h','now','now'), ('u2','b@x','h','now','now')"
       );
       await seedAutomation();
@@ -169,27 +164,28 @@ describe("automation webhook secrets", () => {
 
       await seedAutomation();
       await db.putAutomationWebhookSecret(secret("auto_a", "u1"));
-      expect(await db.deleteProfile("p")).toBe(true);
+      // The schema cascade under deleteProfile: secrets go with the profile.
+      expect(await raw.run("DELETE FROM profiles WHERE id = 'p'")).toBe(1);
       expect(await db.listAutomationWebhookSecrets()).toEqual([]);
     });
   });
 
   test("deletes a user's secrets in one org or in all orgs", async () => {
     await withDatabase(async ({ db, raw, seedAutomation }) => {
-      raw.exec(
+      await raw.exec(
         "INSERT INTO users (id,email,password_hash,created_at,updated_at) VALUES ('u1','a@x','h','now','now'), ('u2','b@x','h','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO organizations (id,name,slug,created_at,updated_at) VALUES ('o2','Other','o2','now','now')"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO profiles (id,name,org_id,created_at,updated_at) VALUES ('p2','Other','o2','now','now')"
       );
       await seedAutomation();
-      raw.exec(
+      await raw.exec(
         "INSERT INTO automations (id,name,version,definition,profile_id,org_id,created_at,updated_at) SELECT 'auto_b',name,version,definition,'p2','o2',created_at,updated_at FROM automations WHERE id = 'auto_a'"
       );
-      raw.exec(
+      await raw.exec(
         "INSERT INTO automations (id,name,version,definition,profile_id,org_id,created_at,updated_at) SELECT 'auto_c',name,version,definition,profile_id,org_id,created_at,updated_at FROM automations WHERE id = 'auto_a'"
       );
 
@@ -212,7 +208,7 @@ describe("automation webhook secrets", () => {
 
   test("key rotation replaces webhook secrets in the same transaction", async () => {
     await withDatabase(async ({ db, raw, seedAutomation }) => {
-      raw.exec(
+      await raw.exec(
         "INSERT INTO users (id,email,password_hash,created_at,updated_at) VALUES ('u1','a@x','h','now','now')"
       );
       await seedAutomation();
@@ -276,42 +272,24 @@ describe("automation webhook secrets", () => {
   });
 });
 
-describe("automation webhook upgrade", () => {
-  test("an old database gains the deliveries table and run columns", () => {
-    const db = new Database(":memory:");
+describe("automation webhook schema", () => {
+  test("has the deliveries and secrets tables and the run columns", async () => {
+    await withDatabase(async ({ raw }) => {
+      const columns = await raw.many<{ column_name: string }>(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'automation_runs'"
+      );
+      const names = columns.map((column) => column.column_name);
 
-    try {
-      migrateDatabase(db);
-      db.exec("DROP TABLE automation_webhook_deliveries");
-      db.exec("DROP TABLE automation_webhook_secrets");
-      db.exec("ALTER TABLE automation_runs DROP COLUMN source");
-      db.exec("ALTER TABLE automation_runs DROP COLUMN input");
+      expect(names).toContain("source");
+      expect(names).toContain("input");
 
-      migrateDatabase(db);
-
-      const columns = db
-        .query<{ name: string }, []>("PRAGMA table_info(automation_runs)")
-        .all()
-        .map((column) => column.name);
-
-      expect(columns).toContain("source");
-      expect(columns).toContain("input");
-      expect(
-        db
-          .query(
-            "SELECT name FROM sqlite_master WHERE name = 'automation_webhook_deliveries'"
-          )
-          .get()
-      ).not.toBeNull();
-      expect(
-        db
-          .query(
-            "SELECT name FROM sqlite_master WHERE name = 'automation_webhook_secrets'"
-          )
-          .get()
-      ).not.toBeNull();
-    } finally {
-      db.close();
-    }
+      const tables = await raw.many<{ table_name: string }>(
+        "SELECT table_name FROM information_schema.tables WHERE table_name IN ('automation_webhook_deliveries', 'automation_webhook_secrets')"
+      );
+      expect(tables.map((table) => table.table_name).sort()).toEqual([
+        "automation_webhook_deliveries",
+        "automation_webhook_secrets",
+      ]);
+    });
   });
 });

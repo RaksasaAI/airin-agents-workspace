@@ -72,9 +72,9 @@ runs:
       shell: bash
       run: |
         kubectl apply -f "$RENDER_DIR"
-        if ! kubectl rollout status deployment/new-airin -n "$K8S_NAMESPACE" --timeout="$ROLLOUT_TIMEOUT"; then
-          echo "::error::Rollout of new-airin did not finish."
-          kubectl get pods -n "$K8S_NAMESPACE" -l app.kubernetes.io/name=new-airin -o wide || true
-          kubectl logs deployment/new-airin -n "$K8S_NAMESPACE" -c airin --tail=200 || true
+        if ! kubectl rollout status deployment/airin-agents-workspace -n "$K8S_NAMESPACE" --timeout="$ROLLOUT_TIMEOUT"; then
+          echo "::error::Rollout of airin-agents-workspace did not finish."
+          kubectl get pods -n "$K8S_NAMESPACE" -l app.kubernetes.io/name=airin-agents-workspace -o wide || true
+          kubectl logs deployment/airin-agents-workspace -n "$K8S_NAMESPACE" -c airin --tail=200 || true
           exit 1
         fi

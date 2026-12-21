@@ -116,7 +116,7 @@ scripts/       Build, Docker and repository checks
 Requirements: [Bun](https://bun.sh) **1.4 or later** (`bun upgrade`; the plugin and Meet tests fail on 1.3), Git, and FFmpeg for the media tests. Docker is only needed for the container options.
 
 ```bash
-git clone git@github.com:RaksasaAI/new-airin.git && cd new-airin
+git clone git@github.com:RaksasaAI/airin-agents-workspace.git && cd airin-agents-workspace
 bun install
 make dev            # dashboard on http://localhost:3003 (starts the API on :4310 if needed)
 ```

@@ -55,7 +55,7 @@ Each chapter covers: **who can do it**, **how to use it** (UI steps + links), **
 
 - HTML product overview: [`../airin-product-overview.html`](../airin-product-overview.html)
 - BRD / baseline: [`../current-state-brd-prd.md`](../current-state-brd-prd.md)
-- Technical docs (English): [`docs/README.md`](https://github.com/RaksasaAI/new-airin/blob/main/docs/README.md)
+- Technical docs (English): [`docs/README.md`](https://github.com/RaksasaAI/airin-agents-workspace/blob/main/docs/README.md)
 
 ## Notes
 

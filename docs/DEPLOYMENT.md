@@ -86,7 +86,7 @@ this checkout and runs it. This repository publishes no image; staging and
 production run on [Kubernetes](../deployment/k8s/README.md).
 
 ```bash
-git clone git@github.com:RaksasaAI/new-airin.git && cd new-airin
+git clone git@github.com:RaksasaAI/airin-agents-workspace.git && cd airin-agents-workspace
 (umask 077; printf 'AIRIN_SECRETS_KEY=%s\n' "$(openssl rand -base64 32)" > airin-secrets.env)
 deployment/compose.sh server up -d --build
 ```

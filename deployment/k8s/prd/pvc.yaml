@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: new-airin-data
+  name: airin-agents-workspace-data
   namespace: ${K8S_NAMESPACE}
   labels:
     app.kubernetes.io/part-of: airin
@@ -18,7 +18,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: new-airin-backups
+  name: airin-agents-workspace-backups
   namespace: ${K8S_NAMESPACE}
   labels:
     app.kubernetes.io/part-of: airin

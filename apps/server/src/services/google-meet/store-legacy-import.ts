@@ -46,16 +46,6 @@ export async function importLegacyMeetings(
       throw new Error("Meeting data belongs to another organization");
     }
 
-    const existing = await sql.one(
-      `SELECT 1 FROM google_meet_meetings WHERE org_id=$1
-        UNION ALL SELECT 1 FROM google_meet_extension_keys WHERE org_id=$1 LIMIT 1`,
-      [orgId]
-    );
-
-    if (existing) {
-      return;
-    }
-
     const meetings = db.query<LegacyRow, []>("SELECT * FROM meetings").all();
     // In sequence order, so the new sequence numbers keep the speech order.
     const segments = db
@@ -63,7 +53,21 @@ export async function importLegacyMeetings(
       .all();
     const keys = db.query<LegacyRow, []>("SELECT * FROM extension_keys").all();
 
-    await sql.transaction(async (tx) => {
+    imported = await sql.transaction(async (tx) => {
+      // Two servers starting together must not both import the same file.
+      await tx.one("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        `google-meet:${orgId}`,
+      ]);
+      const existing = await tx.one(
+        `SELECT 1 FROM google_meet_meetings WHERE org_id=$1
+          UNION ALL SELECT 1 FROM google_meet_extension_keys WHERE org_id=$1 LIMIT 1`,
+        [orgId]
+      );
+
+      if (existing) {
+        return false;
+      }
+
       for (const m of meetings) {
         await tx.run(
           `INSERT INTO google_meet_meetings (${MEETING_COLUMNS}) VALUES (${placeholders(14)})`,
@@ -119,8 +123,9 @@ export async function importLegacyMeetings(
           ]
         );
       }
+
+      return true;
     });
-    imported = true;
   } finally {
     db.close();
   }

@@ -1,15 +1,48 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+} from "bun:test";
+import {
+  mkdir,
+  mkdtemp,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createDatabase, type Database } from "@airin/db";
 import type { PublishedKnowledgeBaseDocument } from "../contract";
 import {
   getKnowledgeBaseDir,
   getKnowledgeBaseExtractedPath,
   getOrgKnowledgeBaseDir,
 } from "../knowledge-base/paths";
+import { setSharedSqlClient } from "../sql/shared";
 import { runWriteFile } from "./builtin";
 import { runKnowledgeBaseSearch } from "./knowledge-base-search";
+
+// The lexical index lives in Postgres. AIRIN_TEST_POSTGRES_URL runs the file
+// against a real server; every test indexes under its own temporary directory
+// and only those rows are deleted afterwards.
+const postgresUrl = process.env.AIRIN_TEST_POSTGRES_URL?.trim() || ":memory:";
+
+let kbSearchDatabase: Database;
+
+beforeAll(async () => {
+  kbSearchDatabase = await createDatabase(postgresUrl);
+  setSharedSqlClient(kbSearchDatabase.sql);
+});
+
+afterAll(async () => {
+  setSharedSqlClient(undefined);
+  await kbSearchDatabase.close();
+});
 
 const ORG_ID = "org_test";
 
@@ -41,6 +74,10 @@ describe("knowledge_base_search tool", () => {
     }
 
     if (tempConfigDir) {
+      await kbSearchDatabase.sql.run(
+        "DELETE FROM kb_search_docs WHERE starts_with(index_root, $1)",
+        [await realpath(tempConfigDir)]
+      );
       await rm(tempConfigDir, { force: true, recursive: true });
       tempConfigDir = "";
     }
@@ -518,6 +555,35 @@ describe("knowledge_base_search tool", () => {
     expect(
       (await runKnowledgeBaseSearch({ query: "giraffe" }, context)).matchCount
     ).toBe(1);
+  });
+
+  test("splits tokens like FTS5 unicode61 and drops the old index file", async () => {
+    await setupKnowledgeBase({
+      profile: {
+        body: "Intro line.\nThe café runs gpt-4 on release 3.14.0.\nIt is open.\n",
+        filename: "notes.txt",
+        id: "kb_tokens",
+      },
+    });
+
+    const legacy = path.join(
+      getKnowledgeBaseDir(ORG_ID, PROFILE_ID),
+      ".kb-search.sqlite"
+    );
+    await writeFile(legacy, "stale", "utf8");
+    const context = { orgId: ORG_ID, profileId: PROFILE_ID };
+
+    for (const query of ["gpt-4", "3.14.0", "cafe", '"release 3"', "it is"]) {
+      const result = await runKnowledgeBaseSearch({ query }, context);
+
+      expect(result.matchCount).toBe(1);
+      expect(result.matches[0]?.line).toBe(query === "it is" ? 7 : 6);
+    }
+
+    expect(
+      (await runKnowledgeBaseSearch({ query: "gpt-5" }, context)).matchCount
+    ).toBe(0);
+    expect(await Bun.file(legacy).exists()).toBe(false);
   });
 
   test("includes only shared organization documents attached to the profile", async () => {

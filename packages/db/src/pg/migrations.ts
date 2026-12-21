@@ -17,6 +17,7 @@ import agentGroups from "../../sql/pg/0002_agent_groups.sql" with {
 import googleMeet from "../../sql/pg/0003_google_meet.sql" with {
   type: "text",
 };
+import kbSearch from "../../sql/pg/0004_kb_search.sql" with { type: "text" };
 
 interface Migration {
   id: string;
@@ -40,6 +41,7 @@ export const MIGRATIONS: readonly Migration[] = [
   },
   { id: "0002_agent_groups", sql: agentGroups },
   { id: "0003_google_meet", sql: googleMeet },
+  { id: "0004_kb_search", sql: kbSearch },
 ];
 
 /** Any constant works; it only has to be the same for every server process. */

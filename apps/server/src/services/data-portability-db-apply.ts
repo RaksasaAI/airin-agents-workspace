@@ -137,9 +137,10 @@ export async function replaceDatabase(
   tx: SqlClient,
   stagedRoot: string,
   staged: StagedDatabase,
-  permittedPublications: ReadonlySet<string>
+  permittedPublications: ReadonlySet<string>,
+  sandboxTx: SqlClient = tx
 ): Promise<void> {
-  await restoreDatabaseDump(tx, stagedRoot, staged.dump);
+  await restoreDatabaseDump(tx, stagedRoot, staged.dump, sandboxTx);
 
   if (staged.legacySqlite) {
     await importLegacySqlite(tx, staged.legacySqlite, { force: true });

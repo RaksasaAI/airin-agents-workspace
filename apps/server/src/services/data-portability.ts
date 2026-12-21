@@ -83,6 +83,7 @@ import {
   decryptBackupFile,
   isEncryptedBackup,
 } from "./scheduled-backup";
+import { getSandboxDatabase } from "./sql-sandboxes";
 
 export const AIRIN_EXPORT_MANIFEST = "airin-export.json";
 
@@ -195,6 +196,8 @@ export interface CreateDataExportOptions {
   limits?: ImportLimits;
   now?: Date;
   rootDir?: string;
+  /** Separate sandbox database; defaults to SANDBOX_DATABASE_URL's. */
+  sandboxDatabase?: SqlClient | null;
 }
 
 export interface CreateDataExportResult {
@@ -236,6 +239,8 @@ export interface RestoreDataImportOptions {
   /** Defaults to `PM2_HOME` in the desktop app. A live pm2 home that is a top-level entry stays in place. */
   pm2Home?: string | null;
   rootDir?: string;
+  /** Separate sandbox database; defaults to SANDBOX_DATABASE_URL's. */
+  sandboxDatabase?: SqlClient | null;
   /** Defaults to `AIRIN_SERVER_LOG` in the desktop app, its log for this process. */
   serverLog?: string | null;
 }
@@ -338,6 +343,21 @@ function resolveSqlClient(
   }
 
   return hasSharedSqlClient() ? getSharedSqlClient() : null;
+}
+
+/**
+ * The separate sandbox database, if any. A caller that passes its own
+ * database also chooses the sandbox one (none: same database).
+ */
+function resolveSandboxSqlClient(options: {
+  database?: SqlClient | null;
+  sandboxDatabase?: SqlClient | null;
+}): SqlClient | undefined {
+  if (options.sandboxDatabase !== undefined) {
+    return options.sandboxDatabase ?? undefined;
+  }
+
+  return options.database === undefined ? getSandboxDatabase() : undefined;
 }
 
 /** Keep retired data in full backups, outside every active profile workspace. */
@@ -543,7 +563,8 @@ export async function createAirinDataExportFile(
           if (database) {
             for (const path of await writeDatabaseDump(
               database,
-              snapshotParent
+              snapshotParent,
+              resolveSandboxSqlClient(options)
             )) {
               snapshots.set(path, join(snapshotParent, path));
             }
@@ -1809,11 +1830,19 @@ export async function restoreAirinDataImportFile(
       const permitted = await readPermittedPublications(database);
       await closeSqlSandboxes();
       // Rows and files commit together: a failure in either rolls back both.
-      await database.transaction(async (tx) => {
-        await replaceDatabase(tx, stagedRoot, staged, permitted);
-        await retireAppUserData(stagedRoot, tx);
-        await replaceFiles();
-      });
+      const sandboxDatabase = resolveSandboxSqlClient(options);
+      const replace = (sandboxTx?: SqlClient) =>
+        database.transaction(async (tx) => {
+          await replaceDatabase(tx, stagedRoot, staged, permitted, sandboxTx);
+          await retireAppUserData(stagedRoot, tx);
+          await replaceFiles();
+        });
+
+      // A separate sandbox database gets its own transaction around the
+      // main one: both roll back on any failure before the main commit.
+      await (sandboxDatabase
+        ? sandboxDatabase.transaction((sandboxTx) => replace(sandboxTx))
+        : replace());
     } else {
       await replaceFiles();
     }

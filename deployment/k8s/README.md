@@ -89,7 +89,7 @@ seed (`AIRIN_SEED_ADMIN_EMAIL`, `AIRIN_SEED_ADMIN_NAME`,
 `AIRIN_SEED_ADMIN_PASSWORD` together or none), `AIRIN_METRICS`.
 
 `NODE_ENV`, `AIRIN_HOST`, `AIRIN_PORT`, `AIRIN_CONFIG_DIR`, `DATABASE_URL`,
-`LEGACY_SQLITE_PATH`, `AIRIN_BACKUP_DIR`, `AIRIN_WEB_PUBLIC_URL` and
+`SANDBOX_DATABASE_URL`, `LEGACY_SQLITE_PATH`, `AIRIN_BACKUP_DIR`, `AIRIN_WEB_PUBLIC_URL` and
 `AIRIN_TRUST_PROXY` are set by the manifest and ignored in Vault.
 `DATABASE_POOL_MAX` (connections per pod, default 10) may be set in Vault.
 
@@ -106,19 +106,29 @@ Requirements:
 - The role has `CREATEROLE`: each plugin sandbox is a schema `airin_sbx_*` with
   its own role. It does not need `SUPERUSER` or `CREATEDB`.
 - Room for `DATABASE_POOL_MAX` connections (default 10) per pod.
+- Recommended: a second database for the SQL sandboxes, `SANDBOX_DATABASE_URL`
+  in the same Secret (optional key). Sandbox roles run plugin and agent SQL;
+  advisory locks are per database, so in the main database a sandbox could
+  hold the server's migration and sign-in locks. In its own database it
+  cannot. Set it before the first start (moving existing sandboxes needs an
+  export and restore, see [CONFIGURATION.md](../../docs/CONFIGURATION.md#database-database_url)).
 
-Create the role and the database (example names; use your own password):
+Create the role and the databases (example names; use your own password):
 
 ```sql
 CREATE ROLE airin LOGIN CREATEROLE PASSWORD '<password>';
 CREATE DATABASE airin OWNER airin;
+-- Recommended: SQL sandboxes in their own database.
+CREATE DATABASE airin_sandboxes OWNER airin;
+REVOKE CONNECT ON DATABASE airin FROM PUBLIC;
 ```
 
 Create the Secret in the namespace. Do not commit it:
 
 ```sh
 kubectl -n <namespace> create secret generic airin-postgres \
-  --from-literal=DATABASE_URL='postgres://airin:<password>@<host>:5432/airin'
+  --from-literal=DATABASE_URL='postgres://airin:<password>@<host>:5432/airin' \
+  --from-literal=SANDBOX_DATABASE_URL='postgres://airin:<password>@<host>:5432/airin_sandboxes'
 ```
 
 URL-encode special characters in the password. Add `?sslmode=require` when the

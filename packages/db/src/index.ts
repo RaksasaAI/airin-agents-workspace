@@ -33,6 +33,7 @@ export {
   createSandboxProvider,
   type SandboxProviderOptions,
 } from "./pg/sandbox";
+export { openSandboxDatabase } from "./pg/sandbox-database";
 
 export {
   insertJsonRows,

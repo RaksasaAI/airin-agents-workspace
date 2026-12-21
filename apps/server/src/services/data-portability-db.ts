@@ -223,14 +223,36 @@ async function dumpSchema(
   return { name: schema, tables };
 }
 
+const LIST_SANDBOX_SCHEMAS =
+  "SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE 'airin\\_sbx\\_%' ORDER BY nspname";
+
+async function dumpSandboxSchemas(
+  tx: SqlClient,
+  dir: string
+): Promise<DumpSchema[]> {
+  const names = (await tx.many<{ name: string }>(LIST_SANDBOX_SCHEMAS))
+    .map((row) => row.name)
+    .filter((name) => SANDBOX_SCHEMA.test(name));
+  const schemas: DumpSchema[] = [];
+
+  for (const name of names) {
+    schemas.push(await dumpSchema(tx, name, dir, true));
+  }
+
+  return schemas;
+}
+
 /**
  * Writes a consistent dump of `public` and every SQL sandbox schema to
  * `<parent>/airin-db/`. One repeatable-read snapshot covers every table.
- * Returns the archive paths it wrote.
+ * With a separate sandbox database (SANDBOX_DATABASE_URL) the sandbox
+ * schemas are read from it in a second snapshot: Postgres has no snapshot
+ * across databases. Returns the archive paths it wrote.
  */
 export async function writeDatabaseDump(
   sql: SqlClient,
-  parent: string
+  parent: string,
+  sandboxSql?: SqlClient
 ): Promise<string[]> {
   const dir = join(parent, DATABASE_DUMP_DIR);
   await mkdir(dir, { mode: 0o700, recursive: true });
@@ -242,17 +264,10 @@ export async function writeDatabaseDump(
         "SELECT id FROM schema_migrations ORDER BY id"
       )
     ).map((row) => row.id);
-    const sandboxes = (
-      await tx.many<{ name: string }>(
-        "SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE 'airin\\_sbx\\_%' ORDER BY nspname"
-      )
-    )
-      .map((row) => row.name)
-      .filter((name) => SANDBOX_SCHEMA.test(name));
     const schemas = [await dumpSchema(tx, "public", dir, false)];
 
-    for (const name of sandboxes) {
-      schemas.push(await dumpSchema(tx, name, dir, true));
+    if (!sandboxSql) {
+      schemas.push(...(await dumpSandboxSchemas(tx, dir)));
     }
 
     return {
@@ -262,6 +277,18 @@ export async function writeDatabaseDump(
       version: DATABASE_DUMP_VERSION,
     } satisfies DatabaseDumpManifest;
   });
+
+  if (sandboxSql) {
+    manifest.schemas.push(
+      ...(await sandboxSql.transaction(async (tx) => {
+        await tx.exec(
+          "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+        );
+
+        return await dumpSandboxSchemas(tx, dir);
+      }))
+    );
+  }
 
   await Bun.write(
     join(parent, DATABASE_DUMP_MANIFEST),

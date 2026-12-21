@@ -76,6 +76,14 @@ spec:
                 secretKeyRef:
                   name: airin-postgres
                   key: DATABASE_URL
+            # Optional, recommended: a separate database in the same cluster
+            # for SQL sandbox schemas and roles (deployment/k8s/README.md).
+            - name: SANDBOX_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: airin-postgres
+                  key: SANDBOX_DATABASE_URL
+                  optional: true
             # One-time import of the SQLite database of the earlier releases.
             # It runs only while the Postgres database has no users and no
             # earlier import, and does nothing when the file is missing.

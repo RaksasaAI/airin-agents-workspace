@@ -82,12 +82,34 @@ The database is Postgres. `DATABASE_URL` selects where it runs:
 | --- | --- |
 | `DATABASE_POOL_MAX` | Connections to a Postgres server per process. Default `10`. |
 | `LEGACY_SQLITE_PATH` | With a `postgres://` URL: an old `airin.sqlite` to import once, on the first start against an empty database (see below). |
+| `SANDBOX_DATABASE_URL` | With a `postgres://` URL: a second database in the same cluster for the SQL sandboxes (see below). Recommended in production. Unset: sandboxes live in the main database. |
 | `AIRIN_TEST_POSTGRES_URL` | Tests only: a server for the tests that need one. The user needs `CREATEDB`. |
 
 The Postgres user needs `CREATEROLE` (and `CREATE` on the database): every
 SQL sandbox (plugin data, the agent `sqlite` tool) is a schema `airin_sbx_*`
 with its own login role, created on first use. It does not need `SUPERUSER`
 or `CREATEDB`. The server applies migrations at start.
+
+Sandbox roles run SQL written by plugins and the agent. Advisory locks are
+per database, so a sandbox role in the main database could take and hold the
+server's own locks (the migration lock, the sign-in and admin locks) and stall
+startup or sign-ins. `SANDBOX_DATABASE_URL` moves every `airin_sbx_*` schema,
+its role and the `sql_sandboxes` bookkeeping into a separate database, where
+those locks do not exist:
+
+- Same cluster and same user as `DATABASE_URL` (it needs `CREATEROLE` and
+  `CREATE` on that database too), a different database name. The server
+  refuses the main database.
+- Create it empty (`CREATE DATABASE airin_sandboxes OWNER airin;`). The server
+  creates its bookkeeping table on start.
+- Optionally `REVOKE CONNECT ON DATABASE airin FROM PUBLIC;` so sandbox roles
+  cannot log in to the main database at all.
+- Set it before the first start. Sandboxes already in the main database are
+  not moved: export a backup, set the variable, and restore it (a restore
+  writes the sandbox schemas into the sandbox database).
+- Backups read the main database and the sandbox database in two snapshots;
+  a restore replaces both, the sandbox database's transaction committing
+  right after the main one.
 
 Import of an old SQLite database (earlier releases):
 

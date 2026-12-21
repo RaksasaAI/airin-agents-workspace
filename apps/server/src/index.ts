@@ -11,7 +11,10 @@ import { setSandboxProvider, setSharedSqlClient } from "@airin/core/sql";
 import type { Server, WebSocketHandler } from "bun";
 import { ensureProcessPath } from "./lib/ensure-process-path";
 import { createPluginAgentHost } from "./services/plugin-agent-host";
-import { createServerSandboxProvider } from "./services/sql-sandboxes";
+import {
+  createServerSandboxProvider,
+  openServerSandboxDatabase,
+} from "./services/sql-sandboxes";
 
 ensureProcessPath();
 
@@ -159,8 +162,16 @@ const database = await createDatabase(config.databaseUrl, {
 });
 
 setSharedSqlClient(database.sql);
+const sandboxDatabase = await openServerSandboxDatabase(
+  database.sql,
+  config.databaseUrl,
+  config.sandboxDatabaseUrl
+);
 setSandboxProvider(
-  createServerSandboxProvider(database.sql, config.databaseUrl)
+  createServerSandboxProvider(
+    sandboxDatabase.admin,
+    sandboxDatabase.databaseUrl
+  )
 );
 
 if (process.env.AIRIN_CHECK_SECRETS_KEY === "1") {

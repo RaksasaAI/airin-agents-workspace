@@ -68,12 +68,20 @@ export function getManagedSecretWriter(): ManagedSecretWriter | null {
 
 export interface AppConfig {
   databaseUrl: string;
+  /**
+   * Optional separate Postgres database (same cluster) for SQL sandbox
+   * schemas and roles. Unset: sandboxes live in the main database.
+   */
+  sandboxDatabaseUrl?: string;
 }
 
 export function loadConfig(
   env: Record<string, string | undefined> = process.env
 ): AppConfig {
+  const sandboxDatabaseUrl = env.SANDBOX_DATABASE_URL?.trim();
+
   return {
     databaseUrl: env.DATABASE_URL ?? "file:data/sqlite/airin.sqlite",
+    ...(sandboxDatabaseUrl ? { sandboxDatabaseUrl } : {}),
   };
 }

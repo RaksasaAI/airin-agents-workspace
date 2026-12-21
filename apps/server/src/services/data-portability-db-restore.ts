@@ -282,12 +282,14 @@ export async function loadPublicTables(
  * clears `public`, drops and recreates plugin sandbox schemas, inserts every
  * row parents first and moves sequences past the restored ids. Without a
  * dump the database ends up empty, as a restored root without a database
- * file did before.
+ * file did before. Sandbox schemas go through `sandboxTx`: a transaction on
+ * the separate sandbox database when SANDBOX_DATABASE_URL is set.
  */
 export async function restoreDatabaseDump(
   tx: SqlClient,
   stagedRoot: string,
-  dump: DatabaseDumpManifest | null
+  dump: DatabaseDumpManifest | null,
+  sandboxTx: SqlClient = tx
 ): Promise<void> {
   const applied = new Set(
     (await tx.many<{ id: string }>("SELECT id FROM schema_migrations")).map(
@@ -313,12 +315,12 @@ export async function restoreDatabaseDump(
     }
   }
 
-  const liveSandboxes = await tx.many<{ name: string }>(
+  const liveSandboxes = await sandboxTx.many<{ name: string }>(
     "SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE 'airin\\_sbx\\_%'"
   );
 
   for (const { name } of liveSandboxes) {
-    await tx.exec(`DROP SCHEMA ${quoteIdent(name)} CASCADE`);
+    await sandboxTx.exec(`DROP SCHEMA ${quoteIdent(name)} CASCADE`);
   }
 
   const cleared = layout.tables.filter(
@@ -348,7 +350,7 @@ export async function restoreDatabaseDump(
 
   for (const schema of dump?.schemas ?? []) {
     if (schema.name !== "public" && SANDBOX_SCHEMA.test(schema.name)) {
-      await restoreSandboxSchema(tx, stagedRoot, schema);
+      await restoreSandboxSchema(sandboxTx, stagedRoot, schema);
     }
   }
 }

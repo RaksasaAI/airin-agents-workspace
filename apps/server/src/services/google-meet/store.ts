@@ -1,7 +1,5 @@
-import { Database } from "bun:sqlite";
 import { randomUUID } from "node:crypto";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   renameSync,
@@ -13,6 +11,8 @@ import {
   formatTranscript,
   type TranscriptSegment,
 } from "@airin/core/google-meet";
+import { getSharedSqlClient, type SqlClient } from "@airin/core/sql";
+import { importLegacyMeetings } from "./store-legacy-import";
 
 export type { Meeting } from "@airin/core/google-meet";
 
@@ -28,60 +28,68 @@ const EXTENSION_KEY_TTL_MS = 90 * 24 * 60 * 60_000;
 /** Live keys one member can hold in one organization. */
 const MAX_EXTENSION_KEYS = 20;
 
-const EXTENSION_KEY_COLUMNS = "id,label,createdAt,lastUsedAt,expiresAt";
+const MEETING_COLUMNS = `id, actor_id AS "actorId", profile_id AS "profileId", url, state,
+  created_at AS "createdAt", updated_at AS "updatedAt", duration_minutes AS "durationMinutes",
+  stop_requested AS "stopRequested", error, pending_seconds AS "pendingSeconds", title,
+  source_name AS "sourceName"`;
 
+const SEGMENT_COLUMNS = `sequence, id, text, received_at AS "receivedAt", speaker_id AS "speakerId",
+  speaker_name AS "speakerName", start_ms AS "startMs", end_ms AS "endMs"`;
+
+const EXTENSION_KEY_COLUMNS = `id, label, created_at AS "createdAt", last_used_at AS "lastUsedAt",
+  expires_at AS "expiresAt"`;
+
+const ACTIVE_STATES = "('queued','joining','recording','transcribing')";
+
+// The legacy import running for a directory, shared by stores opened meanwhile.
+const legacyImports = new Map<string, Promise<void>>();
+
+/**
+ * An organization's meetings in the shared Postgres database. Transcript
+ * files stay in `directory/transcripts`. Every method is async; the first
+ * call imports an old `meetings.sqlite` once and re-exports missing files.
+ */
 export class MeetingStore {
-  private readonly db: Database;
+  private ready?: Promise<void>;
+
   constructor(
     private readonly directory: string,
-    orgId: string
+    private readonly orgId: string,
+    private readonly sql: SqlClient = getSharedSqlClient()
   ) {
     mkdirSync(directory, { mode: 0o700, recursive: true });
-    const path = join(directory, "meetings.sqlite");
-    this.db = new Database(path);
-    chmodSync(path, 0o600);
-    this.db.exec(`PRAGMA synchronous=EXTRA; PRAGMA busy_timeout=5000;
-      CREATE TABLE IF NOT EXISTS tenant (id INTEGER PRIMARY KEY CHECK(id=1), orgId TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS meetings (
-        id TEXT PRIMARY KEY, actorId TEXT NOT NULL, profileId TEXT, url TEXT NOT NULL,
-        state TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL,
-        durationMinutes INTEGER NOT NULL, stopRequested INTEGER NOT NULL DEFAULT 0, error TEXT,
-        pendingSeconds INTEGER NOT NULL DEFAULT 0, title TEXT, sourceName TEXT);
-      CREATE UNIQUE INDEX IF NOT EXISTS one_active_meeting ON meetings ((1))
-        WHERE state IN ('queued','joining','recording','transcribing');
-      CREATE TABLE IF NOT EXISTS segments (
-        sequence INTEGER PRIMARY KEY AUTOINCREMENT, meetingId TEXT NOT NULL,
-        id TEXT NOT NULL, text TEXT NOT NULL, receivedAt INTEGER NOT NULL,
-        speakerId TEXT, speakerName TEXT, startMs INTEGER, endMs INTEGER, UNIQUE(meetingId,id));
-      CREATE TABLE IF NOT EXISTS extension_keys (
-        id TEXT PRIMARY KEY, userId TEXT NOT NULL, keyHash TEXT NOT NULL UNIQUE, label TEXT NOT NULL,
-        createdAt INTEGER NOT NULL, lastUsedAt INTEGER, expiresAt INTEGER NOT NULL, revokedAt INTEGER);
-      CREATE INDEX IF NOT EXISTS extension_keys_user ON extension_keys (userId);`);
-    this.db.query("INSERT OR IGNORE INTO tenant VALUES (1, ?)").run(orgId);
-
-    if (
-      this.db
-        .query<{ orgId: string }, []>("SELECT orgId FROM tenant WHERE id=1")
-        .get()?.orgId !== orgId
-    ) {
-      this.db.close();
-      throw new Error("Meeting data belongs to another organization");
-    }
-
-    try {
-      this.restoreTranscripts(false);
-    } catch (error) {
-      this.db.close();
-      throw error;
-    }
   }
 
-  create(
+  private open() {
+    this.ready ??= (async () => {
+      let legacy = legacyImports.get(this.directory);
+
+      if (!legacy) {
+        legacy = importLegacyMeetings(this.sql, this.directory, this.orgId);
+        legacyImports.set(this.directory, legacy);
+        // Only while it runs: a restored file is picked up by the next store.
+        legacy
+          .finally(() => legacyImports.delete(this.directory))
+          .catch(() => undefined);
+      }
+
+      await legacy;
+      await this.restoreTranscripts(false);
+    })();
+    // A failed open is retried on the next call.
+    this.ready.catch(() => {
+      this.ready = undefined;
+    });
+
+    return this.ready;
+  }
+
+  async create(
     url: string,
     actorId: string,
     profileId: string | undefined,
     durationMinutes: number
-  ): Meeting {
+  ): Promise<Meeting> {
     if (
       !/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(url)
     ) {
@@ -98,183 +106,211 @@ export class MeetingStore {
       throw new Error("Meeting duration must be between 1 and 120 minutes");
     }
 
+    await this.open();
     const id = randomUUID();
 
     try {
-      this.db
-        .query(
-          "INSERT INTO meetings (id,actorId,profileId,url,state,createdAt,updatedAt,durationMinutes) VALUES (?,?,?,?,'queued',?,?,?)"
-        )
-        .run(
+      await this.sql.run(
+        "INSERT INTO google_meet_meetings (id,org_id,actor_id,profile_id,url,state,created_at,updated_at,duration_minutes) VALUES ($1,$2,$3,$4,$5,'queued',$6,$7,$8)",
+        [
           id,
+          this.orgId,
           actorId,
           profileId ?? null,
           url,
           Date.now(),
           Date.now(),
-          durationMinutes
-        );
+          durationMinutes,
+        ]
+      );
     } catch {
       throw new Error("An active meeting already exists in this organization");
     }
 
-    return this.get(id)!;
+    return (await this.get(id))!;
   }
 
-  get(id: string) {
-    return this.db
-      .query<Meeting, [string]>("SELECT * FROM meetings WHERE id=?")
-      .get(id);
+  async get(id: string): Promise<Meeting | null> {
+    await this.open();
+
+    return (await this.read(this.sql, id)) ?? null;
   }
-  importFile(
+
+  private read(sql: SqlClient, id: string) {
+    return sql.one<Meeting>(
+      `SELECT ${MEETING_COLUMNS} FROM google_meet_meetings WHERE id=$1 AND org_id=$2`,
+      [id, this.orgId]
+    );
+  }
+
+  async importFile(
     filename: string,
     content: string,
     actorId: string,
     profileId?: string
-  ) {
+  ): Promise<Meeting> {
+    await this.open();
     const id = randomUUID();
 
     try {
-      this.db
-        .transaction(() => {
-          this.db
-            .query(
-              "INSERT INTO meetings (id,actorId,profileId,url,state,createdAt,updatedAt,durationMinutes,sourceName) VALUES (?,?,?,'',?,?,?,0,?)"
-            )
-            .run(
-              id,
-              actorId,
-              profileId ?? null,
-              "finished",
-              Date.now(),
-              Date.now(),
-              filename
-            );
+      await this.sql.transaction(async (tx) => {
+        await tx.run(
+          "INSERT INTO google_meet_meetings (id,org_id,actor_id,profile_id,url,state,created_at,updated_at,duration_minutes,source_name) VALUES ($1,$2,$3,$4,'',$5,$6,$7,0,$8)",
+          [
+            id,
+            this.orgId,
+            actorId,
+            profileId ?? null,
+            "finished",
+            Date.now(),
+            Date.now(),
+            filename,
+          ]
+        );
 
-          const insert = this.db.query(
-            "INSERT INTO segments (meetingId,id,text,receivedAt) VALUES (?,?,?,?)"
-          );
+        for (let offset = 0; offset < content.length; ) {
+          let end = Math.min(offset + 32_000, content.length);
 
-          for (let offset = 0; offset < content.length; ) {
-            let end = Math.min(offset + 32_000, content.length);
-
-            if (
-              end < content.length &&
-              /[\uD800-\uDBFF]/.test(content[end - 1]!)
-            ) {
-              end--;
-            }
-
-            insert.run(
-              id,
-              `upload-${offset}`,
-              content.slice(offset, end),
-              Date.now()
-            );
-            offset = end;
+          if (
+            end < content.length &&
+            /[\uD800-\uDBFF]/.test(content[end - 1]!)
+          ) {
+            end--;
           }
 
-          this.saveTranscript(id);
-        })
-        .immediate();
+          await tx.run(
+            "INSERT INTO google_meet_segments (meeting_id,id,text,received_at) VALUES ($1,$2,$3,$4)",
+            [id, `upload-${offset}`, content.slice(offset, end), Date.now()]
+          );
+          offset = end;
+        }
+
+        await this.saveTranscript(id, tx);
+      });
     } catch (error) {
       rmSync(this.transcriptPath(id), { force: true });
       throw error;
     }
 
-    return this.get(id)!;
+    return (await this.get(id))!;
   }
+
   /**
    * `pageOwnerId` adds that member's meetings without a profile (page imports
    * and captures) to a profile-scoped list.
    */
-  list(
+  async list(
     actorId: string | null = null,
     profileId: string | null = null,
     pageOwnerId: string | null = null
-  ) {
-    return this.db
-      .query<
-        Meeting,
-        [
-          string | null,
-          string | null,
-          string | null,
-          string | null,
-          string | null,
-        ]
-      >(
-        "SELECT meetings.*, (SELECT substr(text, 1, 180) FROM segments WHERE meetingId=meetings.id AND trim(text) != '' ORDER BY sequence LIMIT 1) AS preview FROM meetings WHERE (? IS NULL OR actorId=?) AND (? IS NULL OR profileId=? OR (profileId IS NULL AND actorId=?)) ORDER BY createdAt DESC LIMIT 100"
-      )
-      .all(actorId, actorId, profileId, profileId, pageOwnerId)
-      .map((meeting) => ({
-        ...meeting,
-        transcriptFile: existsSync(this.transcriptPath(meeting.id))
-          ? `meeting-${meeting.id}.txt`
-          : undefined,
-      }));
-  }
-  nextUntitled(id?: string) {
-    return this.db
-      .query<{ id: string; text: string }, [string | null, string | null]>(
-        "SELECT id, (SELECT group_concat(text, char(10)) FROM (SELECT text FROM segments WHERE meetingId=meetings.id ORDER BY sequence)) AS text FROM meetings WHERE (? IS NULL OR id=?) AND title IS NULL AND state IN ('finished','failed') AND EXISTS (SELECT 1 FROM segments WHERE meetingId=meetings.id AND trim(text) != '') ORDER BY createdAt DESC LIMIT 1"
-      )
-      .get(id ?? null, id ?? null);
-  }
-  setTitle(id: string, title: string) {
-    this.db.query("UPDATE meetings SET title=? WHERE id=?").run(title, id);
-  }
-  recover() {
-    this.db
-      .query(
-        "UPDATE meetings SET state='failed', error='Capture service restarted; partial transcript saved',updatedAt=? WHERE state IN ('queued','joining','recording','transcribing')"
-      )
-      .run(Date.now());
-    this.db
-      .query(
-        "UPDATE meetings SET pendingSeconds=0 WHERE state IN ('finished','failed')"
-      )
-      .run();
-    this.restoreTranscripts(true);
-  }
-  update(id: string, state: MeetingState, error: string | null = null) {
-    this.db
-      .query("UPDATE meetings SET state=?,error=?,updatedAt=? WHERE id=?")
-      .run(state, error, Date.now(), id);
-  }
-  setPending(id: string, seconds: number) {
-    this.db
-      .query("UPDATE meetings SET pendingSeconds=? WHERE id=?")
-      .run(seconds, id);
-  }
-  stop(id: string) {
-    this.db.query("UPDATE meetings SET stopRequested=1 WHERE id=?").run(id);
-  }
-  delete(id: string) {
-    this.db
-      .transaction(() => {
-        const meeting = this.get(id);
+  ): Promise<Meeting[]> {
+    await this.open();
+    const rows = await this.sql.many<Meeting>(
+      `SELECT ${MEETING_COLUMNS}, (SELECT substr(s.text, 1, 180) FROM google_meet_segments s
+          WHERE s.meeting_id=m.id AND trim(s.text) != '' ORDER BY s.sequence LIMIT 1) AS preview
+        FROM google_meet_meetings m WHERE m.org_id=$1 AND ($2::text IS NULL OR m.actor_id=$2)
+          AND ($3::text IS NULL OR m.profile_id=$3 OR (m.profile_id IS NULL AND m.actor_id=$4::text))
+        ORDER BY m.created_at DESC LIMIT 100`,
+      [this.orgId, actorId, profileId, pageOwnerId]
+    );
 
-        if (!(meeting && ["finished", "failed"].includes(meeting.state))) {
-          throw new Error("Stop transcription before deleting this meeting");
-        }
-
-        rmSync(this.transcriptPath(id), { force: true });
-        this.db.query("DELETE FROM segments WHERE meetingId=?").run(id);
-        this.db.query("DELETE FROM meetings WHERE id=?").run(id);
-      })
-      .immediate();
+    return rows.map((meeting) => ({
+      ...meeting,
+      transcriptFile: existsSync(this.transcriptPath(meeting.id))
+        ? `meeting-${meeting.id}.txt`
+        : undefined,
+    }));
   }
-  addSegment(meetingId: string, segment: TranscriptSegment) {
-    if (!this.get(meetingId)) {
+
+  async nextUntitled(id?: string) {
+    await this.open();
+
+    return (
+      (await this.sql.one<{ id: string; text: string }>(
+        `SELECT m.id, (SELECT string_agg(s.text, E'\\n' ORDER BY s.sequence) FROM google_meet_segments s
+            WHERE s.meeting_id=m.id) AS text
+          FROM google_meet_meetings m WHERE m.org_id=$1 AND ($2::text IS NULL OR m.id=$2)
+            AND m.title IS NULL AND m.state IN ('finished','failed')
+            AND EXISTS (SELECT 1 FROM google_meet_segments s WHERE s.meeting_id=m.id AND trim(s.text) != '')
+          ORDER BY m.created_at DESC LIMIT 1`,
+        [this.orgId, id ?? null]
+      )) ?? null
+    );
+  }
+
+  async setTitle(id: string, title: string) {
+    await this.open();
+    await this.sql.run(
+      "UPDATE google_meet_meetings SET title=$1 WHERE id=$2 AND org_id=$3",
+      [title, id, this.orgId]
+    );
+  }
+
+  async recover() {
+    await this.open();
+    await this.sql.run(
+      `UPDATE google_meet_meetings SET state='failed', error='Capture service restarted; partial transcript saved',updated_at=$1
+        WHERE org_id=$2 AND state IN ${ACTIVE_STATES}`,
+      [Date.now(), this.orgId]
+    );
+    await this.sql.run(
+      "UPDATE google_meet_meetings SET pending_seconds=0 WHERE org_id=$1 AND state IN ('finished','failed')",
+      [this.orgId]
+    );
+    await this.restoreTranscripts(true);
+  }
+
+  async update(id: string, state: MeetingState, error: string | null = null) {
+    await this.open();
+    await this.sql.run(
+      "UPDATE google_meet_meetings SET state=$1,error=$2,updated_at=$3 WHERE id=$4 AND org_id=$5",
+      [state, error, Date.now(), id, this.orgId]
+    );
+  }
+
+  async setPending(id: string, seconds: number) {
+    await this.open();
+    await this.sql.run(
+      "UPDATE google_meet_meetings SET pending_seconds=$1 WHERE id=$2 AND org_id=$3",
+      [seconds, id, this.orgId]
+    );
+  }
+
+  async stop(id: string) {
+    await this.open();
+    await this.sql.run(
+      "UPDATE google_meet_meetings SET stop_requested=1 WHERE id=$1 AND org_id=$2",
+      [id, this.orgId]
+    );
+  }
+
+  async delete(id: string) {
+    await this.open();
+    await this.sql.transaction(async (tx) => {
+      await lockMeeting(tx, id);
+      const meeting = await this.read(tx, id);
+
+      if (!(meeting && ["finished", "failed"].includes(meeting.state))) {
+        throw new Error("Stop transcription before deleting this meeting");
+      }
+
+      rmSync(this.transcriptPath(id), { force: true });
+      await tx.run("DELETE FROM google_meet_segments WHERE meeting_id=$1", [
+        id,
+      ]);
+      await tx.run("DELETE FROM google_meet_meetings WHERE id=$1", [id]);
+    });
+  }
+
+  async addSegment(meetingId: string, segment: TranscriptSegment) {
+    if (!(await this.get(meetingId))) {
       throw new Error("Meeting not found");
     }
 
-    this.db
-      .query(
-        "INSERT OR IGNORE INTO segments (meetingId,id,text,receivedAt,speakerId,speakerName,startMs,endMs) VALUES (?,?,?,?,?,?,?,?)"
-      )
-      .run(
+    await this.sql.run(
+      `INSERT INTO google_meet_segments (meeting_id,id,text,received_at,speaker_id,speaker_name,start_ms,end_ms)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
+      [
         meetingId,
         segment.id,
         segment.text,
@@ -282,62 +318,67 @@ export class MeetingStore {
         segment.speakerId ?? null,
         segment.speakerName ?? null,
         segment.startMs ?? null,
-        segment.endMs ?? null
-      );
-    this.saveTranscript(meetingId);
+        segment.endMs ?? null,
+      ]
+    );
+    await this.sql.transaction((tx) => this.saveTranscript(meetingId, tx));
   }
+
   private transcriptPath(id: string) {
     return join(this.directory, "transcripts", `meeting-${id}.txt`);
   }
-  private restoreTranscripts(overwrite: boolean) {
-    const meetings = this.db
-      .query<{ id: string }, []>(
-        "SELECT id FROM meetings WHERE EXISTS (SELECT 1 FROM segments WHERE meetingId=meetings.id)"
-      )
-      .all();
+
+  private async restoreTranscripts(overwrite: boolean) {
+    const meetings = await this.sql.many<{ id: string }>(
+      `SELECT m.id FROM google_meet_meetings m WHERE m.org_id=$1
+        AND EXISTS (SELECT 1 FROM google_meet_segments s WHERE s.meeting_id=m.id)`,
+      [this.orgId]
+    );
 
     for (const meeting of meetings) {
       if (overwrite || !existsSync(this.transcriptPath(meeting.id))) {
-        this.saveTranscript(meeting.id);
+        await this.sql.transaction((tx) => this.saveTranscript(meeting.id, tx));
       }
     }
   }
-  private saveTranscript(id: string) {
+
+  /** Runs inside a transaction: `tx` must be one. */
+  private async saveTranscript(id: string, tx: SqlClient) {
     // Serialize exports with segment writes so a concurrent reader cannot
     // replace a newer file with an older database snapshot.
-    this.db
-      .transaction(() => {
-        const rows = this.db
-          .query<TranscriptSegment, [string]>(
-            "SELECT * FROM segments WHERE meetingId=? ORDER BY sequence"
-          )
-          .all(id);
+    await lockMeeting(tx, id);
+    const rows = await tx.many<TranscriptSegment>(
+      `SELECT ${SEGMENT_COLUMNS} FROM google_meet_segments WHERE meeting_id=$1 ORDER BY sequence`,
+      [id]
+    );
+    const imported = Boolean((await this.read(tx, id))?.sourceName);
 
-        mkdirSync(join(this.directory, "transcripts"), {
-          mode: 0o700,
-          recursive: true,
-        });
-        const path = this.transcriptPath(id);
-        const imported = Boolean(this.get(id)?.sourceName);
-        const temporary = `${path}.${randomUUID()}.tmp`;
+    mkdirSync(join(this.directory, "transcripts"), {
+      mode: 0o700,
+      recursive: true,
+    });
+    const path = this.transcriptPath(id);
+    const temporary = `${path}.${randomUUID()}.tmp`;
 
-        try {
-          writeFileSync(temporary, formatTranscript(rows, imported), {
-            mode: 0o600,
-          });
-          renameSync(temporary, path);
-        } finally {
-          rmSync(temporary, { force: true });
-        }
-      })
-      .immediate();
+    try {
+      writeFileSync(temporary, formatTranscript(rows, imported), {
+        mode: 0o600,
+      });
+      renameSync(temporary, path);
+    } finally {
+      rmSync(temporary, { force: true });
+    }
   }
-  transcript(id: string, after = 0) {
-    const rows = this.db
-      .query<TranscriptSegment & { sequence: number }, [string, number]>(
-        "SELECT sequence,id,text,receivedAt,speakerId,speakerName,startMs,endMs FROM segments WHERE meetingId=? AND sequence>? ORDER BY sequence LIMIT 2000"
-      )
-      .all(id, after);
+
+  async transcript(id: string, after = 0) {
+    await this.open();
+    const rows = await this.sql.many<TranscriptSegment & { sequence: number }>(
+      `SELECT ${SEGMENT_COLUMNS} FROM google_meet_segments s
+        WHERE s.meeting_id=$1 AND s.sequence>$2
+          AND EXISTS (SELECT 1 FROM google_meet_meetings m WHERE m.id=s.meeting_id AND m.org_id=$3)
+        ORDER BY s.sequence LIMIT 2000`,
+      [id, after, this.orgId]
+    );
 
     let size = 0;
 
@@ -350,75 +391,107 @@ export class MeetingStore {
 
     return end > 0 ? rows.slice(0, end) : rows;
   }
+
   /** Stores only the SHA-256 hash of the key. */
-  createExtensionKey(userId: string, keyHash: string, label: string) {
+  async createExtensionKey(userId: string, keyHash: string, label: string) {
+    await this.open();
     const id = randomUUID();
     const now = Date.now();
 
-    this.db
-      .transaction(() => {
-        const live = this.db
-          .query<{ count: number }, [string, number]>(
-            "SELECT count(*) AS count FROM extension_keys WHERE userId=? AND revokedAt IS NULL AND expiresAt>?"
-          )
-          .get(userId, now);
+    await this.sql.transaction(async (tx) => {
+      // Serializes concurrent adds by one member so the cap holds.
+      await tx.one("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+        `google-meet-keys:${this.orgId}:${userId}`,
+      ]);
+      const live = await tx.one<{ count: number }>(
+        "SELECT count(*) AS count FROM google_meet_extension_keys WHERE org_id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>$3",
+        [this.orgId, userId, now]
+      );
 
-        if ((live?.count ?? 0) >= MAX_EXTENSION_KEYS) {
-          throw new Error("Remove a connected browser before adding another");
-        }
+      if ((live?.count ?? 0) >= MAX_EXTENSION_KEYS) {
+        throw new Error("Remove a connected browser before adding another");
+      }
 
-        this.db
-          .query(
-            "INSERT INTO extension_keys (id,userId,keyHash,label,createdAt,expiresAt) VALUES (?,?,?,?,?,?)"
-          )
-          .run(id, userId, keyHash, label, now, now + EXTENSION_KEY_TTL_MS);
-      })
-      .immediate();
+      await tx.run(
+        "INSERT INTO google_meet_extension_keys (id,org_id,user_id,key_hash,label,created_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+        [
+          id,
+          this.orgId,
+          userId,
+          keyHash,
+          label,
+          now,
+          now + EXTENSION_KEY_TTL_MS,
+        ]
+      );
+    });
 
-    return this.db
-      .query<MeetExtensionKey, [string]>(
-        `SELECT ${EXTENSION_KEY_COLUMNS} FROM extension_keys WHERE id=?`
-      )
-      .get(id)!;
+    return (await this.sql.one<MeetExtensionKey>(
+      `SELECT ${EXTENSION_KEY_COLUMNS} FROM google_meet_extension_keys WHERE id=$1`,
+      [id]
+    ))!;
   }
-  findExtensionKey(keyHash: string) {
-    return this.db
-      .query<
-        { id: string; lastUsedAt: number | null; userId: string },
-        [string, number]
-      >(
-        "SELECT id,userId,lastUsedAt FROM extension_keys WHERE keyHash=? AND revokedAt IS NULL AND expiresAt>?"
-      )
-      .get(keyHash, Date.now());
-  }
-  /** Moves the expiry 90 days past this use. */
-  renewExtensionKey(id: string) {
-    const now = Date.now();
 
-    this.db
-      .query(
-        "UPDATE extension_keys SET lastUsedAt=?,expiresAt=? WHERE id=? AND revokedAt IS NULL"
-      )
-      .run(now, now + EXTENSION_KEY_TTL_MS, id);
-  }
-  listExtensionKeys(userId: string) {
-    return this.db
-      .query<MeetExtensionKey, [string, number]>(
-        `SELECT ${EXTENSION_KEY_COLUMNS} FROM extension_keys WHERE userId=? AND revokedAt IS NULL AND expiresAt>? ORDER BY createdAt DESC LIMIT ${MAX_EXTENSION_KEYS}`
-      )
-      .all(userId, Date.now());
-  }
-  /** Revokes one key, or every key of the user when `id` is null. */
-  revokeExtensionKeys(userId: string, id: string | null = null) {
+  async findExtensionKey(keyHash: string) {
+    await this.open();
+
     return (
-      this.db
-        .query(
-          "UPDATE extension_keys SET revokedAt=? WHERE userId=? AND (? IS NULL OR id=?) AND revokedAt IS NULL"
-        )
-        .run(Date.now(), userId, id, id).changes > 0
+      (await this.sql.one<{
+        id: string;
+        lastUsedAt: number | null;
+        userId: string;
+      }>(
+        `SELECT id, user_id AS "userId", last_used_at AS "lastUsedAt" FROM google_meet_extension_keys
+          WHERE org_id=$1 AND key_hash=$2 AND revoked_at IS NULL AND expires_at>$3`,
+        [this.orgId, keyHash, Date.now()]
+      )) ?? null
     );
   }
-  close() {
-    this.db.close();
+
+  /** Moves the expiry 90 days past this use. */
+  async renewExtensionKey(id: string) {
+    await this.open();
+    const now = Date.now();
+
+    await this.sql.run(
+      "UPDATE google_meet_extension_keys SET last_used_at=$1,expires_at=$2 WHERE id=$3 AND org_id=$4 AND revoked_at IS NULL",
+      [now, now + EXTENSION_KEY_TTL_MS, id, this.orgId]
+    );
   }
+
+  async listExtensionKeys(userId: string) {
+    await this.open();
+
+    return await this.sql.many<MeetExtensionKey>(
+      `SELECT ${EXTENSION_KEY_COLUMNS} FROM google_meet_extension_keys
+        WHERE org_id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>$3
+        ORDER BY created_at DESC LIMIT ${MAX_EXTENSION_KEYS}`,
+      [this.orgId, userId, Date.now()]
+    );
+  }
+
+  /** Revokes one key, or every key of the user when `id` is null. */
+  async revokeExtensionKeys(userId: string, id: string | null = null) {
+    await this.open();
+
+    return (
+      (await this.sql.run(
+        `UPDATE google_meet_extension_keys SET revoked_at=$1
+          WHERE org_id=$2 AND user_id=$3 AND ($4::text IS NULL OR id=$4) AND revoked_at IS NULL`,
+        [Date.now(), this.orgId, userId, id]
+      )) > 0
+    );
+  }
+
+  /** Kept for callers; the shared client stays open. */
+  close() {
+    // Nothing to release: the store holds no connection of its own.
+  }
+}
+
+/** Serializes writers of one meeting's segments and transcript file. */
+async function lockMeeting(tx: SqlClient, id: string) {
+  await tx.one("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+    `google-meet:${id}`,
+  ]);
 }

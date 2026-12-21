@@ -1,11 +1,9 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { createSqliteMemoryAdapter } from "./adapters/sqlite";
-import { migrateDatabase } from "./migrate";
+import { createInMemoryDatabase, createInMemoryDatabaseAdapter } from "./index";
 
 describe("audit events", () => {
   test("stores append-only events and filters them", async () => {
-    const adapter = createSqliteMemoryAdapter();
+    const adapter = createInMemoryDatabaseAdapter();
     await adapter.createAuditEvent({
       action: "provider.update",
       actorUserId: "user_admin",
@@ -47,32 +45,30 @@ describe("audit events", () => {
     ]);
   });
 
-  test("database rejects updates and deletes", () => {
-    const database = new Database(":memory:");
-    migrateDatabase(database);
-    database
-      .prepare(`
-        INSERT INTO audit_events (
+  test("database rejects updates and deletes", async () => {
+    const database = createInMemoryDatabase();
+
+    try {
+      await database.sql.run(
+        `INSERT INTO audit_events (
           id, action, resource_type, metadata, created_at
-        ) VALUES (?, ?, ?, ?, ?)
-      `)
-      .run(
-        "audit_locked",
-        "auth.login",
-        "user",
-        "{}",
-        "2026-09-12T00:00:00.000Z"
+        ) VALUES ($1, $2, $3, $4, $5)`,
+        ["audit_locked", "auth.login", "user", "{}", "2026-09-12T00:00:00.000Z"]
       );
 
-    expect(() =>
-      database
-        .prepare("UPDATE audit_events SET action = ? WHERE id = ?")
-        .run("changed", "audit_locked")
-    ).toThrow("audit_events are append-only");
-    expect(() =>
-      database
-        .prepare("DELETE FROM audit_events WHERE id = ?")
-        .run("audit_locked")
-    ).toThrow("audit_events are append-only");
+      await expect(
+        database.sql.run("UPDATE audit_events SET action = $1 WHERE id = $2", [
+          "changed",
+          "audit_locked",
+        ])
+      ).rejects.toThrow("audit_events are append-only");
+      await expect(
+        database.sql.run("DELETE FROM audit_events WHERE id = $1", [
+          "audit_locked",
+        ])
+      ).rejects.toThrow("audit_events are append-only");
+    } finally {
+      await database.close();
+    }
   });
 });

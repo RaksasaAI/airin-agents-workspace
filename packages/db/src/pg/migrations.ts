@@ -11,6 +11,13 @@ import baselineIndexes from "../../sql/pg/0001_baseline_03_indexes.sql" with {
 import baselineTriggers from "../../sql/pg/0001_baseline_04_triggers.sql" with {
   type: "text",
 };
+import agentGroups from "../../sql/pg/0002_agent_groups.sql" with {
+  type: "text",
+};
+import googleMeet from "../../sql/pg/0003_google_meet.sql" with {
+  type: "text",
+};
+import kbSearch from "../../sql/pg/0004_kb_search.sql" with { type: "text" };
 import sandboxes from "../../sql/pg/0005_sandboxes.sql" with { type: "text" };
 
 interface Migration {
@@ -33,6 +40,9 @@ export const MIGRATIONS: readonly Migration[] = [
       baselineTriggers,
     ].join("\n"),
   },
+  { id: "0002_agent_groups", sql: agentGroups },
+  { id: "0003_google_meet", sql: googleMeet },
+  { id: "0004_kb_search", sql: kbSearch },
   { id: "0005_sandboxes", sql: sandboxes },
 ];
 

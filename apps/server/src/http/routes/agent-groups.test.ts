@@ -1,19 +1,17 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { AgentGroupInput } from "@airin/core/agent-groups";
 import type { DocumentAttachment } from "@airin/core/contract";
 import { createInMemoryDatabaseAdapter } from "@airin/db";
-import { closeAgentGroupDatabases } from "../../services/agent-group-store";
 import { AgentService } from "../../services/agent-service";
 import { SuperAirinSessionState } from "../../services/super-airin-session-state";
 import { setupTestConfigDir } from "../../test-config-dir";
+import { setupTestSqlClient } from "../../test-sql-client";
 import { createSuperAirinTools } from "../../tools/super-airin-tools";
 import { createMinimalHonoApp } from "../test-app-helpers";
 import { loginUserSession, seedOrgAdmin } from "../test-session-helpers";
 
-// Before the config dir cleanup, which Windows refuses while a file is open.
-afterEach(closeAgentGroupDatabases);
-
 setupTestConfigDir("airin-agent-group-routes-");
+setupTestSqlClient();
 
 const BASE = "http://localhost:4310";
 

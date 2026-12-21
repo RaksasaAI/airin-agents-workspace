@@ -1,37 +1,28 @@
 import { expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
+import { createDatabase } from "./pg/database";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
 test("a purged session's attachments move only to a session that can still read them", async () => {
-  const database = await createSqliteDatabase(":memory:");
+  const database = await createDatabase(":memory:");
   const db = database.adapter;
 
   try {
+    // Orgs and profiles are seeded directly: this test is about sessions.
     for (const [orgId, profileIds] of [
       ["org_a", ["profile_a", "profile_a2"]],
       ["org_b", ["profile_b"]],
     ] as const) {
-      await db.upsertOrganization({
-        createdAt: NOW,
-        id: orgId,
-        name: orgId,
-        slug: orgId,
-        updatedAt: NOW,
-      });
+      await database.sql.run(
+        "INSERT INTO organizations (id, name, slug, created_at, updated_at) VALUES ($1, $1, $1, $2, $2)",
+        [orgId, NOW]
+      );
 
       for (const id of profileIds) {
-        await db.upsertProfile({
-          createdAt: NOW,
-          id,
-          isDefault: false,
-          isSuper: false,
-          model: null,
-          name: id,
-          orgId,
-          systemPrompt: "",
-          updatedAt: NOW,
-        });
+        await database.sql.run(
+          "INSERT INTO profiles (id, name, org_id, created_at, updated_at) VALUES ($1, $1, $2, $3, $3)",
+          [id, orgId, NOW]
+        );
       }
     }
 
@@ -121,6 +112,6 @@ test("a purged session's attachments move only to a session that can still read 
     await db.handOverSharedAttachments("source", "org_a");
     expect(await owners()).toEqual({ ...before, att_branch: "branch" });
   } finally {
-    database.close();
+    await database.close();
   }
 });

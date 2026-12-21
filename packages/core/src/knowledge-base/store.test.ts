@@ -1,4 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import {
   mkdir,
   mkdtemp,
@@ -9,7 +16,9 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createInMemoryDatabase } from "@airin/db";
 import type { PublishedKnowledgeBaseDocument } from "../contract";
+import { setSharedSqlClient } from "../sql/shared";
 import { composeKnowledgeBaseCatalog } from "./catalog";
 
 interface KnowledgeBaseManifestFixture {
@@ -38,6 +47,18 @@ import {
   uploadKnowledgeBaseDocument,
   uploadOrganizationKnowledgeBaseDocument,
 } from "./store";
+
+// The lexical index lives in Postgres; every test file brings its own.
+const kbSearchDatabase = createInMemoryDatabase();
+
+beforeAll(() => {
+  setSharedSqlClient(kbSearchDatabase.sql);
+});
+
+afterAll(async () => {
+  setSharedSqlClient(undefined);
+  await kbSearchDatabase.close();
+});
 
 const ORG_ID = "org_test";
 

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
@@ -13,9 +13,25 @@ import {
   runWriteFile,
   uploadKnowledgeBaseDocument,
 } from "@airin/core";
-import { createInMemoryDatabaseAdapter } from "@airin/db";
+import { setSharedSqlClient } from "@airin/core/sql";
+import {
+  createInMemoryDatabase,
+  createInMemoryDatabaseAdapter,
+} from "@airin/db";
 import { MemoryBackendService } from "./memory-backend-service";
 import { OrgMemoryService } from "./org-memory-service";
+
+// The lexical index lives in Postgres; every test file brings its own.
+const kbSearchDatabase = createInMemoryDatabase();
+
+beforeAll(() => {
+  setSharedSqlClient(kbSearchDatabase.sql);
+});
+
+afterAll(async () => {
+  setSharedSqlClient(undefined);
+  await kbSearchDatabase.close();
+});
 
 const directories: string[] = [];
 

@@ -84,7 +84,8 @@
     "./tools/email": "./src/tools/email.ts",
     "./tools/custom-web-search": "./src/tools/custom-web-search.ts",
     "./tools/paths": "./src/tools/paths.ts",
-    "./mcp/preinstalled": "./src/mcp/preinstalled.ts"
+    "./mcp/preinstalled": "./src/mcp/preinstalled.ts",
+    "./sql": "./src/sql/client.ts"
   },
   "scripts": {
     "build": "bun build ./src/index.ts --outdir dist --target bun",

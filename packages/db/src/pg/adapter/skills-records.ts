@@ -44,10 +44,16 @@ export function createSkillRecordMethods(sql: SqlClient): SkillRecordMethods {
     },
 
     async createSkillVersion(record) {
-      // One statement: the next version number is computed and inserted
-      // together, as in the SQLite adapter.
-      const row = await sql.one<{ version: number }>(
-        `INSERT INTO skill_versions (
+      // Under READ COMMITTED two concurrent inserts can read the same
+      // MAX(version). Locking the skill row first makes writers for one
+      // skill take turns; the unique (skill_id, version) index backs it up.
+      const row = await sql.transaction(async (tx) => {
+        await tx.one("SELECT id FROM skills WHERE id = $1 FOR UPDATE", [
+          record.skillId,
+        ]);
+
+        return await tx.one<{ version: number }>(
+          `INSERT INTO skill_versions (
            id, skill_id, version, kind, content, note, actor_user_id, source,
            created_at
          )
@@ -55,17 +61,18 @@ export function createSkillRecordMethods(sql: SqlClient): SkillRecordMethods {
            $4::text, $5::text, $6::text, $7::text, $8::text
          FROM skill_versions WHERE skill_id = $2::text
          RETURNING version`,
-        [
-          record.id,
-          record.skillId,
-          record.kind,
-          record.content,
-          record.note,
-          record.actorUserId,
-          record.source,
-          record.createdAt,
-        ]
-      );
+          [
+            record.id,
+            record.skillId,
+            record.kind,
+            record.content,
+            record.note,
+            record.actorUserId,
+            record.source,
+            record.createdAt,
+          ]
+        );
+      });
 
       if (!row) {
         throw new Error("Created skill version is missing.");

@@ -22,6 +22,9 @@ import sandboxes from "../../sql/pg/0005_sandboxes.sql" with { type: "text" };
 import legacyImport from "../../sql/pg/0006_legacy_import.sql" with {
   type: "text",
 };
+import skillVersionUnique from "../../sql/pg/0007_skill_version_unique.sql" with {
+  type: "text",
+};
 
 interface Migration {
   id: string;
@@ -48,6 +51,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: "0004_kb_search", sql: kbSearch },
   { id: "0005_sandboxes", sql: sandboxes },
   { id: "0006_legacy_import", sql: legacyImport },
+  { id: "0007_skill_version_unique", sql: skillVersionUnique },
 ];
 
 /** Any constant works; it only has to be the same for every server process. */

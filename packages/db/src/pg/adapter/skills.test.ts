@@ -4,7 +4,7 @@ import type {
   StoredSkillRecord,
   StoredSkillSuggestion,
 } from "../../types";
-import { createInMemoryDatabase } from "../database";
+import { createDatabase, createInMemoryDatabase } from "../database";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -375,5 +375,42 @@ describe("postgres skill adapter", () => {
       ["skill-b", 0],
     ]);
     expect(await db.getSkillUsage("profile-2", "skill-b")).toBeNull();
+  });
+});
+
+const postgresUrl = process.env.AIRIN_TEST_POSTGRES_URL?.trim();
+
+describe.skipIf(!postgresUrl)("skill versions on real Postgres", () => {
+  test("concurrent versions of one skill get distinct numbers", async () => {
+    // SAFETY: skipIf above guarantees the URL is set when this runs.
+    const database = await createDatabase(postgresUrl!);
+    const skillId = `skill-race-${Date.now().toString(36)}`;
+
+    try {
+      await database.adapter.upsertSkill(
+        skill({ id: skillId, name: skillId, sourcePath: `/skills/${skillId}` })
+      );
+      const created = await Promise.all(
+        Array.from({ length: 8 }, (_, index) =>
+          database.adapter.createSkillVersion({
+            actorUserId: null,
+            content: `v${index}`,
+            createdAt: NOW,
+            id: `${skillId}-v${index}`,
+            kind: "updated",
+            note: null,
+            skillId,
+            source: null,
+          })
+        )
+      );
+
+      expect(created.map((v) => v.version).sort((a, b) => a - b)).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8,
+      ]);
+    } finally {
+      await database.adapter.deleteSkill(skillId);
+      await database.close();
+    }
   });
 });

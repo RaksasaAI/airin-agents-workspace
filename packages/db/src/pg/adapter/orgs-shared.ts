@@ -5,11 +5,8 @@ import type {
   StoredSharedAgentInstanceRecord,
 } from "../../types";
 import { toProfileRecord } from "./mappers-1";
-import {
-  getOrganizationRow,
-  getProfileRow,
-  upsertProfileRow,
-} from "./orgs-sql";
+import { getOrganizationRow, getProfileRow } from "./orgs-sql";
+import { runUpsertProfile } from "./profiles-records";
 import type { ProfileRow, SkillRow, ToolRow } from "./rows";
 
 const SHARED_RESOURCE_COLUMNS = `id, org_id AS "orgId", resource_kind AS "resourceKind",
@@ -237,7 +234,7 @@ export function createSharedAgentInstance(
       updatedAt: createdAt,
     };
 
-    await upsertProfileRow(tx, profile);
+    await runUpsertProfile(tx, profile);
     await insertSharedAgentInstance(tx, {
       createdAt,
       profileId,

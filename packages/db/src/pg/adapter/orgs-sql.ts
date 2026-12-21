@@ -1,9 +1,8 @@
-import type { SqlClient, SqlParam } from "@airin/core/sql";
+import type { SqlClient } from "@airin/core/sql";
 import type {
   StoredOrganizationRecord,
   StoredOrgMemberRecord,
   StoredOrgTeamCreationRecord,
-  StoredProfileRecord,
 } from "../../types";
 import type { OrganizationRow, ProfileRow, UserRow } from "./rows";
 
@@ -186,76 +185,5 @@ export async function upsertOrganizationRow(
       record.createdAt,
       record.updatedAt,
     ]
-  );
-}
-
-const nullableFlag = (value: boolean | null | undefined) => {
-  if (value == null) {
-    return null;
-  }
-
-  return value ? 1 : 0;
-};
-
-/**
- * Profile upsert as in SQLite's runUpsertProfileStmt. Kept here because the
- * shared-agent transaction must write the profile on its own `tx`.
- */
-export async function upsertProfileRow(
-  tx: SqlClient,
-  record: StoredProfileRecord
-): Promise<void> {
-  const params: SqlParam[] = [
-    record.id,
-    record.name,
-    record.systemPrompt,
-    record.model,
-    nullableFlag(record.thinkingEnabled),
-    record.thinkingEffort ?? null,
-    record.isSuper ? 1 : 0,
-    record.orgId ?? null,
-    record.isDefault ? 1 : 0,
-    record.automationsEnabled === false ? 0 : 1,
-    record.groupsEnabled === false ? 0 : 1,
-    nullableFlag(record.skillsWriteApproval),
-    nullableFlag(record.skillsPostTurnReview),
-    nullableFlag(record.skillsCuratorConsolidateEnabled),
-    record.acpAgent ? JSON.stringify(record.acpAgent) : null,
-    record.acpSettings ? JSON.stringify(record.acpSettings) : null,
-    record.ownerUserId ?? null,
-    record.sharedWithTeam === false ? 0 : 1,
-    record.createdAt,
-    record.updatedAt ?? record.createdAt,
-  ];
-
-  await tx.run(
-    `INSERT INTO profiles (
-      id, name, system_prompt, model, thinking_enabled, thinking_effort,
-      is_super, org_id, is_default, automations_enabled, groups_enabled,
-      skills_write_approval, skills_post_turn_review,
-      skills_curator_consolidate_enabled, acp_agent, acp_settings,
-      owner_user_id, shared_with_team, created_at, updated_at
-    )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
-    ON CONFLICT (id) DO UPDATE SET
-      name = EXCLUDED.name,
-      system_prompt = EXCLUDED.system_prompt,
-      model = EXCLUDED.model,
-      thinking_enabled = EXCLUDED.thinking_enabled,
-      thinking_effort = EXCLUDED.thinking_effort,
-      is_super = EXCLUDED.is_super,
-      org_id = EXCLUDED.org_id,
-      is_default = EXCLUDED.is_default,
-      automations_enabled = EXCLUDED.automations_enabled,
-      groups_enabled = EXCLUDED.groups_enabled,
-      skills_write_approval = EXCLUDED.skills_write_approval,
-      skills_post_turn_review = EXCLUDED.skills_post_turn_review,
-      skills_curator_consolidate_enabled = EXCLUDED.skills_curator_consolidate_enabled,
-      acp_agent = EXCLUDED.acp_agent,
-      acp_settings = EXCLUDED.acp_settings,
-      owner_user_id = EXCLUDED.owner_user_id,
-      shared_with_team = EXCLUDED.shared_with_team,
-      updated_at = EXCLUDED.updated_at`,
-    params
   );
 }

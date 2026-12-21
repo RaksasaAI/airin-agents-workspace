@@ -1,5 +1,6 @@
 import type { SqlClient } from "@airin/core/sql";
 import type { DatabaseAdapter } from "../../types";
+import { lockAdminCoverage } from "./auth-shared";
 import { toOrgInviteRecord, toOrgMemoryProposalRecord } from "./mappers-2";
 import {
   getOrgMemberRow,
@@ -48,18 +49,6 @@ const OTHER_ACTIVE_ADMINS = `(SELECT COUNT(*) FROM org_members m
   JOIN users u ON u.id = m.user_id
   WHERE m.org_id = $1 AND m.role = 'admin'
     AND u.disabled_at IS NULL) > 1`;
-
-/**
- * Serializes admin-coverage writes: under READ COMMITTED two concurrent
- * removals (or a removal and a user disable/erase) could otherwise both count
- * the other admin and both succeed.
- */
-// Same key as lockAdminCoverage in auth-shared.ts; dedupe after merge.
-async function lockAdminCoverage(tx: SqlClient): Promise<void> {
-  await tx.one("SELECT pg_advisory_xact_lock(hashtext($1::text))", [
-    "airin:auth:admin-coverage",
-  ]);
-}
 
 export function createOrgMemberMethods(sql: SqlClient): OrgMemberMethods {
   return {

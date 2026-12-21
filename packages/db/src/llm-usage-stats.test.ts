@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { createSqliteDatabase } from "./adapters/sqlite";
 import { LLM_USAGE_STATS_ID } from "./constants";
+import { createDatabase } from "./index";
 
 const ORG_A = "org_a";
 
 const ORG_B = "org_b";
 
 describe("llm usage stats persistence", () => {
-  test("sqlite adapter accumulates usage deltas", async () => {
-    const database = await createSqliteDatabase(":memory:");
+  test("adapter accumulates usage deltas", async () => {
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
     const trackedSince = "2026-06-05T00:00:00.000Z";
 
@@ -38,12 +38,12 @@ describe("llm usage stats persistence", () => {
       });
       expect(byModel).toEqual([]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("adapters accumulate per-model usage deltas", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
     const trackedSince = "2026-06-05T00:00:00.000Z";
 
@@ -105,12 +105,12 @@ describe("llm usage stats persistence", () => {
         },
       ]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 
   test("keeps each org's ledger separate", async () => {
-    const database = await createSqliteDatabase(":memory:");
+    const database = await createDatabase(":memory:");
     const db = database.adapter;
     const trackedSince = "2026-06-05T00:00:00.000Z";
 
@@ -162,7 +162,7 @@ describe("llm usage stats persistence", () => {
         { inputTokens: 4000, modelId: "gpt-4o", orgId: ORG_B },
       ]);
     } finally {
-      database.close();
+      await database.close();
     }
   });
 });

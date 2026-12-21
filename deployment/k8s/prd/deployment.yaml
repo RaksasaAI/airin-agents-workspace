@@ -12,10 +12,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: new-airin
+  name: airin-agents-workspace
   namespace: ${K8S_NAMESPACE}
   labels:
-    app.kubernetes.io/name: new-airin
+    app.kubernetes.io/name: airin-agents-workspace
     app.kubernetes.io/part-of: airin
 spec:
   replicas: 1
@@ -23,11 +23,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: new-airin
+      app.kubernetes.io/name: airin-agents-workspace
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: new-airin
+        app.kubernetes.io/name: airin-agents-workspace
         app.kubernetes.io/part-of: airin
       annotations:
         vault.hashicorp.com/agent-inject: "true"
@@ -149,7 +149,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: new-airin-data
+            claimName: airin-agents-workspace-data
         - name: backups
           persistentVolumeClaim:
-            claimName: new-airin-backups
+            claimName: airin-agents-workspace-backups

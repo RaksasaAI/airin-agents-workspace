@@ -29,7 +29,7 @@ test("shows the newer release with its upgrade command and checks again on click
     async () => ({
       current: "0.4.59",
       latest,
-      releaseUrl: `https://github.com/RaksasaAI/new-airin/releases/tag/v${latest}`,
+      releaseUrl: `https://github.com/RaksasaAI/airin-agents-workspace/releases/tag/v${latest}`,
       updateAvailable: latest !== "0.4.59",
     })
   );
@@ -68,7 +68,7 @@ test("shows the newer release with its upgrade command and checks again on click
     "git checkout v0.4.60"
   );
   expect(container.querySelector("a")?.getAttribute("href")).toBe(
-    "https://github.com/RaksasaAI/new-airin/releases/tag/v0.4.60"
+    "https://github.com/RaksasaAI/airin-agents-workspace/releases/tag/v0.4.60"
   );
 
   expect(
@@ -94,7 +94,8 @@ test("with the updater running, Update sends the release and Restore asks first"
   const check = spyOn(client, "getAirinVersion").mockResolvedValue({
     current: "0.4.59",
     latest: "0.4.60",
-    releaseUrl: "https://github.com/RaksasaAI/new-airin/releases/tag/v0.4.60",
+    releaseUrl:
+      "https://github.com/RaksasaAI/airin-agents-workspace/releases/tag/v0.4.60",
     updateAvailable: true,
   });
 
@@ -177,7 +178,8 @@ test("a running download shows its layers on a progress bar", async () => {
   const check = spyOn(client, "getAirinVersion").mockResolvedValue({
     current: "0.4.59",
     latest: "0.4.60",
-    releaseUrl: "https://github.com/RaksasaAI/new-airin/releases/tag/v0.4.60",
+    releaseUrl:
+      "https://github.com/RaksasaAI/airin-agents-workspace/releases/tag/v0.4.60",
     updateAvailable: true,
   });
 

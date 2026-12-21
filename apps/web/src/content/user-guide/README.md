@@ -55,7 +55,7 @@ Setiap bab berisi: **siapa yang bisa**, **cara pakai** (langkah UI + tautan), **
 
 - Ringkasan produk HTML: [`../airin-product-overview.html`](../airin-product-overview.html)
 - BRD / baseline: [`../current-state-brd-prd.md`](../current-state-brd-prd.md)
-- Docs teknis (bahasa Inggris): [`docs/README.md`](https://github.com/RaksasaAI/new-airin/blob/main/docs/README.md)
+- Docs teknis (bahasa Inggris): [`docs/README.md`](https://github.com/RaksasaAI/airin-agents-workspace/blob/main/docs/README.md)
 
 ## Catatan
 

@@ -29,10 +29,10 @@ empty.
 
 ```
 Ingress (INGRESS_CLASS, INGRESS_HOST, TLS at the ingress controller)
-  -> new-airin Service :SERVICE_PORT -> pod :AIRIN_PORT (4310)
+  -> airin-agents-workspace Service :SERVICE_PORT -> pod :AIRIN_PORT (4310)
        DATABASE_URL    Secret airin-postgres  Postgres server (not in this repository)
-       /airin/data     PVC new-airin-data     uploads, WhatsApp sessions, tools, old SQLite files
-       /airin/backups  PVC new-airin-backups  daily encrypted export
+       /airin/data     PVC airin-agents-workspace-data     uploads, WhatsApp sessions, tools, old SQLite files
+       /airin/backups  PVC airin-agents-workspace-backups  daily encrypted export
 ```
 
 Differences from airin-core-agents, and why:
@@ -65,7 +65,7 @@ Empty values must be filled in (the deploy lists any that are missing):
 | ------------------------------------- | -------------------------------------------------------------------- |
 | `K8S_NAMESPACE`                       | Namespace of the environment                                         |
 | `VAULT_ROLE`, `VAULT_SERVICE_ACCOUNT` | Vault Kubernetes-auth role and the service account bound to it       |
-| `VAULT_SECRET_PATH`                   | KV v2 path of the application secret, e.g. `secret/data/<team>/new-airin` |
+| `VAULT_SECRET_PATH`                   | KV v2 path of the application secret, e.g. `secret/data/<team>/airin-agents-workspace` |
 | `INGRESS_HOST`                        | Public host name                                                     |
 
 Pre-filled from the airin-core-agents setup, change if different:
@@ -133,7 +133,7 @@ kubectl -n <namespace> create secret generic airin-postgres \
 
 URL-encode special characters in the password. Add `?sslmode=require` when the
 server requires TLS. To change the URL later, replace the Secret and restart
-the pod (`kubectl rollout restart deployment/new-airin -n <namespace>`).
+the pod (`kubectl rollout restart deployment/airin-agents-workspace -n <namespace>`).
 
 ### 4. Cluster
 
@@ -156,10 +156,41 @@ the pod (`kubectl rollout restart deployment/new-airin -n <namespace>`).
 There is no `staging` branch yet: create it from `main` before the first
 staging deploy, or start "Deploy staging" by hand on any branch.
 
+## Renaming from `new-airin` to `airin-agents-workspace`
+
+The repository and every Kubernetes object were renamed from `new-airin` to
+`airin-agents-workspace`: the Deployment, Service, Ingress, both PVCs
+(`airin-agents-workspace-data`, `airin-agents-workspace-backups`) and the
+`app.kubernetes.io/name` label. Kubernetes cannot rename an object, and a
+Deployment's selector cannot change, so applying the new manifests over an
+existing `new-airin` install creates new objects beside the old ones. A new
+PVC starts empty. Do these steps once per namespace (staging first) before
+the first deploy of this release:
+
+1. Stop the old app so nothing writes to the old volume:
+   `kubectl -n <namespace> scale deployment/new-airin --replicas=0`.
+2. Snapshot `new-airin-data` and `new-airin-backups` (rollback).
+3. Create the new PVCs from `pvc.yaml` (rendered with `render.sh`), then copy
+   the data with a one-off pod that mounts the old and the new claim, e.g.
+   `cp -a /old/. /new/` for `-data` and again for `-backups`. Restoring the
+   snapshot into the new claim name works too, where the storage class allows.
+4. If the app secret moves in Vault, copy it to the new path (for example
+   `secret/data/<team>/airin-agents-workspace`) and set `VAULT_SECRET_PATH` and
+   `IMAGE_NAME` in that environment's `k8s.env`. Keeping the old Vault path and
+   image name also works: only the Kubernetes object names must change.
+5. Delete the old objects so the new Ingress can take the host and only one
+   pod runs the channel workers:
+   `kubectl -n <namespace> delete deployment/new-airin service/new-airin ingress/new-airin`.
+   Keep the old PVCs until the new install is verified, then delete them.
+6. Deploy this release, check `/readyz`, sign in and open a few sessions.
+
+Other pods that called `http://new-airin` must now call
+`http://airin-agents-workspace`.
+
 ## Moving an existing install
 
 Copy the data first, then start the pod: stop the old instance, restore its
-`/airin/data` into `new-airin-data` (or import an encrypted export from
+`/airin/data` into `airin-agents-workspace-data` (or import an encrypted export from
 Settings), and put the same `AIRIN_SECRETS_KEY` in Vault. An old
 `sqlite/airin.sqlite` in that data is imported into Postgres on first start
 (next section).
@@ -182,8 +213,8 @@ rebuilt from the files. Nothing stays in SQLite.
 Do these steps on staging first. Do them on production only after staging
 works.
 
-1. Take a snapshot or copy of the `new-airin-data` volume (and of
-   `new-airin-backups`). This is your rollback.
+1. Take a snapshot or copy of the `airin-agents-workspace-data` volume (and of
+   `airin-agents-workspace-backups`). This is your rollback.
 2. Create the role and the database (section 3). Keep the database empty.
 3. Create the Secret `airin-postgres` (section 3).
 4. Deploy this release (deploy workflow, as usual).
@@ -191,7 +222,7 @@ works.
    one line per table with its row count, then any skipped or detached rows.
 
    ```sh
-   kubectl -n <namespace> logs deployment/new-airin | grep '\[legacy-import\]'
+   kubectl -n <namespace> logs deployment/airin-agents-workspace | grep '\[legacy-import\]'
    ```
 
 6. Verify: sign in, open some chats, agents, channels and settings, and check
@@ -225,7 +256,7 @@ make k8s-check K8S_ENV=stg   # or prd: renders into .k8s-rendered/
 ## Rollback
 
 Re-run the deploy workflow of an earlier commit ("Re-run all jobs"), or
-`kubectl rollout undo deployment/new-airin -n <namespace>`. Database
+`kubectl rollout undo deployment/airin-agents-workspace -n <namespace>`. Database
 migrations are not rolled back: restore a backup if a release changed the
 schema. Backups (Settings > export) hold the database as JSON lines in the
 ZIP, not a database file. A Postgres-level backup (`pg_dump`, or the snapshots

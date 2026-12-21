@@ -11,7 +11,7 @@ function env(name: string): string | undefined {
 /** Our product GitHub repo — agents and docs links use this, not upstream forks. */
 export const AIRIN_GITHUB_REPO =
   env("AIRIN_GITHUB_REPO")?.replace(/\/$/, "") ||
-  "https://github.com/RaksasaAI/new-airin";
+  "https://github.com/RaksasaAI/airin-agents-workspace";
 
 /**
  * Optional published docs site (serves llms.txt). Set AIRIN_DOCS_SITE_URL when
